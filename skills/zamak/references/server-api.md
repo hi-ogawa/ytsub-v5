@@ -58,6 +58,10 @@ Its `video` also needs `vssId1` and `vssId2`. For a video on the server, copy th
 
 Set `language1` and `language2` to the language code at the end of each id, such as `en-US` for `.en-US`, because the app derives them that way when it saves the video.
 
-## Keep the Server's Copy Current
+## Sync With the App
 
-The app keeps sessions in the browser and syncs them with the server one whole video at a time. A change on the server marks the video as changed there, and the user then pulls it, which replaces their local copy. So before you edit a video, make sure the user has pushed their latest local changes, because a pull drops anything that never reached the server.
+The app keeps sessions in the browser and syncs them with the server one whole video at a time. Push and pull each replace the other side's copy. A push replaces the server's captions and bookmarks with the local session, and a pull replaces the local session with the server's copy. So the server holds what the user last pushed, plus any edits made through this API since then.
+
+A push recreates every bookmark under a new id, and it carries the local edit time over as the video's `editedAt`. So bookmark ids that differ from an earlier `getFullSession`, or a changed `editedAt`, show that the user pushed since that read. An edit through this API changes `editedAt` too, to the server's time.
+
+After an edit through this API, the app sees that the server's copy changed. When the user has no local changes since their last sync, the video needs a pull, which brings the edit into the app. When they do, it's a conflict, and the user keeps one copy by pushing or pulling. A push replaces the API edit with their local copy, and a pull replaces local changes that never reached the server. Either is a normal outcome, and a later `getFullSession` shows which one happened. New bookmark ids mean a push replaced the edit, and the same ids with the edit in place mean the server's copy stands.

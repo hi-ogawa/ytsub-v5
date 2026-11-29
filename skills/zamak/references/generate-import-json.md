@@ -239,7 +239,7 @@ jq --slurpfile k ko-lines.json \
   en.json > captions.json
 ```
 
-When the counts differ, the description usually leaves out a repeated chorus line that the translator heard. Find it through `ja` and fill it in from the matching chorus, and tell the person running the task to check that spot by ear.
+When the counts differ, the description usually leaves out a repeated chorus line that the translator heard. Find it through `ja` and fill it in from the matching chorus. Only the audio confirms a line filled in this way.
 
 The translators worked from the Korean and can misread it, especially a word that looks like another word's conjugation, so audit `text2` as in Scenario A. English can also reorder a few lines, so that one cue's English belongs to its neighbor's Korean. Rewrite `text2` for those rows, or merge them.
 

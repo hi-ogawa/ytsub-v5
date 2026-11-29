@@ -11,7 +11,7 @@ The app hands a task to the AI through a prompt that the user copies from the ca
 
 ## Tasks
 
-Read the task's reference before you start. It has the steps, the data the prompt carries, and the result shape.
+Each task's reference has the steps, the data the prompt carries, and the result shape.
 
 | Task                                           | What it does                                                   | Needs                              | Result `type` |
 | ---------------------------------------------- | -------------------------------------------------------------- | ---------------------------------- | ------------- |
@@ -21,13 +21,13 @@ Read the task's reference before you start. It has the steps, the data the promp
 
 Each task returns one JSON object. The user pastes it into **Import AI result** in the same settings menu, and the app reads its `type` to tell which task it belongs to.
 
-Run the task the user asks for. When they name a task without pasting its prompt, use the data you already have. After a fix-asr, for example, "pick fill next" picks from the `captions` you returned, and each `captionIndex` is a row's position in them. Tell the user to import the fix-asr result first, because the app checks each pick against its current rows. When you don't have the data, read it as [Read the Current Rows](#read-the-current-rows) describes.
+A task can also come without its prompt, such as "pick fill next" after a fix-asr. Its data then comes from the conversation or from the server. After a fix-asr, the `captions` it returned are the rows the next task works on, and each `captionIndex` is a row's position in them. The app checks each pick against the rows it holds, so picks on those rows import once the fix-asr result is in the app too.
 
 ## Read the Current Rows
 
-A task without its prompt reads the video from the server with `videos/getFullSession`, as [Use the Server API](references/server-api.md) describes. Each caption's `idx` is its `captionIndex`. The server has the user's latest rows only after they push, so ask them to push first. After a fix-asr, for example, the new rows reach the server only once the user imports the result and pushes.
+The server has every video the user has pushed, and `videos/getFullSession` reads one, as [Use the Server API](references/server-api.md) describes. Each caption's `idx` is its `captionIndex`. The server's copy is the one from the user's last push, so it lacks anything the user changed in the app since then, such as a fix-asr result they imported but haven't pushed. [Sync With the App](references/server-api.md#sync-with-the-app) describes how the two copies relate and how a push shows on the server.
 
-The server's bookmark ids differ from the app's, so a Fill Bookmarks result built from them doesn't import in the app. Apply it through the server API with `bookmarks/updateBookmark` instead, and tell the user to pull when you are done.
+The server's bookmark ids differ from the app's, so a Fill Bookmarks result built from them doesn't import in the app. It goes through the server API with `bookmarks/updateBookmark` instead, and it reaches the app when the user pulls.
 
 ## Links to a Moment
 
