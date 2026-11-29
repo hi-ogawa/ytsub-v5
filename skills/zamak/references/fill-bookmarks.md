@@ -2,7 +2,7 @@
 
 The prompt carries the video title, the bookmarks to fill, and the captions in the same format as [Pick & Fill](pick-fill.md). Each bookmark has its `id`, its `text`, the `captionIndex` of its line, and that line's text.
 
-The sense, the Hanja, and any joke often depend on the scene rather than on the bookmark's one line, so the lines around it matter to the fill.
+Read the lines around each bookmark before filling it, because the sense, the Hanja, and any joke often depend on the scene rather than on that one line.
 
 ```json
 {

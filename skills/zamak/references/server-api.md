@@ -1,6 +1,6 @@
 # Use the Server API
 
-The server API serves scripts and agents that read or change a user's videos and bookmarks on the server, such as applying an AI result without pasting it into the app. The procedures are in `src/server/routes/`.
+This guide is for scripts and agents that read or change a user's videos and bookmarks on the server, such as applying an AI result without pasting it into the app. The procedures are in `src/server/routes/`.
 
 ## Call a Procedure
 
@@ -16,7 +16,7 @@ List procedures such as `videos/listVideos` return `{ items, total }` and take `
 
 ## Log In
 
-`auth/login` takes `{ "username", "password" }`. The result carries a `token`, which other calls send as `Authorization: Bearer <token>`. A token lasts 30 days.
+Call `auth/login` with `{ "username", "password" }`. The result carries a `token`, which you send as `Authorization: Bearer <token>`. A token lasts 30 days.
 
 ```bash
 TOKEN=$(curl -s -X POST https://zamak.hiro18181.workers.dev/api/auth/login \
@@ -25,38 +25,38 @@ TOKEN=$(curl -s -X POST https://zamak.hiro18181.workers.dev/api/auth/login \
   | jq -r .json.token)
 ```
 
-The response also sets a `session` cookie with the same token, but URL-encoded. The bearer token is the one from the body, because the encoded cookie value gets a 401.
+The response also sets a `session` cookie with the same token, but URL-encoded. Use the token from the body, because the encoded cookie value gets a 401 as a bearer token.
 
 ## Keep a Local Copy of Videos
 
-Analysis across videos keeps the fetched videos in one shared place, so later sessions can reuse them instead of fetching the whole library again. Each `getFullSession` result is saved unchanged as `~/.local/share/zamak/videos/<youtubeId>.json`.
+For analysis across videos, keep the videos you fetch in one shared place, so later sessions can reuse them instead of fetching the whole library again. Save each `getFullSession` result as `~/.local/share/zamak/videos/<youtubeId>.json`, unchanged.
 
-The server changes a video's `editedAt` only when its content changes, and `videos/listVideos` returns it for every video. So a local file is current when its `video.editedAt` equals the one from `listVideos`, and a video needs fetching again only when they differ or the file is missing. A local video that `listVideos` no longer returns was deleted on the server.
+The server changes a video's `editedAt` only when its content changes, and `videos/listVideos` returns it for every video. So before you read a local file, compare its `video.editedAt` with the one from `listVideos`, and fetch the video again only when they differ or the file is missing. A local video that `listVideos` no longer returns was deleted on the server.
 
-A change to a video starts from a fresh `getFullSession`, as the next section describes, rather than from the local copy.
+To change a video, read it with `getFullSession` first, as the next section describes, rather than from the local copy.
 
 ## Edit a Video's Captions and Bookmarks
 
-1. `videos/getFullSession { youtubeId }` reads the video. It returns `{ video, captions, bookmarks }`, or `null` when the server doesn't have the video. A bookmark points at its row by `captionId`, the row's server id, and a row's position is its `idx`. The video's `vssId1` and `vssId2` name the tracks the rows were first built from, and a rewrite such as fix-asr keeps them.
-2. `videos/updateCaption { videoId, idx, text1?, text2? }` fixes a row.
-3. These change bookmarks by their server `id`:
+1. Read the video with `videos/getFullSession { youtubeId }`. It returns `{ video, captions, bookmarks }`, or `null` when the server doesn't have the video. A bookmark points at its row by `captionId`, the row's server id, and a row's position is its `idx`. The video's `vssId1` and `vssId2` name the tracks the rows were first built from, and a rewrite such as fix-asr keeps them.
+2. Fix a row with `videos/updateCaption { videoId, idx, text1?, text2? }`.
+3. Change bookmarks by their server `id`:
    - `bookmarks/updateBookmark { id, text?, offset?, context?, translation?, etymology?, notes? }`
    - `bookmarks/createBookmarks { bookmarks: [{ videoId, captionId, text, side, offset, ... }] }`
    - `bookmarks/deleteBookmark { id }`
 
-They suit small fixes, such as one misheard line and the bookmark on its word, better than rewriting the whole video with `importVideo`, because they leave every other row and bookmark untouched.
+Use these for small fixes, such as one misheard line and the bookmark on its word, rather than rewriting the whole video with `importVideo`. They leave every other row and bookmark untouched.
 
-`updateCaption` doesn't move the row's bookmarks. When a fix changes a bookmarked word or shifts its position, an `updateBookmark` follows it, with `text` and `offset` set to where the word now sits and `context` to the new row text. The server rejects a `text` that isn't at `offset` in the row's `text1`, or `text2` for a side 1 bookmark, so the row is fixed first. It also rejects `text` and `offset` changes on a bookmark whose `captionId` is null, because its row was deleted.
+`updateCaption` doesn't move the row's bookmarks. When a fix changes a bookmarked word or shifts its position, follow it with `updateBookmark`, setting `text` and `offset` to where the word now sits and `context` to the new row text. The server rejects a `text` that isn't at `offset` in the row's `text1`, or `text2` for a side 1 bookmark, so fix the row first. It also rejects `text` and `offset` changes on a bookmark whose `captionId` is null, because its row was deleted.
 
-The ids come from `getFullSession`, not from an AI prompt the app copied. The app's ids are local, and the server recreates its bookmarks under new ids on every push, so the two rarely match. An AI result matches the server's bookmarks by `text` and row instead.
+Take the ids from `getFullSession`, not from an AI prompt the app copied. The app's ids are local, and the server recreates its bookmarks under new ids on every push, so the two rarely match. Match the AI result to the server's bookmarks by `text` and row instead.
 
 ## Replace or Create a Video
 
-`videos/importVideo` writes a whole video, such as after a Fix ASR pass over all of it. It takes the same `{ video, captions, bookmarks }` shape as [`import.json`](generate-import-json.md), and it replaces all of the video's captions and bookmarks. When the server doesn't have the video, `importVideo` creates it, so a new video doesn't need a push from the app first.
+To replace all of a video's captions, such as after a Fix ASR pass over the whole video, call `videos/importVideo` with the whole video. It takes the same `{ video, captions, bookmarks }` shape as [`import.json`](generate-import-json.md), and it replaces all of the video's captions and bookmarks. When the server doesn't have the video, `importVideo` creates it, so a new video doesn't need a push from the app first.
 
-Its `video` also needs `vssId1` and `vssId2`. For a video on the server, they are the ones from `getFullSession`. For a new video, they are the ids of the tracks the rows were built from, as [Caption Track IDs](generate-import-json.md#caption-track-ids-vssid) describes. The app looks a track up by its exact id, so it can't match a guessed id to any of the video's tracks.
+Its `video` also needs `vssId1` and `vssId2`. For a video on the server, copy them from `getFullSession`. For a new video, take the ids of the tracks you built the rows from, as [Caption Track IDs](generate-import-json.md#caption-track-ids-vssid) describes. The app looks a track up by its exact id, so it can't match a guessed id to any of the video's tracks.
 
-`language1` and `language2` are the language code at the end of each id, such as `en-US` for `.en-US`, because the app derives them that way when it saves the video.
+Set `language1` and `language2` to the language code at the end of each id, such as `en-US` for `.en-US`, because the app derives them that way when it saves the video.
 
 ## Sync With the App
 
