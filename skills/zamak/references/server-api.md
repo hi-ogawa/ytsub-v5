@@ -31,7 +31,7 @@ The response also sets a `session` cookie with the same token, but URL-encoded. 
 
 For analysis across videos, keep the videos you fetch in one shared place, so later sessions can reuse them instead of fetching the whole library again. Save each `getFullSession` result as `~/.local/share/zamak/videos/<youtubeId>.json`, unchanged.
 
-The server changes a video's `editedAt` only when its content changes, and `videos/listVideos` returns it for every video. So before you read a local file, compare its `video.editedAt` with the one from `listVideos`, and fetch the video again only when they differ or the file is missing. A local video that `listVideos` no longer returns was deleted on the server.
+A video's `editedAt` changes only when its content changes. The side that makes the edit sets it from its own clock, so an edit through this API takes the server's time. `videos/listVideos` returns it for every video. So before you read a local file, compare its `video.editedAt` with the one from `listVideos`, and fetch the video again only when they differ or the file is missing. A local video that `listVideos` no longer returns was deleted on the server.
 
 To change a video, read it with `getFullSession` first, as the next section describes, rather than from the local copy.
 
@@ -48,7 +48,7 @@ Use these for small fixes, such as one misheard line and the bookmark on its wor
 
 `updateCaption` doesn't move the row's bookmarks. When a fix changes a bookmarked word or shifts its position, follow it with `updateBookmark`, setting `text` and `offset` to where the word now sits and `context` to the new row text. The server rejects a `text` that isn't at `offset` in the row's `text1`, or `text2` for a side 1 bookmark, so fix the row first. It also rejects `text` and `offset` changes on a bookmark whose `captionId` is null, because its row was deleted.
 
-Take the ids from `getFullSession`, not from an AI prompt the app copied. The app's ids are local, and the server recreates its bookmarks under new ids on every push, so the two rarely match. Match the AI result to the server's bookmarks by `text` and row instead.
+Take the ids from `getFullSession`, not from an AI prompt the app copied. The app's ids are local, and the server's ids change on every push, as [Sync With the App](#sync-with-the-app) describes, so the two rarely match. Match the AI result to the server's bookmarks by `text` and row instead.
 
 ## Replace or Create a Video
 
@@ -60,8 +60,6 @@ Set `language1` and `language2` to the language code at the end of each id, such
 
 ## Sync With the App
 
-The app keeps sessions in the browser and syncs them with the server one whole video at a time. Push and pull each replace the other side's copy. A push replaces the server's captions and bookmarks with the local session, and a pull replaces the local session with the server's copy. So the server holds what the user last pushed, plus any edits made through this API since then.
-
-A push recreates every bookmark under a new id, and it carries the local edit time over as the video's `editedAt`. So bookmark ids that differ from an earlier `getFullSession`, or a changed `editedAt`, show that the user pushed since that read. An edit through this API changes `editedAt` too, to the server's time.
+The app keeps sessions in the browser and syncs them with the server one whole video at a time. Push and pull each replace the other side's copy. A push replaces the server's captions and bookmarks with the local session, recreating every bookmark under a new id and keeping the local edit time as the video's `editedAt`. A pull replaces the local session with the server's copy. So the server holds what the user last pushed, plus any edits made through this API since then.
 
 After an edit through this API, the app sees that the server's copy changed. When the user has no local changes since their last sync, the video needs a pull, which brings the edit into the app. When they do, it's a conflict, and the user keeps one copy by pushing or pulling. A push replaces the API edit with their local copy, and a pull replaces local changes that never reached the server. Either is a normal outcome, and a later `getFullSession` shows which one happened. New bookmark ids mean a push replaced the edit, and the same ids with the edit in place mean the server's copy stands.
