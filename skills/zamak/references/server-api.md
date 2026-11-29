@@ -31,7 +31,7 @@ The response also sets a `session` cookie with the same token, but URL-encoded. 
 
 For analysis across videos, keep the videos you fetch in one shared place, so later sessions can reuse them instead of fetching the whole library again. Save each `getFullSession` result as `~/.local/share/zamak/videos/<youtubeId>.json`, unchanged.
 
-The server changes a video's `editedAt` only when its content changes, and `videos/listVideos` returns it for every video. So before you read a local file, compare its `video.editedAt` with the one from `listVideos`, and fetch the video again only when they differ or the file is missing. A local video that `listVideos` no longer returns was deleted on the server.
+A video's `editedAt` changes only when its content changes. The side that makes the edit sets it from its own clock, so an edit through this API takes the server's time. `videos/listVideos` returns it for every video. So before you read a local file, compare its `video.editedAt` with the one from `listVideos`, and fetch the video again only when they differ or the file is missing. A local video that `listVideos` no longer returns was deleted on the server.
 
 To change a video, read it with `getFullSession` first, as the next section describes, rather than from the local copy.
 
@@ -48,7 +48,7 @@ Use these for small fixes, such as one misheard line and the bookmark on its wor
 
 `updateCaption` doesn't move the row's bookmarks. When a fix changes a bookmarked word or shifts its position, follow it with `updateBookmark`, setting `text` and `offset` to where the word now sits and `context` to the new row text. The server rejects a `text` that isn't at `offset` in the row's `text1`, or `text2` for a side 1 bookmark, so fix the row first. It also rejects `text` and `offset` changes on a bookmark whose `captionId` is null, because its row was deleted.
 
-Take the ids from `getFullSession`, not from an AI prompt the app copied. The app's ids are local, and the server recreates its bookmarks under new ids on every push, so the two rarely match. Match the AI result to the server's bookmarks by `text` and row instead.
+Take the ids from `getFullSession`, not from an AI prompt the app copied. The app's ids are local, and the server's ids change on every push, as [Share a Video With the App](#share-a-video-with-the-app) describes, so the two rarely match. Match the AI result to the server's bookmarks by `text` and row instead.
 
 ## Replace or Create a Video
 
@@ -58,6 +58,10 @@ Its `video` also needs `vssId1` and `vssId2`. For a video on the server, copy th
 
 Set `language1` and `language2` to the language code at the end of each id, such as `en-US` for `.en-US`, because the app derives them that way when it saves the video.
 
-## Keep the Server's Copy Current
+## Share a Video With the App
 
-The app keeps sessions in the browser and syncs them with the server one whole video at a time. A change on the server marks the video as changed there, and the user then pulls it, which replaces their local copy. So before you edit a video, make sure the user has pushed their latest local changes, because a pull drops anything that never reached the server.
+The app syncs one whole video at a time, and push and pull each replace the other side's copy. A push also recreates every bookmark under a new id.
+
+- The server holds the user's last push, not their latest local state.
+- An edit through this API reaches the app only when the user pulls. Until then, a push from the app replaces it.
+- New bookmark ids since an edit mean a push replaced it.

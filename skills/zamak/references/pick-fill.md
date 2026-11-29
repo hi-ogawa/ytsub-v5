@@ -24,7 +24,7 @@ Pick every word that passes this test, with no target count. Before you add a pi
 
 ## Return the Picks
 
-If there are more than 150 captions, process ~150 at a time. After each batch, return its picks as one result, say where you stopped, and ask the user to say "continue".
+One result covers about 150 captions at most, so a longer video takes several results. Each one says where it stopped, so the next one picks up from there.
 
 ```json
 {
