@@ -48,7 +48,7 @@ Use these for small fixes, such as one misheard line and the bookmark on its wor
 
 `updateCaption` doesn't move the row's bookmarks. When a fix changes a bookmarked word or shifts its position, follow it with `updateBookmark`, setting `text` and `offset` to where the word now sits and `context` to the new row text. The server rejects a `text` that isn't at `offset` in the row's `text1`, or `text2` for a side 1 bookmark, so fix the row first. It also rejects `text` and `offset` changes on a bookmark whose `captionId` is null, because its row was deleted.
 
-Take the ids from `getFullSession`, not from an AI prompt the app copied. The app's ids are local, and the server's ids change on every push, as [Sync With the App](#sync-with-the-app) describes, so the two rarely match. Match the AI result to the server's bookmarks by `text` and row instead.
+Take the ids from `getFullSession`, not from an AI prompt the app copied. The app's ids are local, and the server's ids change on every push, as [Share a Video With the App](#share-a-video-with-the-app) describes, so the two rarely match. Match the AI result to the server's bookmarks by `text` and row instead.
 
 ## Replace or Create a Video
 
@@ -58,8 +58,10 @@ Its `video` also needs `vssId1` and `vssId2`. For a video on the server, copy th
 
 Set `language1` and `language2` to the language code at the end of each id, such as `en-US` for `.en-US`, because the app derives them that way when it saves the video.
 
-## Sync With the App
+## Share a Video With the App
 
-The app keeps sessions in the browser and syncs them with the server one whole video at a time. Push and pull each replace the other side's copy. A push replaces the server's captions and bookmarks with the local session, recreating every bookmark under a new id and keeping the local edit time as the video's `editedAt`. A pull replaces the local session with the server's copy. So the server holds what the user last pushed, plus any edits made through this API since then.
+The app syncs one whole video at a time, and push and pull each replace the other side's copy. A push also recreates every bookmark under a new id.
 
-After an edit through this API, the app sees that the server's copy changed. When the user has no local changes since their last sync, the video needs a pull, which brings the edit into the app. When they do, it's a conflict, and the user keeps one copy by pushing or pulling. A push replaces the API edit with their local copy, and a pull replaces local changes that never reached the server. Either is a normal outcome, and a later `getFullSession` shows which one happened. New bookmark ids mean a push replaced the edit, and the same ids with the edit in place mean the server's copy stands.
+- The server holds the user's last push, not their latest local state.
+- An edit through this API reaches the app only when the user pulls. Until then, a push from the app replaces it.
+- New bookmark ids since an edit mean a push replaced it.
