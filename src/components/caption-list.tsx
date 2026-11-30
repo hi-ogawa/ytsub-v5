@@ -394,6 +394,8 @@ function BookmarkWord({
           fontSize: `${textSize - 2}px`,
           width: "21em",
           maxWidth: "var(--radix-popover-content-available-width)",
+          maxHeight: "var(--radix-popover-content-available-height)",
+          overflowY: "auto",
         }}
         side="top"
         avoidCollisions
@@ -432,7 +434,7 @@ function BookmarkWord({
           </span>
         )}
         {bookmark.notes && (
-          <span className="mt-1 block max-h-[8em] overflow-y-auto text-muted-foreground">
+          <span className="mt-1 block text-muted-foreground">
             {bookmark.notes}
           </span>
         )}
