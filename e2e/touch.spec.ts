@@ -23,14 +23,15 @@ test("dropdown toggles on tap but not on a scroll that starts on its trigger", a
 
   await trigger.tap();
   await expect(menu).toBeVisible();
-  await page.touchscreen.tap(5, 5);
+  // The menu is non-modal, so a tap outside also reaches what's under it. The
+  // middle of the header has nothing to tap.
+  await page.getByRole("banner").tap();
   await expect(menu).not.toBeVisible();
 
   // A tap on the trigger of an open menu closes it, rather than closing and
-  // reopening it. Tap by position, because the modal menu sets
-  // pointer-events:none on the page, which fails locator.tap()'s checks.
+  // reopening it.
   await trigger.tap();
   await expect(menu).toBeVisible();
-  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  await trigger.tap();
   await expect(menu).not.toBeVisible();
 });
