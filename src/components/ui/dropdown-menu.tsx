@@ -12,21 +12,23 @@ const DropdownMenuOpenContext = createContext<
   [boolean, (open: boolean) => void] | undefined
 >(undefined);
 
-function DropdownMenu({
-  modal,
-  ...props
-}: Omit<
-  ComponentProps<typeof DropdownMenuPrimitive.Root>,
-  "open" | "defaultOpen" | "onOpenChange"
->) {
-  const container = usePortalContainer();
+/**
+ * Menus are non-modal. A modal menu sets pointer-events:none and
+ * overflow:hidden on document.body while it's open, and each change restyles
+ * the whole document, which is slow on the watch page with its row for every
+ * caption.
+ */
+function DropdownMenu(
+  props: Omit<
+    ComponentProps<typeof DropdownMenuPrimitive.Root>,
+    "modal" | "open" | "defaultOpen" | "onOpenChange"
+  >,
+) {
   const [open, setOpen] = useState(false);
-  // In extension (shadow DOM), modal must be false to avoid setting
-  // pointer-events:none and overflow:hidden on document.body.
   return (
     <DropdownMenuOpenContext.Provider value={[open, setOpen]}>
       <DropdownMenuPrimitive.Root
-        modal={modal ?? (container ? false : undefined)}
+        modal={false}
         open={open}
         onOpenChange={setOpen}
         {...props}
@@ -37,15 +39,14 @@ function DropdownMenu({
 
 /**
  * Radix toggles the menu on pointerdown, before the browser knows whether a
- * touch is a tap or a scroll. A modal menu that opens then locks the page, so
- * the scroll never happens. The trigger toggles on click instead, which the
- * browser fires only for a tap.
+ * touch is a tap or a scroll, so a scroll that starts on the trigger would open
+ * the menu. The trigger toggles on click instead, which the browser fires only
+ * for a tap.
  *
  * A press on the trigger of an open menu closes the menu on pointerdown, as a
  * press outside its content, before the click arrives. So the click toggles
  * from the state the menu had when the press started, and only for a press
- * that started on the trigger. A modal menu blocks pointer events outside it,
- * so that pointerdown never reaches the trigger.
+ * that started on the trigger.
  */
 function DropdownMenuTrigger({
   onPointerDown,
