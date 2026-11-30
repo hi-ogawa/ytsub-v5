@@ -13,7 +13,7 @@ The word's origin or structure when it helps learning, otherwise an empty string
 - Sino-Korean: Hanja, followed by Japanese kanji when they differ (`價格 / 価格`, `希望`)
 - auxiliary verb compounds: `잊다 + 버리다`
 - passive, causative, and nominalization: `듣다 + 리 (passive)`, `웃다 + 기 (causative)`, `걷다 + 음 (nominalization)`
-- compounds, with each root before sound change and each native root's meaning in parentheses: `목 (throat) + 숨 (breath)` for 목숨, `개 (dog) + 아지 (diminutive)` for 강아지, `갈비 (ribs) + 湯` for 갈비탕. Hanja need no gloss, because the characters carry their meaning.
+- compounds, with each root before sound change and each native root's meaning in parentheses: `목 (throat) + 숨 (breath)` for 목숨, `개 (dog) + 아지 (diminutive)` for 강아지, `갈비 (ribs) + 湯` for 갈비탕. Hanja stay unglossed here, and `notes` explains the characters of a word Japanese doesn't use.
 - loanwords, with the borrowing path: `computer`, `アルバイト / Arbeit`
 - contractions: the full form, such as `아이` for 애
 
@@ -26,6 +26,7 @@ A note adds what the row and the etymology don't already show. The app shows eac
 - a contrast with a near-synonym or a similar form, especially one the video sets up, such as 번거롭다 (fiddly, with many steps) against 귀찮다 (can't be bothered) when 귀찮아 answers it in the next line
 - a common use beyond this caption, such as 옆구리(를) 찌르다 (nudge someone to act) for 옆구리
 - a Hanja homophone the reading hides, such as 豪氣 in 호기롭게 against 好奇 in 호기심, both read 호
+- for a Sino-Korean word Japanese doesn't use, what each character contributes to its meaning, such as 訓 (teach) + 長 (head) for 훈장, the master of a village school
 - for an idiom built on a concrete image, that image in one clause, such as for 딴지 걸다: 딴지 (= 딴죽) is a leg-hook trip, so hooking one means raising petty objections
 - when the pick is the less common form in its family, that it is, with the usual one, such as 굉장한 next to 굉장히, the form common in speech
 - a Japanese parallel or gap, only when it actually helps understand the word, such as 생소하다, everyday in Korean while 生疎 is bookish
