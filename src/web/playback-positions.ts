@@ -1,3 +1,4 @@
+import type { YouTubeIframePlayer } from "../components/youtube-player.tsx";
 import { captionPanelPreferences } from "../lib/caption-panel-preferences.ts";
 
 const MAX_ENTRIES = 50;
@@ -10,10 +11,59 @@ export function getPlaybackPosition(youtubeId: string): number | undefined {
 }
 
 /**
+ * Save the playback position every few seconds while playing, when playback
+ * stops, and when the page hides, since a phone can discard a hidden page
+ * without warning, until the returned function is called.
+ */
+export function startSavingPlaybackPosition(
+  youtubeId: string,
+  player: YouTubeIframePlayer,
+): () => void {
+  const save = () => {
+    // Unstarted or cued: there is nothing new to save, and the time can read 0
+    // rather than where the player starts
+    const state = player.getPlayerState();
+    if (state === -1 || state === 5) {
+      return;
+    }
+    savePlaybackPosition(youtubeId, {
+      time: player.getCurrentTime(),
+      duration: player.getDuration(),
+    });
+  };
+  const saveWhilePlaying = () => {
+    if (player.getPlayerState() === 1) {
+      save();
+    }
+  };
+  // Paused or ended
+  const saveOnStop = (event: { data: number }) => {
+    if (event.data === 2 || event.data === 0) {
+      save();
+    }
+  };
+  const saveOnHide = () => {
+    if (document.visibilityState === "hidden") {
+      save();
+    }
+  };
+  const interval = setInterval(saveWhilePlaying, 5000);
+  player.addEventListener("onStateChange", saveOnStop);
+  document.addEventListener("visibilitychange", saveOnHide);
+  window.addEventListener("pagehide", save);
+  return () => {
+    clearInterval(interval);
+    player.removeEventListener("onStateChange", saveOnStop);
+    document.removeEventListener("visibilitychange", saveOnHide);
+    window.removeEventListener("pagehide", save);
+  };
+}
+
+/**
  * Save the playback time of a video, or forget it once the video is nearly
  * finished, keeping only the most recently saved videos.
  */
-export function savePlaybackPosition(
+function savePlaybackPosition(
   youtubeId: string,
   { time, duration }: { time: number; duration: number },
 ): void {

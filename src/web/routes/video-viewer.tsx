@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import {
   type BookmarksPageTarget,
@@ -11,9 +11,11 @@ import {
 import { CaptionPanelRuntime } from "../../lib/caption-panel-runtime.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import type { UseSync } from "../../lib/sync.ts";
-import { useSavePlaybackPosition } from "../components/use-save-playback-position.ts";
 import { useWebSync } from "../components/use-web-sync.ts";
-import { getPlaybackPosition } from "../playback-positions.ts";
+import {
+  getPlaybackPosition,
+  startSavingPlaybackPosition,
+} from "../playback-positions.ts";
 
 export function VideoViewerPage({ storage }: { storage: CaptionStorage }) {
   const { youtubeId } = useParams<"youtubeId">();
@@ -61,7 +63,11 @@ export function VideoViewer({
     start: playFrom,
     autoplay: startTime !== undefined,
   });
-  useSavePlaybackPosition(youtubeId, player);
+  useEffect(() => {
+    if (player) {
+      return startSavingPlaybackPosition(youtubeId, player);
+    }
+  }, [youtubeId, player]);
 
   return (
     <div className="flex h-full w-full flex-col lg:flex-row lg:gap-2 lg:p-2">
