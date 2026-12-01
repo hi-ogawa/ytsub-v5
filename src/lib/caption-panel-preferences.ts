@@ -9,6 +9,7 @@ const DEFAULT_PREFERENCES = {
   autoScroll: true,
   fabOpen: {},
   panelWidth: PANEL_WIDTH.default,
+  playbackPositions: {},
   textSize: TEXT_SIZE.default,
 };
 
@@ -26,6 +27,10 @@ const preferencesSchema = z
       .min(PANEL_WIDTH.min)
       .max(PANEL_WIDTH.max)
       .catch(DEFAULT_PREFERENCES.panelWidth),
+    // Where playback of each video left off, which the web viewer resumes.
+    playbackPositions: z
+      .record(z.string(), z.object({ time: z.number(), savedAt: z.number() }))
+      .catch(DEFAULT_PREFERENCES.playbackPositions),
     textSize: z
       .number()
       .int()
