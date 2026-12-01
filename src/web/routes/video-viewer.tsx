@@ -11,11 +11,9 @@ import {
 import { CaptionPanelRuntime } from "../../lib/caption-panel-runtime.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import type { UseSync } from "../../lib/sync.ts";
+import { useSavePlaybackPosition } from "../components/use-save-playback-position.ts";
 import { useWebSync } from "../components/use-web-sync.ts";
-import {
-  getPlaybackPosition,
-  useSavePlaybackPosition,
-} from "../playback-positions.ts";
+import { getPlaybackPosition } from "../playback-positions.ts";
 
 export function VideoViewerPage({ storage }: { storage: CaptionStorage }) {
   const { youtubeId } = useParams<"youtubeId">();
