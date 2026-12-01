@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import {
   type BookmarksPageTarget,
   CaptionPanel,
 } from "../../components/caption-panel.tsx";
 import {
+  type YouTubeIframePlayer,
   type YTPlayer,
   useYouTubePlayer,
 } from "../../components/youtube-player.tsx";
@@ -12,6 +13,10 @@ import { CaptionPanelRuntime } from "../../lib/caption-panel-runtime.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import type { UseSync } from "../../lib/sync.ts";
 import { useWebSync } from "../components/use-web-sync.ts";
+import {
+  getPlaybackPosition,
+  savePlaybackPosition,
+} from "../playback-positions.ts";
 
 export function VideoViewerPage({ storage }: { storage: CaptionStorage }) {
   const { youtubeId } = useParams<"youtubeId">();
@@ -49,11 +54,17 @@ export function VideoViewer({
   useSync: UseSync;
   bookmarksPageTarget: BookmarksPageTarget;
 }) {
-  // Where a browser blocks autoplay, as mobile browsers do on a page opened
-  // from a link, the player waits paused there until the first tap.
+  // A `?t` link plays from its scene, though where a browser blocks autoplay,
+  // as mobile browsers do on a page opened from a link, the player waits
+  // paused there until the first tap. Without one, the player waits paused
+  // where playback left off.
+  const [resumeTime] = useState(() => getPlaybackPosition(youtubeId));
+  const playFrom = startTime ?? resumeTime;
   const { ref: playerElRef, player } = useYouTubePlayer(youtubeId, {
-    playFrom: startTime,
+    start: playFrom,
+    autoplay: startTime !== undefined,
   });
+  useSavePlaybackPosition(youtubeId, player);
 
   return (
     <div className="flex h-full w-full flex-col lg:flex-row lg:gap-2 lg:p-2">
@@ -74,7 +85,7 @@ export function VideoViewer({
           key={youtubeId}
           storage={storage}
           youtubeId={youtubeId}
-          startTime={startTime}
+          startTime={playFrom}
           player={player}
           useSync={useSync}
           bookmarksPageTarget={bookmarksPageTarget}
@@ -82,6 +93,60 @@ export function VideoViewer({
       </div>
     </div>
   );
+}
+
+/**
+ * Save the playback position every few seconds while playing, when playback
+ * stops, and when the page hides, since a phone can discard a hidden page
+ * without warning.
+ */
+function useSavePlaybackPosition(
+  youtubeId: string,
+  player?: YouTubeIframePlayer,
+) {
+  useEffect(() => {
+    if (!player) {
+      return;
+    }
+    const save = () => {
+      // Unstarted or cued: there is nothing new to save, and the time can
+      // read 0 rather than where the player starts
+      const state = player.getPlayerState();
+      if (state === -1 || state === 5) {
+        return;
+      }
+      savePlaybackPosition(youtubeId, {
+        time: player.getCurrentTime(),
+        duration: player.getDuration(),
+      });
+    };
+    const saveWhilePlaying = () => {
+      if (player.getPlayerState() === 1) {
+        save();
+      }
+    };
+    // Paused or ended
+    const saveOnStop = (event: { data: number }) => {
+      if (event.data === 2 || event.data === 0) {
+        save();
+      }
+    };
+    const saveOnHide = () => {
+      if (document.visibilityState === "hidden") {
+        save();
+      }
+    };
+    const interval = setInterval(saveWhilePlaying, 5000);
+    player.addEventListener("onStateChange", saveOnStop);
+    document.addEventListener("visibilitychange", saveOnHide);
+    window.addEventListener("pagehide", save);
+    return () => {
+      clearInterval(interval);
+      player.removeEventListener("onStateChange", saveOnStop);
+      document.removeEventListener("visibilitychange", saveOnHide);
+      window.removeEventListener("pagehide", save);
+    };
+  }, [youtubeId, player]);
 }
 
 /** `?t=<seconds>` opens the video at a scene, as Anki cards link to it. */
