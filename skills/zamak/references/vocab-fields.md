@@ -6,6 +6,8 @@ Pick & Fill and Fill Bookmarks both return these three fields for each word.
 
 The English meaning in this caption, not a dictionary dump. Keep it concise. When the word is an inflected verb or adjective, end with its dictionary form in parentheses, such as `as if wandering lost (헤매다)` for 헤매듯, so the learner can look it up. A noun with a particle needs none, because the noun already shows in the row.
 
+Translate only the picked text. Words from the rest of the row that the English needs go in parentheses, such as `(can't) play along (받아주다)` for 받아주겠다 in 못 받아주겠다. When the pick is one part of a set phrase, give that part's own meaning and leave the phrase to `notes`. For 부린다고 in 억지를 부린다고, that is `putting on, acting out (부리다)`, with 억지(를) 부리다 (be unreasonable) in the note, because "being unreasonable" would put 억지's meaning on 부리다.
+
 ## etymology
 
 The word's origin or structure when it helps learning, otherwise an empty string. Use a minimal format with no explanations beyond a short gloss:
