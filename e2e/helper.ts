@@ -85,7 +85,8 @@ export async function openPulledVideo(page: Page, youtubeId: string) {
   await test.step(
     "Open pulled video",
     async () => {
-      // No test checks playback, so keep the YouTube player off the network
+      // Keep the YouTube player off the network, which fakeYouTubePlayer
+      // replaces for tests that need a player
       await page.route("https://www.youtube.com/**", (route) => route.abort());
       await login(page);
       const card = page.getByTestId(`video-card-${youtubeId}`);
@@ -97,6 +98,50 @@ export async function openPulledVideo(page: Page, youtubeId: string) {
     },
     { box: true },
   );
+}
+
+/**
+ * Serve a paused IFrame API player of a 600s video, whose time a test sets
+ * and whose constructor options it reads.
+ */
+export async function fakeYouTubePlayer(page: Page) {
+  await page.route("https://www.youtube.com/iframe_api", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: `
+        window.YT = {
+          Player: class {
+            constructor(element, options) {
+              window.fakePlayerVars = options.playerVars;
+              setTimeout(() => options.events.onReady());
+            }
+            getPlayerState() { return 2; }
+            getCurrentTime() { return window.fakePlayerTime ?? 0; }
+            getDuration() { return 600; }
+            playVideo() {}
+            pauseVideo() {}
+            seekTo() {}
+            addEventListener() {}
+            removeEventListener() {}
+            destroy() {}
+          },
+        };
+        window.onYouTubeIframeAPIReady();
+      `,
+    }),
+  );
+}
+
+export async function setFakePlayerTime(page: Page, time: number) {
+  await page.waitForFunction(() => "fakePlayerVars" in window);
+  await page.evaluate((time) => {
+    Object.assign(window, { fakePlayerTime: time });
+  }, time);
+}
+
+export async function getFakePlayerVars(page: Page): Promise<unknown> {
+  await page.waitForFunction(() => "fakePlayerVars" in window);
+  return page.evaluate(() => Reflect.get(window, "fakePlayerVars"));
 }
 
 /** Distance in pixels between a caption row's center and its list's center. */

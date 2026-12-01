@@ -1,9 +1,12 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import {
+  fakeYouTubePlayer,
+  getFakePlayerVars,
   getOffsetFromListCenter,
   login,
   openPulledVideo,
   SEED_YOUTUBE_ID,
+  setFakePlayerTime,
   setupDb,
 } from "./helper.ts";
 
@@ -82,50 +85,6 @@ test("viewer resumes paused where playback left off, unless a link or the end sa
   await expect(page.locator("[data-index='0']")).toBeInViewport();
   expect(await getFakePlayerVars(page)).toBeUndefined();
 });
-
-/**
- * Serve a paused IFrame API player of a 600s video, whose time a test sets
- * and whose constructor options it reads.
- */
-async function fakeYouTubePlayer(page: Page) {
-  await page.route("https://www.youtube.com/iframe_api", (route) =>
-    route.fulfill({
-      contentType: "text/javascript",
-      body: `
-        window.YT = {
-          Player: class {
-            constructor(element, options) {
-              window.fakePlayerVars = options.playerVars;
-              setTimeout(() => options.events.onReady());
-            }
-            getPlayerState() { return 2; }
-            getCurrentTime() { return window.fakePlayerTime ?? 0; }
-            getDuration() { return 600; }
-            playVideo() {}
-            pauseVideo() {}
-            seekTo() {}
-            addEventListener() {}
-            removeEventListener() {}
-            destroy() {}
-          },
-        };
-        window.onYouTubeIframeAPIReady();
-      `,
-    }),
-  );
-}
-
-async function setFakePlayerTime(page: Page, time: number) {
-  await page.waitForFunction(() => "fakePlayerVars" in window);
-  await page.evaluate((time) => {
-    Object.assign(window, { fakePlayerTime: time });
-  }, time);
-}
-
-async function getFakePlayerVars(page: Page): Promise<unknown> {
-  await page.waitForFunction(() => "fakePlayerVars" in window);
-  return page.evaluate(() => Reflect.get(window, "fakePlayerVars"));
-}
 
 test("server-only video downloads in the viewer", async ({ page }) => {
   await page.route("https://www.youtube.com/**", (route) => route.abort());
