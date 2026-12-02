@@ -177,7 +177,7 @@ The goal is clean, well-segmented text1/text2 pairs where translations correspon
 
 ### Wrong Words in the Source
 
-When the source has a wrong word, from the ASR, a caption, or the speaker, a row can keep it or give the word that was meant. Both are reasonable, and which one helps the user more depends on the line. 벌리지 for 벌이지 is better corrected, because it leads a learner to the wrong verb. A misspelling that people in the video laugh at is better kept, because the scene is about it.
+When the source has a wrong word, from the ASR, a caption, or the speaker, a row can keep it or give the word that was meant. Both are reasonable, and which one helps the user more depends on the line. Keeping 일을 크게 벌리지 teaches 벌리다 (spread apart), when the line means 벌이다 (start, take on). Correcting a misspelling that people in the video laugh at hides what they are laughing at.
 
 ### Zip Aligned Tracks First (Scenario A)
 
