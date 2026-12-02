@@ -40,8 +40,11 @@ test("review a card from the deck list", async ({ page }) => {
   await deckLink.click();
 
   await expect(page).toHaveURL(`/decks/${deck.id}/review`);
-  await expect(page.getByRole("link", { name: "Korean" })).toBeVisible();
-  await expect(page.getByLabel("New 1")).toBeVisible();
+  // Only the review page has the deck in its header. The deck list, which can
+  // still be on screen here, has the same name and counts in its rows.
+  const header = page.getByRole("banner");
+  await expect(header.getByRole("link", { name: "Korean" })).toBeVisible();
+  await expect(header.getByLabel("New 1")).toBeVisible();
   await expect(page.getByText(bookmark.text, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Show answer" }).click();
   await expect(page.getByText(bookmark.translation)).toBeVisible();
