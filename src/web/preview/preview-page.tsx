@@ -50,15 +50,19 @@ export function Component() {
     });
   }
 
-  function renderHeader(status?: React.ReactNode) {
+  function renderHeader(parts?: {
+    breadcrumb: React.ReactNode;
+    status: React.ReactNode;
+  }) {
     return (
       <AppHeader
         homeHref="/_preview"
         decksHref={getPageHref({ page: "decks" })}
         storage={storage}
         authenticated={false}
+        breadcrumb={parts?.breadcrumb}
       >
-        {status}
+        {parts?.status}
       </AppHeader>
     );
   }

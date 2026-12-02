@@ -72,6 +72,7 @@ export function AppHeader({
   decksHref,
   storage,
   authenticated,
+  breadcrumb,
   children,
 }: {
   homeHref: string;
@@ -79,14 +80,24 @@ export function AppHeader({
   decksHref?: string;
   storage: CaptionStorage;
   authenticated: boolean;
+  /** The page under Zamak, such as a link to the deck being reviewed */
+  breadcrumb?: React.ReactNode;
   /** A page's own status, such as the review counts, shown before the menu */
   children?: React.ReactNode;
 }) {
   return (
     <header className="flex h-8 flex-none items-center justify-between border-b px-3 lg:h-10">
-      <Link to={homeHref} className="text-sm font-semibold">
-        Zamak
-      </Link>
+      <div className="flex min-w-0 items-center gap-1.5 text-sm">
+        <Link to={homeHref} className="font-semibold">
+          Zamak
+        </Link>
+        {breadcrumb && (
+          <>
+            <span className="text-muted-foreground">/</span>
+            {breadcrumb}
+          </>
+        )}
+      </div>
       <div className="flex items-center gap-3 text-sm">
         {children}
         <HeaderMenu

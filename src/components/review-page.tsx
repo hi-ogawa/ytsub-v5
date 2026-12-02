@@ -65,8 +65,11 @@ export function ReviewPage({
   deckId: string;
   decksHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
-  /** The app's header, given the counts to show in it */
-  renderHeader: (status: React.ReactNode) => React.ReactNode;
+  /** The app's header, given a link to the deck and the counts to show in it */
+  renderHeader: (parts: {
+    breadcrumb: React.ReactNode;
+    status: React.ReactNode;
+  }) => React.ReactNode;
 }) {
   const queueQuery = useQuery({
     queryKey: ["review", "queue", deckId],
@@ -74,6 +77,10 @@ export function ReviewPage({
     staleTime: Infinity,
     gcTime: 0,
     retry: false,
+  });
+  const decksQuery = useQuery({
+    queryKey: ["review", "decks"],
+    queryFn: () => source.listDecks(),
   });
   const [reviewed, setReviewed] = useState<QueueResponse>();
   const reviewMutation = useMutation({
@@ -84,20 +91,30 @@ export function ReviewPage({
   const [textSize] = captionPanelPreferences.useValue("textSize");
 
   const response = reviewed ?? queueQuery.data;
+  const deckName =
+    decksQuery.data?.find((deck) => deck.id === deckId)?.name ?? "Decks";
 
   return (
     <div
       className="flex h-full flex-col"
       style={{ "--caption-text-size": `${textSize}px` } as React.CSSProperties}
     >
-      {renderHeader(
-        response && (
+      {renderHeader({
+        breadcrumb: (
+          <Link
+            to={decksHref}
+            className="truncate text-muted-foreground hover:text-foreground"
+          >
+            {deckName}
+          </Link>
+        ),
+        status: response && (
           <ReviewCountsView
             counts={response.counts}
             current={response.card && getCountKey(response.card.state)}
           />
         ),
-      )}
+      })}
       {queueQuery.error ? (
         <ReviewMessage error>{String(queueQuery.error)}</ReviewMessage>
       ) : !response ? (
