@@ -3,11 +3,14 @@ import { type Grade, State } from "ts-fsrs";
 /** Cards left today in each of Anki's three queues */
 export type ReviewCounts = { new: number; learning: number; review: number };
 
-/** A card in the review queue, pointing at its bookmark in the local session */
+/**
+ * A card in the review queue, pointing at its bookmark in the local session.
+ * Its video is missing when the bookmark is gone from the server.
+ */
 export type QueueCard = {
   id: string;
   bookmarkId: string;
-  youtubeId: string;
+  youtubeId?: string;
   state: State;
 };
 
