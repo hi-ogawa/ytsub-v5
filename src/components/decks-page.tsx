@@ -30,7 +30,7 @@ export function DecksPage({
         <p className="text-sm text-destructive">{String(decksQuery.error)}</p>
       )}
       <div className="flex flex-col gap-2">
-        {decksQuery.data?.map((deck) => (
+        {decksQuery.data?.items.map((deck) => (
           <Link
             key={deck.id}
             to={reviewHref(deck.id)}

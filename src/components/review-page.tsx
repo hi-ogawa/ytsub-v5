@@ -13,6 +13,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Link } from "react-router";
+import { type Grade, Rating } from "ts-fsrs";
 import { captionPanelPreferences } from "../lib/caption-panel-preferences.ts";
 import {
   type CaptionSession,
@@ -27,7 +28,6 @@ import {
   getCountKey,
   type QueueCard,
   type QueueResponse,
-  type ReviewRating,
   type ReviewSource,
 } from "../lib/review-source.ts";
 import { getLangCodeFromVssId } from "../lib/youtube.ts";
@@ -42,11 +42,11 @@ import {
 /** Caption rows shown on each side of the word's row */
 const CONTEXT_ROWS = 3;
 
-const RATINGS: { rating: ReviewRating; label: string; className: string }[] = [
-  { rating: "again", label: "Again", className: "text-destructive" },
-  { rating: "hard", label: "Hard", className: "" },
-  { rating: "good", label: "Good", className: "" },
-  { rating: "easy", label: "Easy", className: "text-accent" },
+const RATINGS: { rating: Grade; label: string; className: string }[] = [
+  { rating: Rating.Again, label: "Again", className: "text-destructive" },
+  { rating: Rating.Hard, label: "Hard", className: "" },
+  { rating: Rating.Good, label: "Good", className: "" },
+  { rating: Rating.Easy, label: "Easy", className: "text-accent" },
 ];
 
 /**
@@ -94,7 +94,7 @@ export function ReviewPage({
   const [reviewed, setReviewed] = useState<QueueResponse>();
   const [showBack, setShowBack] = useState(false);
   const reviewMutation = useMutation({
-    mutationFn: (input: { id: string; rating: ReviewRating }) =>
+    mutationFn: (input: { id: string; rating: Grade }) =>
       source.reviewCard(input),
     onSuccess: (next) => {
       setReviewed(next);
@@ -105,7 +105,7 @@ export function ReviewPage({
 
   const response = reviewed ?? queueQuery.data;
   const deckName =
-    decksQuery.data?.find((deck) => deck.id === deckId)?.name ?? "Decks";
+    decksQuery.data?.items.find((deck) => deck.id === deckId)?.name ?? "Decks";
 
   return (
     <div
@@ -207,7 +207,7 @@ function ReviewSession({
   showBack: boolean;
   onShowBack: () => void;
   isRating: boolean;
-  onRate: (rating: ReviewRating) => void;
+  onRate: (rating: Grade) => void;
   videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
@@ -309,7 +309,7 @@ function ReviewCard({
   showBack: boolean;
   onShowBack: () => void;
   isRating: boolean;
-  onRate: (rating: ReviewRating) => void;
+  onRate: (rating: Grade) => void;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
   // Each front cues its card's video at the word's line, so revealing the
@@ -334,7 +334,7 @@ function ReviewCard({
     runtime.toggleRepeat(bookmark.captionIndex);
   }
 
-  function onRateCard(rating: ReviewRating) {
+  function onRateCard(rating: Grade) {
     player?.pauseVideo();
     onRate(rating);
   }
@@ -389,7 +389,7 @@ function RatingBar({
   onRate,
 }: {
   disabled: boolean;
-  onRate: (rating: ReviewRating) => void;
+  onRate: (rating: Grade) => void;
 }) {
   return (
     <div className="grid grid-cols-4 divide-x divide-border">
