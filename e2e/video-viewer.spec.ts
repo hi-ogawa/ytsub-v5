@@ -1,12 +1,10 @@
 import { expect, test } from "@playwright/test";
 import {
   fakeYouTubePlayer,
-  getFakePlayerVars,
   getOffsetFromListCenter,
   login,
   openPulledVideo,
   SEED_YOUTUBE_ID,
-  setFakePlayerTime,
   setupDb,
 } from "./helper.ts";
 
@@ -62,28 +60,45 @@ test("viewer resumes where playback left off, unless a link or the end says othe
 }) => {
   await openPulledVideo(page, SEED_YOUTUBE_ID);
   await fakeYouTubePlayer(page);
+  await page.clock.install();
   await page.reload();
+  const getRow = (index: number) => page.locator(`[data-index='${index}']`);
 
-  // A reload fires pagehide, which saves the paused position. Row 30 runs
-  // from 128.7s to 133.8s
-  await setFakePlayerTime(page, 130);
+  // Row 30 runs from 128.7s to 133.8s, and row 31 to 138.5s
+  await getRow(30).click();
+  await expect(getRow(30)).toHaveAttribute("aria-current", "true");
+  await page.clock.fastForward(2000);
   await page.reload();
-  const row = page.locator("[data-index='30']");
-  await expect(row).toHaveAttribute("aria-current", "true");
-  await expect.poll(() => getOffsetFromListCenter(row)).toBeLessThan(2);
-  expect(await getFakePlayerVars(page)).toEqual({ start: 130, autoplay: 1 });
+  await expect(getRow(30)).toHaveAttribute("aria-current", "true");
+  await expect.poll(() => getOffsetFromListCenter(getRow(30))).toBeLessThan(2);
+
+  // The player starts there too, so playing on reaches the next row
+  await getRow(30).click();
+  await page.clock.fastForward(5000);
+  await expect(getRow(31)).toHaveAttribute("aria-current", "true");
+
+  // A seek while paused is kept when leaving within the app
+  await getRow(31).click();
+  await page.getByRole("button", { name: "Next bookmark" }).click();
+  await expect(getRow(36)).toHaveAttribute("aria-current", "true");
+  await page.clock.fastForward(1000);
+  await page.getByTitle("Settings").click();
+  await page.getByRole("menuitem", { name: "Open bookmarks page" }).click();
+  await page.getByTestId(`video-card-${SEED_YOUTUBE_ID}`).click();
+  await expect(getRow(36)).toHaveAttribute("aria-current", "true");
 
   // A ?t link takes precedence
-  await setFakePlayerTime(page, 130);
-  await page.goto(`/videos/${SEED_YOUTUBE_ID}?t=60`);
-  await expect(page.locator("[data-index='0']")).not.toBeInViewport();
-  expect(await getFakePlayerVars(page)).toEqual({ start: 60, autoplay: 1 });
+  await page.goto(`/videos/${SEED_YOUTUBE_ID}?t=130`);
+  await expect(getRow(30)).toHaveAttribute("aria-current", "true");
 
-  // A video stopped near its end starts over
-  await setFakePlayerTime(page, 590);
+  // A video stopped in its last 5%, from 199.5s, starts over. The last row
+  // begins at 197.8s
+  await getRow(51).click();
+  await expect(getRow(51)).toHaveAttribute("aria-current", "true");
+  await page.clock.fastForward(3000);
   await page.goto(`/videos/${SEED_YOUTUBE_ID}`);
-  await expect(page.locator("[data-index='0']")).toBeInViewport();
-  expect(await getFakePlayerVars(page)).toBeUndefined();
+  await expect(getRow(0)).toBeInViewport();
+  await expect(page.locator("[data-index][aria-current]")).toHaveCount(0);
 });
 
 test("server-only video downloads in the viewer", async ({ page }) => {
