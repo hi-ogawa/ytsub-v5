@@ -1,3 +1,4 @@
+import { ORPCError } from "@orpc/server";
 import { and, asc, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import {
   DefaultScheduler,
@@ -46,7 +47,7 @@ export async function getOwnedDeck({
     .where(and(eq(decks.id, deckId), eq(decks.userId, userId)))
     .get();
   if (!deck) {
-    throw new Error(`Deck ${deckId} not found`);
+    throw new ORPCError("NOT_FOUND", { message: `Deck ${deckId} not found` });
   }
   return deck;
 }
