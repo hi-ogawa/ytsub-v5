@@ -6,6 +6,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -451,7 +452,6 @@ function ReviewCaptionRows({
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
   const navigate = useNavigate();
-  const scrollRef = useRef<HTMLDivElement>(null);
   const { currentIndex, isPlaying, repeatIndex } = useSyncExternalStore(
     runtime.playbackStore.subscribe,
     runtime.playbackStore.get,
@@ -468,11 +468,14 @@ function ReviewCaptionRows({
     .map((_, index) => index)
     .filter((index) => Math.abs(index - bookmark.captionIndex) <= CONTEXT_ROWS);
 
-  useEffect(() => {
-    scrollRef.current
-      ?.querySelector(`[data-index="${bookmark.captionIndex}"]`)
-      ?.scrollIntoView({ block: "center" });
-  }, []);
+  const scrollRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      element
+        ?.querySelector(`[data-index="${bookmark.captionIndex}"]`)
+        ?.scrollIntoView({ block: "center" });
+    },
+    [bookmark.captionIndex],
+  );
 
   function goToBookmark(bookmarkId: string) {
     const target = session.bookmarks.find((entry) => entry.id === bookmarkId);
