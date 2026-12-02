@@ -1,33 +1,31 @@
-import { expect, type Page, test } from "@playwright/test";
-import { openPulledVideo, SEED_YOUTUBE_ID, setupDb } from "./helper.ts";
+import { expect, test } from "@playwright/test";
+import {
+  callApi,
+  openPulledVideo,
+  SEED_YOUTUBE_ID,
+  setupDb,
+} from "./helper.ts";
 
 test.beforeAll(async () => {
   await setupDb({ seed: true });
 });
 
-/** Call a server route with the page's login, as an agent creating cards would */
-async function rpc(page: Page, path: string, data: object) {
-  const response = await page.request.post(`/api/${path}`, {
-    data: { json: data },
-  });
-  expect(response.ok()).toBe(true);
-  return (await response.json()).json;
-}
-
 test("review a card from the deck list", async ({ page }) => {
   await openPulledVideo(page, SEED_YOUTUBE_ID);
-  const videos = await rpc(page, "videos/listVideos", {});
+  const videos = await callApi(page.request, "videos/listVideos", {});
   const video = videos.items.find(
     (item: { youtubeId: string }) => item.youtubeId === SEED_YOUTUBE_ID,
   );
   const {
     items: [bookmark],
-  } = await rpc(page, "bookmarks/listBookmarks", {
+  } = await callApi(page.request, "bookmarks/listBookmarks", {
     videoId: video.id,
     limit: 1,
   });
-  const deck = await rpc(page, "decks/createDeck", { name: "Korean" });
-  await rpc(page, "cards/createCards", {
+  const deck = await callApi(page.request, "decks/createDeck", {
+    name: "Korean",
+  });
+  await callApi(page.request, "cards/createCards", {
     deckId: deck.id,
     bookmarkIds: [bookmark.id],
   });
