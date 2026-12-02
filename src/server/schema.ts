@@ -82,7 +82,9 @@ export const captions = sqliteTable(
 export const bookmarks = sqliteTable(
   "bookmarks",
   {
-    id: int().primaryKey({ autoIncrement: true }),
+    // Set by the client that creates the bookmark, so it stays the same across
+    // pushes and pulls. Bookmarks from before client ids keep integer ids as text.
+    id: text().primaryKey(),
     videoId: int("video_id")
       .notNull()
       .references(() => videos.id, { onDelete: "cascade" }),

@@ -27,7 +27,7 @@ async function assertBookmarkOwner({
   bookmarkId,
   userId,
 }: {
-  bookmarkId: number;
+  bookmarkId: string;
   userId: number;
 }) {
   const row = await db
@@ -47,6 +47,10 @@ export const bookmarksRouter = authed.router({
       z.object({
         bookmarks: z.array(
           z.object({
+            id: z
+              .string()
+              .optional()
+              .default(() => crypto.randomUUID()),
             videoId: z.number().int(),
             captionId: z.number().int().optional(),
             text: z.string(),
@@ -71,6 +75,7 @@ export const bookmarksRouter = authed.router({
         await assertVideoOwner({ videoId, userId: context.userId });
       }
       const rows = input.bookmarks.map((b) => ({
+        id: b.id,
         videoId: sql.raw(`${b.videoId}`),
         captionId:
           b.captionId !== undefined ? sql.raw(`${b.captionId}`) : undefined,
@@ -143,7 +148,7 @@ export const bookmarksRouter = authed.router({
   updateBookmark: authed
     .input(
       z.object({
-        id: z.number().int(),
+        id: z.string(),
         text: z.string().optional(),
         offset: z.number().int().optional(),
         context: z.string().optional(),
@@ -193,7 +198,7 @@ export const bookmarksRouter = authed.router({
     }),
 
   deleteBookmark: authed
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: z.string() }))
     .handler(async ({ input, context }) => {
       await assertBookmarkOwner({
         bookmarkId: input.id,

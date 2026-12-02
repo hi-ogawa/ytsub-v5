@@ -426,6 +426,51 @@ test.describe("importVideo API", () => {
     ]);
   });
 
+  test("bookmark ids stay the same across push, pull, and push", async ({
+    request,
+  }) => {
+    const youtubeId = `bookmark-ids-${uid()}`;
+    const video = { youtubeId, title: "V", ...defaultTrackFields };
+    const captions = [
+      { idx: 0, begin: 0, end: 1.5, text1: "안녕하세요", text2: "Hello" },
+      { idx: 1, begin: 1.5, end: 3, text1: "감사합니다", text2: "Thank you" },
+    ];
+    const ids = [crypto.randomUUID(), crypto.randomUUID()];
+    const pull = async () => {
+      const session = await json(
+        await rpc(request, "videos/getFullSession", { youtubeId }),
+      );
+      return session.bookmarks
+        .map((b: any) => ({
+          id: b.id,
+          text: b.text,
+          captionIdx: session.captions.findIndex(
+            (c: any) => c.id === b.captionId,
+          ),
+        }))
+        .sort((a: any, b: any) => (a.id < b.id ? -1 : 1));
+    };
+
+    await rpc(request, "videos/importVideo", {
+      video,
+      captions,
+      bookmarks: [
+        { id: ids[0], text: "안녕", captionIdx: 0 },
+        { id: ids[1], text: "감사", captionIdx: 1 },
+      ],
+    });
+    const pulled = await pull();
+    expect(pulled.map((b: any) => b.id)).toEqual([...ids].sort());
+
+    const response = await rpc(request, "videos/importVideo", {
+      video,
+      captions,
+      bookmarks: pulled,
+    });
+    expect(response.ok()).toBe(true);
+    expect(await pull()).toEqual(pulled);
+  });
+
   test("re-import with no bookmarks deletes stored bookmarks", async ({
     request,
   }) => {
@@ -493,6 +538,12 @@ test.describe("bookmarks API", () => {
     expect(listResponse.ok()).toBe(true);
     const list = await json(listResponse);
     expect(list.total).toBe(2);
+    // The server generates a UUID for a bookmark sent without an id
+    for (const bookmark of list.items) {
+      expect(bookmark.id).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+      );
+    }
     const bookmarkId = list.items[0].id;
     const updateResponse = await rpc(request, "bookmarks/updateBookmark", {
       id: bookmarkId,

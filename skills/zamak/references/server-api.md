@@ -48,7 +48,7 @@ Use these for small fixes, such as one misheard line and the bookmark on its wor
 
 `updateCaption` doesn't move the row's bookmarks. When a fix changes a bookmarked word or shifts its position, follow it with `updateBookmark`, setting `text` and `offset` to where the word now sits and `context` to the new row text. The server rejects a `text` that isn't at `offset` in the row's `text1`, or `text2` for a side 1 bookmark, so fix the row first. It also rejects `text` and `offset` changes on a bookmark whose `captionId` is null, because its row was deleted.
 
-Take the ids from `getFullSession`, not from an AI prompt the app copied. The app's ids are local, and the server's ids change on every push, as [Share a Video With the App](#share-a-video-with-the-app) describes, so the two rarely match. Match the AI result to the server's bookmarks by `text` and row instead.
+A bookmark keeps its id across pushes and pulls, so an AI prompt the app copied carries the same ids as the server for bookmarks the user has pushed. Take the ids from `getFullSession` all the same, because the prompt can hold bookmarks the user hasn't pushed yet, which the server doesn't have.
 
 ## Replace or Create a Video
 
@@ -60,8 +60,8 @@ Set `language1` and `language2` to the language code at the end of each id, such
 
 ## Share a Video With the App
 
-The app syncs one whole video at a time, and push and pull each replace the other side's copy. A push also recreates every bookmark under a new id.
+The app syncs one whole video at a time, and push and pull each replace the other side's copy. A push recreates every bookmark with the id the app gave it.
 
 - The server holds the user's last push, not their latest local state.
 - An edit through this API reaches the app only when the user pulls. Until then, a push from the app replaces it.
-- New bookmark ids since an edit mean a push replaced it.
+- A video's `editedAt` that differs from the one your edit left means a push or another edit came after it.

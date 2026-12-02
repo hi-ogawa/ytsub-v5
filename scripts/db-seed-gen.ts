@@ -66,8 +66,8 @@ function toSql(data: ImportData): string {
   for (const bookmark of bookmarks) {
     const cue = captions[bookmark.captionIdx];
     lines.push(
-      `INSERT INTO bookmarks (video_id, caption_id, text, side, offset, translation, context, timestamp, etymology, notes)`,
-      `SELECT v.id, c.id, '${esc(bookmark.text)}', ${bookmark.side}, ${bookmark.offset}, '${esc(bookmark.translation)}', '${esc(bookmark.context)}', ${cue.begin}, '${esc(bookmark.etymology ?? "")}', '${esc(bookmark.notes ?? "")}'`,
+      `INSERT INTO bookmarks (id, video_id, caption_id, text, side, offset, translation, context, timestamp, etymology, notes)`,
+      `SELECT lower(hex(randomblob(16))), v.id, c.id, '${esc(bookmark.text)}', ${bookmark.side}, ${bookmark.offset}, '${esc(bookmark.translation)}', '${esc(bookmark.context)}', ${cue.begin}, '${esc(bookmark.etymology ?? "")}', '${esc(bookmark.notes ?? "")}'`,
       `  FROM videos v JOIN captions c ON c.video_id = v.id AND c.idx = ${bookmark.captionIdx}`,
       `  WHERE v.youtube_id = '${esc(id)}';`,
       "",
