@@ -173,7 +173,11 @@ When the user asks to use the captions burned into the picture, read them with t
 
 ## Produce captions.json
 
-The goal is clean, well-segmented text1/text2 pairs where translations correspond. The Korean gives each line as a native speaker understands it, so a wrong word in the source, such as 벌리지 for 벌이지, becomes the one that was meant. Use your judgment, and list the rows you changed this way, so the user can undo any they disagree with.
+The goal is clean, well-segmented text1/text2 pairs where translations correspond.
+
+### Correct Wrong Words
+
+The Korean gives each line as a native speaker understands it. When the source has a wrong word, such as 벌리지 for 벌이지, write the one that was meant, whether the mistake comes from the ASR, a caption, or the speaker. Use your judgment, and list the rows you changed this way, so the user can undo any they disagree with.
 
 ### Zip Aligned Tracks First (Scenario A)
 
