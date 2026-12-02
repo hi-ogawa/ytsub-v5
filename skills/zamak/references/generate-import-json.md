@@ -40,11 +40,11 @@ jq -r '"manual: \(.subtitles | keys | join(" "))",
 
 The automatic captions include over a hundred machine translations, so the filter keeps the ko/en codes. Adjust it when targeting other languages (e.g. `^(ja|zh)`).
 
-Note the exact language code of each track you need, such as `en-US` rather than `en`. When the Korean is auto-generated, also note the other manual tracks, such as `ja` and `zh`, because they help fix the Korean in Scenario B.
+Note the exact language code of each track the task needs, such as `en-US` rather than `en`. When the Korean is auto-generated, also note the other manual tracks, such as `ja` and `zh`, because they help fix the Korean in Scenario B.
 
 A row such as `ko-en` (Korean from English) is YouTube's machine translation of another track, not Korean speech recognition, so it doesn't count as a Korean source. Korean songs often have this: manual `en` and `ja` tracks and no Korean track at all, which is Scenario F.
 
-The automatic captions can list the Korean speech recognition as `ko-orig` next to `ko`, so check which one it is before you download it.
+The automatic captions can list the Korean speech recognition as `ko-orig` next to `ko`, so check which one it is before downloading it.
 
 ### Caption Track IDs (vssId)
 
@@ -84,7 +84,7 @@ A yt-dlp code can stand for several tracks. Here `ko` covers the Korean ASR trac
 
 ### Download Subtitles
 
-Download every track you need in one run, in json3 format. Pass each language code exactly as the list shows it. If a code doesn't match a track, such as `en` for a video whose English is `en-US`, yt-dlp skips it and reports no error.
+Download every track the task needs in one run, in json3 format. Pass each language code exactly as the list shows it. If a code doesn't match a track, such as `en` for a video whose English is `en-US`, yt-dlp skips it and reports no error.
 
 ```bash
 # Here with English listed as en-US, and ja for fixing the Korean in Scenario B
@@ -205,7 +205,7 @@ When fixing auto-generated Korean, watch for:
 
 In Scenario B, include the other manual tracks in the subtitle download, parse them too, and use them as evidence for the fixes. Japanese follows Korean clause by clause, and its kanji confirm Sino-Korean words, so `ja` often settles a fix that the English only hints at. A Chinese track can name people that the other tracks leave out. Leave a fix out when no track supports it, because a person who can hear the audio should check those spots.
 
-Watch also for a word the ASR doesn't know, because it can come back across the whole video, garbled differently each time, and fixing it row by row misses some of them. The ASR can also get such a word right once and garble it elsewhere. Names, unit names, and recent slang are the usual cases. So before you fix row by row, look through the whole ASR for words like these, settle each one once from the other tracks or its clean spot, and spell it the same way in every row.
+Watch also for a word the ASR doesn't know, because it can come back across the whole video, garbled differently each time, and fixing it row by row misses some of them. The ASR can also get such a word right once and garble it elsewhere. Names, unit names, and recent slang are the usual cases. So before fixing row by row, look through the whole ASR for words like these, settle each one once from the other tracks or its clean spot, and spell it the same way in every row.
 
 ### Bin the Fixed Korean Into English Rows (Scenario B)
 
@@ -260,7 +260,7 @@ An `other` entry has Korean that only the picture has, and a learner can pick fr
 
 Make each row read as what it is. A `speech` row holds only what is said, and anything else is in brackets so it doesn't read as a spoken line. Leave out rows a learner gains nothing from, and settle each case by these two rules.
 
-The rows keep the transcript's lines and times, because those come from the picture. When there is a manual English track, give each row the English of the cues that overlap it, and audit it against the Korean as in Scenario A. Where a cue spans two rows, split its English between them or translate the rows yourself. When there is no English track, translate each row into English for `text2` as in Scenario D.
+The rows keep the transcript's lines and times, because those come from the picture. When there is a manual English track, give each row the English of the cues that overlap it, and audit it against the Korean as in Scenario A. Where a cue spans two rows, split its English between them or write a new translation for each row. When there is no English track, translate each row into English for `text2` as in Scenario D.
 
 ### Output Format
 
@@ -308,11 +308,11 @@ Pick vocabulary from the Korean captions as [Pick & Fill](pick-fill.md) describe
 
 ### Validate Offsets
 
-Agents miscount character offsets, so check every bookmark against its row before you return it. Its `context` must be the row's text on the bookmark's `side`, and its `text` must be at its `offset` in that text. Compute the offset by searching the row for `text`, not by counting. A bookmark whose `text` isn't in its row at all points at the wrong row, so find the right one.
+Agents miscount character offsets, so check every bookmark against its row before returning it. Its `context` must be the row's text on the bookmark's `side`, and its `text` must be at its `offset` in that text. Compute the offset by searching the row for `text`, not by counting. A bookmark whose `text` isn't in its row at all points at the wrong row, so find the right one.
 
 ### Re-anchor Existing Bookmarks
 
-When the video already has bookmarks, from an earlier export or in the app, keep them instead of picking new ones. The new rows are split differently, so each bookmark's old caption index means nothing. Find the row that now holds the bookmark's word, and write the bookmark to `bookmarks.json` with that row's `captionIdx`, its `side`, and its `text` as the row now spells it, which differs when you fixed the word. Then set `offset` and `context` from the new rows as [Validate Offsets](#validate-offsets) describes, and keep other fields, such as an `id`, as they are.
+When the video already has bookmarks, from an earlier export or in the app, keep them instead of picking new ones. The new rows are split differently, so each bookmark's old caption index means nothing. Find the row that now holds the bookmark's word, and write the bookmark to `bookmarks.json` with that row's `captionIdx`, its `side`, and its `text` as the row now spells it, which differs when the fix changed the word. Then set `offset` and `context` from the new rows as [Validate Offsets](#validate-offsets) describes, and keep other fields, such as an `id`, as they are.
 
 ## Assemble import.json
 
