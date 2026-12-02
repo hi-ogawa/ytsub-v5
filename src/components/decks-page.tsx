@@ -29,6 +29,9 @@ export function DecksPage({
       {decksQuery.error && (
         <p className="text-sm text-destructive">{String(decksQuery.error)}</p>
       )}
+      {decksQuery.data?.items.length === 0 && (
+        <p className="text-sm text-muted-foreground">No decks yet</p>
+      )}
       <div className="flex flex-col gap-2">
         {decksQuery.data?.items.map((deck) => (
           <Link
