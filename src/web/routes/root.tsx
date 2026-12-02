@@ -1,11 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
-import { EllipsisVertical, Upload } from "lucide-react";
+import { EllipsisVertical, Layers, Upload } from "lucide-react";
 import { useState } from "react";
 import {
   Link,
   Navigate,
   Outlet,
   useLoaderData,
+  useNavigate,
   useRouteLoaderData,
 } from "react-router";
 import { ImportDialog } from "../../components/import-dialog.tsx";
@@ -68,10 +69,13 @@ export function AuthLayout() {
 
 export function AppHeader({
   homeHref,
+  decksHref,
   storage,
   authenticated,
 }: {
   homeHref: string;
+  /** Where the menu's Decks item goes, which only the preview has so far */
+  decksHref?: string;
   storage: CaptionStorage;
   authenticated: boolean;
 }) {
@@ -80,18 +84,25 @@ export function AppHeader({
       <Link to={homeHref} className="text-sm font-semibold">
         Zamak
       </Link>
-      <HeaderMenu storage={storage} authenticated={authenticated} />
+      <HeaderMenu
+        decksHref={decksHref}
+        storage={storage}
+        authenticated={authenticated}
+      />
     </header>
   );
 }
 
 function HeaderMenu({
+  decksHref,
   storage,
   authenticated,
 }: {
+  decksHref?: string;
   storage: CaptionStorage;
   authenticated: boolean;
 }) {
+  const navigate = useNavigate();
   const { theme, cycle, Icon } = useTheme();
   const [showImport, setShowImport] = useState(false);
 
@@ -113,6 +124,15 @@ function HeaderMenu({
           <EllipsisVertical className="size-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-36">
+          {decksHref && (
+            <DropdownMenuItem
+              onSelect={() => navigate(decksHref)}
+              className="gap-2"
+            >
+              <Layers className="size-4" />
+              Decks
+            </DropdownMenuItem>
+          )}
           {authenticated && (
             <DropdownMenuItem
               onSelect={() => setShowImport(true)}

@@ -12,7 +12,7 @@ declare let YT: {
       playerVars?: { start?: number; autoplay?: 0 | 1 };
       events?: { onReady?: () => void };
     },
-  ) => YTPlayer;
+  ) => YouTubeEmbedPlayer;
 };
 
 export interface YTPlayer {
@@ -22,6 +22,12 @@ export interface YTPlayer {
   getCurrentTime(): number;
   getPlayerState(): number;
   destroy(): void;
+}
+
+/** The IFrame API's player, which can also switch videos */
+interface YouTubeEmbedPlayer extends YTPlayer {
+  /** Loads the video paused at `startSeconds`, replacing the current one */
+  cueVideoById(options: { videoId: string; startSeconds?: number }): void;
 }
 
 // --- YouTube IFrame API loader (singleton) ---
@@ -48,8 +54,8 @@ export function useYouTubePlayer(
   youtubeId?: string,
   options?: { playFrom?: number },
 ) {
-  const [player, setPlayer] = useState<YTPlayer>();
-  const playerRef = useRef<YTPlayer>(undefined);
+  const [player, setPlayer] = useState<YouTubeEmbedPlayer>();
+  const playerRef = useRef<YouTubeEmbedPlayer>(undefined);
 
   const ref: RefCallback<HTMLDivElement> = (element) => {
     if (!element || !youtubeId || playerRef.current) {

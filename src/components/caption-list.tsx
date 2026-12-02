@@ -186,7 +186,7 @@ export function CaptionList({
  * with React Compiler a row whose own state didn't change returns its cached
  * output.
  */
-function CaptionRow({
+export function CaptionRow({
   row,
   languages,
   index,
@@ -195,6 +195,7 @@ function CaptionRow({
   isRepeating,
   bookmarks,
   bookmarkNumberById,
+  headerAction,
   onClick,
   onToggleRepeat,
   onGoToBookmark,
@@ -209,6 +210,8 @@ function CaptionRow({
   isRepeating: boolean;
   bookmarks?: ExtensionBookmark[];
   bookmarkNumberById: Map<string, number>;
+  /** Placed before the repeat toggle, and pushes both to the right */
+  headerAction?: React.ReactNode;
   onClick: (index: number) => void;
   onToggleRepeat: (index: number) => void;
   onGoToBookmark: (bookmarkId: string) => void;
@@ -245,8 +248,9 @@ function CaptionRow({
         <span>
           {formatTimestamp(row.begin)} – {formatTimestamp(row.end)}
         </span>
+        {headerAction}
         <RepeatToggle
-          className="-my-0.5 ml-auto"
+          className={headerAction ? "-my-0.5" : "-my-0.5 ml-auto"}
           isRepeating={isRepeating}
           onToggle={() => onToggleRepeat(index)}
         />

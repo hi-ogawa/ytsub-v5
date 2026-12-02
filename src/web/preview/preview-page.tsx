@@ -1,48 +1,94 @@
 import { useState } from "react";
 import { useLoaderData, useSearchParams } from "react-router";
 import { BookmarksPage } from "../../components/bookmarks-page.tsx";
+import { DecksPage } from "../../components/decks-page.tsx";
+import { ReviewPage } from "../../components/review-page.tsx";
 import type { VideoListSync } from "../../components/use-video-list-sync.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import type { SyncStatus } from "../../lib/sync.ts";
 import { AppHeader } from "../routes/root.tsx";
-import { VideoViewer } from "../routes/video-viewer.tsx";
+import { getStartTime, VideoViewer } from "../routes/video-viewer.tsx";
 import {
   createPreviewListEntries,
   createPreviewStorage,
   previewVideoIds,
 } from "./preview-fixtures.ts";
+import { createPreviewReviewSource } from "./preview-review-source.ts";
 
-// The list and watch pages with fixture data and fake sync, for looking at the
-// UI without logging in. Edits last until the page reloads. Keep tests off this
+// The list, watch, deck, and review pages with fixture data, fake sync, and a
+// fake review queue, for looking at the UI without logging in. Edits last until the page reloads. Keep tests off this
 // page, so they run against what users run.
 
 export async function loader() {
-  return { storage: await createPreviewStorage() };
+  const storage = await createPreviewStorage();
+  const reviewSource = await createPreviewReviewSource({
+    storage,
+    youtubeIds: previewVideoIds,
+  });
+  return { storage, reviewSource };
 }
+
+const PAGES = ["list", "watch", "decks", "review"] as const;
 
 export function Component() {
   const [searchParams] = useSearchParams();
-  const page = searchParams.get("page") === "watch" ? "watch" : "list";
-  const { storage } = useLoaderData() as Awaited<ReturnType<typeof loader>>;
+  const page =
+    PAGES.find((entry) => entry === searchParams.get("page")) ?? "list";
+  const { storage, reviewSource } = useLoaderData() as Awaited<
+    ReturnType<typeof loader>
+  >;
 
   function getPageHref(params: Record<string, string>) {
     return `/_preview?${new URLSearchParams(params)}`;
   }
 
+  function getWatchHref(youtubeId: string, time?: number) {
+    return getPageHref({
+      page: "watch",
+      video: youtubeId,
+      ...(time === undefined ? {} : { t: String(Math.floor(time)) }),
+    });
+  }
+
+  // The review screen has its own top bar, so a phone keeps the height for
+  // the card.
+  if (page === "review") {
+    return (
+      <div className="h-dvh">
+        <ReviewPage
+          source={reviewSource}
+          storage={storage}
+          deckId={searchParams.get("deck") ?? "default"}
+          decksHref={getPageHref({ page: "decks" })}
+          viewerHref={getWatchHref}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-dvh flex-col">
-      <AppHeader homeHref="/_preview" storage={storage} authenticated={false} />
+      <AppHeader
+        homeHref="/_preview"
+        decksHref={getPageHref({ page: "decks" })}
+        storage={storage}
+        authenticated={false}
+      />
       <main className="flex-1 overflow-auto">
         {page === "list" ? (
-          <ListPreview
-            videoHref={(youtubeId) =>
-              getPageHref({ page: "watch", video: youtubeId })
+          <ListPreview videoHref={(youtubeId) => getWatchHref(youtubeId)} />
+        ) : page === "decks" ? (
+          <DecksPage
+            source={reviewSource}
+            reviewHref={(deckId) =>
+              getPageHref({ page: "review", deck: deckId })
             }
           />
         ) : (
           <WatchPreview
             storage={storage}
             youtubeId={searchParams.get("video") ?? previewVideoIds[0]}
+            startTime={getStartTime(searchParams)}
             listHref={getPageHref({ page: "list" })}
           />
         )}
@@ -79,10 +125,12 @@ function ListPreview({
 function WatchPreview({
   storage,
   youtubeId,
+  startTime,
   listHref,
 }: {
   storage: CaptionStorage;
   youtubeId: string;
+  startTime?: number;
   listHref: string;
 }) {
   const sync: SyncStatus = {
@@ -96,6 +144,7 @@ function WatchPreview({
       key={youtubeId}
       storage={storage}
       youtubeId={youtubeId}
+      startTime={startTime}
       useSync={() => sync}
       bookmarksPageTarget={{ type: "link", href: listHref }}
     />
