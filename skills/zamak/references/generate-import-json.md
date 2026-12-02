@@ -258,13 +258,9 @@ Make each row read as what it is. A `speech` row holds only what is said, and an
 
 The rows keep the transcript's lines and times, because those come from the picture. When there is a manual English track, give each row the English of the cues that overlap it, and audit it against the Korean as in Scenario A. Where a cue spans two rows, split its English between them or translate the rows yourself. When there is no English track, translate each row into English for `text2` as in Scenario D.
 
-### Normalize Slips for Study
+### Correct Slips
 
-Rows are for study, so a row teaches the word the speaker meant. Where a speaker or an editor slips into a different word, or a missing space makes the line read as something else, write the standard form. For example, a spoken 일을 크게 벌리지 uses 벌리다 (open wide) for 벌이다 (take on), so the row says 벌이지. A caption's 빨대같이 reads as the particle 같이 (like), so the row says 빨대 같이 (together). A learner who hears the slip then links it to the right word, the way a native listener does.
-
-Keep every nonstandard form that carries meaning, such as dialect (단디), slang, casual contractions, censored words, and anything that is itself the content, such as a misspelled slide that the others make fun of. Normalize slips only, not the speech in general toward standard Korean.
-
-This applies to the rows only. The burned-in transcript and the fixed ASR keep what was shown and said, because they are the evidence for each change. Tell the user each normalized row and what it replaced, so the change can be recorded with the video.
+When a speaker or a caption uses the wrong word by mistake, write the word that was meant, because the user studies from the rows. For example, 일을 크게 벌리지 uses 벌리다 (spread apart) for 벌이다 (start, take on), so the row says 벌이지. Keep nonstandard forms that aren't mistakes, such as dialect, slang, and a misspelling that is the joke. Tell the user which rows you changed.
 
 ### Output Format
 
