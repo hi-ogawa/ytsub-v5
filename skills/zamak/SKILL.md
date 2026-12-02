@@ -23,6 +23,10 @@ Each task returns one JSON object. The user pastes it into **Import AI result** 
 
 A task can also come without its prompt, such as "pick fill next" after a fix-asr. Its data then comes from the conversation or from the server. After a fix-asr, the `captions` it returned are the rows the next task works on, and each `captionIndex` is a row's position in them. The app checks each pick against the rows it holds, so picks on those rows import once the fix-asr result is in the app too.
 
+## Check Fills
+
+When the user asks to check fills, check the facts in each `etymology` and `notes`: Hanja and origins, standard-form and dialect statements, Japanese comparisons, and how a breakdown reads each ending. Look each one up in a dictionary such as 표준국어대사전, and report each fill that needs a fix with its evidence. Leave the choice of words alone, because the user reviews every pick.
+
 ## Read the Current Rows
 
 The server has every video the user has pushed, and `videos/getFullSession` reads one, as [Use the Server API](references/server-api.md) describes. Each caption's `idx` is its `captionIndex`. The server's copy is the one from the user's last push, so it lacks anything the user changed in the app since then, such as a fix-asr result they imported but haven't pushed. [Share a Video With the App](references/server-api.md#share-a-video-with-the-app) describes how the two copies relate and how a push shows on the server.

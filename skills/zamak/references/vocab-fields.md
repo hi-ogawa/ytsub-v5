@@ -48,9 +48,3 @@ A noun with a particle gets a breakdown only when the noun is bound or the parti
 
 - 그 외의 것들: `외 (bound noun: other than) + 의`
 - 트립닷컴에서 낳은 딸: `트립닷컴 + 에서 (marks an institution as the subject, as in 정부에서 발표했다)`, not a place
-
-## Check a Fill
-
-Notes and etymologies are free-form, so a fill can read fluently and still be wrong. Typical mistakes are a Hanja that belongs to a homophone, an origin that only sounds right, a word called the standard form of another, and an ending read the wrong way. The user reads each fill with its row, but a claim that sounds right can still get past them. So the user may ask a separate session, one that didn't write the fills, to check them.
-
-The check covers only factual claims: Hanja and origins, standard-form and dialect statements, Japanese comparisons, and how a breakdown reads each ending. Check each claim against a dictionary such as 표준국어대사전, or another source you can cite, and report each fill that needs a fix with its evidence. The picks are the user's call, so the check leaves them alone.
