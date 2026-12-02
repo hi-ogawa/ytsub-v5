@@ -1,7 +1,14 @@
 import { exec } from "node:child_process";
 import { globSync, statSync } from "node:fs";
 import { promisify } from "node:util";
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import {
+  type APIRequestContext,
+  type APIResponse,
+  expect,
+  type Locator,
+  type Page,
+  test,
+} from "@playwright/test";
 
 export const execAsync = promisify(exec);
 
@@ -60,6 +67,29 @@ function findDbPath() {
   return globSync(
     ".wrangler/state/e2e/v3/d1/miniflare-D1DatabaseObject/*.sqlite",
   ).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
+}
+
+/**
+ * Call a server route, such as `videos/listVideos`. The request context keeps
+ * the session cookie from `auth/register` or `auth/login`, and `page.request`
+ * shares the page's login. `token` sends a bearer token as well.
+ */
+export function callApi(
+  request: APIRequestContext,
+  path: string,
+  input: object = {},
+  options: { token?: string } = {},
+): Promise<APIResponse> {
+  return request.post(`/api/${path}`, {
+    headers: options.token ? { Authorization: `Bearer ${options.token}` } : {},
+    data: { json: input },
+  });
+}
+
+/** Read what a route returned, failing the test if the call failed. */
+export async function readResult(response: APIResponse): Promise<any> {
+  await expect(response).toBeOK();
+  return (await response.json()).json;
 }
 
 /** Log in as a seed user (requires setupDb({ seed: true }) beforehand). */
