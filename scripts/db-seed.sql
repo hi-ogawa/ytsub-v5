@@ -228,7 +228,7 @@ SELECT lower(hex(randomblob(16))), v.id, c.id, '알차게', 0, 11, 'in a fulfill
   WHERE v.youtube_id = 'DtK-CkwNHSY';
 
 INSERT INTO bookmarks (id, video_id, caption_id, text, side, offset, translation, context, timestamp, etymology, notes)
-SELECT lower(hex(randomblob(16))), v.id, c.id, '어이가 없게', 0, 12, 'in a ridiculously/absurdly (funny) way', '저희 문 유닛이 되게 어이가 없게 웃긴 멤버들이 다 모여 있거든요.', 215.478, '', '어이(가) 없다 = to be absurd/dumbfounding. Here used positively to mean ''ridiculously funny''.'
+SELECT lower(hex(randomblob(16))), v.id, c.id, '어이가 없게', 0, 12, 'in a ridiculously/absurdly (funny) way', '저희 문 유닛이 되게 어이가 없게 웃긴 멤버들이 다 모여 있거든요.', 215.478, '', '어이(가) 없다 = to be absurd/dumbfounding. 어이 is hardly used outside this phrase, and 어처구니(가) 없다 means the same. On its own it usually complains about something so unreasonable that you don''t know what to say, as in 어이가 없네 ''unbelievable''. Here 어이가 없게 modifies 웃긴 ''funny'', so it is positive: the members are so funny that it''s ridiculous. 황당하다 is close, but describes the situation as absurd more than your speechless reaction to it.'
   FROM videos v JOIN captions c ON c.video_id = v.id AND c.idx = 30
   WHERE v.youtube_id = 'DtK-CkwNHSY';
 
