@@ -6,6 +6,8 @@ Pick & Fill and Fill Bookmarks both return these three fields for each word.
 
 The English meaning in this caption, not a dictionary dump. Keep it concise. When the word is an inflected verb or adjective, end with its dictionary form in parentheses, such as `as if wandering lost (헤매다)` for 헤매듯, so the learner can look it up. A noun with a particle needs none, because the noun already shows in the row.
 
+Translate only the picked text, and leave out the words around it, which the row already shows. For 받아주겠다 in 못 받아주겠다, that is `will play along (받아주다)`, without the "can't" of 못. When the pick is one part of a set phrase, give that part's own meaning and leave the phrase to `notes`. For 부린다고 in 억지를 부린다고, that is `showing (a behavior) (부리다)`, with 억지(를) 부리다 (be unreasonable) in the note, because "being unreasonable" would put 억지's meaning on 부리다.
+
 ## etymology
 
 The word's origin or structure when it helps learning, otherwise an empty string. Use a minimal format with no explanations beyond a short gloss:
@@ -13,7 +15,7 @@ The word's origin or structure when it helps learning, otherwise an empty string
 - Sino-Korean: Hanja, followed by Japanese kanji when they differ (`價格 / 価格`, `希望`)
 - auxiliary verb compounds: `잊다 + 버리다`
 - passive, causative, and nominalization: `듣다 + 리 (passive)`, `웃다 + 기 (causative)`, `걷다 + 음 (nominalization)`
-- compounds, with each root before sound change and each native root's meaning in parentheses: `목 (throat) + 숨 (breath)` for 목숨, `개 (dog) + 아지 (diminutive)` for 강아지, `갈비 (ribs) + 湯` for 갈비탕. Hanja need no gloss, because the characters carry their meaning.
+- compounds, with each root before sound change and each native root's meaning in parentheses: `목 (throat) + 숨 (breath)` for 목숨, `개 (dog) + 아지 (diminutive)` for 강아지, `갈비 (ribs) + 湯` for 갈비탕. Hanja get a gloss only in a Sino-Korean word that Japanese doesn't use, such as `訓 (teach) + 長 (head)` for 훈장 (village schoolteacher).
 - loanwords, with the borrowing path: `computer`, `アルバイト / Arbeit`
 - contractions: the full form, such as `아이` for 애
 
