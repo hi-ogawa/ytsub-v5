@@ -12,6 +12,7 @@ import { CaptionPanelRuntime } from "../../lib/caption-panel-runtime.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import type { UseSync } from "../../lib/sync.ts";
 import { useWebSync } from "../components/use-web-sync.ts";
+import { WebAppHeader } from "../components/web-app-header.tsx";
 import {
   getPlaybackPosition,
   startSavingPlaybackPosition,
@@ -21,22 +22,25 @@ export function VideoViewerPage({ storage }: { storage: CaptionStorage }) {
   const { youtubeId } = useParams<"youtubeId">();
   const [searchParams] = useSearchParams();
 
-  if (!youtubeId) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <p className="text-sm text-destructive">No video ID</p>
-      </div>
-    );
-  }
-
   return (
-    <VideoViewer
-      storage={storage}
-      youtubeId={youtubeId}
-      startTime={getStartTime(searchParams)}
-      useSync={({ youtubeId }) => useWebSync({ storage, youtubeId })}
-      bookmarksPageTarget={{ type: "link", href: "/" }}
-    />
+    <>
+      <WebAppHeader homeHref="/" storage={storage} authenticated />
+      <main className="flex-1 overflow-auto">
+        {youtubeId ? (
+          <VideoViewer
+            storage={storage}
+            youtubeId={youtubeId}
+            startTime={getStartTime(searchParams)}
+            useSync={({ youtubeId }) => useWebSync({ storage, youtubeId })}
+            bookmarksPageTarget={{ type: "link", href: "/" }}
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center">
+            <p className="text-sm text-destructive">No video ID</p>
+          </div>
+        )}
+      </main>
+    </>
   );
 }
 
@@ -96,7 +100,9 @@ export function VideoViewer({
 }
 
 /** `?t=<seconds>` opens the video at a scene, as Anki cards link to it. */
-function getStartTime(searchParams: URLSearchParams): number | undefined {
+export function getStartTime(
+  searchParams: URLSearchParams,
+): number | undefined {
   const value = searchParams.get("t");
   const time = value ? Number(value) : NaN;
   return Number.isFinite(time) && time >= 0 ? time : undefined;

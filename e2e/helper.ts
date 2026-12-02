@@ -1,7 +1,13 @@
 import { exec } from "node:child_process";
 import { globSync, statSync } from "node:fs";
 import { promisify } from "node:util";
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import {
+  type APIRequestContext,
+  expect,
+  type Locator,
+  type Page,
+  test,
+} from "@playwright/test";
 
 export const execAsync = promisify(exec);
 
@@ -60,6 +66,39 @@ function findDbPath() {
   return globSync(
     ".wrangler/state/e2e/v3/d1/miniflare-D1DatabaseObject/*.sqlite",
   ).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
+}
+
+/**
+ * Call a server route, such as `videos/listVideos`, and return its result. An
+ * error response throws with its status in the message. The request context
+ * keeps the session cookie from `auth/register` or `auth/login`, and
+ * `page.request` shares the page's login.
+ */
+export async function callApi(
+  request: APIRequestContext,
+  path: string,
+  input: object = {},
+  options: { token?: string } = {},
+): Promise<any> {
+  // Without `await`, the stack loses the caller, which is all a boxed step reports
+  return await test.step(
+    `Call ${path}`,
+    async () => {
+      const response = await request.post(`/api/${path}`, {
+        headers: options.token
+          ? { Authorization: `Bearer ${options.token}` }
+          : {},
+        data: { json: input },
+      });
+      if (!response.ok()) {
+        throw new Error(
+          `${path}: ${response.status()} ${await response.text()}`,
+        );
+      }
+      return (await response.json()).json;
+    },
+    { box: true },
+  );
 }
 
 /** Log in as a seed user (requires setupDb({ seed: true }) beforehand). */
