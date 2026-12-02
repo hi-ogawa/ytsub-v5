@@ -1,20 +1,15 @@
 import { useMutation } from "@tanstack/react-query";
-import { EllipsisVertical, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { useState } from "react";
 import {
-  Link,
   Navigate,
   Outlet,
   useLoaderData,
   useRouteLoaderData,
 } from "react-router";
+import { AppHeader } from "../../components/app-header.tsx";
 import { ImportDialog } from "../../components/import-dialog.tsx";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "../../components/ui/dropdown-menu.tsx";
+import { DropdownMenuItem } from "../../components/ui/dropdown-menu.tsx";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import { orpc } from "../../lib/rpc-client.ts";
 import { useTheme } from "../../lib/theme.ts";
@@ -34,7 +29,11 @@ export function RootLayout({ storage }: { storage: CaptionStorage }) {
 
   return (
     <div className="flex h-dvh flex-col">
-      <AppHeader homeHref="/" storage={storage} authenticated={authenticated} />
+      <WebAppHeader
+        homeHref="/"
+        storage={storage}
+        authenticated={authenticated}
+      />
       <main className="flex-1 overflow-auto">
         <Outlet />
       </main>
@@ -66,29 +65,12 @@ export function AuthLayout() {
   return <Outlet />;
 }
 
-export function AppHeader({
+export function WebAppHeader({
   homeHref,
   storage,
   authenticated,
 }: {
   homeHref: string;
-  storage: CaptionStorage;
-  authenticated: boolean;
-}) {
-  return (
-    <header className="flex h-8 flex-none items-center justify-between border-b px-3 lg:h-10">
-      <Link to={homeHref} className="text-sm font-semibold">
-        Zamak
-      </Link>
-      <HeaderMenu storage={storage} authenticated={authenticated} />
-    </header>
-  );
-}
-
-function HeaderMenu({
-  storage,
-  authenticated,
-}: {
   storage: CaptionStorage;
   authenticated: boolean;
 }) {
@@ -105,42 +87,39 @@ function HeaderMenu({
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          data-testid="header-menu"
-          className="flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-muted"
-        >
-          <EllipsisVertical className="size-4" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-36">
-          {authenticated && (
+      <AppHeader
+        homeHref={homeHref}
+        menuItems={
+          <>
+            {authenticated && (
+              <DropdownMenuItem
+                onSelect={() => setShowImport(true)}
+                className="gap-2"
+              >
+                <Upload className="size-4" />
+                Import
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem
-              onSelect={() => setShowImport(true)}
+              data-testid="theme-toggle"
+              data-theme={theme}
+              onSelect={(event) => {
+                event.preventDefault();
+                cycle();
+              }}
               className="gap-2"
             >
-              <Upload className="size-4" />
-              Import
+              <Icon className="size-4" />
+              <span className="capitalize">{theme}</span>
             </DropdownMenuItem>
-          )}
-          <DropdownMenuItem
-            data-testid="theme-toggle"
-            data-theme={theme}
-            onSelect={(event) => {
-              event.preventDefault();
-              cycle();
-            }}
-            className="gap-2"
-          >
-            <Icon className="size-4" />
-            <span className="capitalize">{theme}</span>
-          </DropdownMenuItem>
-          {authenticated && (
-            <DropdownMenuItem onSelect={() => logoutMutation.mutate({})}>
-              Log out
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+            {authenticated && (
+              <DropdownMenuItem onSelect={() => logoutMutation.mutate({})}>
+                Log out
+              </DropdownMenuItem>
+            )}
+          </>
+        }
+      />
       {authenticated && (
         <ImportDialog
           storage={storage}

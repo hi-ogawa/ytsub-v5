@@ -9,6 +9,19 @@ import {
 const CHROME_STORE_URL =
   "https://chromewebstore.google.com/detail/zamak/gkonhebhbkfoeggebiipfbblfecdbabn";
 
+export function VideoListPage({ storage }: { storage: CaptionStorage }) {
+  const [entries] = videoIndexStore.useValue("entries");
+  const sync = useVideoListSync(storage);
+  return (
+    <BookmarksPage
+      entries={entries}
+      videoHref={(id) => `/videos/${id}`}
+      sync={sync}
+      emptyState={<WebAppEmptyState />}
+    />
+  );
+}
+
 function WebAppEmptyState() {
   return (
     <div className="space-y-3 text-sm text-muted-foreground">
@@ -30,18 +43,5 @@ function WebAppEmptyState() {
         You can also import videos from the header menu.
       </p>
     </div>
-  );
-}
-
-export function VideoListPage({ storage }: { storage: CaptionStorage }) {
-  const [entries] = videoIndexStore.useValue("entries");
-  const sync = useVideoListSync(storage);
-  return (
-    <BookmarksPage
-      entries={entries}
-      videoHref={(id) => `/videos/${id}`}
-      sync={sync}
-      emptyState={<WebAppEmptyState />}
-    />
   );
 }
