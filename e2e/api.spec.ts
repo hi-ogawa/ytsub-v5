@@ -209,6 +209,7 @@ test.describe("importVideo API", () => {
       ],
       bookmarks: [
         {
+          id: crypto.randomUUID(),
           text: "안녕",
           translation: "hello",
           captionIdx: 0,
@@ -282,6 +283,7 @@ test.describe("importVideo API", () => {
       text2: `caption${i}`,
     }));
     const bookmarks = Array.from({ length: bookmarkCount }, (_, i) => ({
+      id: crypto.randomUUID(),
       text: `단어${i}`,
       translation: `word${i}`,
       captionIdx: i,
@@ -378,7 +380,7 @@ test.describe("importVideo API", () => {
       await rpc(request, "videos/importVideo", {
         video,
         captions,
-        bookmarks: [{ text: "안녕", captionIdx: 0 }],
+        bookmarks: [{ id: crypto.randomUUID(), text: "안녕", captionIdx: 0 }],
       }),
     );
     const before = await listCaptions(videoId);
@@ -389,8 +391,8 @@ test.describe("importVideo API", () => {
         video,
         captions,
         bookmarks: [
-          { text: "안녕", captionIdx: 0 },
-          { text: "감사", captionIdx: 1 },
+          { id: crypto.randomUUID(), text: "안녕", captionIdx: 0 },
+          { id: crypto.randomUUID(), text: "감사", captionIdx: 1 },
         ],
       }),
     );
@@ -408,8 +410,8 @@ test.describe("importVideo API", () => {
       video,
       captions: [captions[0], { ...captions[1], text1: "고맙습니다" }],
       bookmarks: [
-        { text: "안녕", captionIdx: 0 },
-        { text: "고맙", captionIdx: 1 },
+        { id: crypto.randomUUID(), text: "안녕", captionIdx: 0 },
+        { id: crypto.randomUUID(), text: "고맙", captionIdx: 1 },
       ],
     });
     const rewritten = await listCaptions(videoId);
@@ -469,6 +471,15 @@ test.describe("importVideo API", () => {
     });
     expect(response.ok()).toBe(true);
     expect(await pull()).toEqual(pulled);
+
+    // A push without ids would give its bookmarks new ones
+    const withoutIds = await rpc(request, "videos/importVideo", {
+      video,
+      captions,
+      bookmarks: pulled.map(({ id, ...bookmark }: any) => bookmark),
+    });
+    expect(withoutIds.ok()).toBe(false);
+    expect(await pull()).toEqual(pulled);
   });
 
   test("re-import with no bookmarks deletes stored bookmarks", async ({
@@ -483,7 +494,7 @@ test.describe("importVideo API", () => {
       await rpc(request, "videos/importVideo", {
         video,
         captions,
-        bookmarks: [{ text: "안녕", captionIdx: 0 }],
+        bookmarks: [{ id: crypto.randomUUID(), text: "안녕", captionIdx: 0 }],
       }),
     );
 
@@ -600,8 +611,20 @@ test.describe("bookmarks API", () => {
           },
         ],
         bookmarks: [
-          { text: "쌍거풀", captionIdx: 0, offset: 3, context: "오늘 쌍거풀" },
-          { text: "eyelid", captionIdx: 0, side: 1, offset: 6 },
+          {
+            id: crypto.randomUUID(),
+            text: "쌍거풀",
+            captionIdx: 0,
+            offset: 3,
+            context: "오늘 쌍거풀",
+          },
+          {
+            id: crypto.randomUUID(),
+            text: "eyelid",
+            captionIdx: 0,
+            side: 1,
+            offset: 6,
+          },
         ],
       }),
     );

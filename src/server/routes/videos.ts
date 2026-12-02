@@ -219,10 +219,7 @@ export const videosRouter = authed.router({
         bookmarks: z
           .array(
             z.object({
-              id: z
-                .string()
-                .optional()
-                .default(() => crypto.randomUUID()),
+              id: z.string(),
               text: z.string(),
               translation: z.string().optional().default(""),
               captionIdx: z.number().int(),
