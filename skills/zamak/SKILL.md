@@ -7,7 +7,7 @@ description: Work on Zamak, an app for learning Korean from YouTube subtitles. U
 
 Zamak is an app for learning Korean from YouTube videos. It shows a video's Korean and English captions side by side, one row per line, and the user bookmarks words in the rows to study. An AI fills in each bookmark's meaning and origin, and it can also fix the captions themselves.
 
-The app hands a task to the AI through a prompt that the user copies from the caption panel's settings menu into a chat or an agent session. The prompt names the task, carries the video's data, and links to this skill, which describes the task. So the AI has to be able to open links. Links are relative to the file they appear in, so resolve them against the URL you read that file from.
+The app hands a task to the AI through a prompt that the user copies from the caption panel's settings menu into a chat or an agent session. The prompt names the task, carries the video's data, and links to this skill, which describes the task. So the AI has to be able to open links. Links are relative to the file they appear in, so each one resolves against the URL that file was read from.
 
 ## Tasks
 
@@ -23,11 +23,13 @@ Each task returns one JSON object. The user pastes it into **Import AI result** 
 
 A task can also come without its prompt, such as "pick fill next" after a fix-asr. Its data then comes from the conversation or from the server. After a fix-asr, the `captions` it returned are the rows the next task works on, and each `captionIndex` is a row's position in them. The app checks each pick against the rows it holds, so picks on those rows import once the fix-asr result is in the app too.
 
+## Second Look at Fills
+
+The user may ask a fresh session for a second look at fills that another session wrote. A fill can read fluently and still be wrong, so look up each claim in `etymology` and `notes` in a dictionary such as 표준국어대사전, even one that sounds right. Typical mistakes are the Hanja of a homophone, a made-up origin, a wrong statement about which form is standard, and an ending read the wrong way. Report each fill that needs a fix with its evidence, and leave the choice of words alone.
+
 ## Read the Current Rows
 
 The server has every video the user has pushed, and `videos/getFullSession` reads one, as [Use the Server API](references/server-api.md) describes. Each caption's `idx` is its `captionIndex`. The server's copy is the one from the user's last push, so it lacks anything the user changed in the app since then, such as a fix-asr result they imported but haven't pushed. [Share a Video With the App](references/server-api.md#share-a-video-with-the-app) describes how the two copies relate and how a push shows on the server.
-
-The server's bookmark ids differ from the app's, so a Fill Bookmarks result built from them doesn't import in the app. It goes through the server API with `bookmarks/updateBookmark` instead, and it reaches the app when the user pulls.
 
 ## Links to a Moment
 

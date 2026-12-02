@@ -219,6 +219,10 @@ export const videosRouter = authed.router({
         bookmarks: z
           .array(
             z.object({
+              // No default, unlike createBookmarks: a push replaces the
+              // video's bookmarks, so a bookmark sent without its id would
+              // get a new one on every push.
+              id: z.string(),
               text: z.string(),
               translation: z.string().optional().default(""),
               captionIdx: z.number().int(),
@@ -300,6 +304,7 @@ export const videosRouter = authed.router({
         // Build idx → captionId map
         const captionMap = new Map(captionRows.map((c) => [c.idx, c.id]));
         const bookmarkRows = input.bookmarks.map((b) => ({
+          id: b.id,
           videoId: sql.raw(`${video.id}`),
           captionId: sql.raw(`${captionMap.get(b.captionIdx) ?? "null"}`),
           text: b.text,

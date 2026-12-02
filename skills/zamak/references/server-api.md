@@ -16,7 +16,7 @@ List procedures such as `videos/listVideos` return `{ items, total }` and take `
 
 ## Log In
 
-Call `auth/login` with `{ "username", "password" }`. The result carries a `token`, which you send as `Authorization: Bearer <token>`. A token lasts 30 days.
+Call `auth/login` with `{ "username", "password" }`. The result carries a `token`, which later calls send as `Authorization: Bearer <token>`. A token lasts 30 days.
 
 ```bash
 TOKEN=$(curl -s -X POST https://zamak.hiro18181.workers.dev/api/auth/login \
@@ -29,9 +29,9 @@ The response also sets a `session` cookie with the same token, but URL-encoded. 
 
 ## Keep a Local Copy of Videos
 
-For analysis across videos, keep the videos you fetch in one shared place, so later sessions can reuse them instead of fetching the whole library again. Save each `getFullSession` result as `~/.local/share/zamak/videos/<youtubeId>.json`, unchanged.
+For analysis across videos, keep the fetched videos in one shared place, so later sessions can reuse them instead of fetching the whole library again. Save each `getFullSession` result as `~/.local/share/zamak/videos/<youtubeId>.json`, unchanged.
 
-A video's `editedAt` changes only when its content changes. The side that makes the edit sets it from its own clock, so an edit through this API takes the server's time. `videos/listVideos` returns it for every video. So before you read a local file, compare its `video.editedAt` with the one from `listVideos`, and fetch the video again only when they differ or the file is missing. A local video that `listVideos` no longer returns was deleted on the server.
+A video's `editedAt` changes only when its content changes. The side that makes the edit sets it from its own clock, so an edit through this API takes the server's time. `videos/listVideos` returns it for every video. So before reading a local file, compare its `video.editedAt` with the one from `listVideos`, and fetch the video again only when they differ or the file is missing. A local video that `listVideos` no longer returns was deleted on the server.
 
 To change a video, read it with `getFullSession` first, as the next section describes, rather than from the local copy.
 
@@ -39,7 +39,7 @@ To change a video, read it with `getFullSession` first, as the next section desc
 
 1. Read the video with `videos/getFullSession { youtubeId }`. It returns `{ video, captions, bookmarks }`, or `null` when the server doesn't have the video. A bookmark points at its row by `captionId`, the row's server id, and a row's position is its `idx`. The video's `vssId1` and `vssId2` name the tracks the rows were first built from, and a rewrite such as fix-asr keeps them.
 2. Fix a row with `videos/updateCaption { videoId, idx, text1?, text2? }`.
-3. Change bookmarks by their server `id`:
+3. Change bookmarks by `id`:
    - `bookmarks/updateBookmark { id, text?, offset?, context?, translation?, etymology?, notes? }`
    - `bookmarks/createBookmarks { bookmarks: [{ videoId, captionId, text, side, offset, ... }] }`
    - `bookmarks/deleteBookmark { id }`
@@ -48,20 +48,24 @@ Use these for small fixes, such as one misheard line and the bookmark on its wor
 
 `updateCaption` doesn't move the row's bookmarks. When a fix changes a bookmarked word or shifts its position, follow it with `updateBookmark`, setting `text` and `offset` to where the word now sits and `context` to the new row text. The server rejects a `text` that isn't at `offset` in the row's `text1`, or `text2` for a side 1 bookmark, so fix the row first. It also rejects `text` and `offset` changes on a bookmark whose `captionId` is null, because its row was deleted.
 
-Take the ids from `getFullSession`, not from an AI prompt the app copied. The app's ids are local, and the server's ids change on every push, as [Share a Video With the App](#share-a-video-with-the-app) describes, so the two rarely match. Match the AI result to the server's bookmarks by `text` and row instead.
-
 ## Replace or Create a Video
 
-To replace all of a video's captions, such as after a Fix ASR pass over the whole video, call `videos/importVideo` with the whole video. It takes the same `{ video, captions, bookmarks }` shape as [`import.json`](generate-import-json.md), and it replaces all of the video's captions and bookmarks. When the server doesn't have the video, `importVideo` creates it, so a new video doesn't need a push from the app first.
+To replace all of a video's captions, such as after a Fix ASR pass over the whole video, call `videos/importVideo` with the whole video, in the same `{ video, captions, bookmarks }` shape as [`import.json`](generate-import-json.md). The video ends up with exactly the captions and bookmarks in the call:
 
-Its `video` also needs `vssId1` and `vssId2`. For a video on the server, copy them from `getFullSession`. For a new video, take the ids of the tracks you built the rows from, as [Caption Track IDs](generate-import-json.md#caption-track-ids-vssid) describes. The app looks a track up by its exact id, so it can't match a guessed id to any of the video's tracks.
+- To keep a bookmark, send it with its current `id`.
+- To add one, send it with a new `id` from `crypto.randomUUID()`.
+- A bookmark left out is deleted.
+
+When the server doesn't have the video, `importVideo` creates it, so a new video doesn't need a push from the app first.
+
+Its `video` also needs `vssId1` and `vssId2`. For a video on the server, copy them from `getFullSession`. For a new video, take the ids of the tracks the rows were built from, as [Caption Track IDs](generate-import-json.md#caption-track-ids-vssid) describes. The app looks a track up by its exact id, so it can't match a guessed id to any of the video's tracks.
 
 Set `language1` and `language2` to the language code at the end of each id, such as `en-US` for `.en-US`, because the app derives them that way when it saves the video.
 
 ## Share a Video With the App
 
-The app syncs one whole video at a time, and push and pull each replace the other side's copy. A push also recreates every bookmark under a new id.
+The app syncs one whole video at a time, and push and pull each replace the other side's copy.
 
 - The server holds the user's last push, not their latest local state.
 - An edit through this API reaches the app only when the user pulls. Until then, a push from the app replaces it.
-- New bookmark ids since an edit mean a push replaced it.
+- A video's `editedAt` changes with every edit, so a value that differs from the one after an API edit means a push or another edit came later.

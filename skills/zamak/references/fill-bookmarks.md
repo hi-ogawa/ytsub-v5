@@ -20,5 +20,3 @@ Read the lines around each bookmark before filling it, because the sense, the Ha
 
 - `id`: the bookmark's `id` from the prompt
 - `translation`, `etymology`, `notes`: as [Vocab Fields](vocab-fields.md) describes
-
-The app updates the bookmark with each `id`. These ids are local to the user's browser, so only the prompt carries them.

@@ -209,6 +209,7 @@ test.describe("importVideo API", () => {
       ],
       bookmarks: [
         {
+          id: crypto.randomUUID(),
           text: "안녕",
           translation: "hello",
           captionIdx: 0,
@@ -282,6 +283,7 @@ test.describe("importVideo API", () => {
       text2: `caption${i}`,
     }));
     const bookmarks = Array.from({ length: bookmarkCount }, (_, i) => ({
+      id: crypto.randomUUID(),
       text: `단어${i}`,
       translation: `word${i}`,
       captionIdx: i,
@@ -378,7 +380,7 @@ test.describe("importVideo API", () => {
       await rpc(request, "videos/importVideo", {
         video,
         captions,
-        bookmarks: [{ text: "안녕", captionIdx: 0 }],
+        bookmarks: [{ id: crypto.randomUUID(), text: "안녕", captionIdx: 0 }],
       }),
     );
     const before = await listCaptions(videoId);
@@ -389,8 +391,8 @@ test.describe("importVideo API", () => {
         video,
         captions,
         bookmarks: [
-          { text: "안녕", captionIdx: 0 },
-          { text: "감사", captionIdx: 1 },
+          { id: crypto.randomUUID(), text: "안녕", captionIdx: 0 },
+          { id: crypto.randomUUID(), text: "감사", captionIdx: 1 },
         ],
       }),
     );
@@ -408,8 +410,8 @@ test.describe("importVideo API", () => {
       video,
       captions: [captions[0], { ...captions[1], text1: "고맙습니다" }],
       bookmarks: [
-        { text: "안녕", captionIdx: 0 },
-        { text: "고맙", captionIdx: 1 },
+        { id: crypto.randomUUID(), text: "안녕", captionIdx: 0 },
+        { id: crypto.randomUUID(), text: "고맙", captionIdx: 1 },
       ],
     });
     const rewritten = await listCaptions(videoId);
@@ -426,6 +428,81 @@ test.describe("importVideo API", () => {
     ]);
   });
 
+  test("bookmark ids stay the same across push, pull, and push", async ({
+    request,
+  }) => {
+    const youtubeId = `bookmark-ids-${uid()}`;
+    const video = { youtubeId, title: "V", ...defaultTrackFields };
+    const captions = [
+      { idx: 0, begin: 0, end: 1.5, text1: "안녕하세요", text2: "Hello" },
+      { idx: 1, begin: 1.5, end: 3, text1: "감사합니다", text2: "Thank you" },
+    ];
+    const ids = [crypto.randomUUID(), crypto.randomUUID()];
+    const pull = async () => {
+      const session = await json(
+        await rpc(request, "videos/getFullSession", { youtubeId }),
+      );
+      return session.bookmarks
+        .map((b: any) => ({
+          id: b.id,
+          text: b.text,
+          captionIdx: session.captions.findIndex(
+            (c: any) => c.id === b.captionId,
+          ),
+        }))
+        .sort((a: any, b: any) => (a.id < b.id ? -1 : 1));
+    };
+
+    await rpc(request, "videos/importVideo", {
+      video,
+      captions,
+      bookmarks: [
+        { id: ids[0], text: "안녕", captionIdx: 0 },
+        { id: ids[1], text: "감사", captionIdx: 1 },
+      ],
+    });
+    const pulled = await pull();
+    expect(pulled.map((b: any) => b.id)).toEqual([...ids].sort());
+
+    const response = await rpc(request, "videos/importVideo", {
+      video,
+      captions,
+      bookmarks: pulled,
+    });
+    expect(response.ok()).toBe(true);
+    expect(await pull()).toEqual(pulled);
+  });
+
+  test("rejects bookmarks without ids", async ({ request }) => {
+    const video = {
+      youtubeId: `bookmark-no-id-${uid()}`,
+      title: "V",
+      ...defaultTrackFields,
+    };
+    const captions = [
+      { idx: 0, begin: 0, end: 1, text1: "안녕하세요", text2: "Hello" },
+    ];
+    const id = crypto.randomUUID();
+    const { videoId } = await json(
+      await rpc(request, "videos/importVideo", {
+        video,
+        captions,
+        bookmarks: [{ id, text: "안녕", captionIdx: 0 }],
+      }),
+    );
+
+    const response = await rpc(request, "videos/importVideo", {
+      video,
+      captions,
+      bookmarks: [{ text: "안녕", captionIdx: 0 }],
+    });
+    expect(response.ok()).toBe(false);
+    const { items } = await json(
+      await rpc(request, "bookmarks/listBookmarks", { videoId }),
+    );
+    expect(items.map((b: any) => b.id)).toEqual([id]);
+  });
+
   test("re-import with no bookmarks deletes stored bookmarks", async ({
     request,
   }) => {
@@ -438,7 +515,7 @@ test.describe("importVideo API", () => {
       await rpc(request, "videos/importVideo", {
         video,
         captions,
-        bookmarks: [{ text: "안녕", captionIdx: 0 }],
+        bookmarks: [{ id: crypto.randomUUID(), text: "안녕", captionIdx: 0 }],
       }),
     );
 
@@ -493,6 +570,12 @@ test.describe("bookmarks API", () => {
     expect(listResponse.ok()).toBe(true);
     const list = await json(listResponse);
     expect(list.total).toBe(2);
+    // The server generates a UUID for a bookmark sent without an id
+    for (const bookmark of list.items) {
+      expect(bookmark.id).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+      );
+    }
     const bookmarkId = list.items[0].id;
     const updateResponse = await rpc(request, "bookmarks/updateBookmark", {
       id: bookmarkId,
@@ -549,8 +632,20 @@ test.describe("bookmarks API", () => {
           },
         ],
         bookmarks: [
-          { text: "쌍거풀", captionIdx: 0, offset: 3, context: "오늘 쌍거풀" },
-          { text: "eyelid", captionIdx: 0, side: 1, offset: 6 },
+          {
+            id: crypto.randomUUID(),
+            text: "쌍거풀",
+            captionIdx: 0,
+            offset: 3,
+            context: "오늘 쌍거풀",
+          },
+          {
+            id: crypto.randomUUID(),
+            text: "eyelid",
+            captionIdx: 0,
+            side: 1,
+            offset: 6,
+          },
         ],
       }),
     );
