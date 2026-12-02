@@ -72,23 +72,29 @@ export function AppHeader({
   decksHref,
   storage,
   authenticated,
+  children,
 }: {
   homeHref: string;
   /** Where the menu's Decks item goes, which only the preview has so far */
   decksHref?: string;
   storage: CaptionStorage;
   authenticated: boolean;
+  /** A page's own status, such as the review counts, shown before the menu */
+  children?: React.ReactNode;
 }) {
   return (
     <header className="flex h-8 flex-none items-center justify-between border-b px-3 lg:h-10">
       <Link to={homeHref} className="text-sm font-semibold">
         Zamak
       </Link>
-      <HeaderMenu
-        decksHref={decksHref}
-        storage={storage}
-        authenticated={authenticated}
-      />
+      <div className="flex items-center gap-3 text-sm">
+        {children}
+        <HeaderMenu
+          decksHref={decksHref}
+          storage={storage}
+          authenticated={authenticated}
+        />
+      </div>
     </header>
   );
 }

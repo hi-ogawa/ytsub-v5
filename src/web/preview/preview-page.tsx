@@ -50,8 +50,21 @@ export function Component() {
     });
   }
 
-  // The review screen has its own top bar, so a phone keeps the height for
-  // the card.
+  function renderHeader(status?: React.ReactNode) {
+    return (
+      <AppHeader
+        homeHref="/_preview"
+        decksHref={getPageHref({ page: "decks" })}
+        storage={storage}
+        authenticated={false}
+      >
+        {status}
+      </AppHeader>
+    );
+  }
+
+  // The review screen lays out its own height below the header, so a phone
+  // keeps the card and its bars in view.
   if (page === "review") {
     return (
       <div className="h-dvh">
@@ -61,6 +74,7 @@ export function Component() {
           deckId={searchParams.get("deck") ?? "default"}
           decksHref={getPageHref({ page: "decks" })}
           viewerHref={getWatchHref}
+          renderHeader={renderHeader}
         />
       </div>
     );
@@ -68,12 +82,7 @@ export function Component() {
 
   return (
     <div className="flex h-dvh flex-col">
-      <AppHeader
-        homeHref="/_preview"
-        decksHref={getPageHref({ page: "decks" })}
-        storage={storage}
-        authenticated={false}
-      />
+      {renderHeader()}
       <main className="flex-1 overflow-auto">
         {page === "list" ? (
           <ListPreview videoHref={(youtubeId) => getWatchHref(youtubeId)} />

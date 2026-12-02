@@ -1,6 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
-  ArrowLeft,
   ChevronDown,
   ChevronUp,
   CircleCheck,
@@ -59,12 +58,15 @@ export function ReviewPage({
   deckId,
   decksHref,
   viewerHref,
+  renderHeader,
 }: {
   source: ReviewSource;
   storage: CaptionStorage;
   deckId: string;
   decksHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
+  /** The app's header, given the counts to show in it */
+  renderHeader: (status: React.ReactNode) => React.ReactNode;
 }) {
   const queueQuery = useQuery({
     queryKey: ["review", "queue", deckId],
@@ -72,10 +74,6 @@ export function ReviewPage({
     staleTime: Infinity,
     gcTime: 0,
     retry: false,
-  });
-  const decksQuery = useQuery({
-    queryKey: ["review", "decks"],
-    queryFn: () => source.listDecks(),
   });
   const [reviewed, setReviewed] = useState<QueueResponse>();
   const reviewMutation = useMutation({
@@ -86,30 +84,20 @@ export function ReviewPage({
   const [textSize] = captionPanelPreferences.useValue("textSize");
 
   const response = reviewed ?? queueQuery.data;
-  const deckName =
-    decksQuery.data?.find((deck) => deck.id === deckId)?.name ?? "Decks";
 
   return (
     <div
       className="flex h-full flex-col"
       style={{ "--caption-text-size": `${textSize}px` } as React.CSSProperties}
     >
-      <div className="flex h-10 flex-none items-center gap-2 border-b px-2 text-sm">
-        <Link
-          to={decksHref}
-          className="flex items-center gap-1 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" />
-          {deckName}
-        </Link>
-        <div className="flex-1" />
-        {response && (
+      {renderHeader(
+        response && (
           <ReviewCountsView
             counts={response.counts}
             current={response.card && getCountKey(response.card.state)}
           />
-        )}
-      </div>
+        ),
+      )}
       {queueQuery.error ? (
         <ReviewMessage error>{String(queueQuery.error)}</ReviewMessage>
       ) : !response ? (
