@@ -4,7 +4,7 @@ import type { StepUnit } from "ts-fsrs";
 import z from "zod";
 import { authed } from "../auth.ts";
 import { db } from "../db.ts";
-import { daySchema, getOwnedDeck, getQueue } from "../scheduling.ts";
+import { dayRangeSchema, getOwnedDeck, getQueue } from "../scheduling.ts";
 import { decks } from "../schema.ts";
 
 /** A learning step as ts-fsrs takes it, such as `1m`, `10m`, or `1d` */
@@ -38,7 +38,7 @@ export const decksRouter = authed.router({
     }),
 
   listDecks: authed
-    .input(z.object({ day: daySchema }))
+    .input(z.object({ day: dayRangeSchema }))
     .handler(async ({ input, context }) => {
       const rows = await db
         .select()
