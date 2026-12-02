@@ -1,0 +1,310 @@
+import { and, asc, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import {
+  DefaultScheduler,
+  type DefaultSchedulerCardInput,
+  type Grade,
+  State,
+} from "ts-fsrs";
+import { getDayRange } from "../utils/time-zone.ts";
+import { db } from "./db.ts";
+import {
+  bookmarks,
+  cards,
+  decks,
+  reviewLogs,
+  users,
+  videos,
+} from "./schema.ts";
+
+type Deck = typeof decks.$inferSelect;
+type CardRow = typeof cards.$inferSelect;
+
+/** A deck with the time zone of its user, which places the deck's day */
+export interface ScheduledDeck {
+  deck: Deck;
+  timeZone: string;
+}
+
+interface QueueCounts {
+  new: number;
+  learning: number;
+  review: number;
+}
+
+/** Select decks with their user's time zone, as `getQueue` takes them */
+export function selectScheduledDecks() {
+  return db
+    .select({ deck: decks, timeZone: users.timeZone })
+    .from(decks)
+    .innerJoin(users, eq(decks.userId, users.id));
+}
+
+/** Get a deck that belongs to the user, with the user's time zone */
+export async function getScheduledDeck({
+  deckId,
+  userId,
+}: {
+  deckId: string;
+  userId: number;
+}): Promise<ScheduledDeck> {
+  const row = await selectScheduledDecks()
+    .where(and(eq(decks.id, deckId), eq(decks.userId, userId)))
+    .get();
+  if (!row) {
+    throw new Error(`Deck ${deckId} not found`);
+  }
+  return row;
+}
+
+/** A card with the bookmark and video it points at, which are missing when the bookmark is gone */
+const cardColumns = {
+  id: cards.id,
+  deckId: cards.deckId,
+  bookmarkId: cards.bookmarkId,
+  // Drizzle maps D1 batch results by column name, where videos.id would
+  // overwrite cards.id
+  videoId: sql<number | null>`${videos.id}`.as("video_id"),
+  youtubeId: videos.youtubeId,
+  state: cards.state,
+  due: cards.due,
+  stability: cards.stability,
+  difficulty: cards.difficulty,
+  reps: cards.reps,
+  lapses: cards.lapses,
+  lastReview: cards.lastReview,
+};
+
+/** Select cards with their bookmark's video, for `cardColumns` */
+export function selectCards() {
+  return db
+    .select(cardColumns)
+    .from(cards)
+    .leftJoin(bookmarks, eq(cards.bookmarkId, bookmarks.id))
+    .leftJoin(videos, eq(bookmarks.videoId, videos.id));
+}
+
+/**
+ * The next card of the deck's queue and today's counts, following Anki's v3
+ * scheduler with its default options. Learning cards come first once due,
+ * then reviews and new cards up to what today's limits leave, and last the
+ * learning cards due within the learn-ahead limit.
+ */
+export async function getQueue({
+  deck,
+  timeZone,
+  now,
+}: ScheduledDeck & { now: Date }) {
+  const { start, end } = getDayRange({
+    now,
+    timeZone,
+    hour: deck.nextDayStartsAt,
+  });
+  const done = await getDoneToday({ deckId: deck.id, dayStart: start });
+  const newLeft = Math.max(0, deck.newPerDay - done.new);
+  const reviewLeft = Math.max(0, deck.reviewsPerDay - done.review);
+  const learnAheadEnd = new Date(
+    now.getTime() + deck.learnAheadMinutes * 60_000,
+  ).toISOString();
+
+  const learningWhere = and(
+    eq(cards.deckId, deck.id),
+    inArray(cards.state, [State.Learning, State.Relearning]),
+    lt(cards.due, learnAheadEnd),
+  );
+  // One state at a time, so the index yields the earliest card without
+  // joining every learning card's bookmark before sorting
+  const learnAheadWhere = (state: State) =>
+    and(
+      eq(cards.deckId, deck.id),
+      eq(cards.state, state),
+      lt(cards.due, learnAheadEnd),
+    );
+  const reviewWhere = and(
+    eq(cards.deckId, deck.id),
+    eq(cards.state, State.Review),
+    lt(cards.due, end.toISOString()),
+  );
+  const newWhere = and(eq(cards.deckId, deck.id), eq(cards.state, State.New));
+  // The new and review counts stop at today's limits, so they read at most that many rows
+  const countUpTo = (where: typeof newWhere, limit: number) =>
+    db
+      .select({ count: count() })
+      .from(
+        db
+          .select({ id: cards.id })
+          .from(cards)
+          .where(where)
+          .limit(limit)
+          .as("limited"),
+      );
+  const [
+    [learningCount],
+    [reviewCount],
+    [newCount],
+    [learningCandidate],
+    [relearningCandidate],
+    [reviewCard],
+    [newCard],
+  ] = await db.batch([
+    db.select({ count: count() }).from(cards).where(learningWhere),
+    countUpTo(reviewWhere, reviewLeft),
+    countUpTo(newWhere, newLeft),
+    selectCards()
+      .where(learnAheadWhere(State.Learning))
+      .orderBy(asc(cards.due))
+      .limit(1),
+    selectCards()
+      .where(learnAheadWhere(State.Relearning))
+      .orderBy(asc(cards.due))
+      .limit(1),
+    selectCards().where(reviewWhere).orderBy(asc(cards.due)).limit(1),
+    // New cards keep the order they were created in
+    selectCards()
+      .where(newWhere)
+      .orderBy(asc(cards.due), sql`${cards}.rowid`)
+      .limit(1),
+  ]);
+  const counts: QueueCounts = {
+    new: newCount.count,
+    learning: learningCount.count,
+    review: reviewCount.count,
+  };
+
+  const learningCard = [learningCandidate, relearningCandidate]
+    .filter((candidate) => candidate !== undefined)
+    .sort((a, b) => (a.due < b.due ? -1 : 1))[0];
+  let card = learningCard;
+  if (!learningCard || learningCard.due > now.toISOString()) {
+    if (counts.review > 0 || counts.new > 0) {
+      card = shouldShowNew({ done, counts }) ? newCard : reviewCard;
+    }
+  }
+  return { card, counts };
+}
+
+/** Today's reviews of new cards and of review cards, which count against the daily limits */
+async function getDoneToday({
+  deckId,
+  dayStart,
+}: {
+  deckId: string;
+  dayStart: Date;
+}) {
+  // Filtered counts rather than GROUP BY, whose sort reads each row again
+  const countState = (state: State) =>
+    sql<number>`count(*) filter (where ${reviewLogs.state} = ${state})`;
+  const [done] = await db
+    .select({ new: countState(State.New), review: countState(State.Review) })
+    .from(reviewLogs)
+    .where(
+      and(
+        eq(reviewLogs.deckId, deckId),
+        gte(reviewLogs.reviewedAt, dayStart.toISOString()),
+      ),
+    );
+  return done;
+}
+
+/**
+ * Anki's default mixes new cards evenly among reviews. Without a session to
+ * keep that order in, the share of each kind already done today decides.
+ */
+function shouldShowNew({
+  done,
+  counts,
+}: {
+  done: { new: number; review: number };
+  counts: QueueCounts;
+}) {
+  if (counts.new === 0) {
+    return false;
+  }
+  if (counts.review === 0) {
+    return true;
+  }
+  const newProgress = done.new / (done.new + counts.new);
+  const reviewProgress = done.review / (done.review + counts.review);
+  return newProgress < reviewProgress;
+}
+
+/**
+ * Compute a review with ts-fsrs, returning the card's new state and the log
+ * row. FSRS-6, which Anki uses, keeps the deck's learning steps, while
+ * ts-fsrs's default FSRS-7 lets the model lengthen them.
+ */
+export async function scheduleReview({
+  deck,
+  card,
+  rating,
+  now,
+}: {
+  deck: Deck;
+  card: CardRow;
+  rating: Grade;
+  now: Date;
+}) {
+  const scheduler = await DefaultScheduler({
+    version: "FSRS-6",
+    desiredRetention: deck.desiredRetention,
+    learningSteps: deck.learningSteps,
+    relearningSteps: deck.relearningSteps,
+    enableFuzz: true,
+  });
+  const result = scheduler.review({
+    card: toSchedulerCard(card),
+    grade: rating,
+    now,
+  });
+  const next = result.card;
+  const update = {
+    state: next.state,
+    due: next.dueAt.toISOString(),
+    stability: next.stability,
+    difficulty: next.difficulty,
+    scheduledDays: next.scheduledDays,
+    learningStep: next.learningStep,
+    reps: next.reps,
+    lapses: next.lapses,
+    lastReview: next.lastReviewAt?.toISOString(),
+  };
+  const log = {
+    cardId: card.id,
+    deckId: deck.id,
+    rating,
+    reviewedAt: now.toISOString(),
+    state: card.state,
+    due: card.due,
+    stability: card.stability,
+    difficulty: card.difficulty,
+    scheduledDays: card.scheduledDays,
+    learningStep: card.learningStep,
+    lastReview: card.lastReview,
+    stateAfter: update.state,
+    dueAfter: update.due,
+    stabilityAfter: update.stability,
+    difficultyAfter: update.difficulty,
+  };
+  return { update, log };
+}
+
+function toSchedulerCard(card: CardRow): DefaultSchedulerCardInput<"FSRS-6"> {
+  return {
+    cardId: card.id,
+    state: card.state as State,
+    // ts-fsrs counts relearning cards as learning too
+    scheduleStatus:
+      card.state === State.New
+        ? "new"
+        : card.state === State.Review
+          ? "review"
+          : "learning",
+    dueAt: new Date(card.due),
+    lastReviewAt: card.lastReview ? new Date(card.lastReview) : null,
+    stability: card.stability,
+    difficulty: card.difficulty,
+    scheduledDays: card.scheduledDays,
+    learningStep: card.learningStep,
+    reps: card.reps,
+    lapses: card.lapses,
+  };
+}

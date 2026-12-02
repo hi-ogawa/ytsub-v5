@@ -52,7 +52,8 @@ export async function clearServerBookmarks(youtubeId: string) {
   `);
 }
 
-async function runSql(sql: string) {
+/** Run SQL on the e2e server's database, such as to move a record's time. */
+export async function runSql(sql: string) {
   await execAsync(`sqlite3 -cmd ".timeout 5000" ${findDbPath()} "${sql}"`);
 }
 
