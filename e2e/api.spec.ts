@@ -786,7 +786,7 @@ test.describe("decks and cards API", () => {
       deckId: deck.id,
       bookmarkIds: [crypto.randomUUID()],
     });
-    expect(unknown.ok()).toBe(false);
+    expect(unknown.status()).toBe(404);
 
     const { items } = await json(
       await rpc(request, "cards/listCards", { deckId: deck.id }),
@@ -831,7 +831,7 @@ test.describe("decks and cards API", () => {
       (await json(await rpc(request, "decks/listDecks", { day }))).items,
     ).toEqual([]);
     const missing = await rpc(request, "cards/listCards", { deckId: deck.id });
-    expect(missing.ok()).toBe(false);
+    expect(missing.status()).toBe(404);
   });
 
   test("get and update deck options", async ({ request }) => {

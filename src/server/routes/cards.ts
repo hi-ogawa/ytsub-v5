@@ -1,3 +1,4 @@
+import { ORPCError } from "@orpc/server";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Grade } from "ts-fsrs";
 import z from "zod";
@@ -38,7 +39,9 @@ async function assertBookmarksOwner({
   }
   const missing = bookmarkIds.filter((id) => !found.has(id));
   if (missing.length > 0) {
-    throw new Error(`Bookmarks not found: ${missing.join(", ")}`);
+    throw new ORPCError("NOT_FOUND", {
+      message: `Bookmarks not found: ${missing.join(", ")}`,
+    });
   }
 }
 
@@ -110,7 +113,9 @@ export const cardsRouter = authed.router({
         .where(and(eq(cards.id, input.id), inArray(cards.deckId, owned)))
         .returning({ id: cards.id });
       if (!row) {
-        throw new Error(`Card ${input.id} not found`);
+        throw new ORPCError("NOT_FOUND", {
+          message: `Card ${input.id} not found`,
+        });
       }
       return row;
     }),
@@ -132,7 +137,9 @@ export const cardsRouter = authed.router({
         .where(and(eq(cards.id, input.id), eq(decks.userId, context.userId)))
         .get();
       if (!row) {
-        throw new Error(`Card ${input.id} not found`);
+        throw new ORPCError("NOT_FOUND", {
+          message: `Card ${input.id} not found`,
+        });
       }
       const now = new Date();
       const { update, log } = await scheduleReview({

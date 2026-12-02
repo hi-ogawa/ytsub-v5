@@ -1,3 +1,4 @@
+import { ORPCError } from "@orpc/server";
 import { and, eq } from "drizzle-orm";
 import type { StepUnit } from "ts-fsrs";
 import z from "zod";
@@ -86,7 +87,7 @@ export const decksRouter = authed.router({
     .handler(async ({ input, context }) => {
       const updates = { name: input.name, ...input.options };
       if (Object.values(updates).every((v) => v === undefined)) {
-        throw new Error("No fields to update");
+        throw new ORPCError("BAD_REQUEST", { message: "No fields to update" });
       }
       const [row] = await db
         .update(decks)
@@ -94,7 +95,9 @@ export const decksRouter = authed.router({
         .where(and(eq(decks.id, input.id), eq(decks.userId, context.userId)))
         .returning({ id: decks.id, name: decks.name });
       if (!row) {
-        throw new Error(`Deck ${input.id} not found`);
+        throw new ORPCError("NOT_FOUND", {
+          message: `Deck ${input.id} not found`,
+        });
       }
       return row;
     }),
@@ -108,7 +111,9 @@ export const decksRouter = authed.router({
         .where(and(eq(decks.id, input.id), eq(decks.userId, context.userId)))
         .returning({ id: decks.id });
       if (!row) {
-        throw new Error(`Deck ${input.id} not found`);
+        throw new ORPCError("NOT_FOUND", {
+          message: `Deck ${input.id} not found`,
+        });
       }
       return row;
     }),
