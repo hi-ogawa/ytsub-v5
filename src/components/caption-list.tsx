@@ -214,9 +214,11 @@ export function CaptionRow({
   headerAction?: React.ReactNode;
   onClick: (index: number) => void;
   onToggleRepeat: (index: number) => void;
-  onGoToBookmark: (bookmarkId: string) => void;
-  onDeleteBookmark: (bookmarkId: string) => void;
-  onPopoverOpenChange: (open: boolean) => void;
+  /** Without it, the popover has no go-to button */
+  onGoToBookmark?: (bookmarkId: string) => void;
+  /** Without it, the popover has no delete button */
+  onDeleteBookmark?: (bookmarkId: string) => void;
+  onPopoverOpenChange?: (open: boolean) => void;
 }) {
   const text1Marks = bookmarks
     ?.filter((b) => b.side === 0)
@@ -292,9 +294,9 @@ function HighlightedText({
   text: string;
   language: string;
   marks: { bookmark: ExtensionBookmark; bookmarkNumber?: number }[];
-  onGoToBookmark: (bookmarkId: string) => void;
-  onDeleteBookmark: (bookmarkId: string) => void;
-  onPopoverOpenChange: (open: boolean) => void;
+  onGoToBookmark?: (bookmarkId: string) => void;
+  onDeleteBookmark?: (bookmarkId: string) => void;
+  onPopoverOpenChange?: (open: boolean) => void;
 }) {
   if (marks.length === 0) {
     return <span data-offset={0}>{text}</span>;
@@ -355,9 +357,9 @@ function BookmarkWord({
   language: string;
   offset: number;
   children: React.ReactNode;
-  onGoToBookmark: (bookmarkId: string) => void;
-  onDeleteBookmark: (bookmarkId: string) => void;
-  onPopoverOpenChange: (open: boolean) => void;
+  onGoToBookmark?: (bookmarkId: string) => void;
+  onDeleteBookmark?: (bookmarkId: string) => void;
+  onPopoverOpenChange?: (open: boolean) => void;
 }) {
   const filled = !!bookmark.translation;
   const triggerRef = useRef<HTMLSpanElement>(null);
@@ -365,7 +367,7 @@ function BookmarkWord({
   const [textSize] = captionPanelPreferences.useValue("textSize");
   function changeOpen(next: boolean) {
     setOpen(next);
-    onPopoverOpenChange(next);
+    onPopoverOpenChange?.(next);
   }
   return (
     <Popover open={open} onOpenChange={changeOpen}>
@@ -440,35 +442,41 @@ function BookmarkWord({
             {bookmark.notes}
           </span>
         )}
-        <div className="mt-1 flex items-center justify-end gap-1">
-          <button
-            className="rounded p-0.5 text-muted-foreground hover:bg-destructive-subtle hover:text-destructive"
-            title="Delete bookmark"
-            onClick={() => {
-              if (confirm(`Delete bookmark "${bookmark.text}"?`)) {
-                // The highlight unmounts with the bookmark, which would leave
-                // the open state behind and auto-scroll paused.
-                changeOpen(false);
-                onDeleteBookmark(bookmark.id);
-              }
-            }}
-          >
-            <Trash2 className="size-3.5" />
-          </button>
-          <button
-            className="rounded p-0.5 text-muted-foreground hover:bg-border hover:text-foreground"
-            title="Go to bookmark"
-            onMouseDown={(event) => {
-              event.stopPropagation();
-              // The Captions tab gets hidden rather than unmounted, so an open
-              // popover would stay on screen, anchored to a zero-size trigger.
-              changeOpen(false);
-              onGoToBookmark(bookmark.id);
-            }}
-          >
-            <ExternalLink className="size-3.5" />
-          </button>
-        </div>
+        {(onDeleteBookmark || onGoToBookmark) && (
+          <div className="mt-1 flex items-center justify-end gap-1">
+            {onDeleteBookmark && (
+              <button
+                className="rounded p-0.5 text-muted-foreground hover:bg-destructive-subtle hover:text-destructive"
+                title="Delete bookmark"
+                onClick={() => {
+                  if (confirm(`Delete bookmark "${bookmark.text}"?`)) {
+                    // The highlight unmounts with the bookmark, which would leave
+                    // the open state behind and auto-scroll paused.
+                    changeOpen(false);
+                    onDeleteBookmark(bookmark.id);
+                  }
+                }}
+              >
+                <Trash2 className="size-3.5" />
+              </button>
+            )}
+            {onGoToBookmark && (
+              <button
+                className="rounded p-0.5 text-muted-foreground hover:bg-border hover:text-foreground"
+                title="Go to bookmark"
+                onMouseDown={(event) => {
+                  event.stopPropagation();
+                  // The Captions tab gets hidden rather than unmounted, so an open
+                  // popover would stay on screen, anchored to a zero-size trigger.
+                  changeOpen(false);
+                  onGoToBookmark(bookmark.id);
+                }}
+              >
+                <ExternalLink className="size-3.5" />
+              </button>
+            )}
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   );

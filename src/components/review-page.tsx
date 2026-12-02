@@ -14,7 +14,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { captionPanelPreferences } from "../lib/caption-panel-preferences.ts";
 import {
   type CaptionSession,
@@ -451,7 +451,6 @@ function ReviewCaptionRows({
   bookmark: ExtensionBookmark;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
-  const navigate = useNavigate();
   const { currentIndex, isPlaying, repeatIndex } = useSyncExternalStore(
     runtime.playbackStore.subscribe,
     runtime.playbackStore.get,
@@ -476,13 +475,6 @@ function ReviewCaptionRows({
     },
     [bookmark.captionIndex],
   );
-
-  function goToBookmark(bookmarkId: string) {
-    const target = session.bookmarks.find((entry) => entry.id === bookmarkId);
-    if (target) {
-      navigate(viewerHref(youtubeId, target.timestamp));
-    }
-  }
 
   return (
     <div
@@ -515,11 +507,6 @@ function ReviewCaptionRows({
             }
             onClick={(rowIndex) => runtime.playOrToggleRow(rowIndex)}
             onToggleRepeat={(rowIndex) => runtime.toggleRepeat(rowIndex)}
-            onGoToBookmark={goToBookmark}
-            onDeleteBookmark={(bookmarkId) =>
-              runtime.deleteBookmark(bookmarkId)
-            }
-            onPopoverOpenChange={() => {}}
           />
         ))}
       </div>
