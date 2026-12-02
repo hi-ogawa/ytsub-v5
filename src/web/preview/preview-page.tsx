@@ -4,8 +4,8 @@ import { BookmarksPage } from "../../components/bookmarks-page.tsx";
 import type { VideoListSync } from "../../components/use-video-list-sync.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import type { SyncStatus } from "../../lib/sync.ts";
-import { AppHeader } from "../routes/root.tsx";
-import { VideoViewer } from "../routes/video-viewer.tsx";
+import { WebAppHeader } from "../routes/root.tsx";
+import { getStartTime, VideoViewer } from "../routes/video-viewer.tsx";
 import {
   createPreviewListEntries,
   createPreviewStorage,
@@ -31,7 +31,11 @@ export function Component() {
 
   return (
     <div className="flex h-dvh flex-col">
-      <AppHeader homeHref="/_preview" storage={storage} authenticated={false} />
+      <WebAppHeader
+        homeHref="/_preview"
+        storage={storage}
+        authenticated={false}
+      />
       <main className="flex-1 overflow-auto">
         {page === "list" ? (
           <ListPreview
@@ -43,6 +47,7 @@ export function Component() {
           <WatchPreview
             storage={storage}
             youtubeId={searchParams.get("video") ?? previewVideoIds[0]}
+            startTime={getStartTime(searchParams)}
             listHref={getPageHref({ page: "list" })}
           />
         )}
@@ -79,10 +84,12 @@ function ListPreview({
 function WatchPreview({
   storage,
   youtubeId,
+  startTime,
   listHref,
 }: {
   storage: CaptionStorage;
   youtubeId: string;
+  startTime?: number;
   listHref: string;
 }) {
   const sync: SyncStatus = {
@@ -96,6 +103,7 @@ function WatchPreview({
       key={youtubeId}
       storage={storage}
       youtubeId={youtubeId}
+      startTime={startTime}
       useSync={() => sync}
       bookmarksPageTarget={{ type: "link", href: listHref }}
     />
