@@ -23,9 +23,9 @@ Each task returns one JSON object. The user pastes it into **Import AI result** 
 
 A task can also come without its prompt, such as "pick fill next" after a fix-asr. Its data then comes from the conversation or from the server. After a fix-asr, the `captions` it returned are the rows the next task works on, and each `captionIndex` is a row's position in them. The app checks each pick against the rows it holds, so picks on those rows import once the fix-asr result is in the app too.
 
-## Check Fills
+## Second Look at Fills
 
-When the user asks to check fills, check the facts in each `etymology` and `notes`: Hanja and origins, standard-form and dialect statements, Japanese comparisons, and how a breakdown reads each ending. Look each one up in a dictionary such as 표준국어대사전, and report each fill that needs a fix with its evidence. Leave the choice of words alone, because the user reviews every pick.
+The user may ask a fresh session for a second look at fills that another session wrote. A fill can read fluently and still be wrong, so look up each claim in `etymology` and `notes` in a dictionary such as 표준국어대사전, even one that sounds right. Typical mistakes are the Hanja of a homophone, a made-up origin, a wrong statement about which form is standard, and an ending read the wrong way. Report each fill that needs a fix with its evidence, and leave the choice of words alone.
 
 ## Read the Current Rows
 
