@@ -323,7 +323,7 @@ function ReviewCard({
   showBack: boolean;
   onShowBack: () => void;
   isRating: boolean;
-  onRate: (rating: ReviewRating) => void;
+  onRate: (rating: Grade) => void;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
   // Each front cues its card's video at the word's line, so revealing the
@@ -334,7 +334,7 @@ function ReviewCard({
       return;
     }
     player.cueVideoById({
-      videoId: youtubeId,
+      videoId: session.video.youtubeId,
       startSeconds: session.rows[bookmark.captionIndex].begin,
     });
     runtime.playbackStore.update({

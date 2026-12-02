@@ -10,6 +10,29 @@ import { WebAppHeader } from "./root.tsx";
 const CHROME_STORE_URL =
   "https://chromewebstore.google.com/detail/zamak/gkonhebhbkfoeggebiipfbblfecdbabn";
 
+export function VideoListPage({ storage }: { storage: CaptionStorage }) {
+  const [entries] = videoIndexStore.useValue("entries");
+  const sync = useVideoListSync(storage);
+  return (
+    <>
+      <WebAppHeader
+        homeHref="/"
+        decksHref="/decks"
+        storage={storage}
+        authenticated
+      />
+      <main className="flex-1 overflow-auto">
+        <BookmarksPage
+          entries={entries}
+          videoHref={(id) => `/videos/${id}`}
+          sync={sync}
+          emptyState={<WebAppEmptyState />}
+        />
+      </main>
+    </>
+  );
+}
+
 function WebAppEmptyState() {
   return (
     <div className="space-y-3 text-sm text-muted-foreground">
@@ -31,28 +54,5 @@ function WebAppEmptyState() {
         You can also import videos from the header menu.
       </p>
     </div>
-  );
-}
-
-export function VideoListPage({ storage }: { storage: CaptionStorage }) {
-  const [entries] = videoIndexStore.useValue("entries");
-  const sync = useVideoListSync(storage);
-  return (
-    <>
-      <WebAppHeader
-        homeHref="/"
-        decksHref="/decks"
-        storage={storage}
-        authenticated
-      />
-      <main className="flex-1 overflow-auto">
-        <BookmarksPage
-          entries={entries}
-          videoHref={(id) => `/videos/${id}`}
-          sync={sync}
-          emptyState={<WebAppEmptyState />}
-        />
-      </main>
-    </>
   );
 }

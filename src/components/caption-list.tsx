@@ -16,6 +16,7 @@ import { flashHighlight } from "../lib/flash-highlight.ts";
 import { getSelectionAt } from "../utils/get-selection.ts";
 import { RepeatToggle } from "./repeat-toggle.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover.tsx";
+import { useScrollOverflow } from "./use-scroll-overflow.ts";
 import { useTimedFlag } from "./use-timed-flag.ts";
 
 export type CaptionListHandle = {
@@ -437,11 +438,7 @@ function BookmarkWord({
             {bookmark.etymology}
           </span>
         )}
-        {bookmark.notes && (
-          <span className="mt-1 block max-h-[8em] overflow-y-auto text-muted-foreground">
-            {bookmark.notes}
-          </span>
-        )}
+        {bookmark.notes && <BookmarkNotes notes={bookmark.notes} />}
         {(onDeleteBookmark || onGoToBookmark) && (
           <div className="mt-1 flex items-center justify-end gap-1">
             {onDeleteBookmark && (
@@ -479,6 +476,26 @@ function BookmarkWord({
         )}
       </PopoverContent>
     </Popover>
+  );
+}
+
+/**
+ * Phones and macOS hide scrollbars until scrolling starts, so a fade at the
+ * bottom shows there's more to scroll.
+ */
+function BookmarkNotes({ notes }: { notes: string }) {
+  const overflow = useScrollOverflow();
+
+  return (
+    <div
+      ref={overflow.ref}
+      className="mt-1 max-h-[8em] overflow-y-auto text-muted-foreground"
+    >
+      {notes}
+      {!overflow.isAtEnd && (
+        <div className="pointer-events-none sticky bottom-0 -mt-3.5 h-3.5 bg-linear-to-t from-popover" />
+      )}
+    </div>
   );
 }
 

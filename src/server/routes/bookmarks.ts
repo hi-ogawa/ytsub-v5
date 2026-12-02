@@ -47,10 +47,7 @@ export const bookmarksRouter = authed.router({
       z.object({
         bookmarks: z.array(
           z.object({
-            id: z
-              .string()
-              .optional()
-              .default(() => crypto.randomUUID()),
+            id: z.string().default(() => crypto.randomUUID()),
             videoId: z.number().int(),
             captionId: z.number().int().optional(),
             text: z.string(),

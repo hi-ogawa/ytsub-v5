@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useLoaderData, useSearchParams } from "react-router";
 import { BookmarksPage } from "../../components/bookmarks-page.tsx";
-
 import { DecksPage } from "../../components/decks-page.tsx";
 import { ReviewPage } from "../../components/review-page.tsx";
 import type { VideoListSync } from "../../components/use-video-list-sync.ts";
