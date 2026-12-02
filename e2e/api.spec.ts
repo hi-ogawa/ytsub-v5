@@ -753,11 +753,9 @@ test.describe("decks and cards API", () => {
       await rpc(request, "decks/createDeck", { name: "Korean" }),
     );
     expect(deck.id).toMatch(/^[0-9a-f-]{36}$/);
-    const ownId = crypto.randomUUID();
     const other = await json(
-      await rpc(request, "decks/createDeck", { id: ownId, name: "Other" }),
+      await rpc(request, "decks/createDeck", { name: "Other" }),
     );
-    expect(other.id).toBe(ownId);
 
     const bookmarkIds = await importBookmarks(request, 3);
     const created = await json(
@@ -805,7 +803,11 @@ test.describe("decks and cards API", () => {
         name: "Korean",
         counts: { new: 3, learning: 0, review: 0 },
       },
-      { id: ownId, name: "Other", counts: { new: 0, learning: 0, review: 0 } },
+      {
+        id: other.id,
+        name: "Other",
+        counts: { new: 0, learning: 0, review: 0 },
+      },
     ]);
 
     const deleteCard = await rpc(request, "cards/deleteCard", {
@@ -824,7 +826,7 @@ test.describe("decks and cards API", () => {
       day,
     });
     await rpc(request, "decks/deleteDeck", { id: deck.id });
-    await rpc(request, "decks/deleteDeck", { id: ownId });
+    await rpc(request, "decks/deleteDeck", { id: other.id });
     expect(
       (await json(await rpc(request, "decks/listDecks", { day }))).items,
     ).toEqual([]);

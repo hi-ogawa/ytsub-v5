@@ -255,6 +255,7 @@ export async function scheduleReview({
     lastReview: next.lastReviewAt?.toISOString(),
   };
   const log = {
+    id: crypto.randomUUID(),
     cardId: card.id,
     deckId: deck.id,
     rating,

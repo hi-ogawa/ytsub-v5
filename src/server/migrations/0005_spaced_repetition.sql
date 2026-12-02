@@ -40,7 +40,7 @@ CREATE INDEX idx_cards_deck_state_due ON cards(deck_id, state, due);
 -- rollback takes. deck_id lets today's counts read only today's logs, from
 -- the index alone, since it also holds state.
 CREATE TABLE review_logs (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  id TEXT PRIMARY KEY NOT NULL,
   card_id TEXT NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
   deck_id TEXT NOT NULL REFERENCES decks(id) ON DELETE CASCADE,
   rating INTEGER NOT NULL,
