@@ -29,12 +29,12 @@ export function DecksPage({
       {decksQuery.error && (
         <p className="text-sm text-destructive">{String(decksQuery.error)}</p>
       )}
-      <div className="-mx-2 divide-y divide-border">
+      <div className="flex flex-col gap-2">
         {decksQuery.data?.map((deck) => (
           <Link
             key={deck.id}
             to={reviewHref(deck.id)}
-            className="flex items-center gap-3 px-2 py-3 hover:bg-muted"
+            className="flex items-center gap-3 rounded-md border border-border px-3 py-3 hover:bg-muted"
           >
             <Layers className="size-5 text-muted-foreground" />
             <span className="flex-1 font-medium">{deck.name}</span>
