@@ -48,7 +48,7 @@ Use these for small fixes, such as one misheard line and the bookmark on its wor
 
 `updateCaption` doesn't move the row's bookmarks. When a fix changes a bookmarked word or shifts its position, follow it with `updateBookmark`, setting `text` and `offset` to where the word now sits and `context` to the new row text. The server rejects a `text` that isn't at `offset` in the row's `text1`, or `text2` for a side 1 bookmark, so fix the row first. It also rejects `text` and `offset` changes on a bookmark whose `captionId` is null, because its row was deleted.
 
-A bookmark keeps its id across pushes and pulls, so an AI prompt the app copied carries the same ids as the server for bookmarks the user has pushed. Take the ids from `getFullSession` all the same, because the prompt can hold bookmarks the user hasn't pushed yet, which the server doesn't have.
+A bookmark keeps its id across pushes and pulls, so an AI prompt the app copied carries the same ids as the server. The prompt can also hold bookmarks the user hasn't pushed yet, which the server doesn't have, and `getFullSession` shows which ones it has.
 
 ## Replace or Create a Video
 
@@ -64,4 +64,4 @@ The app syncs one whole video at a time, and push and pull each replace the othe
 
 - The server holds the user's last push, not their latest local state.
 - An edit through this API reaches the app only when the user pulls. Until then, a push from the app replaces it.
-- A video's `editedAt` that differs from the one your edit left means a push or another edit came after it.
+- A video's `editedAt` changes with every edit, so a value that differs from the one after an API edit means a push or another edit came later.
