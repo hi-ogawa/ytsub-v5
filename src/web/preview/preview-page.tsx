@@ -60,6 +60,7 @@ export function Component() {
           storage={storage}
           deckId={searchParams.get("deck") ?? "default"}
           decksHref={getPageHref({ page: "decks" })}
+          videoListHref={getPageHref({ page: "list" })}
           viewerHref={getWatchHref}
           renderHeader={(parts) => (
             <WebAppHeader

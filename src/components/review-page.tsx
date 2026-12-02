@@ -57,6 +57,7 @@ export function ReviewPage({
   storage,
   deckId,
   decksHref,
+  videoListHref,
   viewerHref,
   renderHeader,
 }: {
@@ -64,6 +65,8 @@ export function ReviewPage({
   storage: CaptionStorage;
   deckId: string;
   decksHref: string;
+  /** Where a video missing from this device is pulled */
+  videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
   /**
    * The host app's header, given the page's parts for the shared header's
@@ -130,6 +133,7 @@ export function ReviewPage({
           onRate={(rating) =>
             reviewMutation.mutate({ id: response.card!.id, rating })
           }
+          videoListHref={videoListHref}
           viewerHref={viewerHref}
         />
       ) : (
@@ -184,12 +188,14 @@ function ReviewSession({
   storage,
   isRating,
   onRate,
+  videoListHref,
   viewerHref,
 }: {
   card: QueueCard;
   storage: CaptionStorage;
   isRating: boolean;
   onRate: (rating: ReviewRating) => void;
+  videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
   const { ref: playerElementRef, player } = useYouTubePlayer(card.youtubeId);
@@ -283,8 +289,13 @@ function ReviewSession({
           <ReviewMessage>Loading…</ReviewMessage>
         ) : !session || !bookmark ? (
           <ReviewMessage>
-            This card's bookmark isn't on this device. Pull its video from the
-            video list to review it.
+            <span>
+              This card's bookmark isn't on this device. Pull its video from{" "}
+              <Link to={videoListHref} className="text-accent underline">
+                the video list
+              </Link>{" "}
+              to review it.
+            </span>
           </ReviewMessage>
         ) : showBack ? (
           <ReviewBack
