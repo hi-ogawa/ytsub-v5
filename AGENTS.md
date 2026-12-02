@@ -38,7 +38,7 @@
 - Props and params are required when all call sites always pass them.
 - Arguments are shaped so a call site reads clearly without the signature. A value is passed positionally only when the operation or the value's type makes its role obvious. Otherwise, an options object names each value.
 - Every `switch` case body has braces (`case "x": { ... }`, `default: { ... }`).
-- Skills in `skills/` state how the app, the server, and the data work as facts, which a reviewer can check against the code, and use imperatives only for the steps of a task. They don't address the agent as "you", because a person reviewing the skill reads that as themselves. "The user" is the person, and "the agent" appears only where a sentence has to tell the two apart.
+- Skills in `skills/` avoid addressing the agent as "you", because a person reviewing the skill reads that as themselves. "The user" is the person, and "the agent" appears only where a sentence has to tell the two apart. Skills state how the app, the server, and the data work as facts, which a reviewer can check against the code, and use imperatives only for the steps of a task.
 - Docs, code comments, commit messages, and PR descriptions read naturally for a first-time reader, without the awkward or defensive tone that builds up when text is revised alongside code changes.
 
 ## Tests
