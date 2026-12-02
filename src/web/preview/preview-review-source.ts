@@ -1,10 +1,10 @@
+import { type Grade, Rating, State } from "ts-fsrs";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import {
   getCountKey,
   type QueueCard,
   type QueueResponse,
   type ReviewCounts,
-  type ReviewRating,
   type ReviewSource,
 } from "../../lib/review-source.ts";
 
@@ -31,7 +31,9 @@ export async function createPreviewReviewSource(options: {
   }
 
   return {
-    listDecks: async () => [{ ...DECK, counts: getResponse().counts }],
+    listDecks: async () => ({
+      items: [{ ...DECK, counts: getResponse().counts }],
+    }),
     getQueue: async () => {
       await delay();
       return getResponse();
@@ -54,7 +56,7 @@ async function createFixtureQueue(options: {
   storage: CaptionStorage;
   youtubeIds: string[];
 }): Promise<(QueueCard & { step: number })[]> {
-  const states: QueueCard["state"][] = ["review", "new", "learning", "new"];
+  const states = [State.Review, State.New, State.Learning, State.New];
   const queue: (QueueCard & { step: number })[] = [];
   for (const youtubeId of options.youtubeIds) {
     const session = await options.storage.getSession(youtubeId);
@@ -77,30 +79,35 @@ async function createFixtureQueue(options: {
  */
 function getNextCard(
   card: QueueCard & { step: number },
-  rating: ReviewRating,
+  rating: Grade,
 ): (QueueCard & { step: number }) | undefined {
-  if (rating === "easy") {
+  if (rating === Rating.Easy) {
     return undefined;
   }
   switch (card.state) {
-    case "new": {
-      return { ...card, state: "learning", step: rating === "good" ? 1 : 0 };
+    case State.New: {
+      return {
+        ...card,
+        state: State.Learning,
+        step: rating === Rating.Good ? 1 : 0,
+      };
     }
-    case "learning": {
-      if (rating === "good" && card.step === 1) {
+    case State.Learning: {
+      if (rating === Rating.Good && card.step === 1) {
         return undefined;
       }
       return {
         ...card,
-        step: rating === "again" ? 0 : rating === "good" ? 1 : card.step,
+        step:
+          rating === Rating.Again ? 0 : rating === Rating.Good ? 1 : card.step,
       };
     }
-    case "relearning": {
-      return rating === "again" ? card : undefined;
+    case State.Relearning: {
+      return rating === Rating.Again ? card : undefined;
     }
-    case "review": {
-      return rating === "again"
-        ? { ...card, state: "relearning", step: 0 }
+    case State.Review: {
+      return rating === Rating.Again
+        ? { ...card, state: State.Relearning, step: 0 }
         : undefined;
     }
   }

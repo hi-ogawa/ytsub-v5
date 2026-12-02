@@ -14,6 +14,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Link, useNavigate } from "react-router";
+import { type Grade, Rating } from "ts-fsrs";
 import { captionPanelPreferences } from "../lib/caption-panel-preferences.ts";
 import {
   type CaptionSession,
@@ -28,7 +29,6 @@ import {
   getCountKey,
   type QueueCard,
   type QueueResponse,
-  type ReviewRating,
   type ReviewSource,
 } from "../lib/review-source.ts";
 import { getLangCodeFromVssId } from "../lib/youtube.ts";
@@ -39,11 +39,11 @@ import { useYouTubePlayer } from "./youtube-player.tsx";
 /** Caption rows shown on each side of the word's row */
 const CONTEXT_ROWS = 3;
 
-const RATINGS: { rating: ReviewRating; label: string; className: string }[] = [
-  { rating: "again", label: "Again", className: "text-destructive" },
-  { rating: "hard", label: "Hard", className: "" },
-  { rating: "good", label: "Good", className: "" },
-  { rating: "easy", label: "Easy", className: "text-accent" },
+const RATINGS: { rating: Grade; label: string; className: string }[] = [
+  { rating: Rating.Again, label: "Again", className: "text-destructive" },
+  { rating: Rating.Hard, label: "Hard", className: "" },
+  { rating: Rating.Good, label: "Good", className: "" },
+  { rating: Rating.Easy, label: "Easy", className: "text-accent" },
 ];
 
 /**
@@ -84,15 +84,16 @@ export function ReviewPage({
   });
   const [reviewed, setReviewed] = useState<QueueResponse>();
   const reviewMutation = useMutation({
-    mutationFn: (input: { id: string; rating: ReviewRating }) =>
+    mutationFn: (input: { id: string; rating: Grade }) =>
       source.reviewCard(input),
     onSuccess: setReviewed,
   });
   const [textSize] = captionPanelPreferences.useValue("textSize");
 
   const response = reviewed ?? queueQuery.data;
+  const card = response?.card;
   const deckName =
-    decksQuery.data?.find((deck) => deck.id === deckId)?.name ?? "Decks";
+    decksQuery.data?.items.find((deck) => deck.id === deckId)?.name ?? "Decks";
 
   return (
     <div
@@ -111,7 +112,7 @@ export function ReviewPage({
         status: response && (
           <ReviewCountsView
             counts={response.counts}
-            current={response.card && getCountKey(response.card.state)}
+            current={card && getCountKey(card.state)}
           />
         ),
       })}
@@ -119,16 +120,27 @@ export function ReviewPage({
         <ReviewMessage error>{String(queueQuery.error)}</ReviewMessage>
       ) : !response ? (
         <ReviewMessage>Loading…</ReviewMessage>
-      ) : response.card ? (
+      ) : card?.youtubeId ? (
         <ReviewSession
-          card={response.card}
+          card={card}
+          youtubeId={card.youtubeId}
           storage={storage}
           isRating={reviewMutation.isPending}
-          onRate={(rating) =>
-            reviewMutation.mutate({ id: response.card!.id, rating })
-          }
+          onRate={(rating) => reviewMutation.mutate({ id: card.id, rating })}
           viewerHref={viewerHref}
         />
+      ) : card ? (
+        <>
+          <ReviewMessage>This card's bookmark has been deleted.</ReviewMessage>
+          <div className="flex-none border-t border-border">
+            <RatingBar
+              disabled={reviewMutation.isPending}
+              onRate={(rating) =>
+                reviewMutation.mutate({ id: card.id, rating })
+              }
+            />
+          </div>
+        </>
       ) : (
         <ReviewFinished decksHref={decksHref} />
       )}
@@ -178,24 +190,26 @@ function ReviewFinished({ decksHref }: { decksHref: string }) {
  */
 function ReviewSession({
   card,
+  youtubeId,
   storage,
   isRating,
   onRate,
   viewerHref,
 }: {
   card: QueueCard;
+  youtubeId: string;
   storage: CaptionStorage;
   isRating: boolean;
-  onRate: (rating: ReviewRating) => void;
+  onRate: (rating: Grade) => void;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
-  const { ref: playerElementRef, player } = useYouTubePlayer(card.youtubeId);
+  const { ref: playerElementRef, player } = useYouTubePlayer(youtubeId);
   const runtime = useMemo(
-    () => new CaptionPanelRuntime({ storage, youtubeId: card.youtubeId }),
-    [storage, card.youtubeId],
+    () => new CaptionPanelRuntime({ storage, youtubeId }),
+    [storage, youtubeId],
   );
   const restoreQuery = useQuery({
-    queryKey: ["review", "restore", card.youtubeId],
+    queryKey: ["review", "restore", youtubeId],
     queryFn: async () => {
       await runtime.restore();
       return true;
@@ -229,7 +243,7 @@ function ReviewSession({
       return;
     }
     player.cueVideoById({
-      videoId: card.youtubeId,
+      videoId: youtubeId,
       startSeconds: session.rows[bookmark.captionIndex].begin,
     });
     runtime.playbackStore.update({
@@ -245,7 +259,7 @@ function ReviewSession({
     }
   }
 
-  function onRateCard(rating: ReviewRating) {
+  function onRateCard(rating: Grade) {
     player?.pauseVideo();
     onRate(rating);
   }
@@ -330,7 +344,7 @@ function RatingBar({
   onRate,
 }: {
   disabled: boolean;
-  onRate: (rating: ReviewRating) => void;
+  onRate: (rating: Grade) => void;
 }) {
   return (
     <div className="grid grid-cols-4 divide-x divide-border">
