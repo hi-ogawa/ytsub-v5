@@ -301,15 +301,15 @@ function ReviewSession({
         {showBack || (restoreQuery.data && !bookmark) ? (
           <RatingBar disabled={isRating} onRate={onRateCard} />
         ) : (
-          <div className="p-2">
-            <button
-              className="h-10 w-full rounded-md bg-primary font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
-              disabled={!bookmark || isRating}
-              onClick={onShowAnswer}
-            >
-              Show answer
-            </button>
-          </div>
+          // The same flush 40px bar as the ratings, so revealing the back
+          // doesn't move the bar under the thumb
+          <button
+            className="h-10 w-full font-medium hover:bg-muted active:bg-muted disabled:opacity-50"
+            disabled={!bookmark || isRating}
+            onClick={onShowAnswer}
+          >
+            Show answer
+          </button>
         )}
       </div>
     </>
