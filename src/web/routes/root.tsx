@@ -1,11 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
-import { EllipsisVertical, Upload } from "lucide-react";
+import { EllipsisVertical, Layers, Upload } from "lucide-react";
 import { useState } from "react";
 import {
   Link,
   Navigate,
   Outlet,
   useLoaderData,
+  useNavigate,
   useRouteLoaderData,
 } from "react-router";
 import { ImportDialog } from "../../components/import-dialog.tsx";
@@ -68,30 +69,57 @@ export function AuthLayout() {
 
 export function AppHeader({
   homeHref,
+  decksHref,
   storage,
   authenticated,
+  breadcrumb,
+  children,
 }: {
   homeHref: string;
+  /** Where the menu's Decks item goes, which only the preview has so far */
+  decksHref?: string;
   storage: CaptionStorage;
   authenticated: boolean;
+  /** The page under Zamak, such as a link to the deck being reviewed */
+  breadcrumb?: React.ReactNode;
+  /** A page's own status, such as the review counts, shown before the menu */
+  children?: React.ReactNode;
 }) {
   return (
     <header className="flex h-8 flex-none items-center justify-between border-b px-3 lg:h-10">
-      <Link to={homeHref} className="text-sm font-semibold">
-        Zamak
-      </Link>
-      <HeaderMenu storage={storage} authenticated={authenticated} />
+      <div className="flex min-w-0 items-center gap-1.5 text-sm">
+        <Link to={homeHref} className="font-semibold">
+          Zamak
+        </Link>
+        {breadcrumb && (
+          <>
+            <span className="text-muted-foreground">/</span>
+            {breadcrumb}
+          </>
+        )}
+      </div>
+      <div className="flex items-center gap-3 text-sm">
+        {children}
+        <HeaderMenu
+          decksHref={decksHref}
+          storage={storage}
+          authenticated={authenticated}
+        />
+      </div>
     </header>
   );
 }
 
 function HeaderMenu({
+  decksHref,
   storage,
   authenticated,
 }: {
+  decksHref?: string;
   storage: CaptionStorage;
   authenticated: boolean;
 }) {
+  const navigate = useNavigate();
   const { theme, cycle, Icon } = useTheme();
   const [showImport, setShowImport] = useState(false);
 
@@ -113,6 +141,15 @@ function HeaderMenu({
           <EllipsisVertical className="size-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-36">
+          {decksHref && (
+            <DropdownMenuItem
+              onSelect={() => navigate(decksHref)}
+              className="gap-2"
+            >
+              <Layers className="size-4" />
+              Decks
+            </DropdownMenuItem>
+          )}
           {authenticated && (
             <DropdownMenuItem
               onSelect={() => setShowImport(true)}
