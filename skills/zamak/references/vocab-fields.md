@@ -6,7 +6,7 @@ Pick & Fill and Fill Bookmarks both return these three fields for each word.
 
 The English meaning in this caption, not a dictionary dump. Keep it concise. When the word is an inflected verb or adjective, end with its dictionary form in parentheses, such as `as if wandering lost (헤매다)` for 헤매듯, so the learner can look it up. A noun with a particle needs none, because the noun already shows in the row.
 
-Translate only the picked text, and leave out the words around it, which the row already shows. For 받아주겠다 in 못 받아주겠다, that is `will play along (받아주다)`, without the "can't" of 못. When the pick is one part of a set phrase, give that part's own meaning and leave the phrase to `notes`. For 부린다고 in 억지를 부린다고, that is `showing (a behavior) (부리다)`, because "being unreasonable" would put 억지's meaning on 부리다.
+Translate only the picked text, and leave out the words around it, which the row already shows. For 받아주겠다 in 못 받아주겠다, that is `will play along (받아주다)`, without the "can't" of 못. When the pick is one part of a set phrase, give that part's own meaning and leave the phrase to `notes`. For 부린다고 in 억지를 부린다고, that is `showing (a behavior) (부리다)`, with 억지(를) 부리다 (be unreasonable) in the note, because "being unreasonable" would put 억지's meaning on 부리다.
 
 ## etymology
 
@@ -27,7 +27,6 @@ A note adds what the row and the etymology don't already show. The app shows eac
 
 - a contrast with a near-synonym or a similar form, especially one the video sets up, such as 번거롭다 (fiddly, with many steps) against 귀찮다 (can't be bothered) when 귀찮아 answers it in the next line
 - a common use beyond this caption, such as 옆구리(를) 찌르다 (nudge someone to act) for 옆구리
-- for one part of a set phrase, the phrase's meaning and how the part combines with other words, such as 억지(를) 부리다 (insist unreasonably) for 부리다, which goes with nouns for unwelcome behavior, as in 고집(을) 부리다 (be stubborn) and 게으름(을) 부리다 (be lazy)
 - a Hanja homophone the reading hides, such as 豪氣 in 호기롭게 against 好奇 in 호기심, both read 호
 - for an idiom built on a concrete image, that image in one clause, such as for 딴지 걸다: 딴지 (= 딴죽) is a leg-hook trip, so hooking one means raising petty objections
 - when the pick is the less common form in its family, that it is, with the usual one, such as 굉장한 next to 굉장히, the form common in speech
