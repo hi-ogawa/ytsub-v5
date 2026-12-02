@@ -57,7 +57,7 @@ test("?t link marks and shows its caption before the player plays", async ({
   await expect(page.locator("[data-index='0']")).not.toBeInViewport();
 });
 
-test("viewer resumes paused where playback left off, unless a link or the end says otherwise", async ({
+test("viewer resumes where playback left off, unless a link or the end says otherwise", async ({
   page,
 }) => {
   await openPulledVideo(page, SEED_YOUTUBE_ID);
@@ -71,9 +71,9 @@ test("viewer resumes paused where playback left off, unless a link or the end sa
   const row = page.locator("[data-index='30']");
   await expect(row).toHaveAttribute("aria-current", "true");
   await expect.poll(() => getOffsetFromListCenter(row)).toBeLessThan(2);
-  expect(await getFakePlayerVars(page)).toEqual({ start: 130, autoplay: 0 });
+  expect(await getFakePlayerVars(page)).toEqual({ start: 130, autoplay: 1 });
 
-  // A ?t link takes precedence and plays
+  // A ?t link takes precedence
   await setFakePlayerTime(page, 130);
   await page.goto(`/videos/${SEED_YOUTUBE_ID}?t=60`);
   await expect(page.locator("[data-index='0']")).not.toBeInViewport();

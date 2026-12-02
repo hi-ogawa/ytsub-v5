@@ -53,15 +53,12 @@ export function VideoViewer({
   useSync: UseSync;
   bookmarksPageTarget: BookmarksPageTarget;
 }) {
-  // A `?t` link plays from its scene, though where a browser blocks autoplay,
-  // as mobile browsers do on a page opened from a link, the player waits
-  // paused there until the first tap. Without one, the player waits paused
-  // where playback left off.
+  // Where a browser blocks autoplay, as mobile browsers do on a page opened
+  // from a link, the player waits paused there until the first tap.
   const [resumeTime] = useState(() => getPlaybackPosition(youtubeId));
   const playFrom = startTime ?? resumeTime;
   const { ref: playerElRef, player } = useYouTubePlayer(youtubeId, {
-    start: playFrom,
-    autoplay: startTime !== undefined,
+    playFrom,
   });
   useEffect(() => {
     if (player) {

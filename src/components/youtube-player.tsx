@@ -59,7 +59,7 @@ function loadYoutubeIframeApi(): Promise<void> {
 
 export function useYouTubePlayer(
   youtubeId?: string,
-  options?: { start?: number; autoplay?: boolean },
+  options?: { playFrom?: number },
 ) {
   const [player, setPlayer] = useState<YouTubeIframePlayer>();
   const playerRef = useRef<YouTubeIframePlayer>(undefined);
@@ -75,12 +75,9 @@ export function useYouTubePlayer(
         height: "100%",
         // `start` takes whole seconds
         playerVars:
-          options?.start === undefined
+          options?.playFrom === undefined
             ? undefined
-            : {
-                start: Math.floor(options.start),
-                autoplay: options.autoplay ? 1 : 0,
-              },
+            : { start: Math.floor(options.playFrom), autoplay: 1 },
         events: {
           onReady: () => {
             playerRef.current = p;
