@@ -165,7 +165,7 @@ export async function getQueue({
   const learningCard = [learningCandidate, relearningCandidate]
     .filter((candidate) => candidate !== undefined)
     .sort((a, b) => (a.due < b.due ? -1 : 1))[0];
-  let card = learningCard;
+  let card: typeof learningCard | undefined = learningCard;
   if (!learningCard || learningCard.due > now.toISOString()) {
     if (counts.review > 0 || counts.new > 0) {
       card = shouldShowNew({ done, counts }) ? newCard : reviewCard;
