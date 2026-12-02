@@ -1,9 +1,9 @@
 import { createStore, type Store } from "./store.ts";
 
 /**
- * A store mirrored to one localStorage entry, read once and written on each
- * update. `parse` turns the stored value, or undefined when there is none,
- * into the state.
+ * A store mirrored to one localStorage entry, read once, written on each
+ * update, and updated when another tab writes it. `parse` turns the stored
+ * value, or undefined when there is none, into the state.
  */
 export function createLocalStorageStore<State>({
   key,
@@ -12,12 +12,19 @@ export function createLocalStorageStore<State>({
   key: string;
   parse: (stored: unknown) => State;
 }): Store<State> {
-  let stored: unknown;
+  let json: string | null = null;
   try {
-    const json = localStorage.getItem(key);
-    stored = json === null ? undefined : JSON.parse(json);
+    json = localStorage.getItem(key);
   } catch {}
-  const store = createStore(parse(stored));
+  const store = createStore(parse(parseJson(json)));
+  // Without this, each tab would write back its own copy over the other's.
+  // `globalThis` rather than `window`, because a service worker without
+  // localStorage loads stores too.
+  globalThis.addEventListener("storage", (event) => {
+    if (event.key === key) {
+      store.update(parse(parseJson(event.newValue)));
+    }
+  });
   store.subscribe(() => {
     try {
       localStorage.setItem(key, JSON.stringify(store.get()));
@@ -26,4 +33,12 @@ export function createLocalStorageStore<State>({
     }
   });
   return store;
+}
+
+function parseJson(json: string | null): unknown {
+  try {
+    return json === null ? undefined : JSON.parse(json);
+  } catch {
+    return undefined;
+  }
 }

@@ -131,3 +131,25 @@ test("layout starts as a list on a phone and remembers the switch", async ({
   await expect(gridButton).toHaveAttribute("aria-pressed", "true");
   expect((await card.locator("img").boundingBox())!.width).toBeGreaterThan(300);
 });
+
+test("a layout switch in one tab reaches the other open tabs", async ({
+  page,
+  context,
+}) => {
+  await setupDb({ seed: true });
+  await login(page);
+  const other = await context.newPage();
+  await other.goto("/");
+
+  // Each tab follows the other, so neither writes its old layout back
+  await page.getByRole("button", { name: "Grid" }).click();
+  await expect(other.getByRole("button", { name: "Grid" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await other.getByRole("button", { name: "List" }).click();
+  await expect(page.getByRole("button", { name: "List" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
