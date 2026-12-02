@@ -5,6 +5,7 @@ import {
   type CaptionStorage,
   videoIndexStore,
 } from "../../lib/caption-storage.ts";
+import { AppHeader } from "../components/app-header.tsx";
 
 const CHROME_STORE_URL =
   "https://chromewebstore.google.com/detail/zamak/gkonhebhbkfoeggebiipfbblfecdbabn";
@@ -37,11 +38,21 @@ export function VideoListPage({ storage }: { storage: CaptionStorage }) {
   const [entries] = videoIndexStore.useValue("entries");
   const sync = useVideoListSync(storage);
   return (
-    <BookmarksPage
-      entries={entries}
-      videoHref={(id) => `/videos/${id}`}
-      sync={sync}
-      emptyState={<WebAppEmptyState />}
-    />
+    <>
+      <AppHeader
+        homeHref="/"
+        decksHref="/decks"
+        storage={storage}
+        authenticated
+      />
+      <main className="flex-1 overflow-auto">
+        <BookmarksPage
+          entries={entries}
+          videoHref={(id) => `/videos/${id}`}
+          sync={sync}
+          emptyState={<WebAppEmptyState />}
+        />
+      </main>
+    </>
   );
 }

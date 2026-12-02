@@ -1,11 +1,4 @@
-import {
-  Navigate,
-  Outlet,
-  useLoaderData,
-  useRouteLoaderData,
-} from "react-router";
-import type { CaptionStorage } from "../../lib/caption-storage.ts";
-import { AppHeader } from "../components/app-header.tsx";
+import { Navigate, Outlet, useRouteLoaderData } from "react-router";
 
 export async function authLoader() {
   const response = await fetch("/api/auth/check", {
@@ -17,15 +10,11 @@ export async function authLoader() {
   return { authenticated: data.json.authenticated };
 }
 
-export function RootLayout({ storage }: { storage: CaptionStorage }) {
-  const { authenticated } = useLoaderData<typeof authLoader>();
-
+/** Each page renders the app's header with its own parts, such as the review counts */
+export function RootLayout() {
   return (
     <div className="flex h-dvh flex-col">
-      <AppHeader homeHref="/" storage={storage} authenticated={authenticated} />
-      <main className="flex-1 overflow-auto">
-        <Outlet />
-      </main>
+      <Outlet />
     </div>
   );
 }
@@ -37,11 +26,7 @@ export function GuestLayout() {
   if (authenticated) {
     return <Navigate to="/" replace />;
   }
-  return (
-    <div className="h-full">
-      <Outlet />
-    </div>
-  );
+  return <Outlet />;
 }
 
 export function AuthLayout() {

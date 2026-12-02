@@ -7,10 +7,10 @@ import { createAppQueryClient } from "../lib/query-client.ts";
 import { DecksRoute, ReviewRoute } from "./routes/decks.tsx";
 import { LoginPage, RegisterPage } from "./routes/login.tsx";
 import {
-  AppLayout,
   AuthLayout,
   authLoader,
   GuestLayout,
+  RootLayout,
 } from "./routes/root.tsx";
 import { VideoListPage } from "./routes/video-list.tsx";
 import { VideoViewerPage } from "./routes/video-viewer.tsx";
@@ -36,36 +36,26 @@ function createAppRouter(storage: CaptionStorage) {
     },
     {
       id: "root",
+      element: <RootLayout />,
       loader: authLoader,
       HydrateFallback: () => null,
       children: [
         {
-          element: <AppLayout storage={storage} />,
+          Component: GuestLayout,
           children: [
-            {
-              Component: GuestLayout,
-              children: [
-                { path: "/login", Component: LoginPage },
-                { path: "/register", Component: RegisterPage },
-              ],
-            },
-            {
-              Component: AuthLayout,
-              children: [
-                { path: "/", element: <VideoListPage storage={storage} /> },
-                {
-                  path: "/videos/:youtubeId",
-                  element: <VideoViewerPage storage={storage} />,
-                },
-                { path: "/decks", Component: DecksRoute },
-              ],
-            },
+            { path: "/login", element: <LoginPage storage={storage} /> },
+            { path: "/register", element: <RegisterPage storage={storage} /> },
           ],
         },
-        // The review screen renders the app's header itself, with its counts
         {
           Component: AuthLayout,
           children: [
+            { path: "/", element: <VideoListPage storage={storage} /> },
+            {
+              path: "/videos/:youtubeId",
+              element: <VideoViewerPage storage={storage} />,
+            },
+            { path: "/decks", element: <DecksRoute storage={storage} /> },
             {
               path: "/decks/:deckId/review",
               element: <ReviewRoute storage={storage} />,
