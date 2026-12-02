@@ -439,7 +439,7 @@ function ReviewCaptionRows({
                 <Link
                   to={viewerHref(youtubeId, session.rows[index].begin)}
                   title="Open in viewer"
-                  className="-my-0.5 ml-auto rounded p-0.5 hover:bg-border hover:text-foreground"
+                  className="-my-0.5 mr-1.5 ml-auto rounded p-0.5 hover:bg-border hover:text-foreground"
                   onClick={(event) => event.stopPropagation()}
                 >
                   <ExternalLink className="size-3.5" />
