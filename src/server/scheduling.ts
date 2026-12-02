@@ -5,6 +5,7 @@ import {
   type Grade,
   State,
 } from "ts-fsrs";
+import z from "zod";
 import { db } from "./db.ts";
 import { bookmarks, cards, decks, reviewLogs, videos } from "./schema.ts";
 
@@ -15,10 +16,15 @@ type CardRow = typeof cards.$inferSelect;
 const LEARN_AHEAD_MS = 20 * 60_000;
 
 /**
- * A day is 24 hours from the client's `dayStart`, so a day that a daylight
- * saving change shortens or lengthens is off by that hour.
+ * The client's current day as a half-open range, which the client computes
+ * from its time zone and rollover hour
  */
-const DAY_MS = 24 * 3600_000;
+export const daySchema = z
+  .object({ start: z.iso.datetime(), end: z.iso.datetime() })
+  .refine((day) => day.start < day.end, "day.end must be after day.start")
+  .transform((day) => ({ start: new Date(day.start), end: new Date(day.end) }));
+
+type Day = z.infer<typeof daySchema>;
 
 interface QueueCounts {
   new: number;
@@ -73,22 +79,20 @@ export function selectCards() {
 }
 
 /**
- * The next card of the deck's queue and the counts for the day that starts at
- * `dayStart`, following Anki's v3 scheduler with its default options. Learning
+ * The next card of the deck's queue and the counts for `day`, following Anki's v3 scheduler with its default options. Learning
  * cards come first once due, then reviews and new cards up to what the day's
  * limits leave, and last the learning cards due within the learn-ahead limit.
  */
 export async function getQueue({
   deck,
-  dayStart,
+  day,
   now,
 }: {
   deck: Deck;
-  dayStart: Date;
+  day: Day;
   now: Date;
 }) {
-  const dayEnd = new Date(dayStart.getTime() + DAY_MS);
-  const done = await getDoneToday({ deckId: deck.id, dayStart });
+  const done = await getDoneToday({ deckId: deck.id, day });
   const newLeft = Math.max(0, deck.newPerDay - done.new);
   const reviewLeft = Math.max(0, deck.reviewsPerDay - done.review);
   const learnAheadEnd = new Date(now.getTime() + LEARN_AHEAD_MS).toISOString();
@@ -109,7 +113,7 @@ export async function getQueue({
   const reviewWhere = and(
     eq(cards.deckId, deck.id),
     eq(cards.state, State.Review),
-    lt(cards.due, dayEnd.toISOString()),
+    lt(cards.due, day.end.toISOString()),
   );
   const newWhere = and(eq(cards.deckId, deck.id), eq(cards.state, State.New));
   // The new and review counts stop at today's limits, so they read at most that many rows
@@ -170,13 +174,7 @@ export async function getQueue({
 }
 
 /** Today's reviews of new cards and of review cards, which count against the daily limits */
-async function getDoneToday({
-  deckId,
-  dayStart,
-}: {
-  deckId: string;
-  dayStart: Date;
-}) {
+async function getDoneToday({ deckId, day }: { deckId: string; day: Day }) {
   // Filtered counts rather than GROUP BY, whose sort reads each row again
   const countState = (state: State) =>
     sql<number>`count(*) filter (where ${reviewLogs.state} = ${state})`;
@@ -186,7 +184,8 @@ async function getDoneToday({
     .where(
       and(
         eq(reviewLogs.deckId, deckId),
-        gte(reviewLogs.reviewedAt, dayStart.toISOString()),
+        gte(reviewLogs.reviewedAt, day.start.toISOString()),
+        lt(reviewLogs.reviewedAt, day.end.toISOString()),
       ),
     );
   return done;
