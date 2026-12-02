@@ -14,27 +14,28 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Link, useNavigate } from "react-router";
-import { captionPanelPreferences } from "../lib/caption-panel-preferences.ts";
+import { CaptionRow } from "../../components/caption-list.tsx";
+import { useYouTubePlayer } from "../../components/youtube-player.tsx";
+import { captionPanelPreferences } from "../../lib/caption-panel-preferences.ts";
 import {
   type CaptionSession,
   CaptionPanelRuntime,
-} from "../lib/caption-panel-runtime.ts";
-import type { CaptionStorage } from "../lib/caption-storage.ts";
+} from "../../lib/caption-panel-runtime.ts";
+import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import {
   type ExtensionBookmark,
   indexBookmarks,
-} from "../lib/extension-bookmarks.ts";
+} from "../../lib/extension-bookmarks.ts";
 import {
   getCountKey,
   type QueueCard,
   type QueueResponse,
   type ReviewRating,
   type ReviewSource,
-} from "../lib/review-source.ts";
-import { getLangCodeFromVssId } from "../lib/youtube.ts";
-import { CaptionRow } from "./caption-list.tsx";
+} from "../../lib/review-source.ts";
+import { getLangCodeFromVssId } from "../../lib/youtube.ts";
+import { AppHeader } from "./app-header.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
-import { useYouTubePlayer } from "./youtube-player.tsx";
 
 /** Caption rows shown on each side of the word's row */
 const CONTEXT_ROWS = 3;
@@ -55,21 +56,19 @@ const RATINGS: { rating: ReviewRating; label: string; className: string }[] = [
 export function ReviewPage({
   source,
   storage,
+  authenticated,
+  homeHref,
   deckId,
   decksHref,
   viewerHref,
-  renderHeader,
 }: {
   source: ReviewSource;
   storage: CaptionStorage;
+  authenticated: boolean;
+  homeHref: string;
   deckId: string;
   decksHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
-  /** The app's header, given a link to the deck and the counts to show in it */
-  renderHeader: (parts: {
-    breadcrumb: React.ReactNode;
-    status: React.ReactNode;
-  }) => React.ReactNode;
 }) {
   const queueQuery = useQuery({
     queryKey: ["review", "queue", deckId],
@@ -99,22 +98,27 @@ export function ReviewPage({
       className="flex h-full flex-col"
       style={{ "--caption-text-size": `${textSize}px` } as React.CSSProperties}
     >
-      {renderHeader({
-        breadcrumb: (
+      <AppHeader
+        homeHref={homeHref}
+        decksHref={decksHref}
+        storage={storage}
+        authenticated={authenticated}
+        breadcrumb={
           <Link
             to={decksHref}
             className="truncate text-muted-foreground hover:text-foreground"
           >
             {deckName}
           </Link>
-        ),
-        status: response && (
+        }
+      >
+        {response && (
           <ReviewCountsView
             counts={response.counts}
             current={response.card && getCountKey(response.card.state)}
           />
-        ),
-      })}
+        )}
+      </AppHeader>
       {queueQuery.error ? (
         <ReviewMessage error>{String(queueQuery.error)}</ReviewMessage>
       ) : !response ? (
