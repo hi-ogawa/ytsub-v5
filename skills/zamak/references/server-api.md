@@ -62,6 +62,15 @@ Its `video` also needs `vssId1` and `vssId2`. For a video on the server, copy th
 
 Set `language1` and `language2` to the language code at the end of each id, such as `en-US` for `.en-US`, because the app derives them that way when it saves the video.
 
+## Create Review Cards
+
+A deck holds spaced repetition cards, one per bookmark, and cards are created only through this API.
+
+- `decks/listDecks` returns each deck's `id`, `name`, and today's `counts` of new, learning, and review cards. When the user has no deck yet, create one with `decks/createDeck { name }`.
+- `cards/createCards { deckId, bookmarkIds }` creates a new card for each bookmark. It returns the `created` cards and the bookmark ids it `skipped` because they already have a card in the deck. Every bookmark must be on the server, so take the ids from `getFullSession`.
+- `cards/listCards { deckId, limit? }` returns the deck's cards with their scheduling state and the `bookmarkId`, `videoId`, and `youtubeId` they point at. The video ids are missing when the bookmark is gone, such as after a push that dropped it.
+- `cards/deleteCard { id }` deletes a card with its review history.
+
 ## Share a Video With the App
 
 The app syncs one whole video at a time, and push and pull each replace the other side's copy.

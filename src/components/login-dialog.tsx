@@ -11,7 +11,11 @@ export function LoginDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onLogin: (input: { username: string; password: string }) => Promise<void>;
+  onLogin: (input: {
+    username: string;
+    password: string;
+    timeZone?: string;
+  }) => Promise<void>;
   signUpUrl?: string;
   description?: React.ReactNode;
 }) {

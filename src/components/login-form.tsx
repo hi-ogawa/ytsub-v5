@@ -10,7 +10,7 @@ export function LoginForm({
   mutation: UseMutationResult<
     unknown,
     Error,
-    { username: string; password: string }
+    { username: string; password: string; timeZone?: string }
   >;
   submitLabel: string;
   errorMessage?: string;
@@ -22,6 +22,7 @@ export function LoginForm({
     mutation.mutate({
       username: form.get("username") as string,
       password: form.get("password") as string,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
   }
 
