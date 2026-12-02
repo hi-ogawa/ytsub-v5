@@ -277,7 +277,7 @@ export async function scheduleReview({
 function toSchedulerCard(card: CardRow): DefaultSchedulerCardInput<"FSRS-6"> {
   return {
     cardId: card.id,
-    state: card.state as State,
+    state: card.state,
     // ts-fsrs counts relearning cards as learning too
     scheduleStatus:
       card.state === State.New
