@@ -471,15 +471,36 @@ test.describe("importVideo API", () => {
     });
     expect(response.ok()).toBe(true);
     expect(await pull()).toEqual(pulled);
+  });
 
-    // A push without ids would give its bookmarks new ones
-    const withoutIds = await rpc(request, "videos/importVideo", {
+  test("rejects bookmarks without ids", async ({ request }) => {
+    const video = {
+      youtubeId: `bookmark-no-id-${uid()}`,
+      title: "V",
+      ...defaultTrackFields,
+    };
+    const captions = [
+      { idx: 0, begin: 0, end: 1, text1: "안녕하세요", text2: "Hello" },
+    ];
+    const id = crypto.randomUUID();
+    const { videoId } = await json(
+      await rpc(request, "videos/importVideo", {
+        video,
+        captions,
+        bookmarks: [{ id, text: "안녕", captionIdx: 0 }],
+      }),
+    );
+
+    const response = await rpc(request, "videos/importVideo", {
       video,
       captions,
-      bookmarks: pulled.map(({ id, ...bookmark }: any) => bookmark),
+      bookmarks: [{ text: "안녕", captionIdx: 0 }],
     });
-    expect(withoutIds.ok()).toBe(false);
-    expect(await pull()).toEqual(pulled);
+    expect(response.ok()).toBe(false);
+    const { items } = await json(
+      await rpc(request, "bookmarks/listBookmarks", { videoId }),
+    );
+    expect(items.map((b: any) => b.id)).toEqual([id]);
   });
 
   test("re-import with no bookmarks deletes stored bookmarks", async ({

@@ -219,6 +219,9 @@ export const videosRouter = authed.router({
         bookmarks: z
           .array(
             z.object({
+              // No default, unlike createBookmarks: a push replaces the
+              // video's bookmarks, so a bookmark sent without its id would
+              // get a new one on every push.
               id: z.string(),
               text: z.string(),
               translation: z.string().optional().default(""),
