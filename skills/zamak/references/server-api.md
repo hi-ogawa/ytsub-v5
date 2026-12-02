@@ -39,7 +39,7 @@ To change a video, read it with `getFullSession` first, as the next section desc
 
 1. Read the video with `videos/getFullSession { youtubeId }`. It returns `{ video, captions, bookmarks }`, or `null` when the server doesn't have the video. A bookmark points at its row by `captionId`, the row's server id, and a row's position is its `idx`. The video's `vssId1` and `vssId2` name the tracks the rows were first built from, and a rewrite such as fix-asr keeps them.
 2. Fix a row with `videos/updateCaption { videoId, idx, text1?, text2? }`.
-3. Change bookmarks by their server `id`:
+3. Change bookmarks by `id`:
    - `bookmarks/updateBookmark { id, text?, offset?, context?, translation?, etymology?, notes? }`
    - `bookmarks/createBookmarks { bookmarks: [{ videoId, captionId, text, side, offset, ... }] }`
    - `bookmarks/deleteBookmark { id }`
@@ -47,8 +47,6 @@ To change a video, read it with `getFullSession` first, as the next section desc
 Use these for small fixes, such as one misheard line and the bookmark on its word, rather than rewriting the whole video with `importVideo`. They leave every other row and bookmark untouched.
 
 `updateCaption` doesn't move the row's bookmarks. When a fix changes a bookmarked word or shifts its position, follow it with `updateBookmark`, setting `text` and `offset` to where the word now sits and `context` to the new row text. The server rejects a `text` that isn't at `offset` in the row's `text1`, or `text2` for a side 1 bookmark, so fix the row first. It also rejects `text` and `offset` changes on a bookmark whose `captionId` is null, because its row was deleted.
-
-A bookmark keeps its id across pushes and pulls, so an AI prompt the app copied carries the same ids as the server. The prompt can also hold bookmarks the user hasn't pushed yet, which the server doesn't have, and `getFullSession` shows which ones it has.
 
 ## Replace or Create a Video
 
@@ -60,7 +58,7 @@ Set `language1` and `language2` to the language code at the end of each id, such
 
 ## Share a Video With the App
 
-The app syncs one whole video at a time, and push and pull each replace the other side's copy. A push recreates every bookmark with the id the app gave it.
+The app syncs one whole video at a time, and push and pull each replace the other side's copy.
 
 - The server holds the user's last push, not their latest local state.
 - An edit through this API reaches the app only when the user pulls. Until then, a push from the app replaces it.
