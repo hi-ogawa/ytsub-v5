@@ -1,11 +1,11 @@
 import { ExternalLink } from "lucide-react";
 import { BookmarksPage } from "../../components/bookmarks-page.tsx";
 import { useVideoListSync } from "../../components/use-video-list-sync.ts";
-import { WebAppHeader } from "../../components/web-app-header.tsx";
 import {
   type CaptionStorage,
   videoIndexStore,
 } from "../../lib/caption-storage.ts";
+import { WebAppHeader } from "./root.tsx";
 
 const CHROME_STORE_URL =
   "https://chromewebstore.google.com/detail/zamak/gkonhebhbkfoeggebiipfbblfecdbabn";

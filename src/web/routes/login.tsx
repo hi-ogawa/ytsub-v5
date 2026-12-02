@@ -2,9 +2,9 @@ import { useMutation } from "@tanstack/react-query";
 import { Bookmark, ExternalLink, Languages, Sparkles } from "lucide-react";
 import { Link } from "react-router";
 import { LoginForm } from "../../components/login-form.tsx";
-import { WebAppHeader } from "../../components/web-app-header.tsx";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import { orpc } from "../../lib/rpc-client.ts";
+import { WebAppHeader } from "./root.tsx";
 
 const CHROME_STORE_URL =
   "https://chromewebstore.google.com/detail/zamak/gkonhebhbkfoeggebiipfbblfecdbabn";

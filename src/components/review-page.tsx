@@ -34,7 +34,6 @@ import {
 import { getLangCodeFromVssId } from "../lib/youtube.ts";
 import { CaptionRow } from "./caption-list.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
-import { WebAppHeader } from "./web-app-header.tsx";
 import { useYouTubePlayer } from "./youtube-player.tsx";
 
 /** Caption rows shown on each side of the word's row */
@@ -56,19 +55,24 @@ const RATINGS: { rating: Grade; label: string; className: string }[] = [
 export function ReviewPage({
   source,
   storage,
-  authenticated,
-  homeHref,
   deckId,
   decksHref,
   viewerHref,
+  renderHeader,
 }: {
   source: ReviewSource;
   storage: CaptionStorage;
-  authenticated: boolean;
-  homeHref: string;
   deckId: string;
   decksHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
+  /**
+   * The host app's header, given the page's parts for the shared header's
+   * slots, so the web app and the extension each keep their own menu
+   */
+  renderHeader: (parts: {
+    breadcrumb: React.ReactNode;
+    status: React.ReactNode;
+  }) => React.ReactNode;
 }) {
   const queueQuery = useQuery({
     queryKey: ["review", "queue", deckId],
@@ -99,28 +103,22 @@ export function ReviewPage({
       className="flex h-full flex-col"
       style={{ "--caption-text-size": `${textSize}px` } as React.CSSProperties}
     >
-      <WebAppHeader
-        homeHref={homeHref}
-        decksHref={decksHref}
-        storage={storage}
-        authenticated={authenticated}
-        breadcrumb={
+      {renderHeader({
+        breadcrumb: (
           <Link
             to={decksHref}
             className="truncate text-muted-foreground hover:text-foreground"
           >
             {deckName}
           </Link>
-        }
-        status={
-          response && (
-            <ReviewCountsView
-              counts={response.counts}
-              current={card && getCountKey(card.state)}
-            />
-          )
-        }
-      />
+        ),
+        status: response && (
+          <ReviewCountsView
+            counts={response.counts}
+            current={card && getCountKey(card.state)}
+          />
+        ),
+      })}
       {queueQuery.error ? (
         <ReviewMessage error>{String(queueQuery.error)}</ReviewMessage>
       ) : !response ? (

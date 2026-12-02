@@ -1,9 +1,9 @@
 import { useParams } from "react-router";
 import { DecksPage } from "../../components/decks-page.tsx";
 import { ReviewPage } from "../../components/review-page.tsx";
-import { WebAppHeader } from "../../components/web-app-header.tsx";
 import { apiReviewSource } from "../../lib/api-review-source.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
+import { WebAppHeader } from "./root.tsx";
 
 export function DecksRoute({ storage }: { storage: CaptionStorage }) {
   return (
@@ -31,13 +31,20 @@ export function ReviewRoute({ storage }: { storage: CaptionStorage }) {
     <ReviewPage
       source={apiReviewSource}
       storage={storage}
-      authenticated
-      homeHref="/"
       deckId={deckId!}
       decksHref="/decks"
       viewerHref={(youtubeId, time) =>
         `/videos/${youtubeId}?t=${Math.floor(time)}`
       }
+      renderHeader={(parts) => (
+        <WebAppHeader
+          homeHref="/"
+          decksHref="/decks"
+          storage={storage}
+          authenticated
+          {...parts}
+        />
+      )}
     />
   );
 }

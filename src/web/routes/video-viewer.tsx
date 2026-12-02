@@ -4,7 +4,6 @@ import {
   type BookmarksPageTarget,
   CaptionPanel,
 } from "../../components/caption-panel.tsx";
-import { WebAppHeader } from "../../components/web-app-header.tsx";
 import {
   type YTPlayer,
   useYouTubePlayer,
@@ -13,6 +12,7 @@ import { CaptionPanelRuntime } from "../../lib/caption-panel-runtime.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import type { UseSync } from "../../lib/sync.ts";
 import { useWebSync } from "../components/use-web-sync.ts";
+import { WebAppHeader } from "./root.tsx";
 
 export function VideoViewerPage({ storage }: { storage: CaptionStorage }) {
   const { youtubeId } = useParams<"youtubeId">();

@@ -5,9 +5,9 @@ import { BookmarksPage } from "../../components/bookmarks-page.tsx";
 import { DecksPage } from "../../components/decks-page.tsx";
 import { ReviewPage } from "../../components/review-page.tsx";
 import type { VideoListSync } from "../../components/use-video-list-sync.ts";
-import { WebAppHeader } from "../../components/web-app-header.tsx";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import type { SyncStatus } from "../../lib/sync.ts";
+import { WebAppHeader } from "../routes/root.tsx";
 import { getStartTime, VideoViewer } from "../routes/video-viewer.tsx";
 import {
   createPreviewListEntries,
@@ -51,18 +51,25 @@ export function Component() {
     });
   }
 
-  // The review screen renders the header itself, with the deck and its counts.
+  // The review screen fills the header with its deck and counts.
   if (page === "review") {
     return (
       <div className="h-dvh">
         <ReviewPage
           source={reviewSource}
           storage={storage}
-          authenticated={false}
-          homeHref="/_preview"
           deckId={searchParams.get("deck") ?? "default"}
           decksHref={getPageHref({ page: "decks" })}
           viewerHref={getWatchHref}
+          renderHeader={(parts) => (
+            <WebAppHeader
+              homeHref="/_preview"
+              decksHref={getPageHref({ page: "decks" })}
+              storage={storage}
+              authenticated={false}
+              {...parts}
+            />
+          )}
         />
       </div>
     );
