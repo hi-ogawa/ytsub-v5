@@ -62,7 +62,7 @@ Set `language1` and `language2` to the language code at the end of each id, such
 
 A deck holds spaced repetition cards, one per bookmark, and cards are created only through this API.
 
-- `decks/listDecks { dayStart }` returns each deck's `id`, `name`, and its `counts` of new, learning, and review cards for the day that starts at `dayStart`, an ISO timestamp such as today's 04:00 in the user's time zone. When the user has no deck yet, create one with `decks/createDeck { name }`.
+- `decks/listDecks { day: { start, end } }` returns each deck's `id`, `name`, and its `counts` of new, learning, and review cards for `day`, a half-open range of ISO timestamps, such as from today's 04:00 to tomorrow's 04:00 in the user's time zone. When the user has no deck yet, create one with `decks/createDeck { name }`.
 - `cards/createCards { deckId, bookmarkIds }` creates a new card for each bookmark. It returns the `created` cards and the bookmark ids it `skipped` because they already have a card in the deck. Every bookmark must be on the server, so take the ids from `getFullSession`.
 - `cards/listCards { deckId, limit? }` returns the deck's cards with their scheduling state and the `bookmarkId`, `videoId`, and `youtubeId` they point at. The video ids are missing when the bookmark is gone, such as after a push that dropped it.
 - `cards/deleteCard { id }` deletes a card with its review history.

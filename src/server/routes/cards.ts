@@ -4,8 +4,9 @@ import z from "zod";
 import { authed } from "../auth.ts";
 import { CARD_BATCH_SIZE, db, ID_BATCH_SIZE } from "../db.ts";
 import {
-  getQueue,
+  daySchema,
   getOwnedDeck,
+  getQueue,
   scheduleReview,
   selectCards,
 } from "../scheduling.ts";
@@ -87,17 +88,13 @@ export const cardsRouter = authed.router({
     }),
 
   getQueue: authed
-    .input(z.object({ deckId: z.string(), dayStart: z.iso.datetime() }))
+    .input(z.object({ deckId: z.string(), day: daySchema }))
     .handler(async ({ input, context }) => {
       const deck = await getOwnedDeck({
         deckId: input.deckId,
         userId: context.userId,
       });
-      return getQueue({
-        deck,
-        dayStart: new Date(input.dayStart),
-        now: new Date(),
-      });
+      return getQueue({ deck, day: input.day, now: new Date() });
     }),
 
   deleteCard: authed
@@ -124,7 +121,7 @@ export const cardsRouter = authed.router({
         id: z.string(),
         // Again, Hard, Good, and Easy
         rating: z.number().int().min(1).max(4),
-        dayStart: z.iso.datetime(),
+        day: daySchema,
       }),
     )
     .handler(async ({ input, context }) => {
@@ -148,10 +145,6 @@ export const cardsRouter = authed.router({
         db.update(cards).set(update).where(eq(cards.id, input.id)),
         db.insert(reviewLogs).values(log),
       ]);
-      return getQueue({
-        deck: row.deck,
-        dayStart: new Date(input.dayStart),
-        now,
-      });
+      return getQueue({ deck: row.deck, day: input.day, now });
     }),
 });
