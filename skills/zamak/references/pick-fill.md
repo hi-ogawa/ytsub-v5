@@ -20,7 +20,7 @@ Skip:
 - Transparent loanwords, English or Japanese
 - Slang and internet coinages that don't pass the test. Slang is not notable in itself, so judge it like any other word
 
-Pick every word that passes this test, with no target count. Before you add a pick, ask whether this learner already owns the word, because each pick they own is one more to delete, and many of them bury the words worth studying.
+Pick every word that passes this test, with no target count. Before adding a pick, ask whether this learner already owns the word, because each pick they own is one more to delete, and many of them bury the words worth studying.
 
 ## Return the Picks
 
@@ -59,6 +59,6 @@ One result covers about 150 captions at most, so a longer video takes several re
 - `text`: an exact substring of that line's Korean
 - `translation`, `etymology`, `notes`: as [Vocab Fields](vocab-fields.md) describes
 
-Before you return, check that each `text` is in the Korean of its `captionIndex` row, because an index that is off by one is easy to make and nothing else catches it.
+Before returning the result, check that each `text` is in the Korean of its `captionIndex` row, because an index that is off by one is easy to make and nothing else catches it.
 
 The app creates a bookmark for each entry. It skips an entry whose `captionIndex` is out of range or whose `text` isn't in that row's Korean, and lists the skipped entries.
