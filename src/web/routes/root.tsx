@@ -1,10 +1,11 @@
 import { useMutation } from "@tanstack/react-query";
-import { Upload } from "lucide-react";
+import { Layers, Upload } from "lucide-react";
 import { useState } from "react";
 import {
   Navigate,
   Outlet,
   useLoaderData,
+  useNavigate,
   useRouteLoaderData,
 } from "react-router";
 import { AppHeader } from "../../components/app-header.tsx";
@@ -65,15 +66,24 @@ export function AuthLayout() {
   return <Outlet />;
 }
 
+/** The web app's header, with its menu and the Import dialog it opens */
 export function WebAppHeader({
   homeHref,
+  decksHref,
   storage,
   authenticated,
+  breadcrumb,
+  status,
 }: {
   homeHref: string;
+  /** Where the menu's Decks item goes, which only the preview has so far */
+  decksHref?: string;
   storage: CaptionStorage;
   authenticated: boolean;
+  breadcrumb?: React.ReactNode;
+  status?: React.ReactNode;
 }) {
+  const navigate = useNavigate();
   const { theme, cycle, Icon } = useTheme();
   const [showImport, setShowImport] = useState(false);
 
@@ -89,8 +99,19 @@ export function WebAppHeader({
     <>
       <AppHeader
         homeHref={homeHref}
+        breadcrumb={breadcrumb}
+        status={status}
         menuItems={
           <>
+            {decksHref && (
+              <DropdownMenuItem
+                onSelect={() => navigate(decksHref)}
+                className="gap-2"
+              >
+                <Layers className="size-4" />
+                Decks
+              </DropdownMenuItem>
+            )}
             {authenticated && (
               <DropdownMenuItem
                 onSelect={() => setShowImport(true)}
