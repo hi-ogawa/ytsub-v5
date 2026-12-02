@@ -91,13 +91,13 @@ export const cardsRouter = authed.router({
     }),
 
   getQueue: authed
-    .input(z.object({ deckId: z.string(), day: dayRangeSchema }))
+    .input(z.object({ deckId: z.string(), dayRange: dayRangeSchema }))
     .handler(async ({ input, context }) => {
       const deck = await getOwnedDeck({
         deckId: input.deckId,
         userId: context.userId,
       });
-      return getQueue({ deck, day: input.day, now: new Date() });
+      return getQueue({ deck, dayRange: input.dayRange, now: new Date() });
     }),
 
   deleteCard: authed
@@ -126,7 +126,7 @@ export const cardsRouter = authed.router({
         id: z.string(),
         // Again, Hard, Good, and Easy
         rating: z.number().int().min(1).max(4),
-        day: dayRangeSchema,
+        dayRange: dayRangeSchema,
       }),
     )
     .handler(async ({ input, context }) => {
@@ -152,6 +152,6 @@ export const cardsRouter = authed.router({
         db.update(cards).set(update).where(eq(cards.id, input.id)),
         db.insert(reviewLogs).values(log),
       ]);
-      return getQueue({ deck: row.deck, day: input.day, now });
+      return getQueue({ deck: row.deck, dayRange: input.dayRange, now });
     }),
 });

@@ -38,7 +38,7 @@ export const decksRouter = authed.router({
     }),
 
   listDecks: authed
-    .input(z.object({ day: dayRangeSchema }))
+    .input(z.object({ dayRange: dayRangeSchema }))
     .handler(async ({ input, context }) => {
       const rows = await db
         .select()
@@ -50,7 +50,11 @@ export const decksRouter = authed.router({
       // TODO: This is N+1, with two sequential D1 queries per deck. Batch the
       // counts across decks once users have more than a few.
       for (const deck of rows) {
-        const { counts } = await getQueue({ deck, day: input.day, now });
+        const { counts } = await getQueue({
+          deck,
+          dayRange: input.dayRange,
+          now,
+        });
         items.push({ id: deck.id, name: deck.name, counts });
       }
       return { items };
