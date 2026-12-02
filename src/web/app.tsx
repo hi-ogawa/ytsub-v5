@@ -35,15 +35,15 @@ function createAppRouter(storage: CaptionStorage) {
     },
     {
       id: "root",
-      element: <RootLayout storage={storage} />,
+      element: <RootLayout />,
       loader: authLoader,
       HydrateFallback: () => null,
       children: [
         {
           Component: GuestLayout,
           children: [
-            { path: "/login", Component: LoginPage },
-            { path: "/register", Component: RegisterPage },
+            { path: "/login", element: <LoginPage storage={storage} /> },
+            { path: "/register", element: <RegisterPage storage={storage} /> },
           ],
         },
         {
