@@ -4,7 +4,7 @@ import type { StepUnit } from "ts-fsrs";
 import z from "zod";
 import { authed } from "../auth.ts";
 import { db } from "../db.ts";
-import { dayRangeSchema, getOwnedDeck, getQueue } from "../scheduling.ts";
+import { dayRangeSchema, getQueue } from "../scheduling.ts";
 import { decks } from "../schema.ts";
 
 /** A learning step as ts-fsrs takes it, such as `1m`, `10m`, or `1d` */
@@ -122,3 +122,22 @@ export const decksRouter = authed.router({
       return row;
     }),
 });
+
+/** Get a deck that belongs to the user */
+export async function getOwnedDeck({
+  deckId,
+  userId,
+}: {
+  deckId: string;
+  userId: number;
+}): Promise<Deck> {
+  const deck = await db
+    .select()
+    .from(decks)
+    .where(and(eq(decks.id, deckId), eq(decks.userId, userId)))
+    .get();
+  if (!deck) {
+    throw new ORPCError("NOT_FOUND", { message: `Deck ${deckId} not found` });
+  }
+  return deck;
+}

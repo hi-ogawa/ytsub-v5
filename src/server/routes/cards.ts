@@ -6,12 +6,12 @@ import { authed } from "../auth.ts";
 import { CARD_BATCH_SIZE, db, ID_BATCH_SIZE } from "../db.ts";
 import {
   dayRangeSchema,
-  getOwnedDeck,
   getQueue,
   scheduleReview,
   selectCards,
 } from "../scheduling.ts";
 import { bookmarks, cards, decks, reviewLogs, videos } from "../schema.ts";
+import { getOwnedDeck } from "./decks.ts";
 
 /** Verify every bookmark belongs to the user (via its video) */
 async function assertBookmarksOwner({

@@ -1,4 +1,3 @@
-import { ORPCError } from "@orpc/server";
 import { and, asc, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import {
   DefaultScheduler,
@@ -32,25 +31,6 @@ interface QueueCounts {
   new: number;
   learning: number;
   review: number;
-}
-
-/** Get a deck that belongs to the user */
-export async function getOwnedDeck({
-  deckId,
-  userId,
-}: {
-  deckId: string;
-  userId: number;
-}): Promise<Deck> {
-  const deck = await db
-    .select()
-    .from(decks)
-    .where(and(eq(decks.id, deckId), eq(decks.userId, userId)))
-    .get();
-  if (!deck) {
-    throw new ORPCError("NOT_FOUND", { message: `Deck ${deckId} not found` });
-  }
-  return deck;
 }
 
 /** A card with the bookmark and video it points at, which are missing when the bookmark is gone */
