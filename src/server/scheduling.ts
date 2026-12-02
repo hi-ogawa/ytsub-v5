@@ -33,13 +33,28 @@ interface QueueCounts {
   review: number;
 }
 
+/** A card and the video its bookmark is on, which is null when the bookmark is gone */
+interface QueueCard {
+  id: string;
+  deckId: string;
+  bookmarkId: string;
+  videoId: number | null;
+  youtubeId: string | null;
+  state: State;
+  due: string;
+  stability: number;
+  difficulty: number;
+  reps: number;
+  lapses: number;
+  lastReview: string | null;
+}
+
 /** The next card, absent once today's queue is finished, with the cards left today */
 interface Queue {
-  card?: Awaited<ReturnType<typeof selectCards>>[number];
+  card?: QueueCard;
   counts: QueueCounts;
 }
 
-/** A card with the bookmark and video it points at, which are missing when the bookmark is gone */
 const cardColumns = {
   id: cards.id,
   deckId: cards.deckId,
@@ -153,7 +168,7 @@ export async function getQueue({
   const learningCard = [learningCandidate, relearningCandidate]
     .filter((candidate) => candidate !== undefined)
     .sort((a, b) => (a.due < b.due ? -1 : 1))[0];
-  let card: Queue["card"] = learningCard;
+  let card: QueueCard | undefined = learningCard;
   if (!learningCard || learningCard.due > now.toISOString()) {
     if (counts.review > 0 || counts.new > 0) {
       card = shouldShowNew({ done, counts }) ? newCard : reviewCard;
