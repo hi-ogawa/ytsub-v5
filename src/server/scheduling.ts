@@ -16,16 +16,17 @@ type CardRow = typeof cards.$inferSelect;
 /** Anki's default, which brings a card rated Again back in the same session */
 const LEARN_AHEAD_MS = 20 * 60_000;
 
+const timestampSchema = z.iso.datetime().transform((value) => new Date(value));
+
 /**
  * The client's current day as a half-open range, which the client computes
  * from its time zone and rollover hour
  */
-export const daySchema = z
-  .object({ start: z.iso.datetime(), end: z.iso.datetime() })
-  .refine((day) => day.start < day.end, "day.end must be after day.start")
-  .transform((day) => ({ start: new Date(day.start), end: new Date(day.end) }));
+export const dayRangeSchema = z
+  .object({ start: timestampSchema, end: timestampSchema })
+  .refine((range) => range.start < range.end, "end must be after start");
 
-type Day = z.infer<typeof daySchema>;
+type DayRange = z.infer<typeof dayRangeSchema>;
 
 interface QueueCounts {
   new: number;
@@ -91,7 +92,7 @@ export async function getQueue({
   now,
 }: {
   deck: Deck;
-  day: Day;
+  day: DayRange;
   now: Date;
 }) {
   const done = await getDoneToday({ deckId: deck.id, day });
@@ -176,7 +177,13 @@ export async function getQueue({
 }
 
 /** Today's reviews of new cards and of review cards, which count against the daily limits */
-async function getDoneToday({ deckId, day }: { deckId: string; day: Day }) {
+async function getDoneToday({
+  deckId,
+  day,
+}: {
+  deckId: string;
+  day: DayRange;
+}) {
   // Filtered counts rather than GROUP BY, whose sort reads each row again
   const countState = (state: State) =>
     sql<number>`count(*) filter (where ${reviewLogs.state} = ${state})`;

@@ -5,7 +5,7 @@ import z from "zod";
 import { authed } from "../auth.ts";
 import { CARD_BATCH_SIZE, db, ID_BATCH_SIZE } from "../db.ts";
 import {
-  daySchema,
+  dayRangeSchema,
   getOwnedDeck,
   getQueue,
   scheduleReview,
@@ -91,7 +91,7 @@ export const cardsRouter = authed.router({
     }),
 
   getQueue: authed
-    .input(z.object({ deckId: z.string(), day: daySchema }))
+    .input(z.object({ deckId: z.string(), day: dayRangeSchema }))
     .handler(async ({ input, context }) => {
       const deck = await getOwnedDeck({
         deckId: input.deckId,
@@ -126,7 +126,7 @@ export const cardsRouter = authed.router({
         id: z.string(),
         // Again, Hard, Good, and Easy
         rating: z.number().int().min(1).max(4),
-        day: daySchema,
+        day: dayRangeSchema,
       }),
     )
     .handler(async ({ input, context }) => {
