@@ -10,7 +10,7 @@ export type ReviewCounts = ServerQueue["counts"];
 
 /**
  * A card in the review queue, pointing at its bookmark in the local session.
- * Its video is missing when the bookmark is gone from the server.
+ * Its video is null when the bookmark is gone from the server.
  */
 export type QueueCard = Pick<
   NonNullable<ServerQueue["card"]>,

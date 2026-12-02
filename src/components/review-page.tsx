@@ -146,17 +146,7 @@ export function ReviewPage({
           viewerHref={viewerHref}
         />
       ) : card ? (
-        <>
-          <ReviewMessage>This card's bookmark has been deleted.</ReviewMessage>
-          <div className="flex-none border-t border-border">
-            <RatingBar
-              disabled={reviewMutation.isPending}
-              onRate={(rating) =>
-                reviewMutation.mutate({ id: card.id, rating })
-              }
-            />
-          </div>
-        </>
+        <ReviewMessage>This card's bookmark has been deleted.</ReviewMessage>
       ) : (
         <ReviewFinished decksHref={decksHref} />
       )}
