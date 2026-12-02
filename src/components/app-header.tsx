@@ -11,8 +11,8 @@ export function AppHeader({
   homeHref,
   badge,
   breadcrumb,
+  status,
   menuItems,
-  children,
 }: {
   /** Makes "Zamak" a link, which the extension has nowhere to point */
   homeHref?: string;
@@ -20,10 +20,10 @@ export function AppHeader({
   badge?: string;
   /** The page under Zamak */
   breadcrumb?: React.ReactNode;
+  /** A page's own status, shown before the menu */
+  status?: React.ReactNode;
   /** The ⋮ menu's items */
   menuItems: React.ReactNode;
-  /** A page's own status, shown before the menu */
-  children?: React.ReactNode;
 }) {
   return (
     <header className="flex h-8 flex-none items-center justify-between border-b px-3 lg:h-10">
@@ -48,7 +48,7 @@ export function AppHeader({
         )}
       </div>
       <div className="flex items-center gap-2 text-sm">
-        {children}
+        {status}
         <DropdownMenu>
           <DropdownMenuTrigger
             data-testid="header-menu"

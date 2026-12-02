@@ -47,6 +47,28 @@ export function ExtensionBookmarksPage({
     <div className="flex h-dvh flex-col">
       <AppHeader
         badge="ext"
+        status={
+          sync.authenticated ? (
+            usernameQuery.data && (
+              <span
+                data-testid="auth-username"
+                className="text-xs text-muted-foreground"
+              >
+                {usernameQuery.data}
+              </span>
+            )
+          ) : (
+            <button
+              type="button"
+              data-testid="sign-in"
+              onClick={() => setShowLogin(true)}
+              className="flex items-center gap-1 rounded px-2 py-1 text-sm text-muted-foreground hover:bg-muted"
+            >
+              <LogIn className="size-3" />
+              Sign in to sync
+            </button>
+          )
+        }
         menuItems={
           <>
             <DropdownMenuItem
@@ -94,28 +116,7 @@ export function ExtensionBookmarksPage({
             )}
           </>
         }
-      >
-        {sync.authenticated ? (
-          usernameQuery.data && (
-            <span
-              data-testid="auth-username"
-              className="text-xs text-muted-foreground"
-            >
-              {usernameQuery.data}
-            </span>
-          )
-        ) : (
-          <button
-            type="button"
-            data-testid="sign-in"
-            onClick={() => setShowLogin(true)}
-            className="flex items-center gap-1 rounded px-2 py-1 text-sm text-muted-foreground hover:bg-muted"
-          >
-            <LogIn className="size-3" />
-            Sign in to sync
-          </button>
-        )}
-      </AppHeader>
+      />
       {isDevelopment && (
         <AdvancedDialog
           serverUrl={serverUrl}
