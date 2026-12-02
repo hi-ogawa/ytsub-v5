@@ -85,7 +85,9 @@ export function VideoViewer({
 }
 
 /** `?t=<seconds>` opens the video at a scene, as Anki cards link to it. */
-function getStartTime(searchParams: URLSearchParams): number | undefined {
+export function getStartTime(
+  searchParams: URLSearchParams,
+): number | undefined {
   const value = searchParams.get("t");
   const time = value ? Number(value) : NaN;
   return Number.isFinite(time) && time >= 0 ? time : undefined;
