@@ -481,7 +481,7 @@ function BookmarkNotes({ notes }: { notes: string }) {
     >
       {notes}
       {!overflow.isAtEnd && (
-        <div className="pointer-events-none sticky bottom-0 -mt-6 h-6 bg-linear-to-t from-popover" />
+        <div className="pointer-events-none sticky bottom-0 -mt-4 h-4 bg-linear-to-t from-popover" />
       )}
     </div>
   );
