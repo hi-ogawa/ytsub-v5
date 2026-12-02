@@ -51,6 +51,7 @@ export async function createPreviewReviewSource(options: {
         {
           id: "card-deleted-bookmark",
           bookmarkId: "bookmark-deleted",
+          youtubeId: null,
           state: State.Review,
           step: 0,
         },

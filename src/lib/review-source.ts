@@ -5,12 +5,12 @@ export type ReviewCounts = { new: number; learning: number; review: number };
 
 /**
  * A card in the review queue, pointing at its bookmark in the local session.
- * Its video is missing when the bookmark is gone from the server.
+ * Its video is null when the bookmark is gone from the server.
  */
 export type QueueCard = {
   id: string;
   bookmarkId: string;
-  youtubeId?: string;
+  youtubeId: string | null;
   state: State;
 };
 
