@@ -260,7 +260,7 @@ The rows keep the transcript's lines and times, because those come from the pict
 
 ### Correct Slips
 
-When a speaker or a caption uses the wrong word by mistake, write the word that was meant, because the user studies from the rows. For example, 일을 크게 벌리지 uses 벌리다 (spread apart) for 벌이다 (start, take on), so the row says 벌이지. Keep nonstandard forms that aren't mistakes, such as dialect, slang, and a misspelling that is the joke. Tell the user which rows you changed.
+A row gives the Korean as a native speaker takes it in. When a speaker or a caption uses the wrong word by mistake, a native speaker understands the word that was meant, so write that word. For example, 일을 크게 벌리지 uses 벌리다 (spread apart) for 벌이다 (start, take on), so the row says 벌이지. Dialect, slang, and a misspelling made as a joke come across to a native speaker as they are, so keep them. Tell the user which rows you changed.
 
 ### Output Format
 
