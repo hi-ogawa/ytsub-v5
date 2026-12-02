@@ -89,10 +89,14 @@ export function ReviewPage({
     queryFn: () => source.listDecks(),
   });
   const [reviewed, setReviewed] = useState<QueueResponse>();
+  const [showBack, setShowBack] = useState(false);
   const reviewMutation = useMutation({
     mutationFn: (input: { id: string; rating: ReviewRating }) =>
       source.reviewCard(input),
-    onSuccess: setReviewed,
+    onSuccess: (next) => {
+      setReviewed(next);
+      setShowBack(false);
+    },
   });
   const [textSize] = captionPanelPreferences.useValue("textSize");
 
@@ -129,6 +133,8 @@ export function ReviewPage({
         <ReviewSession
           card={response.card}
           storage={storage}
+          showBack={showBack}
+          onShowBack={() => setShowBack(true)}
           isRating={reviewMutation.isPending}
           onRate={(rating) =>
             reviewMutation.mutate({ id: response.card!.id, rating })
@@ -186,6 +192,8 @@ function ReviewFinished({ decksHref }: { decksHref: string }) {
 function ReviewSession({
   card,
   storage,
+  showBack,
+  onShowBack,
   isRating,
   onRate,
   videoListHref,
@@ -193,6 +201,8 @@ function ReviewSession({
 }: {
   card: QueueCard;
   storage: CaptionStorage;
+  showBack: boolean;
+  onShowBack: () => void;
   isRating: boolean;
   onRate: (rating: ReviewRating) => void;
   videoListHref: string;
@@ -220,21 +230,17 @@ function ReviewSession({
   const bookmark = session?.bookmarks.find(
     (entry) => entry.id === card.bookmarkId,
   );
-  // By identity rather than id, because a card rated Again comes back with the
-  // same id and starts again from its front.
-  const [revealedCard, setRevealedCard] = useState<QueueCard>();
-  const showBack = revealedCard === card;
-
   useEffect(() => {
     if (player) {
       return runtime.attachPlayer(player);
     }
   }, [runtime, player]);
 
-  // Each card cues its video at the word's line, so revealing the back only
-  // has to play it, inside the tap that mobile browsers require for playback.
+  // Each front cues its card's video at the word's line, so revealing the
+  // back only has to play it, inside the tap that mobile browsers require for
+  // playback.
   useEffect(() => {
-    if (!player || !session || !bookmark) {
+    if (!player || !session || !bookmark || showBack) {
       return;
     }
     player.cueVideoById({
@@ -245,10 +251,10 @@ function ReviewSession({
       currentIndex: bookmark.captionIndex,
       repeatIndex: undefined,
     });
-  }, [player, card, bookmark?.id]);
+  }, [player, card.id, bookmark?.id, showBack]);
 
   function onShowAnswer() {
-    setRevealedCard(card);
+    onShowBack();
     if (bookmark) {
       runtime.toggleRepeat(bookmark.captionIndex);
     }
