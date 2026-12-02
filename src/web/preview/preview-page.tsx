@@ -12,6 +12,7 @@ import { getStartTime, VideoViewer } from "../routes/video-viewer.tsx";
 import {
   createPreviewListEntries,
   createPreviewStorage,
+  previewServerOnlyVideoId,
   previewVideoIds,
 } from "./preview-fixtures.ts";
 import { createPreviewReviewSource } from "./preview-review-source.ts";
@@ -25,6 +26,7 @@ export async function loader() {
   const reviewSource = await createPreviewReviewSource({
     storage,
     youtubeIds: previewVideoIds,
+    serverOnlyYoutubeId: previewServerOnlyVideoId,
   });
   return { storage, reviewSource };
 }
@@ -60,6 +62,7 @@ export function Component() {
           storage={storage}
           deckId={searchParams.get("deck") ?? "default"}
           decksHref={getPageHref({ page: "decks" })}
+          videoListHref={getPageHref({ page: "list" })}
           viewerHref={getWatchHref}
           renderHeader={(parts) => (
             <WebAppHeader

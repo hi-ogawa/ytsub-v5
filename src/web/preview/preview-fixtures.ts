@@ -15,6 +15,9 @@ const seedVideos = Object.values(
 
 export const previewVideoIds = seedVideos.map((data) => data.video.youtubeId);
 
+/** A video only on the server, which the list offers to pull */
+export const previewServerOnlyVideoId = "aK8Yh3RTBUY";
+
 export async function createPreviewStorage() {
   const storage = new MemoryCaptionStorage();
   for (const data of seedVideos) {
@@ -40,7 +43,7 @@ export function createPreviewListEntries(): VideoListEntry[] {
   return [
     ...localEntries,
     {
-      youtubeId: "aK8Yh3RTBUY",
+      youtubeId: previewServerOnlyVideoId,
       title:
         "260302 타이베이콘서트를 마무리하며. | 유연 코스모 라이브 | YooYeon Cosmo LIVE",
       channelName: "주주",

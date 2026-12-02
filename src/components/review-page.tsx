@@ -6,14 +6,13 @@ import {
   ExternalLink,
 } from "lucide-react";
 import {
+  useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
-  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { type Grade, Rating } from "ts-fsrs";
 import { captionPanelPreferences } from "../lib/caption-panel-preferences.ts";
 import {
@@ -34,7 +33,11 @@ import {
 import { getLangCodeFromVssId } from "../lib/youtube.ts";
 import { CaptionRow } from "./caption-list.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
-import { useYouTubePlayer } from "./youtube-player.tsx";
+import { useScrollOverflow } from "./use-scroll-overflow.ts";
+import {
+  useYouTubePlayer,
+  type YouTubeEmbedPlayer,
+} from "./youtube-player.tsx";
 
 /** Caption rows shown on each side of the word's row */
 const CONTEXT_ROWS = 3;
@@ -57,6 +60,7 @@ export function ReviewPage({
   storage,
   deckId,
   decksHref,
+  videoListHref,
   viewerHref,
   renderHeader,
 }: {
@@ -64,6 +68,8 @@ export function ReviewPage({
   storage: CaptionStorage;
   deckId: string;
   decksHref: string;
+  /** Where a video missing from this device is pulled */
+  videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
   /**
    * The host app's header, given the page's parts for the shared header's
@@ -86,10 +92,14 @@ export function ReviewPage({
     queryFn: () => source.listDecks(),
   });
   const [reviewed, setReviewed] = useState<QueueResponse>();
+  const [showBack, setShowBack] = useState(false);
   const reviewMutation = useMutation({
     mutationFn: (input: { id: string; rating: Grade }) =>
       source.reviewCard(input),
-    onSuccess: setReviewed,
+    onSuccess: (next) => {
+      setReviewed(next);
+      setShowBack(false);
+    },
   });
   const [textSize] = captionPanelPreferences.useValue("textSize");
 
@@ -128,8 +138,11 @@ export function ReviewPage({
           card={card}
           youtubeId={card.youtubeId}
           storage={storage}
+          showBack={showBack}
+          onShowBack={() => setShowBack(true)}
           isRating={reviewMutation.isPending}
           onRate={(rating) => reviewMutation.mutate({ id: card.id, rating })}
+          videoListHref={videoListHref}
           viewerHref={viewerHref}
         />
       ) : card ? (
@@ -195,15 +208,21 @@ function ReviewSession({
   card,
   youtubeId,
   storage,
+  showBack,
+  onShowBack,
   isRating,
   onRate,
+  videoListHref,
   viewerHref,
 }: {
   card: QueueCard;
   youtubeId: string;
   storage: CaptionStorage;
+  showBack: boolean;
+  onShowBack: () => void;
   isRating: boolean;
   onRate: (rating: Grade) => void;
+  videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
   const { ref: playerElementRef, player } = useYouTubePlayer(youtubeId);
@@ -221,28 +240,97 @@ function ReviewSession({
     gcTime: 0,
     retry: false,
   });
-  const { session } = useSyncExternalStore(
+  const { restoring, session } = useSyncExternalStore(
     runtime.store.subscribe,
     runtime.store.get,
   );
   const bookmark = session?.bookmarks.find(
     (entry) => entry.id === card.bookmarkId,
   );
-  // By identity rather than id, because a card rated Again comes back with the
-  // same id and starts again from its front.
-  const [revealedCard, setRevealedCard] = useState<QueueCard>();
-  const showBack = revealedCard === card;
-
   useEffect(() => {
     if (player) {
       return runtime.attachPlayer(player);
     }
   }, [runtime, player]);
 
-  // Each card cues its video at the word's line, so revealing the back only
-  // has to play it, inside the tap that mobile browsers require for playback.
+  return (
+    <div className="flex min-h-0 flex-1 flex-col lg:flex-row lg:gap-2 lg:p-2">
+      {/* Off screen on the front, so the player stays loaded for the back */}
+      <div
+        className={
+          showBack
+            ? "flex-none lg:flex-1"
+            : "pointer-events-none fixed top-0 -left-[200vw] w-80"
+        }
+      >
+        <div className="relative pt-[56.2%]">
+          <div
+            className="absolute top-0 h-full w-full"
+            ref={playerElementRef}
+          />
+        </div>
+      </div>
+      {restoreQuery.error ? (
+        <ReviewMessage error>{String(restoreQuery.error)}</ReviewMessage>
+      ) : restoring ? (
+        <ReviewMessage>Loading…</ReviewMessage>
+      ) : !session || !bookmark ? (
+        <ReviewMessage>
+          <span>
+            This card's bookmark isn't on this device. Pull its video from{" "}
+            <Link to={videoListHref} className="text-accent underline">
+              the video list
+            </Link>{" "}
+            to review it.
+          </span>
+        </ReviewMessage>
+      ) : (
+        <ReviewCard
+          card={card}
+          runtime={runtime}
+          player={player}
+          session={session}
+          bookmark={bookmark}
+          showBack={showBack}
+          onShowBack={onShowBack}
+          isRating={isRating}
+          onRate={onRate}
+          viewerHref={viewerHref}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The front or back of a card whose bookmark is on this device */
+function ReviewCard({
+  card,
+  runtime,
+  player,
+  session,
+  bookmark,
+  showBack,
+  onShowBack,
+  isRating,
+  onRate,
+  viewerHref,
+}: {
+  card: QueueCard;
+  runtime: CaptionPanelRuntime;
+  player?: YouTubeEmbedPlayer;
+  session: CaptionSession;
+  bookmark: ExtensionBookmark;
+  showBack: boolean;
+  onShowBack: () => void;
+  isRating: boolean;
+  onRate: (rating: ReviewRating) => void;
+  viewerHref: (youtubeId: string, time: number) => string;
+}) {
+  // Each front cues its card's video at the word's line, so revealing the
+  // back only has to play it, inside the tap that mobile browsers require for
+  // playback.
   useEffect(() => {
-    if (!player || !session || !bookmark) {
+    if (!player || showBack) {
       return;
     }
     player.cueVideoById({
@@ -253,13 +341,11 @@ function ReviewSession({
       currentIndex: bookmark.captionIndex,
       repeatIndex: undefined,
     });
-  }, [player, card, bookmark?.id]);
+  }, [player, card.id, showBack]);
 
   function onShowAnswer() {
-    setRevealedCard(card);
-    if (bookmark) {
-      runtime.toggleRepeat(bookmark.captionIndex);
-    }
+    onShowBack();
+    runtime.toggleRepeat(bookmark.captionIndex);
   }
 
   function onRateCard(rating: Grade) {
@@ -267,74 +353,44 @@ function ReviewSession({
     onRate(rating);
   }
 
-  const language = session
-    ? getLangCodeFromVssId(
-        bookmark?.side === 1 ? session.vssId2 : session.vssId1,
-      )
-    : undefined;
-
   return (
-    <>
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row lg:gap-2 lg:p-2">
-        {/* Off screen on the front, so the player stays loaded for the back */}
-        <div
-          className={
-            showBack
-              ? "flex-none lg:flex-1"
-              : "pointer-events-none fixed top-0 -left-[200vw] w-80"
-          }
-        >
-          <div className="relative pt-[56.2%]">
-            <div
-              className="absolute top-0 h-full w-full"
-              ref={playerElementRef}
-            />
+    <div
+      className={`flex min-h-0 flex-1 flex-col ${showBack ? "lg:w-100 lg:flex-none lg:rounded lg:border" : ""}`}
+    >
+      {showBack ? (
+        <ReviewBack
+          key={card.id}
+          runtime={runtime}
+          session={session}
+          bookmark={bookmark}
+          viewerHref={viewerHref}
+        />
+      ) : (
+        <div className="flex flex-1 items-center justify-center p-4">
+          <div
+            className="text-center text-[34px] leading-tight font-medium"
+            lang={getLangCodeFromVssId(
+              bookmark.side === 1 ? session.vssId2 : session.vssId1,
+            )}
+          >
+            {bookmark.text}
           </div>
         </div>
-        {restoreQuery.error ? (
-          <ReviewMessage error>{String(restoreQuery.error)}</ReviewMessage>
-        ) : !restoreQuery.data ? (
-          <ReviewMessage>Loading…</ReviewMessage>
-        ) : !session || !bookmark ? (
-          <ReviewMessage>
-            This card's bookmark isn't on this device. Pull its video from the
-            video list to review it.
-          </ReviewMessage>
-        ) : showBack ? (
-          <ReviewBack
-            key={card.id}
-            runtime={runtime}
-            session={session}
-            bookmark={bookmark}
-            viewerHref={viewerHref}
-          />
-        ) : (
-          <div className="flex flex-1 items-center justify-center p-4">
-            <div
-              className="text-center text-[34px] leading-tight font-medium"
-              lang={language}
-            >
-              {bookmark.text}
-            </div>
-          </div>
-        )}
-      </div>
+      )}
       <div className="flex-none border-t border-border">
-        {showBack || (restoreQuery.data && !bookmark) ? (
+        {showBack ? (
           <RatingBar disabled={isRating} onRate={onRateCard} />
         ) : (
-          // The same flush 40px bar as the ratings, so revealing the back
-          // doesn't move the bar under the thumb
           <button
             className="h-10 w-full font-medium hover:bg-muted active:bg-muted disabled:opacity-50"
-            disabled={!bookmark || isRating}
+            disabled={isRating}
             onClick={onShowAnswer}
           >
             Show answer
           </button>
         )}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -383,7 +439,7 @@ function ReviewBack({
 }) {
   return (
     <div
-      className="flex min-h-0 flex-1 flex-col lg:w-100 lg:flex-none lg:rounded lg:border"
+      className="flex min-h-0 flex-1 flex-col"
       style={{ containerType: "size" }}
     >
       <ReviewCaptionRows
@@ -408,8 +464,6 @@ function ReviewCaptionRows({
   bookmark: ExtensionBookmark;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
-  const navigate = useNavigate();
-  const scrollRef = useRef<HTMLDivElement>(null);
   const { currentIndex, isPlaying, repeatIndex } = useSyncExternalStore(
     runtime.playbackStore.subscribe,
     runtime.playbackStore.get,
@@ -426,18 +480,14 @@ function ReviewCaptionRows({
     .map((_, index) => index)
     .filter((index) => Math.abs(index - bookmark.captionIndex) <= CONTEXT_ROWS);
 
-  useEffect(() => {
-    scrollRef.current
-      ?.querySelector(`[data-index="${bookmark.captionIndex}"]`)
-      ?.scrollIntoView({ block: "center" });
-  }, []);
-
-  function goToBookmark(bookmarkId: string) {
-    const target = session.bookmarks.find((entry) => entry.id === bookmarkId);
-    if (target) {
-      navigate(viewerHref(youtubeId, target.timestamp));
-    }
-  }
+  const scrollRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      element
+        ?.querySelector(`[data-index="${bookmark.captionIndex}"]`)
+        ?.scrollIntoView({ block: "center" });
+    },
+    [bookmark.captionIndex],
+  );
 
   return (
     <div
@@ -470,11 +520,6 @@ function ReviewCaptionRows({
             }
             onClick={(rowIndex) => runtime.playOrToggleRow(rowIndex)}
             onToggleRepeat={(rowIndex) => runtime.toggleRepeat(rowIndex)}
-            onGoToBookmark={goToBookmark}
-            onDeleteBookmark={(bookmarkId) =>
-              runtime.deleteBookmark(bookmarkId)
-            }
-            onPopoverOpenChange={() => {}}
           />
         ))}
       </div>
@@ -488,40 +533,14 @@ function ReviewCaptionRows({
  * there's more to scroll.
  */
 function ReviewBookmark({ bookmark }: { bookmark: ExtensionBookmark }) {
-  const scrollRef = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
-  const [overflow, setOverflow] = useState({ isCut: false, isAtEnd: true });
-
-  function measure() {
-    const element = scrollRef.current;
-    if (element) {
-      setOverflow({
-        isCut: element.scrollHeight > element.clientHeight + 1,
-        isAtEnd:
-          element.scrollTop + element.clientHeight >= element.scrollHeight - 1,
-      });
-    }
-  }
-
-  // Follows whether the fields are cut off as the space around them changes,
-  // which decides the expand button and the fade.
-  useLayoutEffect(() => {
-    const element = scrollRef.current;
-    if (!element) {
-      return;
-    }
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [expanded]);
+  const overflow = useScrollOverflow();
 
   return (
     <div
-      ref={scrollRef}
+      ref={overflow.ref}
       className={`relative overflow-y-auto border-t border-border px-3 pt-2 pb-2 text-(length:--caption-text-size) leading-(--text-sm--line-height) ${expanded ? "min-h-0 flex-[0_1_auto]" : "flex-none"}`}
       style={expanded ? undefined : { maxHeight: "max(56px, 40cqh)" }}
-      onScroll={measure}
     >
       {(overflow.isCut || expanded) && (
         <button

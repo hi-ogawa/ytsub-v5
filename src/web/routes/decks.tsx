@@ -33,6 +33,7 @@ export function ReviewRoute({ storage }: { storage: CaptionStorage }) {
       storage={storage}
       deckId={deckId!}
       decksHref="/decks"
+      videoListHref="/"
       viewerHref={(youtubeId, time) =>
         `/videos/${youtubeId}?t=${Math.floor(time)}`
       }

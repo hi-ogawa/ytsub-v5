@@ -25,7 +25,7 @@ export interface YTPlayer {
 }
 
 /** The IFrame API's player, which can also switch videos */
-interface YouTubeEmbedPlayer extends YTPlayer {
+export interface YouTubeEmbedPlayer extends YTPlayer {
   /** Loads the video paused at `startSeconds`, replacing the current one */
   cueVideoById(options: { videoId: string; startSeconds?: number }): void;
 }
