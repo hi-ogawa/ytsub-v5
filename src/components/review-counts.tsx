@@ -1,4 +1,4 @@
-import type { ReviewCounts } from "../../lib/review-source.ts";
+import type { ReviewCounts } from "../lib/review-source.ts";
 
 // Anki's colors for the three queues
 const QUEUES = [

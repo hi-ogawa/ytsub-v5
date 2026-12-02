@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useParams, useSearchParams } from "react-router";
+import { AppHeader } from "../../components/app-header.tsx";
 import {
   type BookmarksPageTarget,
   CaptionPanel,
@@ -11,7 +12,6 @@ import {
 import { CaptionPanelRuntime } from "../../lib/caption-panel-runtime.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import type { UseSync } from "../../lib/sync.ts";
-import { AppHeader } from "../components/app-header.tsx";
 import { useWebSync } from "../components/use-web-sync.ts";
 
 export function VideoViewerPage({ storage }: { storage: CaptionStorage }) {
