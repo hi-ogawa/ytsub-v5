@@ -1,3 +1,4 @@
+import { ORPCError } from "@orpc/server";
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import z from "zod";
 import { authed } from "../auth.ts";
@@ -72,7 +73,9 @@ export const videosRouter = authed.router({
         )
         .get();
       if (!video) {
-        throw new Error(`Video ${input.videoId} not found`);
+        throw new ORPCError("NOT_FOUND", {
+          message: `Video ${input.videoId} not found`,
+        });
       }
       if (input.captions.length === 0) {
         return { inserted: 0 };
@@ -106,7 +109,9 @@ export const videosRouter = authed.router({
         )
         .get();
       if (!video) {
-        throw new Error(`Video ${input.videoId} not found`);
+        throw new ORPCError("NOT_FOUND", {
+          message: `Video ${input.videoId} not found`,
+        });
       }
       return db
         .select()
@@ -132,10 +137,12 @@ export const videosRouter = authed.router({
         .where(and(eq(videos.id, videoId), eq(videos.userId, context.userId)))
         .get();
       if (!video) {
-        throw new Error(`Video ${videoId} not found`);
+        throw new ORPCError("NOT_FOUND", {
+          message: `Video ${videoId} not found`,
+        });
       }
       if (Object.values(updates).every((v) => v === undefined)) {
-        throw new Error("No fields to update");
+        throw new ORPCError("BAD_REQUEST", { message: "No fields to update" });
       }
       const [row] = await db
         .update(captions)
@@ -143,7 +150,9 @@ export const videosRouter = authed.router({
         .where(and(eq(captions.videoId, videoId), eq(captions.idx, idx)))
         .returning();
       if (!row) {
-        throw new Error(`Caption ${idx} of video ${videoId} not found`);
+        throw new ORPCError("NOT_FOUND", {
+          message: `Caption ${idx} of video ${videoId} not found`,
+        });
       }
       await touchVideo(videoId);
       return row;
@@ -181,7 +190,9 @@ export const videosRouter = authed.router({
         .where(and(eq(videos.id, input.id), eq(videos.userId, context.userId)))
         .get();
       if (!video) {
-        throw new Error(`Video ${input.id} not found`);
+        throw new ORPCError("NOT_FOUND", {
+          message: `Video ${input.id} not found`,
+        });
       }
       const [{ captionCount }] = await db
         .select({ captionCount: count() })
@@ -383,7 +394,9 @@ export const videosRouter = authed.router({
         .where(and(eq(videos.id, input.id), eq(videos.userId, context.userId)))
         .returning();
       if (!row) {
-        throw new Error(`Video ${input.id} not found`);
+        throw new ORPCError("NOT_FOUND", {
+          message: `Video ${input.id} not found`,
+        });
       }
       return row;
     }),

@@ -122,7 +122,10 @@ test.describe("videos API", () => {
     expect(deleteResponse.ok()).toBe(true);
 
     const getResponse = await rpc(request, "videos/getVideo", { id: video.id });
-    expect(getResponse.ok()).toBe(false);
+    expect(getResponse.status()).toBe(404);
+    expect((await json(getResponse)).message).toBe(
+      `Video ${video.id} not found`,
+    );
   });
 
   test("create captions for a video", async ({ request }) => {
@@ -186,7 +189,7 @@ test.describe("videos API", () => {
       idx: 2,
       text1: "없음",
     });
-    expect(missing.ok()).toBe(false);
+    expect(missing.status()).toBe(404);
   });
 });
 
@@ -683,7 +686,7 @@ test.describe("bookmarks API", () => {
       id: side0.id,
       offset: 0,
     });
-    expect(misplaced.ok()).toBe(false);
+    expect(misplaced.status()).toBe(400);
     const after = await json(
       await rpc(request, "bookmarks/listBookmarks", { videoId }),
     );
@@ -711,7 +714,7 @@ test.describe("bookmarks API", () => {
       id: items[0].id,
       text: "단어들",
     });
-    expect(textResponse.ok()).toBe(false);
+    expect(textResponse.status()).toBe(400);
 
     const notesResponse = await rpc(request, "bookmarks/updateBookmark", {
       id: items[0].id,
