@@ -79,9 +79,10 @@ export function selectCards() {
 }
 
 /**
- * The next card of the deck's queue and the counts for `day`, following Anki's v3 scheduler with its default options. Learning
- * cards come first once due, then reviews and new cards up to what the day's
- * limits leave, and last the learning cards due within the learn-ahead limit.
+ * The next card of the deck's queue and the counts for `day`, following Anki's
+ * v3 scheduler with its default options. Learning cards come first once due,
+ * then reviews and new cards up to what the day's limits leave, and last the
+ * learning cards due within the learn-ahead limit.
  */
 export async function getQueue({
   deck,
