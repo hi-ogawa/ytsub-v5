@@ -2,16 +2,16 @@ import { useMutation } from "@tanstack/react-query";
 import { EllipsisVertical, Layers, Upload } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { ImportDialog } from "../../components/import-dialog.tsx";
+import type { CaptionStorage } from "../lib/caption-storage.ts";
+import { orpc } from "../lib/rpc-client.ts";
+import { useTheme } from "../lib/theme.ts";
+import { ImportDialog } from "./import-dialog.tsx";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "../../components/ui/dropdown-menu.tsx";
-import type { CaptionStorage } from "../../lib/caption-storage.ts";
-import { orpc } from "../../lib/rpc-client.ts";
-import { useTheme } from "../../lib/theme.ts";
+} from "./ui/dropdown-menu.tsx";
 
 export function AppHeader({
   homeHref,

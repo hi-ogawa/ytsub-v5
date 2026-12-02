@@ -4,8 +4,8 @@ import {
   useLoaderData,
   useRouteLoaderData,
 } from "react-router";
+import { AppHeader } from "../../components/app-header.tsx";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
-import { AppHeader } from "../components/app-header.tsx";
 
 export async function authLoader() {
   const response = await fetch("/api/auth/check", {

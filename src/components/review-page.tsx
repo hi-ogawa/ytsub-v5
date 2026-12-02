@@ -14,28 +14,28 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Link, useNavigate } from "react-router";
-import { CaptionRow } from "../../components/caption-list.tsx";
-import { useYouTubePlayer } from "../../components/youtube-player.tsx";
-import { captionPanelPreferences } from "../../lib/caption-panel-preferences.ts";
+import { captionPanelPreferences } from "../lib/caption-panel-preferences.ts";
 import {
   type CaptionSession,
   CaptionPanelRuntime,
-} from "../../lib/caption-panel-runtime.ts";
-import type { CaptionStorage } from "../../lib/caption-storage.ts";
+} from "../lib/caption-panel-runtime.ts";
+import type { CaptionStorage } from "../lib/caption-storage.ts";
 import {
   type ExtensionBookmark,
   indexBookmarks,
-} from "../../lib/extension-bookmarks.ts";
+} from "../lib/extension-bookmarks.ts";
 import {
   getCountKey,
   type QueueCard,
   type QueueResponse,
   type ReviewRating,
   type ReviewSource,
-} from "../../lib/review-source.ts";
-import { getLangCodeFromVssId } from "../../lib/youtube.ts";
+} from "../lib/review-source.ts";
+import { getLangCodeFromVssId } from "../lib/youtube.ts";
 import { AppHeader } from "./app-header.tsx";
+import { CaptionRow } from "./caption-list.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
+import { useYouTubePlayer } from "./youtube-player.tsx";
 
 /** Caption rows shown on each side of the word's row */
 const CONTEXT_ROWS = 3;
