@@ -80,14 +80,25 @@ export async function callApi(
   input: object = {},
   options: { token?: string } = {},
 ): Promise<any> {
-  const response = await request.post(`/api/${path}`, {
-    headers: options.token ? { Authorization: `Bearer ${options.token}` } : {},
-    data: { json: input },
-  });
-  if (!response.ok()) {
-    throw new Error(`${path}: ${response.status()} ${await response.text()}`);
-  }
-  return (await response.json()).json;
+  // Without `await`, the stack loses the caller, which is all a boxed step reports
+  return await test.step(
+    `Call ${path}`,
+    async () => {
+      const response = await request.post(`/api/${path}`, {
+        headers: options.token
+          ? { Authorization: `Bearer ${options.token}` }
+          : {},
+        data: { json: input },
+      });
+      if (!response.ok()) {
+        throw new Error(
+          `${path}: ${response.status()} ${await response.text()}`,
+        );
+      }
+      return (await response.json()).json;
+    },
+    { box: true },
+  );
 }
 
 /** Log in as a seed user (requires setupDb({ seed: true }) beforehand). */
