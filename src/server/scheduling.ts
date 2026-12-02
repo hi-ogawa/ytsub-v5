@@ -33,6 +33,12 @@ interface QueueCounts {
   review: number;
 }
 
+/** The next card, absent once today's queue is finished, with the cards left today */
+interface Queue {
+  card?: Awaited<ReturnType<typeof selectCards>>[number];
+  counts: QueueCounts;
+}
+
 /** A card with the bookmark and video it points at, which are missing when the bookmark is gone */
 const cardColumns = {
   id: cards.id,
@@ -74,7 +80,7 @@ export async function getQueue({
   deck: Deck;
   dayRange: DayRange;
   now: Date;
-}) {
+}): Promise<Queue> {
   const done = await getDoneToday({ deckId: deck.id, dayRange });
   const newLeft = Math.max(0, deck.newPerDay - done.new);
   const reviewLeft = Math.max(0, deck.reviewsPerDay - done.review);
@@ -147,7 +153,7 @@ export async function getQueue({
   const learningCard = [learningCandidate, relearningCandidate]
     .filter((candidate) => candidate !== undefined)
     .sort((a, b) => (a.due < b.due ? -1 : 1))[0];
-  let card: typeof learningCard | undefined = learningCard;
+  let card: Queue["card"] = learningCard;
   if (!learningCard || learningCard.due > now.toISOString()) {
     if (counts.review > 0 || counts.new > 0) {
       card = shouldShowNew({ done, counts }) ? newCard : reviewCard;
@@ -163,7 +169,7 @@ async function getDoneToday({
 }: {
   deckId: string;
   dayRange: DayRange;
-}) {
+}): Promise<{ new: number; review: number }> {
   // Filtered counts rather than GROUP BY, whose sort reads each row again
   const countState = (state: State) =>
     sql<number>`count(*) filter (where ${reviewLogs.state} = ${state})`;
@@ -190,7 +196,7 @@ function shouldShowNew({
 }: {
   done: { new: number; review: number };
   counts: QueueCounts;
-}) {
+}): boolean {
   if (counts.new === 0) {
     return false;
   }
@@ -217,7 +223,10 @@ export async function scheduleReview({
   card: CardRow;
   rating: Grade;
   now: Date;
-}) {
+}): Promise<{
+  update: Partial<CardRow>;
+  log: typeof reviewLogs.$inferInsert;
+}> {
   const scheduler = await DefaultScheduler({
     version: "FSRS-6",
     desiredRetention: deck.desiredRetention,
