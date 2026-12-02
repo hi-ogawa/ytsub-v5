@@ -1,4 +1,5 @@
 import { and, asc, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import type { SelectResultFields } from "drizzle-orm/query-builders/select.types";
 import {
   DefaultScheduler,
   type DefaultSchedulerCardInput,
@@ -33,36 +34,15 @@ interface QueueCounts {
   review: number;
 }
 
-/** A card and the video its bookmark is on, which is null when the bookmark is gone */
-interface QueueCard {
-  id: string;
-  deckId: string;
-  bookmarkId: string;
-  videoId: number | null;
-  youtubeId: string | null;
-  state: State;
-  due: string;
-  stability: number;
-  difficulty: number;
-  reps: number;
-  lapses: number;
-  lastReview: string | null;
-}
-
-/** The next card, absent once today's queue is finished, with the cards left today */
-interface Queue {
-  card?: QueueCard;
-  counts: QueueCounts;
-}
-
 const cardColumns = {
   id: cards.id,
   deckId: cards.deckId,
   bookmarkId: cards.bookmarkId,
-  // Drizzle maps D1 batch results by column name, where videos.id would
-  // overwrite cards.id
+  // SelectResultFields doesn't see the left join, so the video's columns name
+  // their null here. The alias keeps videos.id from overwriting cards.id, since
+  // Drizzle maps D1 batch results by column name.
   videoId: sql<number | null>`${videos.id}`.as("video_id"),
-  youtubeId: videos.youtubeId,
+  youtubeId: sql<string | null>`${videos.youtubeId}`.as("youtube_id"),
   state: cards.state,
   due: cards.due,
   stability: cards.stability,
@@ -71,6 +51,15 @@ const cardColumns = {
   lapses: cards.lapses,
   lastReview: cards.lastReview,
 };
+
+/** A card and the video its bookmark is on, which is null when the bookmark is gone */
+type QueueCard = SelectResultFields<typeof cardColumns>;
+
+/** The next card, absent once today's queue is finished, with the cards left today */
+interface Queue {
+  card?: QueueCard;
+  counts: QueueCounts;
+}
 
 /** Select cards with their bookmark's video, for `cardColumns` */
 export function selectCards() {
