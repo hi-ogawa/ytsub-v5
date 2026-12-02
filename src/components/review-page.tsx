@@ -8,9 +8,7 @@ import {
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
-  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -35,6 +33,7 @@ import {
 import { getLangCodeFromVssId } from "../lib/youtube.ts";
 import { CaptionRow } from "./caption-list.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
+import { useScrollOverflow } from "./use-scroll-overflow.ts";
 import {
   useYouTubePlayer,
   type YouTubeEmbedPlayer,
@@ -520,40 +519,14 @@ function ReviewCaptionRows({
  * there's more to scroll.
  */
 function ReviewBookmark({ bookmark }: { bookmark: ExtensionBookmark }) {
-  const scrollRef = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
-  const [overflow, setOverflow] = useState({ isCut: false, isAtEnd: true });
-
-  function measure() {
-    const element = scrollRef.current;
-    if (element) {
-      setOverflow({
-        isCut: element.scrollHeight > element.clientHeight + 1,
-        isAtEnd:
-          element.scrollTop + element.clientHeight >= element.scrollHeight - 1,
-      });
-    }
-  }
-
-  // Follows whether the fields are cut off as the space around them changes,
-  // which decides the expand button and the fade.
-  useLayoutEffect(() => {
-    const element = scrollRef.current;
-    if (!element) {
-      return;
-    }
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [expanded]);
+  const overflow = useScrollOverflow();
 
   return (
     <div
-      ref={scrollRef}
+      ref={overflow.ref}
       className={`relative overflow-y-auto border-t border-border px-3 pt-2 pb-2 text-(length:--caption-text-size) leading-(--text-sm--line-height) ${expanded ? "min-h-0 flex-[0_1_auto]" : "flex-none"}`}
       style={expanded ? undefined : { maxHeight: "max(56px, 40cqh)" }}
-      onScroll={measure}
     >
       {(overflow.isCut || expanded) && (
         <button
