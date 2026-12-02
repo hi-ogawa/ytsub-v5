@@ -34,7 +34,10 @@ import {
 import { getLangCodeFromVssId } from "../lib/youtube.ts";
 import { CaptionRow } from "./caption-list.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
-import { useYouTubePlayer } from "./youtube-player.tsx";
+import {
+  useYouTubePlayer,
+  type YouTubeEmbedPlayer,
+} from "./youtube-player.tsx";
 
 /** Caption rows shown on each side of the word's row */
 const CONTEXT_ROWS = 3;
@@ -236,11 +239,84 @@ function ReviewSession({
     }
   }, [runtime, player]);
 
+  return (
+    <div className="flex min-h-0 flex-1 flex-col lg:flex-row lg:gap-2 lg:p-2">
+      {/* Off screen on the front, so the player stays loaded for the back */}
+      <div
+        className={
+          showBack
+            ? "flex-none lg:flex-1"
+            : "pointer-events-none fixed top-0 -left-[200vw] w-80"
+        }
+      >
+        <div className="relative pt-[56.2%]">
+          <div
+            className="absolute top-0 h-full w-full"
+            ref={playerElementRef}
+          />
+        </div>
+      </div>
+      {restoreQuery.error ? (
+        <ReviewMessage error>{String(restoreQuery.error)}</ReviewMessage>
+      ) : restoring ? (
+        <ReviewMessage>Loading…</ReviewMessage>
+      ) : !session || !bookmark ? (
+        <ReviewMessage>
+          <span>
+            This card's bookmark isn't on this device. Pull its video from{" "}
+            <Link to={videoListHref} className="text-accent underline">
+              the video list
+            </Link>{" "}
+            to review it.
+          </span>
+        </ReviewMessage>
+      ) : (
+        <ReviewCard
+          card={card}
+          runtime={runtime}
+          player={player}
+          session={session}
+          bookmark={bookmark}
+          showBack={showBack}
+          onShowBack={onShowBack}
+          isRating={isRating}
+          onRate={onRate}
+          viewerHref={viewerHref}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The front or back of a card whose bookmark is on this device */
+function ReviewCard({
+  card,
+  runtime,
+  player,
+  session,
+  bookmark,
+  showBack,
+  onShowBack,
+  isRating,
+  onRate,
+  viewerHref,
+}: {
+  card: QueueCard;
+  runtime: CaptionPanelRuntime;
+  player?: YouTubeEmbedPlayer;
+  session: CaptionSession;
+  bookmark: ExtensionBookmark;
+  showBack: boolean;
+  onShowBack: () => void;
+  isRating: boolean;
+  onRate: (rating: ReviewRating) => void;
+  viewerHref: (youtubeId: string, time: number) => string;
+}) {
   // Each front cues its card's video at the word's line, so revealing the
   // back only has to play it, inside the tap that mobile browsers require for
   // playback.
   useEffect(() => {
-    if (!player || !session || !bookmark || showBack) {
+    if (!player || showBack) {
       return;
     }
     player.cueVideoById({
@@ -251,13 +327,11 @@ function ReviewSession({
       currentIndex: bookmark.captionIndex,
       repeatIndex: undefined,
     });
-  }, [player, card.id, bookmark?.id, showBack]);
+  }, [player, card.id, showBack]);
 
   function onShowAnswer() {
     onShowBack();
-    if (bookmark) {
-      runtime.toggleRepeat(bookmark.captionIndex);
-    }
+    runtime.toggleRepeat(bookmark.captionIndex);
   }
 
   function onRateCard(rating: ReviewRating) {
@@ -265,79 +339,44 @@ function ReviewSession({
     onRate(rating);
   }
 
-  const language = session
-    ? getLangCodeFromVssId(
-        bookmark?.side === 1 ? session.vssId2 : session.vssId1,
-      )
-    : undefined;
-
   return (
-    <>
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row lg:gap-2 lg:p-2">
-        {/* Off screen on the front, so the player stays loaded for the back */}
-        <div
-          className={
-            showBack
-              ? "flex-none lg:flex-1"
-              : "pointer-events-none fixed top-0 -left-[200vw] w-80"
-          }
-        >
-          <div className="relative pt-[56.2%]">
-            <div
-              className="absolute top-0 h-full w-full"
-              ref={playerElementRef}
-            />
+    <div
+      className={`flex min-h-0 flex-1 flex-col ${showBack ? "lg:w-100 lg:flex-none lg:rounded lg:border" : ""}`}
+    >
+      {showBack ? (
+        <ReviewBack
+          key={card.id}
+          runtime={runtime}
+          session={session}
+          bookmark={bookmark}
+          viewerHref={viewerHref}
+        />
+      ) : (
+        <div className="flex flex-1 items-center justify-center p-4">
+          <div
+            className="text-center text-[34px] leading-tight font-medium"
+            lang={getLangCodeFromVssId(
+              bookmark.side === 1 ? session.vssId2 : session.vssId1,
+            )}
+          >
+            {bookmark.text}
           </div>
-        </div>
-        {restoreQuery.error ? (
-          <ReviewMessage error>{String(restoreQuery.error)}</ReviewMessage>
-        ) : restoring ? (
-          <ReviewMessage>Loading…</ReviewMessage>
-        ) : !session || !bookmark ? (
-          <ReviewMessage>
-            <span>
-              This card's bookmark isn't on this device. Pull its video from{" "}
-              <Link to={videoListHref} className="text-accent underline">
-                the video list
-              </Link>{" "}
-              to review it.
-            </span>
-          </ReviewMessage>
-        ) : showBack ? (
-          <ReviewBack
-            key={card.id}
-            runtime={runtime}
-            session={session}
-            bookmark={bookmark}
-            viewerHref={viewerHref}
-          />
-        ) : (
-          <div className="flex flex-1 items-center justify-center p-4">
-            <div
-              className="text-center text-[34px] leading-tight font-medium"
-              lang={language}
-            >
-              {bookmark.text}
-            </div>
-          </div>
-        )}
-      </div>
-      {bookmark && (
-        <div className="flex-none border-t border-border">
-          {showBack ? (
-            <RatingBar disabled={isRating} onRate={onRateCard} />
-          ) : (
-            <button
-              className="h-10 w-full font-medium hover:bg-muted active:bg-muted disabled:opacity-50"
-              disabled={isRating}
-              onClick={onShowAnswer}
-            >
-              Show answer
-            </button>
-          )}
         </div>
       )}
-    </>
+      <div className="flex-none border-t border-border">
+        {showBack ? (
+          <RatingBar disabled={isRating} onRate={onRateCard} />
+        ) : (
+          <button
+            className="h-10 w-full font-medium hover:bg-muted active:bg-muted disabled:opacity-50"
+            disabled={isRating}
+            onClick={onShowAnswer}
+          >
+            Show answer
+          </button>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -386,7 +425,7 @@ function ReviewBack({
 }) {
   return (
     <div
-      className="flex min-h-0 flex-1 flex-col lg:w-100 lg:flex-none lg:rounded lg:border"
+      className="flex min-h-0 flex-1 flex-col"
       style={{ containerType: "size" }}
     >
       <ReviewCaptionRows
