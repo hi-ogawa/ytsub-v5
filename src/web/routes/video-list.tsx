@@ -5,7 +5,7 @@ import {
   type CaptionStorage,
   videoIndexStore,
 } from "../../lib/caption-storage.ts";
-import { WebAppHeader } from "./root.tsx";
+import { WebAppHeader } from "../components/web-app-header.tsx";
 
 const CHROME_STORE_URL =
   "https://chromewebstore.google.com/detail/zamak/gkonhebhbkfoeggebiipfbblfecdbabn";

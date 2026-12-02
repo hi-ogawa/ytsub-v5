@@ -6,7 +6,8 @@ import type { CaptionStorage } from "../lib/caption-storage.ts";
 import { createAppQueryClient } from "../lib/query-client.ts";
 import { DeckListPage } from "./routes/deck-list.tsx";
 import { DeckReviewPage } from "./routes/deck-review.tsx";
-import { LoginPage, RegisterPage } from "./routes/login.tsx";
+import { LoginPage } from "./routes/login.tsx";
+import { RegisterPage } from "./routes/register.tsx";
 import {
   AuthLayout,
   authLoader,
