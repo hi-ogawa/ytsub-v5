@@ -1,7 +1,7 @@
 import { ExternalLink } from "lucide-react";
-import { AppHeader } from "../../components/app-header.tsx";
 import { BookmarksPage } from "../../components/bookmarks-page.tsx";
 import { useVideoListSync } from "../../components/use-video-list-sync.ts";
+import { WebAppHeader } from "../../components/web-app-header.tsx";
 import {
   type CaptionStorage,
   videoIndexStore,
@@ -39,7 +39,7 @@ export function VideoListPage({ storage }: { storage: CaptionStorage }) {
   const sync = useVideoListSync(storage);
   return (
     <>
-      <AppHeader
+      <WebAppHeader
         homeHref="/"
         decksHref="/decks"
         storage={storage}

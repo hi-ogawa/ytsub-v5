@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useParams, useSearchParams } from "react-router";
-import { AppHeader } from "../../components/app-header.tsx";
 import {
   type BookmarksPageTarget,
   CaptionPanel,
 } from "../../components/caption-panel.tsx";
+import { WebAppHeader } from "../../components/web-app-header.tsx";
 import {
   type YTPlayer,
   useYouTubePlayer,
@@ -20,7 +20,7 @@ export function VideoViewerPage({ storage }: { storage: CaptionStorage }) {
 
   return (
     <>
-      <AppHeader
+      <WebAppHeader
         homeHref="/"
         decksHref="/decks"
         storage={storage}

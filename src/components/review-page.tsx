@@ -32,9 +32,9 @@ import {
   type ReviewSource,
 } from "../lib/review-source.ts";
 import { getLangCodeFromVssId } from "../lib/youtube.ts";
-import { AppHeader } from "./app-header.tsx";
 import { CaptionRow } from "./caption-list.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
+import { WebAppHeader } from "./web-app-header.tsx";
 import { useYouTubePlayer } from "./youtube-player.tsx";
 
 /** Caption rows shown on each side of the word's row */
@@ -99,7 +99,7 @@ export function ReviewPage({
       className="flex h-full flex-col"
       style={{ "--caption-text-size": `${textSize}px` } as React.CSSProperties}
     >
-      <AppHeader
+      <WebAppHeader
         homeHref={homeHref}
         decksHref={decksHref}
         storage={storage}
@@ -112,14 +112,15 @@ export function ReviewPage({
             {deckName}
           </Link>
         }
-      >
-        {response && (
-          <ReviewCountsView
-            counts={response.counts}
-            current={card && getCountKey(card.state)}
-          />
-        )}
-      </AppHeader>
+        status={
+          response && (
+            <ReviewCountsView
+              counts={response.counts}
+              current={card && getCountKey(card.state)}
+            />
+          )
+        }
+      />
       {queueQuery.error ? (
         <ReviewMessage error>{String(queueQuery.error)}</ReviewMessage>
       ) : !response ? (

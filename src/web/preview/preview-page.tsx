@@ -2,10 +2,10 @@ import { useState } from "react";
 import { useLoaderData, useSearchParams } from "react-router";
 import { BookmarksPage } from "../../components/bookmarks-page.tsx";
 
-import { AppHeader } from "../../components/app-header.tsx";
 import { DecksPage } from "../../components/decks-page.tsx";
 import { ReviewPage } from "../../components/review-page.tsx";
 import type { VideoListSync } from "../../components/use-video-list-sync.ts";
+import { WebAppHeader } from "../../components/web-app-header.tsx";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import type { SyncStatus } from "../../lib/sync.ts";
 import { getStartTime, VideoViewer } from "../routes/video-viewer.tsx";
@@ -70,7 +70,7 @@ export function Component() {
 
   return (
     <div className="flex h-dvh flex-col">
-      <AppHeader
+      <WebAppHeader
         homeHref="/_preview"
         decksHref={getPageHref({ page: "decks" })}
         storage={storage}

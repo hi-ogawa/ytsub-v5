@@ -1,8 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { Bookmark, ExternalLink, Languages, Sparkles } from "lucide-react";
 import { Link } from "react-router";
-import { AppHeader } from "../../components/app-header.tsx";
 import { LoginForm } from "../../components/login-form.tsx";
+import { WebAppHeader } from "../../components/web-app-header.tsx";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import { orpc } from "../../lib/rpc-client.ts";
 
@@ -61,7 +61,7 @@ export function LoginPage({ storage }: { storage: CaptionStorage }) {
 
   return (
     <>
-      <AppHeader homeHref="/" storage={storage} authenticated={false} />
+      <WebAppHeader homeHref="/" storage={storage} authenticated={false} />
       <main className="flex flex-1 overflow-auto">
         <MarketingPanel />
         <div className="flex flex-1 items-center justify-center px-6">
@@ -104,7 +104,7 @@ export function RegisterPage({ storage }: { storage: CaptionStorage }) {
 
   return (
     <>
-      <AppHeader homeHref="/" storage={storage} authenticated={false} />
+      <WebAppHeader homeHref="/" storage={storage} authenticated={false} />
       <main className="flex flex-1 overflow-auto">
         <MarketingPanel />
         <div className="flex flex-1 items-center justify-center px-6">
