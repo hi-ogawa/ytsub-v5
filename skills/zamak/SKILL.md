@@ -31,8 +31,6 @@ The user may ask a fresh session for a second look at fills that another session
 
 The server has every video the user has pushed, and `videos/getFullSession` reads one, as [Use the Server API](references/server-api.md) describes. Each caption's `idx` is its `captionIndex`. The server's copy is the one from the user's last push, so it lacks anything the user changed in the app since then, such as a fix-asr result they imported but haven't pushed. [Share a Video With the App](references/server-api.md#share-a-video-with-the-app) describes how the two copies relate and how a push shows on the server.
 
-The server's bookmark ids differ from the app's, so a Fill Bookmarks result built from them doesn't import in the app. It goes through the server API with `bookmarks/updateBookmark` instead, and it reaches the app when the user pulls.
-
 ## Links to a Moment
 
 Two links open a video at a moment:

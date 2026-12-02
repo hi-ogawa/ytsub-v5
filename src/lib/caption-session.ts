@@ -88,6 +88,7 @@ export function sessionToExportData(
       text2: r.text2,
     })),
     bookmarks: session.bookmarks.map((b) => ({
+      id: b.id,
       text: b.text,
       translation: b.translation,
       etymology: b.etymology,
@@ -169,7 +170,7 @@ export function serverSessionToLocal(
       text2Segments: [c.text2],
     })),
     bookmarks: data.bookmarks.map((b) => ({
-      id: String(b.id),
+      id: b.id,
       text: b.text,
       side: b.side,
       offset: b.offset,
