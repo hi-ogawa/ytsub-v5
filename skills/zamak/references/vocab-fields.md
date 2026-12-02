@@ -15,7 +15,7 @@ The word's origin or structure when it helps learning, otherwise an empty string
 - Sino-Korean: Hanja, followed by Japanese kanji when they differ (`價格 / 価格`, `希望`)
 - auxiliary verb compounds: `잊다 + 버리다`
 - passive, causative, and nominalization: `듣다 + 리 (passive)`, `웃다 + 기 (causative)`, `걷다 + 음 (nominalization)`
-- compounds, with each root before sound change and each native root's meaning in parentheses: `목 (throat) + 숨 (breath)` for 목숨, `개 (dog) + 아지 (diminutive)` for 강아지, `갈비 (ribs) + 湯` for 갈비탕. Hanja need no gloss, because the characters carry their meaning.
+- compounds, with each root before sound change and each native root's meaning in parentheses: `목 (throat) + 숨 (breath)` for 목숨, `개 (dog) + 아지 (diminutive)` for 강아지, `갈비 (ribs) + 湯` for 갈비탕. Hanja get a gloss only in a Sino-Korean word that Japanese doesn't use, such as `訓 (teach) + 長 (head)` for 훈장 (village schoolteacher).
 - loanwords, with the borrowing path: `computer`, `アルバイト / Arbeit`
 - contractions: the full form, such as `아이` for 애
 
