@@ -1,7 +1,3 @@
--- The server derives the user's study day from this IANA name, such as
--- 'Asia/Tokyo', which clients send at login.
-ALTER TABLE users ADD COLUMN time_zone TEXT NOT NULL DEFAULT 'UTC';
-
 -- Option defaults are Anki's deck option defaults. Steps are ts-fsrs step
 -- strings in a JSON array.
 CREATE TABLE decks (
@@ -13,8 +9,6 @@ CREATE TABLE decks (
   learning_steps TEXT NOT NULL DEFAULT '["1m","10m"]',
   relearning_steps TEXT NOT NULL DEFAULT '["10m"]',
   desired_retention REAL NOT NULL DEFAULT 0.9,
-  learn_ahead_minutes INTEGER NOT NULL DEFAULT 20,
-  next_day_starts_at INTEGER NOT NULL DEFAULT 4,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 

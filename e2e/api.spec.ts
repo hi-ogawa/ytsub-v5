@@ -1,22 +1,18 @@
 import { expect, test } from "@playwright/test";
-import { runSql, setupDb } from "./helper.ts";
+import { setupDb } from "./helper.ts";
 
 test.beforeAll(async () => {
   await setupDb();
 });
 
 /** Register a test user and return a cookie header for subsequent requests */
-async function getAuthCookie(
-  request: any,
-  options?: { timeZone?: string },
-): Promise<string> {
+async function getAuthCookie(request: any): Promise<string> {
   const response = await request.post("/api/auth/register", {
     headers: { "Content-Type": "application/json" },
     data: {
       json: {
         username: `api-${Math.random().toString(36).slice(2)}`,
         password: "testpassword",
-        timeZone: options?.timeZone,
       },
     },
   });
@@ -32,16 +28,11 @@ test.beforeAll(async ({ request }) => {
   cookie = await getAuthCookie(request);
 });
 
-const rpc = (
-  request: any,
-  path: string,
-  data: any = {},
-  options?: { cookie?: string },
-) =>
+const rpc = (request: any, path: string, data: any = {}) =>
   request.post(`/api/${path.replace(/\./g, "/")}`, {
     headers: {
       "Content-Type": "application/json",
-      Cookie: options?.cookie ?? cookie,
+      Cookie: cookie,
     },
     data: { json: data },
   });
@@ -687,34 +678,30 @@ test.describe("bookmarks API", () => {
 });
 
 /** Import a video with one bookmark per caption row and return the bookmark ids */
-async function importBookmarks(
-  request: any,
-  count: number,
-  options?: { cookie?: string },
-): Promise<string[]> {
+async function importBookmarks(request: any, count: number): Promise<string[]> {
   const ids = Array.from({ length: count }, () => crypto.randomUUID());
-  const response = await rpc(
-    request,
-    "videos/importVideo",
-    {
-      video: { youtubeId: `cards-${uid()}`, title: "V", ...defaultTrackFields },
-      captions: ids.map((_, i) => ({
-        idx: i,
-        begin: i,
-        end: i + 1,
-        text1: `단어${i}`,
-        text2: `word${i}`,
-      })),
-      bookmarks: ids.map((id, i) => ({ id, text: `단어${i}`, captionIdx: i })),
-    },
-    options,
-  );
+  const response = await rpc(request, "videos/importVideo", {
+    video: { youtubeId: `cards-${uid()}`, title: "V", ...defaultTrackFields },
+    captions: ids.map((_, i) => ({
+      idx: i,
+      begin: i,
+      end: i + 1,
+      text1: `단어${i}`,
+      text2: `word${i}`,
+    })),
+    bookmarks: ids.map((id, i) => ({ id, text: `단어${i}`, captionIdx: i })),
+  });
   expect(response.ok()).toBe(true);
   return ids;
 }
 
+/** A day start the given number of hours from now, as a client sends it */
+const getDayStart = (hours: number) =>
+  new Date(Date.now() + hours * 3600_000).toISOString();
+
 test.describe("decks and cards API", () => {
   test("create, list, and delete decks and cards", async ({ request }) => {
+    const dayStart = getDayStart(-1);
     const deck = await json(
       await rpc(request, "decks/createDeck", { name: "Korean" }),
     );
@@ -724,11 +711,6 @@ test.describe("decks and cards API", () => {
       await rpc(request, "decks/createDeck", { id: ownId, name: "Other" }),
     );
     expect(other.id).toBe(ownId);
-
-    const renamed = await json(
-      await rpc(request, "decks/updateDeck", { id: deck.id, name: "한국어" }),
-    );
-    expect(renamed.name).toBe("한국어");
 
     const bookmarkIds = await importBookmarks(request, 3);
     const created = await json(
@@ -769,11 +751,13 @@ test.describe("decks and cards API", () => {
     expect(items[0].youtubeId).toMatch(/^cards-/);
     expect(items[0].state).toBe(0);
 
-    const decks = await json(await rpc(request, "decks/listDecks"));
+    const decks = await json(
+      await rpc(request, "decks/listDecks", { dayStart }),
+    );
     expect(decks.items).toEqual([
       {
         id: deck.id,
-        name: "한국어",
+        name: "Korean",
         counts: { new: 3, learning: 0, review: 0 },
       },
       { id: ownId, name: "Other", counts: { new: 0, learning: 0, review: 0 } },
@@ -792,19 +776,77 @@ test.describe("decks and cards API", () => {
     await rpc(request, "cards/reviewCard", {
       id: afterDelete.items[0].id,
       rating: 3,
+      dayStart,
     });
     await rpc(request, "decks/deleteDeck", { id: deck.id });
     await rpc(request, "decks/deleteDeck", { id: ownId });
-    expect((await json(await rpc(request, "decks/listDecks"))).items).toEqual(
-      [],
-    );
+    expect(
+      (await json(await rpc(request, "decks/listDecks", { dayStart }))).items,
+    ).toEqual([]);
     const missing = await rpc(request, "cards/listCards", { deckId: deck.id });
     expect(missing.ok()).toBe(false);
+  });
+
+  test("get and update deck options", async ({ request }) => {
+    const deck = await json(
+      await rpc(request, "decks/createDeck", { name: "Korean" }),
+    );
+    expect(
+      await json(await rpc(request, "decks/getDeck", { id: deck.id })),
+    ).toEqual({
+      id: deck.id,
+      name: "Korean",
+      options: {
+        newPerDay: 20,
+        reviewsPerDay: 200,
+        learningSteps: ["1m", "10m"],
+        relearningSteps: ["10m"],
+        desiredRetention: 0.9,
+      },
+    });
+
+    // Each field is optional, and the others keep their values
+    await rpc(request, "decks/updateDeck", { id: deck.id, name: "한국어" });
+    await rpc(request, "decks/updateDeck", {
+      id: deck.id,
+      options: { newPerDay: 1, learningSteps: ["5m"] },
+    });
+    expect(
+      await json(await rpc(request, "decks/getDeck", { id: deck.id })),
+    ).toEqual({
+      id: deck.id,
+      name: "한국어",
+      options: {
+        newPerDay: 1,
+        reviewsPerDay: 200,
+        learningSteps: ["5m"],
+        relearningSteps: ["10m"],
+        desiredRetention: 0.9,
+      },
+    });
+
+    const invalid = await rpc(request, "decks/updateDeck", {
+      id: deck.id,
+      options: { learningSteps: ["5 minutes"] },
+    });
+    expect(invalid.ok()).toBe(false);
+
+    // The new card limit applies to the queue
+    const bookmarkIds = await importBookmarks(request, 2);
+    await rpc(request, "cards/createCards", { deckId: deck.id, bookmarkIds });
+    const queue = await json(
+      await rpc(request, "cards/getQueue", {
+        deckId: deck.id,
+        dayStart: getDayStart(-1),
+      }),
+    );
+    expect(queue.counts).toEqual({ new: 1, learning: 0, review: 0 });
   });
 
   test("a card rated Again comes back within the learn-ahead limit", async ({
     request,
   }) => {
+    const dayStart = getDayStart(-1);
     const deck = await json(
       await rpc(request, "decks/createDeck", { name: "Again" }),
     );
@@ -819,14 +861,16 @@ test.describe("decks and cards API", () => {
     );
 
     const queue = await json(
-      await rpc(request, "cards/getQueue", { deckId: deck.id }),
+      await rpc(request, "cards/getQueue", { deckId: deck.id, dayStart }),
     );
     expect(queue.card.id).toBe(cardId);
     expect(queue.card.bookmarkId).toBe(bookmarkId);
     expect(queue.counts).toEqual({ new: 1, learning: 0, review: 0 });
 
     const review = (rating: number) =>
-      rpc(request, "cards/reviewCard", { id: cardId, rating }).then(json);
+      rpc(request, "cards/reviewCard", { id: cardId, rating, dayStart }).then(
+        json,
+      );
 
     // Again schedules the 1 minute step, and Good the 10 minute step, both
     // within the 20 minute learn-ahead limit, so the card comes back.
@@ -838,7 +882,7 @@ test.describe("decks and cards API", () => {
     expect(afterGood.card.id).toBe(cardId);
     expect(afterGood.counts).toEqual({ new: 0, learning: 1, review: 0 });
 
-    // Good on the last step graduates the card to a review due on a later day
+    // Good on the last step graduates the card to a review due in a day
     const graduated = await review(3);
     expect(graduated.card).toBeUndefined();
     expect(graduated.counts).toEqual({ new: 0, learning: 0, review: 0 });
@@ -849,70 +893,42 @@ test.describe("decks and cards API", () => {
     expect(items[0].reps).toBe(3);
   });
 
-  test("counts follow the day in the stored time zone", async ({ request }) => {
-    const tokyo = {
-      cookie: await getAuthCookie(request, { timeZone: "Asia/Tokyo" }),
-    };
+  test("counts follow the client's day start", async ({ request }) => {
     const deck = await json(
-      await rpc(request, "decks/createDeck", { name: "Day" }, tokyo),
+      await rpc(request, "decks/createDeck", { name: "Day" }),
     );
-    const bookmarkIds = await importBookmarks(request, 25, tokyo);
+    const bookmarkIds = await importBookmarks(request, 25);
     const { created } = await json(
-      await rpc(
-        request,
-        "cards/createCards",
-        { deckId: deck.id, bookmarkIds },
-        tokyo,
-      ),
+      await rpc(request, "cards/createCards", { deckId: deck.id, bookmarkIds }),
     );
-    const getCounts = async () => {
+    const getCounts = async (dayStart: string) => {
       const queue = await json(
-        await rpc(request, "cards/getQueue", { deckId: deck.id }, tokyo),
+        await rpc(request, "cards/getQueue", { deckId: deck.id, dayStart }),
       );
       return queue.counts;
     };
 
     // 25 new cards, capped at the daily limit of 20
-    expect(await getCounts()).toEqual({ new: 20, learning: 0, review: 0 });
-    const reviewed = await json(
-      await rpc(
-        request,
-        "cards/reviewCard",
-        { id: created[0].id, rating: 3 },
-        tokyo,
-      ),
-    );
-    expect(reviewed.counts).toEqual({ new: 19, learning: 1, review: 0 });
+    const today = getDayStart(-1);
+    expect(await getCounts(today)).toEqual({ new: 20, learning: 0, review: 0 });
 
-    // The day starts at 04:00 in Tokyo, which is UTC+9 all year, so 19:00 UTC
-    const now = Date.now();
-    const dayStart = new Date(now);
-    dayStart.setUTCHours(19, 0, 0, 0);
-    if (dayStart.getTime() > now) {
-      dayStart.setUTCDate(dayStart.getUTCDate() - 1);
+    // Start one card and graduate it to a review due in a day
+    for (const rating of [1, 3, 3]) {
+      await rpc(request, "cards/reviewCard", {
+        id: created[0].id,
+        rating,
+        dayStart: today,
+      });
     }
-    const dayEnd = new Date(dayStart.getTime() + 24 * 3600_000);
-    const shift = (date: Date, seconds: number) =>
-      new Date(date.getTime() + seconds * 1000).toISOString();
+    expect(await getCounts(today)).toEqual({ new: 19, learning: 0, review: 0 });
 
-    // A new card started just before the day began no longer counts against today
-    await runSql(
-      `UPDATE review_logs SET reviewed_at = '${shift(dayStart, -1)}' WHERE deck_id = '${deck.id}'`,
-    );
-    expect(await getCounts()).toEqual({ new: 20, learning: 1, review: 0 });
-    await runSql(
-      `UPDATE review_logs SET reviewed_at = '${dayStart.toISOString()}' WHERE deck_id = '${deck.id}'`,
-    );
-    expect(await getCounts()).toEqual({ new: 19, learning: 1, review: 0 });
-
-    // A review card is due today until the next day begins
-    await runSql(
-      `UPDATE cards SET state = 2, due = '${shift(dayEnd, -1)}' WHERE id = '${created[1].id}'`,
-    );
-    expect(await getCounts()).toEqual({ new: 19, learning: 1, review: 1 });
-    await runSql(
-      `UPDATE cards SET due = '${dayEnd.toISOString()}' WHERE id = '${created[1].id}'`,
-    );
-    expect(await getCounts()).toEqual({ new: 19, learning: 1, review: 0 });
+    // In a day that starts after these reviews, the started card no longer
+    // counts against the new card limit, and its review falls due within the day
+    const tomorrow = getDayStart(1);
+    expect(await getCounts(tomorrow)).toEqual({
+      new: 20,
+      learning: 0,
+      review: 1,
+    });
   });
 });

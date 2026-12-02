@@ -5,25 +5,20 @@ import {
   type Grade,
   State,
 } from "ts-fsrs";
-import { getDayRange } from "../utils/time-zone.ts";
 import { db } from "./db.ts";
-import {
-  bookmarks,
-  cards,
-  decks,
-  reviewLogs,
-  users,
-  videos,
-} from "./schema.ts";
+import { bookmarks, cards, decks, reviewLogs, videos } from "./schema.ts";
 
 type Deck = typeof decks.$inferSelect;
 type CardRow = typeof cards.$inferSelect;
 
-/** A deck with the time zone of its user, which places the deck's day */
-export interface ScheduledDeck {
-  deck: Deck;
-  timeZone: string;
-}
+/** Anki's default, which brings a card rated Again back in the same session */
+const LEARN_AHEAD_MS = 20 * 60_000;
+
+/**
+ * A day is 24 hours from the client's `dayStart`, so a day that a daylight
+ * saving change shortens or lengthens is off by that hour.
+ */
+const DAY_MS = 24 * 3600_000;
 
 interface QueueCounts {
   new: number;
@@ -31,29 +26,23 @@ interface QueueCounts {
   review: number;
 }
 
-/** Select decks with their user's time zone, as `getQueue` takes them */
-export function selectScheduledDecks() {
-  return db
-    .select({ deck: decks, timeZone: users.timeZone })
-    .from(decks)
-    .innerJoin(users, eq(decks.userId, users.id));
-}
-
-/** Get a deck that belongs to the user, with the user's time zone */
-export async function getScheduledDeck({
+/** Get a deck that belongs to the user */
+export async function getOwnedDeck({
   deckId,
   userId,
 }: {
   deckId: string;
   userId: number;
-}): Promise<ScheduledDeck> {
-  const row = await selectScheduledDecks()
+}): Promise<Deck> {
+  const deck = await db
+    .select()
+    .from(decks)
     .where(and(eq(decks.id, deckId), eq(decks.userId, userId)))
     .get();
-  if (!row) {
+  if (!deck) {
     throw new Error(`Deck ${deckId} not found`);
   }
-  return row;
+  return deck;
 }
 
 /** A card with the bookmark and video it points at, which are missing when the bookmark is gone */
@@ -84,27 +73,25 @@ export function selectCards() {
 }
 
 /**
- * The next card of the deck's queue and today's counts, following Anki's v3
- * scheduler with its default options. Learning cards come first once due,
- * then reviews and new cards up to what today's limits leave, and last the
- * learning cards due within the learn-ahead limit.
+ * The next card of the deck's queue and the counts for the day that starts at
+ * `dayStart`, following Anki's v3 scheduler with its default options. Learning
+ * cards come first once due, then reviews and new cards up to what the day's
+ * limits leave, and last the learning cards due within the learn-ahead limit.
  */
 export async function getQueue({
   deck,
-  timeZone,
+  dayStart,
   now,
-}: ScheduledDeck & { now: Date }) {
-  const { start, end } = getDayRange({
-    now,
-    timeZone,
-    hour: deck.nextDayStartsAt,
-  });
-  const done = await getDoneToday({ deckId: deck.id, dayStart: start });
+}: {
+  deck: Deck;
+  dayStart: Date;
+  now: Date;
+}) {
+  const dayEnd = new Date(dayStart.getTime() + DAY_MS);
+  const done = await getDoneToday({ deckId: deck.id, dayStart });
   const newLeft = Math.max(0, deck.newPerDay - done.new);
   const reviewLeft = Math.max(0, deck.reviewsPerDay - done.review);
-  const learnAheadEnd = new Date(
-    now.getTime() + deck.learnAheadMinutes * 60_000,
-  ).toISOString();
+  const learnAheadEnd = new Date(now.getTime() + LEARN_AHEAD_MS).toISOString();
 
   const learningWhere = and(
     eq(cards.deckId, deck.id),
@@ -122,7 +109,7 @@ export async function getQueue({
   const reviewWhere = and(
     eq(cards.deckId, deck.id),
     eq(cards.state, State.Review),
-    lt(cards.due, end.toISOString()),
+    lt(cards.due, dayEnd.toISOString()),
   );
   const newWhere = and(eq(cards.deckId, deck.id), eq(cards.state, State.New));
   // The new and review counts stop at today's limits, so they read at most that many rows

@@ -5,18 +5,11 @@ import { authed } from "../auth.ts";
 import { CARD_BATCH_SIZE, db, ID_BATCH_SIZE } from "../db.ts";
 import {
   getQueue,
-  getScheduledDeck,
+  getOwnedDeck,
   scheduleReview,
   selectCards,
 } from "../scheduling.ts";
-import {
-  bookmarks,
-  cards,
-  decks,
-  reviewLogs,
-  users,
-  videos,
-} from "../schema.ts";
+import { bookmarks, cards, decks, reviewLogs, videos } from "../schema.ts";
 
 /** Verify every bookmark belongs to the user (via its video) */
 async function assertBookmarksOwner({
@@ -52,7 +45,7 @@ export const cardsRouter = authed.router({
   createCards: authed
     .input(z.object({ deckId: z.string(), bookmarkIds: z.array(z.string()) }))
     .handler(async ({ input, context }) => {
-      await getScheduledDeck({ deckId: input.deckId, userId: context.userId });
+      await getOwnedDeck({ deckId: input.deckId, userId: context.userId });
       const bookmarkIds = [...new Set(input.bookmarkIds)];
       await assertBookmarksOwner({ bookmarkIds, userId: context.userId });
       const now = new Date().toISOString();
@@ -85,7 +78,7 @@ export const cardsRouter = authed.router({
       }),
     )
     .handler(async ({ input, context }) => {
-      await getScheduledDeck({ deckId: input.deckId, userId: context.userId });
+      await getOwnedDeck({ deckId: input.deckId, userId: context.userId });
       const items = await selectCards()
         .where(eq(cards.deckId, input.deckId))
         .orderBy(sql`${cards}.rowid`)
@@ -94,13 +87,17 @@ export const cardsRouter = authed.router({
     }),
 
   getQueue: authed
-    .input(z.object({ deckId: z.string() }))
+    .input(z.object({ deckId: z.string(), dayStart: z.iso.datetime() }))
     .handler(async ({ input, context }) => {
-      const deck = await getScheduledDeck({
+      const deck = await getOwnedDeck({
         deckId: input.deckId,
         userId: context.userId,
       });
-      return getQueue({ ...deck, now: new Date() });
+      return getQueue({
+        deck,
+        dayStart: new Date(input.dayStart),
+        now: new Date(),
+      });
     }),
 
   deleteCard: authed
@@ -127,15 +124,15 @@ export const cardsRouter = authed.router({
         id: z.string(),
         // Again, Hard, Good, and Easy
         rating: z.number().int().min(1).max(4),
+        dayStart: z.iso.datetime(),
       }),
     )
     .handler(async ({ input, context }) => {
       const row = await db
-        .select({ card: cards, deck: decks, timeZone: users.timeZone })
+        .select({ card: cards, deck: decks })
         .from(cards)
         .innerJoin(decks, eq(cards.deckId, decks.id))
-        .innerJoin(users, eq(decks.userId, users.id))
-        .where(and(eq(cards.id, input.id), eq(users.id, context.userId)))
+        .where(and(eq(cards.id, input.id), eq(decks.userId, context.userId)))
         .get();
       if (!row) {
         throw new Error(`Card ${input.id} not found`);
@@ -151,6 +148,10 @@ export const cardsRouter = authed.router({
         db.update(cards).set(update).where(eq(cards.id, input.id)),
         db.insert(reviewLogs).values(log),
       ]);
-      return getQueue({ deck: row.deck, timeZone: row.timeZone, now });
+      return getQueue({
+        deck: row.deck,
+        dayStart: new Date(input.dayStart),
+        now,
+      });
     }),
 });

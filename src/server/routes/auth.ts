@@ -2,7 +2,6 @@ import { ORPCError } from "@orpc/server";
 import { deleteCookie, getCookie, setCookie } from "@orpc/server/helpers";
 import { eq } from "drizzle-orm";
 import z from "zod";
-import { isTimeZone } from "../../utils/time-zone.ts";
 import {
   createSessionToken,
   hashPassword,
@@ -15,9 +14,6 @@ import { users } from "../schema.ts";
 
 const SESSION_MAX_AGE = 30 * 86400;
 
-/** The browser's IANA time zone, which places the user's study day for reviews */
-const timeZoneSchema = z.string().refine(isTimeZone).optional();
-
 // A well-formed "salt:hash" with real sizes, so verifyPassword runs the full PBKDF2
 const DUMMY_PASSWORD_HASH = `${"0".repeat(32)}:${"0".repeat(64)}`;
 
@@ -27,7 +23,6 @@ export const authRouter = pub.router({
       z.object({
         username: z.string().min(3).max(50),
         password: z.string().min(8).max(256),
-        timeZone: timeZoneSchema,
       }),
     )
     .handler(async ({ input, context }) => {
@@ -45,11 +40,7 @@ export const authRouter = pub.router({
       const passwordHash = await hashPassword(input.password);
       const [user] = await db
         .insert(users)
-        .values({
-          username: input.username,
-          passwordHash,
-          timeZone: input.timeZone,
-        })
+        .values({ username: input.username, passwordHash })
         .returning({ id: users.id });
 
       const token = await createSessionToken(user.id);
@@ -67,7 +58,6 @@ export const authRouter = pub.router({
       z.object({
         username: z.string().max(50),
         password: z.string().max(256),
-        timeZone: timeZoneSchema,
       }),
     )
     .handler(async ({ input, context }) => {
@@ -84,13 +74,6 @@ export const authRouter = pub.router({
       );
       if (!user || !valid) {
         throw new ORPCError("UNAUTHORIZED");
-      }
-
-      if (input.timeZone) {
-        await db
-          .update(users)
-          .set({ timeZone: input.timeZone })
-          .where(eq(users.id, user.id));
       }
 
       const token = await createSessionToken(user.id);
