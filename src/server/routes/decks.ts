@@ -46,6 +46,8 @@ export const decksRouter = authed.router({
         .orderBy(decks.createdAt);
       const now = new Date();
       const items = [];
+      // TODO: This is N+1, with two sequential D1 queries per deck. Batch the
+      // counts across decks once users have more than a few.
       for (const deck of rows) {
         const { counts } = await getQueue({ deck, day: input.day, now });
         items.push({ id: deck.id, name: deck.name, counts });
