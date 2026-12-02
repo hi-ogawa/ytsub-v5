@@ -104,6 +104,7 @@ export function ReviewPage({
   const [textSize] = captionPanelPreferences.useValue("textSize");
 
   const response = reviewed ?? queueQuery.data;
+  const card = response?.card;
   const deckName =
     decksQuery.data?.items.find((deck) => deck.id === deckId)?.name ?? "Decks";
 
@@ -124,7 +125,7 @@ export function ReviewPage({
         status: response && (
           <ReviewCountsView
             counts={response.counts}
-            current={response.card && getCountKey(response.card.state)}
+            current={card && getCountKey(card.state)}
           />
         ),
       })}
@@ -132,19 +133,20 @@ export function ReviewPage({
         <ReviewMessage error>{String(queueQuery.error)}</ReviewMessage>
       ) : !response ? (
         <ReviewMessage>Loading…</ReviewMessage>
-      ) : response.card ? (
+      ) : card?.youtubeId ? (
         <ReviewSession
-          card={response.card}
+          card={card}
+          youtubeId={card.youtubeId}
           storage={storage}
           showBack={showBack}
           onShowBack={() => setShowBack(true)}
           isRating={reviewMutation.isPending}
-          onRate={(rating) =>
-            reviewMutation.mutate({ id: response.card!.id, rating })
-          }
+          onRate={(rating) => reviewMutation.mutate({ id: card.id, rating })}
           videoListHref={videoListHref}
           viewerHref={viewerHref}
         />
+      ) : card ? (
+        <ReviewMessage>This card's bookmark has been deleted.</ReviewMessage>
       ) : (
         <ReviewFinished decksHref={decksHref} />
       )}
@@ -194,6 +196,7 @@ function ReviewFinished({ decksHref }: { decksHref: string }) {
  */
 function ReviewSession({
   card,
+  youtubeId,
   storage,
   showBack,
   onShowBack,
@@ -203,6 +206,7 @@ function ReviewSession({
   viewerHref,
 }: {
   card: QueueCard;
+  youtubeId: string;
   storage: CaptionStorage;
   showBack: boolean;
   onShowBack: () => void;
@@ -211,13 +215,13 @@ function ReviewSession({
   videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
-  const { ref: playerElementRef, player } = useYouTubePlayer(card.youtubeId);
+  const { ref: playerElementRef, player } = useYouTubePlayer(youtubeId);
   const runtime = useMemo(
-    () => new CaptionPanelRuntime({ storage, youtubeId: card.youtubeId }),
-    [storage, card.youtubeId],
+    () => new CaptionPanelRuntime({ storage, youtubeId }),
+    [storage, youtubeId],
   );
   const restoreQuery = useQuery({
-    queryKey: ["review", "restore", card.youtubeId],
+    queryKey: ["review", "restore", youtubeId],
     queryFn: async () => {
       await runtime.restore();
       return true;
@@ -320,7 +324,7 @@ function ReviewCard({
       return;
     }
     player.cueVideoById({
-      videoId: card.youtubeId,
+      videoId: session.video.youtubeId,
       startSeconds: session.rows[bookmark.captionIndex].begin,
     });
     runtime.playbackStore.update({
