@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useLoaderData, useSearchParams } from "react-router";
 import { BookmarksPage } from "../../components/bookmarks-page.tsx";
-import { DecksPage } from "../../components/decks-page.tsx";
-import { ReviewPage } from "../../components/review-page.tsx";
+
 import type { VideoListSync } from "../../components/use-video-list-sync.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import type { SyncStatus } from "../../lib/sync.ts";
-import { AppHeader } from "../routes/root.tsx";
+import { AppHeader } from "../components/app-header.tsx";
+import { DecksPage } from "../components/decks-page.tsx";
+import { ReviewPage } from "../components/review-page.tsx";
 import { getStartTime, VideoViewer } from "../routes/video-viewer.tsx";
 import {
   createPreviewListEntries,
@@ -50,35 +51,18 @@ export function Component() {
     });
   }
 
-  function renderHeader(parts?: {
-    breadcrumb: React.ReactNode;
-    status: React.ReactNode;
-  }) {
-    return (
-      <AppHeader
-        homeHref="/_preview"
-        decksHref={getPageHref({ page: "decks" })}
-        storage={storage}
-        authenticated={false}
-        breadcrumb={parts?.breadcrumb}
-      >
-        {parts?.status}
-      </AppHeader>
-    );
-  }
-
-  // The review screen lays out its own height below the header, so a phone
-  // keeps the card and its bars in view.
+  // The review screen renders the header itself, with the deck and its counts.
   if (page === "review") {
     return (
       <div className="h-dvh">
         <ReviewPage
           source={reviewSource}
           storage={storage}
+          authenticated={false}
+          homeHref="/_preview"
           deckId={searchParams.get("deck") ?? "default"}
           decksHref={getPageHref({ page: "decks" })}
           viewerHref={getWatchHref}
-          renderHeader={renderHeader}
         />
       </div>
     );
@@ -86,7 +70,12 @@ export function Component() {
 
   return (
     <div className="flex h-dvh flex-col">
-      {renderHeader()}
+      <AppHeader
+        homeHref="/_preview"
+        decksHref={getPageHref({ page: "decks" })}
+        storage={storage}
+        authenticated={false}
+      />
       <main className="flex-1 overflow-auto">
         {page === "list" ? (
           <ListPreview videoHref={(youtubeId) => getWatchHref(youtubeId)} />
