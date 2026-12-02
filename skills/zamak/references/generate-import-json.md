@@ -175,9 +175,9 @@ When the user asks to use the captions burned into the picture, read them with t
 
 The goal is clean, well-segmented text1/text2 pairs where translations correspond.
 
-### Wrong Words in the Source
+### Nonstandard Korean
 
-When the source has a wrong word, from the ASR, a caption, or the speaker, a row can keep it or give the word that was meant. Both are reasonable, and which one helps the user more depends on the line. Keeping 일을 크게 벌리지 teaches 벌리다 (spread apart), when the line means 벌이다 (start, take on). Correcting a misspelling that people in the video laugh at hides what they are laughing at.
+Real speech and captions are full of nonstandard forms, such as dialect, casual contractions, slang, and wrong words. The rows help the user take in each one the way a native speaker does, so whether to keep a form or write the standard one depends on the line. For example, a native speaker hears the dialect word 단디 as part of how someone talks, but hears past 벌리지 (spread apart) in 일을 크게 벌리지 to 벌이지 (start, take on).
 
 ### Zip Aligned Tracks First (Scenario A)
 
