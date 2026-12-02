@@ -4,7 +4,7 @@ import {
   useLoaderData,
   useRouteLoaderData,
 } from "react-router";
-import { AppHeader } from "../../components/app-header.tsx";
+import { WebAppHeader } from "../../components/web-app-header.tsx";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 
 export async function authLoader() {
@@ -22,7 +22,11 @@ export function RootLayout({ storage }: { storage: CaptionStorage }) {
 
   return (
     <div className="flex h-dvh flex-col">
-      <AppHeader homeHref="/" storage={storage} authenticated={authenticated} />
+      <WebAppHeader
+        homeHref="/"
+        storage={storage}
+        authenticated={authenticated}
+      />
       <main className="flex-1 overflow-auto">
         <Outlet />
       </main>
