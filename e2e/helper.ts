@@ -121,8 +121,6 @@ export async function fakeYouTubePlayer(page: Page) {
             playVideo() {}
             pauseVideo() {}
             seekTo() {}
-            addEventListener() {}
-            removeEventListener() {}
             destroy() {}
           },
         };

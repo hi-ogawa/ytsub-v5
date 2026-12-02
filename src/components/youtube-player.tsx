@@ -27,14 +27,6 @@ export interface YTPlayer {
 /** The IFrame API player, with more than the caption panel needs */
 export interface YouTubeIframePlayer extends YTPlayer {
   getDuration(): number;
-  addEventListener(
-    event: "onStateChange",
-    listener: (event: { data: number }) => void,
-  ): void;
-  removeEventListener(
-    event: "onStateChange",
-    listener: (event: { data: number }) => void,
-  ): void;
 }
 
 // --- YouTube IFrame API loader (singleton) ---
