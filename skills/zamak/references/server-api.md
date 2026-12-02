@@ -1,6 +1,6 @@
 # Use the Server API
 
-This guide is for scripts and agents that read or change a user's videos and bookmarks on the server, such as applying an AI result without pasting it into the app. The procedures are in `src/server/routes/`.
+This guide is for scripts and agents that read or change a user's videos, bookmarks, and review decks on the server, such as applying an AI result without pasting it into the app. The procedures are in `src/server/routes/`.
 
 ## Call a Procedure
 
@@ -62,13 +62,30 @@ Its `video` also needs `vssId1` and `vssId2`. For a video on the server, copy th
 
 Set `language1` and `language2` to the language code at the end of each id, such as `en-US` for `.en-US`, because the app derives them that way when it saves the video.
 
-## Create Review Cards
+## Manage Decks and Cards
 
-A deck holds spaced repetition cards, one per bookmark, and cards are created only through this API.
+A deck holds spaced repetition cards, one per bookmark.
 
-- `decks/listDecks { day: { start, end } }` returns each deck's `id`, `name`, and its `counts` of new, learning, and review cards for `day`, a half-open range of ISO timestamps, such as from today's 04:00 to tomorrow's 04:00 in the user's time zone. When the user has no deck yet, create one with `decks/createDeck { name }`.
+Decks:
+
+- `decks/listDecks { day: { start, end } }` returns each deck's `id`, `name`, and its `counts` of new, learning, and review cards left for `day`. `day` is a range of ISO timestamps that covers the user's today, from 04:00 to 04:00 the next day in their time zone, such as `{ "start": "2026-01-14T19:00:00.000Z", "end": "2026-01-15T19:00:00.000Z" }` for January 15 in Seoul.
+- `decks/createDeck { name }` creates a deck with the default options.
+- `decks/getDeck { id }` returns the deck's `name` and `options`.
+- `decks/updateDeck { id, name?, options? }` renames the deck or changes the options it is given, and keeps the rest.
+- `decks/deleteDeck { id }` deletes the deck with its cards and their review history, which can't be restored.
+
+| Option             | Default         | What it sets                                                                                    |
+| ------------------ | --------------- | ----------------------------------------------------------------------------------------------- |
+| `newPerDay`        | `20`            | The most new cards in a day                                                                     |
+| `reviewsPerDay`    | `200`           | The most reviews in a day                                                                       |
+| `learningSteps`    | `["1m", "10m"]` | The waits before a new card comes back, in minutes (`m`), hours (`h`), or days (`d`)            |
+| `relearningSteps`  | `["10m"]`       | The same for a card the user forgot                                                             |
+| `desiredRetention` | `0.9`           | The chance of remembering a card when it comes due, from 0.7 to 0.99. Higher means more reviews |
+
+Cards:
+
 - `cards/createCards { deckId, bookmarkIds }` creates a new card for each bookmark. It returns the `created` cards and the bookmark ids it `skipped` because they already have a card in the deck. Every bookmark must be on the server, so take the ids from `getFullSession`.
-- `cards/listCards { deckId, limit? }` returns the deck's cards with their scheduling state and the `bookmarkId`, `videoId`, and `youtubeId` they point at. The video ids are missing when the bookmark is gone, such as after a push that dropped it.
+- `cards/listCards { deckId, limit? }` returns the deck's cards, oldest first and 100 by default, with their scheduling state and the `bookmarkId`, `videoId`, and `youtubeId` they point at. The video ids are `null` when the bookmark is gone, such as after a push that dropped it.
 - `cards/deleteCard { id }` deletes a card with its review history.
 
 ## Share a Video With the App
