@@ -81,21 +81,21 @@ export function selectCards() {
 }
 
 /**
- * The next card of the deck's queue and the counts for `day`, following Anki's
+ * The next card of the deck's queue and the counts for `dayRange`, following Anki's
  * v3 scheduler with its default options. Learning cards come first once due,
  * then reviews and new cards up to what the day's limits leave, and last the
  * learning cards due within the learn-ahead limit.
  */
 export async function getQueue({
   deck,
-  day,
+  dayRange,
   now,
 }: {
   deck: Deck;
-  day: DayRange;
+  dayRange: DayRange;
   now: Date;
 }) {
-  const done = await getDoneToday({ deckId: deck.id, day });
+  const done = await getDoneToday({ deckId: deck.id, dayRange });
   const newLeft = Math.max(0, deck.newPerDay - done.new);
   const reviewLeft = Math.max(0, deck.reviewsPerDay - done.review);
   const learnAheadEnd = new Date(now.getTime() + LEARN_AHEAD_MS).toISOString();
@@ -116,7 +116,7 @@ export async function getQueue({
   const reviewWhere = and(
     eq(cards.deckId, deck.id),
     eq(cards.state, State.Review),
-    lt(cards.due, day.end.toISOString()),
+    lt(cards.due, dayRange.end.toISOString()),
   );
   const newWhere = and(eq(cards.deckId, deck.id), eq(cards.state, State.New));
   // The new and review counts stop at today's limits, so they read at most that many rows
@@ -179,10 +179,10 @@ export async function getQueue({
 /** Today's reviews of new cards and of review cards, which count against the daily limits */
 async function getDoneToday({
   deckId,
-  day,
+  dayRange,
 }: {
   deckId: string;
-  day: DayRange;
+  dayRange: DayRange;
 }) {
   // Filtered counts rather than GROUP BY, whose sort reads each row again
   const countState = (state: State) =>
@@ -193,8 +193,8 @@ async function getDoneToday({
     .where(
       and(
         eq(reviewLogs.deckId, deckId),
-        gte(reviewLogs.reviewedAt, day.start.toISOString()),
-        lt(reviewLogs.reviewedAt, day.end.toISOString()),
+        gte(reviewLogs.reviewedAt, dayRange.start.toISOString()),
+        lt(reviewLogs.reviewedAt, dayRange.end.toISOString()),
       ),
     );
   return done;
