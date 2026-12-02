@@ -8,21 +8,52 @@ import {
   type ReviewSource,
 } from "../../lib/review-source.ts";
 
-const DECK = { id: "default", name: "Default" };
+type FixtureCard = QueueCard & { step: number };
 
 /**
  * A fake of the server's deck and card routes over the fixture sessions, for
- * the preview. It rotates cards rather than scheduling them: a card still in
- * its learning steps comes back three cards later, standing in for the
- * server's learn-ahead.
+ * the preview. Besides the default deck, which rotates through the fixture
+ * bookmarks, a finished deck and a deck whose card is on a video that isn't
+ * on this device show those states without reviewing to them. It rotates
+ * cards rather than scheduling them: a card still in its learning steps comes
+ * back three cards later, standing in for the server's learn-ahead.
  */
 export async function createPreviewReviewSource(options: {
   storage: CaptionStorage;
   youtubeIds: string[];
+  serverOnlyYoutubeId: string;
 }): Promise<ReviewSource> {
-  const queue = await createFixtureQueue(options);
+  const decks: { id: string; name: string; queue: FixtureCard[] }[] = [
+    {
+      id: "default",
+      name: "Default",
+      queue: await createFixtureQueue(options),
+    },
+    { id: "finished", name: "Finished", queue: [] },
+    {
+      id: "not-on-device",
+      name: "Not on this device",
+      queue: [
+        {
+          id: "card-not-on-device",
+          bookmarkId: "bookmark-not-on-device",
+          youtubeId: options.serverOnlyYoutubeId,
+          state: "review",
+          step: 0,
+        },
+      ],
+    },
+  ];
 
-  function getResponse(): QueueResponse {
+  function getQueue(deckId: string) {
+    const deck = decks.find((entry) => entry.id === deckId);
+    if (!deck) {
+      throw new Error(`Unknown deck: ${deckId}`);
+    }
+    return deck.queue;
+  }
+
+  function getResponse(queue: FixtureCard[]): QueueResponse {
     const counts: ReviewCounts = { new: 0, learning: 0, review: 0 };
     for (const card of queue) {
       counts[getCountKey(card.state)]++;
@@ -31,20 +62,28 @@ export async function createPreviewReviewSource(options: {
   }
 
   return {
-    listDecks: async () => [{ ...DECK, counts: getResponse().counts }],
-    getQueue: async () => {
+    listDecks: async () =>
+      decks.map(({ id, name, queue }) => ({
+        id,
+        name,
+        counts: getResponse(queue).counts,
+      })),
+    getQueue: async ({ deckId }) => {
       await delay();
-      return getResponse();
+      return getResponse(getQueue(deckId));
     },
     reviewCard: async ({ id, rating }) => {
       await delay();
+      const queue = decks.find((deck) =>
+        deck.queue.some((card) => card.id === id),
+      )!.queue;
       const index = queue.findIndex((card) => card.id === id);
       const [card] = queue.splice(index, 1);
       const next = getNextCard(card, rating);
       if (next) {
         queue.splice(Math.min(3, queue.length), 0, next);
       }
-      return getResponse();
+      return getResponse(queue);
     },
   };
 }
@@ -53,9 +92,9 @@ export async function createPreviewReviewSource(options: {
 async function createFixtureQueue(options: {
   storage: CaptionStorage;
   youtubeIds: string[];
-}): Promise<(QueueCard & { step: number })[]> {
+}): Promise<FixtureCard[]> {
   const states: QueueCard["state"][] = ["review", "new", "learning", "new"];
-  const queue: (QueueCard & { step: number })[] = [];
+  const queue: FixtureCard[] = [];
   for (const youtubeId of options.youtubeIds) {
     const session = await options.storage.getSession(youtubeId);
     for (const bookmark of session?.bookmarks.slice(0, 2) ?? []) {
@@ -76,9 +115,9 @@ async function createFixtureQueue(options: {
  * queue, following learning steps of 1 and 10 minutes and one relearning step.
  */
 function getNextCard(
-  card: QueueCard & { step: number },
+  card: FixtureCard,
   rating: ReviewRating,
-): (QueueCard & { step: number }) | undefined {
+): FixtureCard | undefined {
   if (rating === "easy") {
     return undefined;
   }
