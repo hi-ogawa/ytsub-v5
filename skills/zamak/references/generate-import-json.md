@@ -173,7 +173,7 @@ When the user asks to use the captions burned into the picture, read them with t
 
 ## Produce captions.json
 
-The goal is clean, well-segmented text1/text2 pairs where translations correspond.
+The goal is clean, well-segmented text1/text2 pairs where translations correspond. The Korean gives each line as a native speaker understands it, so a slip such as 벌리지 for 벌이지 becomes the word that was meant. Use your judgment, and list the rows you changed this way, so the user can undo any they disagree with.
 
 ### Zip Aligned Tracks First (Scenario A)
 
@@ -257,10 +257,6 @@ An `other` entry has Korean that only the picture has, and a learner can pick fr
 Make each row read as what it is. A `speech` row holds only what is said, and anything else is in brackets so it doesn't read as a spoken line. Leave out rows a learner gains nothing from, and settle each case by these two rules.
 
 The rows keep the transcript's lines and times, because those come from the picture. When there is a manual English track, give each row the English of the cues that overlap it, and audit it against the Korean as in Scenario A. Where a cue spans two rows, split its English between them or translate the rows yourself. When there is no English track, translate each row into English for `text2` as in Scenario D.
-
-### Correct Slips
-
-A row gives the Korean as a native speaker takes it in. When a speaker or a caption uses the wrong word by mistake, a native speaker understands the word that was meant, so write that word. For example, 일을 크게 벌리지 uses 벌리다 (spread apart) for 벌이다 (start, take on), so the row says 벌이지. Dialect, slang, and a misspelling made as a joke come across to a native speaker as they are, so keep them. Tell the user which rows you changed.
 
 ### Output Format
 
