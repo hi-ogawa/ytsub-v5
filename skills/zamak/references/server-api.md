@@ -50,7 +50,13 @@ Use these for small fixes, such as one misheard line and the bookmark on its wor
 
 ## Replace or Create a Video
 
-To replace all of a video's captions, such as after a Fix ASR pass over the whole video, call `videos/importVideo` with the whole video. It takes the same `{ video, captions, bookmarks }` shape as [`import.json`](generate-import-json.md), and it replaces all of the video's captions and bookmarks. Each bookmark also needs an `id`, either its existing one or a new one from `crypto.randomUUID()`. When the server doesn't have the video, `importVideo` creates it, so a new video doesn't need a push from the app first.
+To replace all of a video's captions, such as after a Fix ASR pass over the whole video, call `videos/importVideo` with the whole video, in the same `{ video, captions, bookmarks }` shape as [`import.json`](generate-import-json.md). The video ends up with exactly the captions and bookmarks in the call:
+
+- To keep a bookmark, send it with its current `id`.
+- To add one, send it with a new `id` from `crypto.randomUUID()`.
+- A bookmark left out is deleted.
+
+When the server doesn't have the video, `importVideo` creates it, so a new video doesn't need a push from the app first.
 
 Its `video` also needs `vssId1` and `vssId2`. For a video on the server, copy them from `getFullSession`. For a new video, take the ids of the tracks you built the rows from, as [Caption Track IDs](generate-import-json.md#caption-track-ids-vssid) describes. The app looks a track up by its exact id, so it can't match a guessed id to any of the video's tracks.
 
