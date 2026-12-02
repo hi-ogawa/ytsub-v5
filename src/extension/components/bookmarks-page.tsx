@@ -1,12 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import {
-  EllipsisVertical,
-  ExternalLink,
-  LogIn,
-  LogOut,
-  Settings,
-} from "lucide-react";
+import { ExternalLink, LogIn, LogOut, Settings } from "lucide-react";
 import { useState } from "react";
+import { AppHeader } from "../../components/app-header.tsx";
 import { BookmarksPage } from "../../components/bookmarks-page.tsx";
 import { LoginDialog } from "../../components/login-dialog.tsx";
 import {
@@ -14,12 +9,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "../../components/ui/dialog.tsx";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "../../components/ui/dropdown-menu.tsx";
+import { DropdownMenuItem } from "../../components/ui/dropdown-menu.tsx";
 import { useVideoListSync } from "../../components/use-video-list-sync.ts";
 import {
   type CaptionStorage,
@@ -55,89 +45,77 @@ export function ExtensionBookmarksPage({
 
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex h-10 flex-none items-center justify-between border-b px-3">
-        <span className="flex items-center gap-1.5 text-sm font-semibold">
-          Zamak
-          <span className="rounded bg-blue-100 px-1.5 py-0.5 text-xs font-medium uppercase leading-none text-blue-700 dark:bg-blue-900 dark:text-blue-300">
-            ext
-          </span>
-        </span>
-        <div className="flex items-center gap-2">
-          {sync.authenticated ? (
-            usernameQuery.data && (
-              <span
-                data-testid="auth-username"
-                className="text-xs text-muted-foreground"
-              >
-                {usernameQuery.data}
-              </span>
-            )
-          ) : (
-            <button
-              type="button"
-              data-testid="sign-in"
-              onClick={() => setShowLogin(true)}
-              className="flex items-center gap-1 rounded px-2 py-1 text-sm text-muted-foreground hover:bg-muted"
+      <AppHeader
+        badge="ext"
+        menuItems={
+          <>
+            <DropdownMenuItem
+              onSelect={(event) => {
+                event.preventDefault();
+                cycle();
+              }}
+              className="gap-2"
             >
-              <LogIn className="size-3" />
-              Sign in to sync
-            </button>
-          )}
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              data-testid="header-menu"
-              className="flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-muted"
-            >
-              <EllipsisVertical className="size-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-44">
+              <Icon className="size-4" />
+              <span className="capitalize">{theme}</span>
+            </DropdownMenuItem>
+            {isDevelopment && (
               <DropdownMenuItem
-                onSelect={(event) => {
-                  event.preventDefault();
-                  cycle();
-                }}
+                onSelect={() => setAdvancedOpen(true)}
                 className="gap-2"
               >
-                <Icon className="size-4" />
-                <span className="capitalize">{theme}</span>
+                <Settings className="size-4" />
+                Advanced
               </DropdownMenuItem>
-              {isDevelopment && (
+            )}
+            {sync.authenticated && (
+              <DropdownMenuItem
+                onSelect={() =>
+                  window.open(serverUrl, "_blank", "noopener,noreferrer")
+                }
+                className="gap-2"
+              >
+                <ExternalLink className="size-4" />
+                Open web app
+              </DropdownMenuItem>
+            )}
+            {sync.authenticated && (
+              <>
+                <div className="my-1 h-px bg-border" />
                 <DropdownMenuItem
-                  onSelect={() => setAdvancedOpen(true)}
+                  data-testid="sign-out"
+                  onSelect={handleLogout}
                   className="gap-2"
                 >
-                  <Settings className="size-4" />
-                  Advanced
+                  <LogOut className="size-4" />
+                  Sign out
                 </DropdownMenuItem>
-              )}
-              {sync.authenticated && (
-                <DropdownMenuItem
-                  onSelect={() =>
-                    window.open(serverUrl, "_blank", "noopener,noreferrer")
-                  }
-                  className="gap-2"
-                >
-                  <ExternalLink className="size-4" />
-                  Open web app
-                </DropdownMenuItem>
-              )}
-              {sync.authenticated && (
-                <>
-                  <div className="my-1 h-px bg-border" />
-                  <DropdownMenuItem
-                    data-testid="sign-out"
-                    onSelect={handleLogout}
-                    className="gap-2"
-                  >
-                    <LogOut className="size-4" />
-                    Sign out
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </header>
+              </>
+            )}
+          </>
+        }
+      >
+        {sync.authenticated ? (
+          usernameQuery.data && (
+            <span
+              data-testid="auth-username"
+              className="text-xs text-muted-foreground"
+            >
+              {usernameQuery.data}
+            </span>
+          )
+        ) : (
+          <button
+            type="button"
+            data-testid="sign-in"
+            onClick={() => setShowLogin(true)}
+            className="flex items-center gap-1 rounded px-2 py-1 text-sm text-muted-foreground hover:bg-muted"
+          >
+            <LogIn className="size-3" />
+            Sign in to sync
+          </button>
+        )}
+      </AppHeader>
       {isDevelopment && (
         <AdvancedDialog
           serverUrl={serverUrl}
