@@ -4,7 +4,7 @@ import { BookmarksPage } from "../../components/bookmarks-page.tsx";
 import type { VideoListSync } from "../../components/use-video-list-sync.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import type { SyncStatus } from "../../lib/sync.ts";
-import { WebAppHeader } from "../routes/root.tsx";
+import { WebAppHeader } from "../components/web-app-header.tsx";
 import { getStartTime, VideoViewer } from "../routes/video-viewer.tsx";
 import {
   createPreviewListEntries,
