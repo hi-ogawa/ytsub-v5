@@ -101,8 +101,8 @@ export async function openPulledVideo(page: Page, youtubeId: string) {
 }
 
 /**
- * Serve a paused IFrame API player of a 600s video, whose time a test sets
- * and whose constructor options it reads.
+ * Serve an IFrame API player of a 210s video, the seed video's length. It
+ * waits at its start time until played, as where a browser blocks autoplay.
  */
 export async function fakeYouTubePlayer(page: Page) {
   await page.route("https://www.youtube.com/iframe_api", (route) =>
@@ -111,16 +111,30 @@ export async function fakeYouTubePlayer(page: Page) {
       body: `
         window.YT = {
           Player: class {
+            state = -1;
             constructor(element, options) {
-              window.fakePlayerVars = options.playerVars;
+              this.seekTo(options.playerVars?.start ?? 0);
               setTimeout(() => options.events.onReady());
             }
-            getPlayerState() { return 2; }
-            getCurrentTime() { return window.fakePlayerTime ?? 0; }
-            getDuration() { return 600; }
-            playVideo() {}
-            pauseVideo() {}
-            seekTo() {}
+            getPlayerState() { return this.state; }
+            getCurrentTime() {
+              return this.state === 1
+                ? this.time + (Date.now() - this.updatedAt) / 1000
+                : this.time;
+            }
+            getDuration() { return 210; }
+            playVideo() {
+              this.seekTo(this.getCurrentTime());
+              this.state = 1;
+            }
+            pauseVideo() {
+              this.seekTo(this.getCurrentTime());
+              this.state = 2;
+            }
+            seekTo(time) {
+              this.time = time;
+              this.updatedAt = Date.now();
+            }
             destroy() {}
           },
         };
@@ -128,18 +142,6 @@ export async function fakeYouTubePlayer(page: Page) {
       `,
     }),
   );
-}
-
-export async function setFakePlayerTime(page: Page, time: number) {
-  await page.waitForFunction(() => "fakePlayerVars" in window);
-  await page.evaluate((time) => {
-    Object.assign(window, { fakePlayerTime: time });
-  }, time);
-}
-
-export async function getFakePlayerVars(page: Page): Promise<unknown> {
-  await page.waitForFunction(() => "fakePlayerVars" in window);
-  return page.evaluate(() => Reflect.get(window, "fakePlayerVars"));
 }
 
 /** Distance in pixels between a caption row's center and its list's center. */
