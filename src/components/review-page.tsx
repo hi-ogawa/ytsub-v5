@@ -316,17 +316,17 @@ function ReviewSession({
           </div>
         )}
       </div>
-      {/* A card whose bookmark isn't on this device has no bar, since rating it
-          unseen would record a review that never happened. It stays first in
-          the queue until its video is pulled. */}
-      {(restoring || bookmark) && (
+      {/* Without the bookmark there's no bar, since rating a card unseen would
+          record a review that never happened. A card whose bookmark isn't on
+          this device stays first in the queue until its video is pulled. */}
+      {bookmark && (
         <div className="flex-none border-t border-border">
           {showBack ? (
             <RatingBar disabled={isRating} onRate={onRateCard} />
           ) : (
             <button
               className="h-10 w-full font-medium hover:bg-muted active:bg-muted disabled:opacity-50"
-              disabled={!bookmark || isRating}
+              disabled={isRating}
               onClick={onShowAnswer}
             >
               Show answer
