@@ -324,8 +324,6 @@ function ReviewSession({
           {showBack ? (
             <RatingBar disabled={isRating} onRate={onRateCard} />
           ) : (
-            // The same flush 40px bar as the ratings, so revealing the back
-            // doesn't move the bar under the thumb
             <button
               className="h-10 w-full font-medium hover:bg-muted active:bg-muted disabled:opacity-50"
               disabled={!bookmark || isRating}
