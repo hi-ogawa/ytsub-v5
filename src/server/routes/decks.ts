@@ -1,9 +1,25 @@
 import { and, eq } from "drizzle-orm";
+import type { StepUnit } from "ts-fsrs";
 import z from "zod";
 import { authed } from "../auth.ts";
 import { db } from "../db.ts";
-import { getQueue, selectScheduledDecks } from "../scheduling.ts";
+import { getOwnedDeck, getQueue } from "../scheduling.ts";
 import { decks } from "../schema.ts";
+
+/** A learning step as ts-fsrs takes it, such as `1m`, `10m`, or `1d` */
+const stepSchema = z
+  .string()
+  .regex(/^\d+(\.\d+)?[mhd]$/)
+  .transform((step) => step as StepUnit);
+
+const deckOptionsSchema = z.object({
+  newPerDay: z.number().int().min(0),
+  reviewsPerDay: z.number().int().min(0),
+  learningSteps: z.array(stepSchema),
+  relearningSteps: z.array(stepSchema),
+  // Anki's allowed range
+  desiredRetention: z.number().min(0.7).max(0.99),
+});
 
 export const decksRouter = authed.router({
   createDeck: authed
@@ -24,25 +40,60 @@ export const decksRouter = authed.router({
       return row;
     }),
 
-  listDecks: authed.handler(async ({ context }) => {
-    const rows = await selectScheduledDecks()
-      .where(eq(decks.userId, context.userId))
-      .orderBy(decks.createdAt);
-    const now = new Date();
-    const items = [];
-    for (const row of rows) {
-      const { counts } = await getQueue({ ...row, now });
-      items.push({ id: row.deck.id, name: row.deck.name, counts });
-    }
-    return { items };
-  }),
+  listDecks: authed
+    .input(z.object({ dayStart: z.iso.datetime() }))
+    .handler(async ({ input, context }) => {
+      const rows = await db
+        .select()
+        .from(decks)
+        .where(eq(decks.userId, context.userId))
+        .orderBy(decks.createdAt);
+      const dayStart = new Date(input.dayStart);
+      const now = new Date();
+      const items = [];
+      for (const deck of rows) {
+        const { counts } = await getQueue({ deck, dayStart, now });
+        items.push({ id: deck.id, name: deck.name, counts });
+      }
+      return { items };
+    }),
+
+  getDeck: authed
+    .input(z.object({ id: z.string() }))
+    .handler(async ({ input, context }) => {
+      const deck = await getOwnedDeck({
+        deckId: input.id,
+        userId: context.userId,
+      });
+      return {
+        id: deck.id,
+        name: deck.name,
+        options: {
+          newPerDay: deck.newPerDay,
+          reviewsPerDay: deck.reviewsPerDay,
+          learningSteps: deck.learningSteps,
+          relearningSteps: deck.relearningSteps,
+          desiredRetention: deck.desiredRetention,
+        },
+      };
+    }),
 
   updateDeck: authed
-    .input(z.object({ id: z.string(), name: z.string().min(1) }))
+    .input(
+      z.object({
+        id: z.string(),
+        name: z.string().min(1).optional(),
+        options: deckOptionsSchema.partial().optional(),
+      }),
+    )
     .handler(async ({ input, context }) => {
+      const updates = { name: input.name, ...input.options };
+      if (Object.values(updates).every((v) => v === undefined)) {
+        throw new Error("No fields to update");
+      }
       const [row] = await db
         .update(decks)
-        .set({ name: input.name })
+        .set(updates)
         .where(and(eq(decks.id, input.id), eq(decks.userId, context.userId)))
         .returning({ id: decks.id, name: decks.name });
       if (!row) {

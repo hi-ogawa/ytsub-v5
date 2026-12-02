@@ -23,7 +23,6 @@ export const users = sqliteTable("users", {
   id: int().primaryKey({ autoIncrement: true }),
   username: text().notNull().unique(),
   passwordHash: text("password_hash").notNull(),
-  timeZone: text("time_zone").notNull().default("UTC"),
   createdAt: utcDatetime("created_at")
     .notNull()
     .default(sql`(datetime('now'))`),
@@ -130,8 +129,6 @@ export const decks = sqliteTable(
       .$type<StepUnit[]>()
       .default(["10m"]),
     desiredRetention: real("desired_retention").notNull().default(0.9),
-    learnAheadMinutes: int("learn_ahead_minutes").notNull().default(20),
-    nextDayStartsAt: int("next_day_starts_at").notNull().default(4),
     createdAt: utcDatetime("created_at")
       .notNull()
       .default(sql`(datetime('now'))`),
