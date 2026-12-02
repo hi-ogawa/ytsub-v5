@@ -130,7 +130,7 @@ export async function getOwnedDeck({
 }: {
   deckId: string;
   userId: number;
-}): Promise<Deck> {
+}) {
   const deck = await db
     .select()
     .from(decks)
