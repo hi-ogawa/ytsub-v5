@@ -213,7 +213,7 @@ function ReviewSession({
     gcTime: 0,
     retry: false,
   });
-  const { session } = useSyncExternalStore(
+  const { restoring, session } = useSyncExternalStore(
     runtime.store.subscribe,
     runtime.store.get,
   );
@@ -285,7 +285,7 @@ function ReviewSession({
         </div>
         {restoreQuery.error ? (
           <ReviewMessage error>{String(restoreQuery.error)}</ReviewMessage>
-        ) : !restoreQuery.data ? (
+        ) : restoring ? (
           <ReviewMessage>Loading…</ReviewMessage>
         ) : !session || !bookmark ? (
           <ReviewMessage>
@@ -319,7 +319,7 @@ function ReviewSession({
       {/* A card whose bookmark isn't on this device has no bar, since rating it
           unseen would record a review that never happened. It stays first in
           the queue until its video is pulled. */}
-      {!(restoreQuery.data && !bookmark) && (
+      {(restoring || bookmark) && (
         <div className="flex-none border-t border-border">
           {showBack ? (
             <RatingBar disabled={isRating} onRate={onRateCard} />
