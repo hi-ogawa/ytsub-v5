@@ -316,9 +316,6 @@ function ReviewSession({
           </div>
         )}
       </div>
-      {/* Without the bookmark there's no bar, since rating a card unseen would
-          record a review that never happened. A card whose bookmark isn't on
-          this device stays first in the queue until its video is pulled. */}
       {bookmark && (
         <div className="flex-none border-t border-border">
           {showBack ? (
