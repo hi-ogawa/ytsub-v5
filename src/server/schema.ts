@@ -164,7 +164,7 @@ export const cards = sqliteTable(
 export const reviewLogs = sqliteTable(
   "review_logs",
   {
-    id: int().primaryKey({ autoIncrement: true }),
+    id: text().primaryKey(),
     cardId: text("card_id")
       .notNull()
       .references(() => cards.id, { onDelete: "cascade" }),

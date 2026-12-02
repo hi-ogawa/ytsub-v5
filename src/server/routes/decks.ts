@@ -23,19 +23,15 @@ const deckOptionsSchema = z.object({
 
 export const decksRouter = authed.router({
   createDeck: authed
-    .input(
-      z.object({
-        id: z
-          .string()
-          .optional()
-          .default(() => crypto.randomUUID()),
-        name: z.string().min(1),
-      }),
-    )
+    .input(z.object({ name: z.string().min(1) }))
     .handler(async ({ input, context }) => {
       const [row] = await db
         .insert(decks)
-        .values({ id: input.id, name: input.name, userId: context.userId })
+        .values({
+          id: crypto.randomUUID(),
+          name: input.name,
+          userId: context.userId,
+        })
         .returning({ id: decks.id, name: decks.name });
       return row;
     }),
