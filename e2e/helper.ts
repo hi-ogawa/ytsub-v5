@@ -3,7 +3,6 @@ import { globSync, statSync } from "node:fs";
 import { promisify } from "node:util";
 import {
   type APIRequestContext,
-  type APIResponse,
   expect,
   type Locator,
   type Page,
@@ -70,25 +69,24 @@ function findDbPath() {
 }
 
 /**
- * Call a server route, such as `videos/listVideos`. The request context keeps
- * the session cookie from `auth/register` or `auth/login`, and `page.request`
- * shares the page's login. `token` sends a bearer token as well.
+ * Call a server route, such as `videos/listVideos`, and return its result. An
+ * error response throws with its status in the message. The request context
+ * keeps the session cookie from `auth/register` or `auth/login`, and
+ * `page.request` shares the page's login.
  */
-export function callApi(
+export async function callApi(
   request: APIRequestContext,
   path: string,
   input: object = {},
   options: { token?: string } = {},
-): Promise<APIResponse> {
-  return request.post(`/api/${path}`, {
+): Promise<any> {
+  const response = await request.post(`/api/${path}`, {
     headers: options.token ? { Authorization: `Bearer ${options.token}` } : {},
     data: { json: input },
   });
-}
-
-/** Read what a route returned, failing the test if the call failed. */
-export async function readResult(response: APIResponse): Promise<any> {
-  await expect(response).toBeOK();
+  if (!response.ok()) {
+    throw new Error(`${path}: ${response.status()} ${await response.text()}`);
+  }
   return (await response.json()).json;
 }
 
