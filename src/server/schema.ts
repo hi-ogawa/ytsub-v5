@@ -8,7 +8,7 @@ import {
   text,
   unique,
 } from "drizzle-orm/sqlite-core";
-import type { StepUnit } from "ts-fsrs";
+import type { State, StepUnit } from "ts-fsrs";
 
 const utcDatetime = customType<{ data: string; driverData: string }>({
   dataType() {
@@ -145,7 +145,7 @@ export const cards = sqliteTable(
       .references(() => decks.id, { onDelete: "cascade" }),
     // No foreign key, so a push that re-inserts the bookmark keeps the card.
     bookmarkId: text("bookmark_id").notNull(),
-    state: int().notNull().default(0),
+    state: int().notNull().$type<State>().default(0),
     due: text().notNull(),
     stability: real().notNull().default(0),
     difficulty: real().notNull().default(0),
@@ -174,14 +174,14 @@ export const reviewLogs = sqliteTable(
     rating: int().notNull(),
     reviewedAt: text("reviewed_at").notNull(),
     // The card before the review, as ts-fsrs's review log holds it
-    state: int().notNull(),
+    state: int().notNull().$type<State>(),
     due: text().notNull(),
     stability: real().notNull(),
     difficulty: real().notNull(),
     scheduledDays: real("scheduled_days").notNull(),
     learningStep: int("learning_step").notNull(),
     lastReview: text("last_review"),
-    stateAfter: int("state_after").notNull(),
+    stateAfter: int("state_after").notNull().$type<State>(),
     dueAfter: text("due_after").notNull(),
     stabilityAfter: real("stability_after").notNull(),
     difficultyAfter: real("difficulty_after").notNull(),

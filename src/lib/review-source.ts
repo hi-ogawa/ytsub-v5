@@ -34,16 +34,17 @@ export interface ReviewSource {
 }
 
 /** The count a card in this state belongs to, where relearning counts as learning */
-export function getCountKey(state: number): keyof ReviewCounts {
+export function getCountKey(state: State): keyof ReviewCounts {
   switch (state) {
     case State.New: {
       return "new";
     }
+    case State.Learning:
+    case State.Relearning: {
+      return "learning";
+    }
     case State.Review: {
       return "review";
-    }
-    default: {
-      return "learning";
     }
   }
 }
