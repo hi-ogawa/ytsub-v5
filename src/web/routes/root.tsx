@@ -5,7 +5,6 @@ import {
   Link,
   Navigate,
   Outlet,
-  useLoaderData,
   useNavigate,
   useRouteLoaderData,
 } from "react-router";
@@ -30,12 +29,19 @@ export async function authLoader() {
   return { authenticated: data.json.authenticated };
 }
 
-export function RootLayout({ storage }: { storage: CaptionStorage }) {
-  const { authenticated } = useLoaderData<typeof authLoader>();
+export function AppLayout({ storage }: { storage: CaptionStorage }) {
+  const { authenticated } = useRouteLoaderData("root") as Awaited<
+    ReturnType<typeof authLoader>
+  >;
 
   return (
     <div className="flex h-dvh flex-col">
-      <AppHeader homeHref="/" storage={storage} authenticated={authenticated} />
+      <AppHeader
+        homeHref="/"
+        decksHref={authenticated ? "/decks" : undefined}
+        storage={storage}
+        authenticated={authenticated}
+      />
       <main className="flex-1 overflow-auto">
         <Outlet />
       </main>
@@ -76,7 +82,7 @@ export function AppHeader({
   children,
 }: {
   homeHref: string;
-  /** Where the menu's Decks item goes, which only the preview has so far */
+  /** Where the menu's Decks item goes, absent when logged out */
   decksHref?: string;
   storage: CaptionStorage;
   authenticated: boolean;

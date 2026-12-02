@@ -4,12 +4,13 @@ import { createBrowserRouter, RouterProvider } from "react-router";
 import { Toaster } from "sonner";
 import type { CaptionStorage } from "../lib/caption-storage.ts";
 import { createAppQueryClient } from "../lib/query-client.ts";
+import { DecksRoute, ReviewRoute } from "./routes/decks.tsx";
 import { LoginPage, RegisterPage } from "./routes/login.tsx";
 import {
+  AppLayout,
   AuthLayout,
   authLoader,
   GuestLayout,
-  RootLayout,
 } from "./routes/root.tsx";
 import { VideoListPage } from "./routes/video-list.tsx";
 import { VideoViewerPage } from "./routes/video-viewer.tsx";
@@ -35,24 +36,39 @@ function createAppRouter(storage: CaptionStorage) {
     },
     {
       id: "root",
-      element: <RootLayout storage={storage} />,
       loader: authLoader,
       HydrateFallback: () => null,
       children: [
         {
-          Component: GuestLayout,
+          element: <AppLayout storage={storage} />,
           children: [
-            { path: "/login", Component: LoginPage },
-            { path: "/register", Component: RegisterPage },
+            {
+              Component: GuestLayout,
+              children: [
+                { path: "/login", Component: LoginPage },
+                { path: "/register", Component: RegisterPage },
+              ],
+            },
+            {
+              Component: AuthLayout,
+              children: [
+                { path: "/", element: <VideoListPage storage={storage} /> },
+                {
+                  path: "/videos/:youtubeId",
+                  element: <VideoViewerPage storage={storage} />,
+                },
+                { path: "/decks", Component: DecksRoute },
+              ],
+            },
           ],
         },
+        // The review screen renders the app's header itself, with its counts
         {
           Component: AuthLayout,
           children: [
-            { path: "/", element: <VideoListPage storage={storage} /> },
             {
-              path: "/videos/:youtubeId",
-              element: <VideoViewerPage storage={storage} />,
+              path: "/decks/:deckId/review",
+              element: <ReviewRoute storage={storage} />,
             },
           ],
         },
