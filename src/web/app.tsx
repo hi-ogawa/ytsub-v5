@@ -4,7 +4,8 @@ import { createBrowserRouter, RouterProvider } from "react-router";
 import { Toaster } from "sonner";
 import type { CaptionStorage } from "../lib/caption-storage.ts";
 import { createAppQueryClient } from "../lib/query-client.ts";
-import { LoginPage, RegisterPage } from "./routes/login.tsx";
+import { LoginPage } from "./routes/login.tsx";
+import { RegisterPage } from "./routes/register.tsx";
 import {
   AuthLayout,
   authLoader,
