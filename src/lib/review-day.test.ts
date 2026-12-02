@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { getReviewDay } from "./api-review-source.ts";
+import { getReviewDay } from "./review-day.ts";
 
 afterEach(() => {
   vi.unstubAllEnvs();
