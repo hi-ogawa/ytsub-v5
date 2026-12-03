@@ -870,11 +870,13 @@ test.describe("decks and cards API", () => {
     // In a day that starts after these reviews, the started card no longer
     // counts against the new card limit, and its review falls due before the
     // day ends
-    expect(await getCounts(getDayRange(1, 25))).toEqual({
-      new: 20,
-      learning: 0,
-      review: 1,
+    const tomorrow = await callApi(request, "cards/getQueue", {
+      deckId: deck.id,
+      dayRange: getDayRange(1, 25),
     });
+    expect(tomorrow.counts).toEqual({ new: 20, learning: 0, review: 1 });
+    // New cards come before reviews
+    expect(tomorrow.card.state).toBe(0);
     // A day the client ends earlier, such as one shortened by daylight saving,
     // ends before the review is due
     expect(await getCounts(getDayRange(1, 23))).toEqual({

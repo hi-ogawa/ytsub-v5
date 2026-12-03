@@ -56,10 +56,10 @@ export function selectCards() {
 }
 
 /**
- * The next card of the deck's queue and the counts for `dayRange`, following Anki's
- * v3 scheduler with its default options. Learning cards come first once due,
- * then reviews and new cards up to what the day's limits leave, and last the
- * learning cards due within the learn-ahead limit.
+ * The next card of the deck's queue and the counts for `dayRange`, following
+ * Anki's v3 scheduler with new cards shown before reviews. Learning cards come
+ * first once due, then new cards and reviews up to what the day's limits
+ * leave, and last the learning cards due within the learn-ahead limit.
  */
 export async function getQueue({
   deck,
@@ -148,12 +148,12 @@ export async function getQueue({
     // Learning cards come first once they're due
     learningCard && learningCard.due <= now.toISOString()
       ? learningCard
-      : counts.review > 0 || counts.new > 0
-        ? shouldShowNewCard({ reviewed, counts })
-          ? newCard
-          : reviewCard
-        : // With nothing else left, learn ahead
-          learningCard;
+      : counts.new > 0
+        ? newCard
+        : counts.review > 0
+          ? reviewCard
+          : // With nothing else left, learn ahead
+            learningCard;
   return { card, counts };
 }
 
@@ -179,29 +179,6 @@ async function countReviews({
       ),
     );
   return reviewed;
-}
-
-/**
- * Anki's default mixes new cards evenly among reviews. Without a session to
- * keep that order in, the share of each kind already reviewed in the day
- * decides.
- */
-function shouldShowNewCard({
-  reviewed,
-  counts,
-}: {
-  reviewed: { new: number; review: number };
-  counts: ReviewCounts;
-}): boolean {
-  if (counts.new === 0) {
-    return false;
-  }
-  if (counts.review === 0) {
-    return true;
-  }
-  const newProgress = reviewed.new / (reviewed.new + counts.new);
-  const reviewProgress = reviewed.review / (reviewed.review + counts.review);
-  return newProgress < reviewProgress;
 }
 
 /**
