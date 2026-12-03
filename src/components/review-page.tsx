@@ -533,8 +533,9 @@ function ReviewCaptionRows({
 
 /**
  * The word is on the front and highlighted in its row, so the fields start at
- * the translation. Without scrollbars on a phone, a fade at the bottom shows
- * there's more to scroll.
+ * the translation. Its muted panel and medium-weight translation let the eye
+ * find where it starts below the bordered caption rows. Without scrollbars on
+ * a phone, a fade at the bottom shows there's more to scroll.
  */
 function ReviewBookmark({ bookmark }: { bookmark: ExtensionBookmark }) {
   const [expanded, setExpanded] = useState(false);
@@ -543,12 +544,12 @@ function ReviewBookmark({ bookmark }: { bookmark: ExtensionBookmark }) {
   return (
     <div
       ref={overflow.ref}
-      className={`relative overflow-y-auto border-t border-border px-3 pt-2 pb-2 text-(length:--caption-text-size) leading-(--text-sm--line-height) ${expanded ? "min-h-0 flex-[0_1_auto]" : "flex-none"}`}
+      className={`relative overflow-y-auto border-t border-border bg-muted px-3 pt-2 pb-2 text-(length:--caption-text-size) leading-(--text-sm--line-height) ${expanded ? "min-h-0 flex-[0_1_auto]" : "flex-none"}`}
       style={expanded ? undefined : { maxHeight: "max(56px, 40cqh)" }}
     >
       {(overflow.isCut || expanded) && (
         <button
-          className="float-right -mt-1 -mr-2 ml-1 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="float-right -mt-1 -mr-2 ml-1 rounded p-1 text-muted-foreground hover:bg-border hover:text-foreground"
           title={expanded ? "Collapse" : "Expand"}
           onClick={() => setExpanded(!expanded)}
         >
@@ -559,7 +560,7 @@ function ReviewBookmark({ bookmark }: { bookmark: ExtensionBookmark }) {
           )}
         </button>
       )}
-      <div>{bookmark.translation}</div>
+      <div className="font-medium">{bookmark.translation}</div>
       {bookmark.etymology && (
         <div className="text-muted-foreground">{bookmark.etymology}</div>
       )}
@@ -567,7 +568,7 @@ function ReviewBookmark({ bookmark }: { bookmark: ExtensionBookmark }) {
         <div className="mt-1 text-muted-foreground">{bookmark.notes}</div>
       )}
       {!overflow.isAtEnd && (
-        <div className="pointer-events-none sticky -bottom-2 -mb-2 h-6 bg-linear-to-t from-background" />
+        <div className="pointer-events-none sticky -bottom-2 -mb-2 h-6 bg-linear-to-t from-muted" />
       )}
     </div>
   );
