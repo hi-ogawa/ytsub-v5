@@ -7,3 +7,6 @@ catalog:
   vitest: 5.1.0
 overrides:
   vitest: "catalog:"
+permissions:
+  fallow:
+    skills: false
