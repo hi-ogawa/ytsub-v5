@@ -86,7 +86,7 @@ test.describe("videos API", () => {
       callApi(request, "videos/getVideo", {
         id: video.id,
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow(new RegExp(`404 .*Video ${video.id} not found`));
   });
 
   test("create captions for a video", async ({ request }) => {
@@ -143,7 +143,7 @@ test.describe("videos API", () => {
         idx: 2,
         text1: "없음",
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow("404");
   });
 });
 
@@ -600,7 +600,7 @@ test.describe("bookmarks API", () => {
         id: side0.id,
         offset: 0,
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow("400");
     const after = await callApi(request, "bookmarks/listBookmarks", {
       videoId,
     });
@@ -627,7 +627,7 @@ test.describe("bookmarks API", () => {
         id: items[0].id,
         text: "단어들",
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow("400");
 
     await callApi(request, "bookmarks/updateBookmark", {
       id: items[0].id,
