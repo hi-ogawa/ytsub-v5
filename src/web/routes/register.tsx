@@ -1,12 +1,11 @@
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { LoginForm } from "../../components/login-form.tsx";
-import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import { orpc } from "../../lib/rpc-client.ts";
 import { MarketingPanel } from "../components/marketing-panel.tsx";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 
-export function RegisterPage({ storage }: { storage: CaptionStorage }) {
+export function RegisterPage() {
   const mutation = useMutation(
     orpc.auth.register.mutationOptions({
       onSuccess: () => {
@@ -18,7 +17,7 @@ export function RegisterPage({ storage }: { storage: CaptionStorage }) {
 
   return (
     <>
-      <WebAppHeader homeHref="/" storage={storage} authenticated={false} />
+      <WebAppHeader homeHref="/" authenticated={false} />
       <main className="flex flex-1 overflow-auto">
         <MarketingPanel />
         <div className="flex flex-1 items-center justify-center px-6">

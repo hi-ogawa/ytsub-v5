@@ -67,7 +67,6 @@ export function Component() {
             <WebAppHeader
               homeHref="/_preview"
               decksHref={getPageHref({ page: "decks" })}
-              storage={storage}
               authenticated={false}
               {...parts}
             />
@@ -82,7 +81,6 @@ export function Component() {
       <WebAppHeader
         homeHref="/_preview"
         decksHref={getPageHref({ page: "decks" })}
-        storage={storage}
         authenticated={false}
       />
       <main className="flex-1 overflow-auto">

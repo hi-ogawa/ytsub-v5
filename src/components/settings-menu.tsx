@@ -2,7 +2,6 @@ import { useMutation } from "@tanstack/react-query";
 import {
   Check,
   ClipboardPaste,
-  Download,
   EllipsisVertical,
   ExternalLink,
   Minus,
@@ -18,7 +17,6 @@ import type {
   CaptionSession,
 } from "../lib/caption-panel-runtime.ts";
 import type { YouTubeCaptionTrack } from "../lib/youtube.ts";
-import { downloadText } from "../utils/download-text.ts";
 import { AiPromptCopy, importAiResult } from "./ai-prompt-menu.tsx";
 import type { BookmarksPageTarget } from "./caption-panel.tsx";
 import {
@@ -91,18 +89,6 @@ export function SettingsDropdown({
         >
           <ClipboardPaste className="mr-2 size-4" />
           Import AI result
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => {
-            downloadText({
-              filename: `import-${runtime.youtubeId}.json`,
-              text: JSON.stringify(runtime.toImportVideoInput(), null, 2),
-              type: "application/json",
-            });
-          }}
-        >
-          <Download className="mr-2 size-4" />
-          Export import.json
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => {

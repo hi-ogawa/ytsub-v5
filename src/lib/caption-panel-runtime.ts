@@ -267,7 +267,7 @@ export class CaptionPanelRuntime {
     await this.updateSession({ bookmarks: [] });
   }
 
-  toImportVideoInput(options?: { editedAt?: string }): ImportVideoInput {
+  toImportVideoInput(options: { editedAt: string }): ImportVideoInput {
     const session = this.getSession();
     return sessionToImportVideoInput(
       {

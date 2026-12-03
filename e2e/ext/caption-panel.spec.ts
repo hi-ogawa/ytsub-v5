@@ -216,51 +216,6 @@ test("text size setting resizes captions and persists across reload", async ({
   ).toHaveCSS("font-size", "16px");
 });
 
-test("export downloads valid import.json", async ({ context }) => {
-  const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
-
-  await host.getByTitle("Settings").click();
-  const [download] = await Promise.all([
-    ytPage.waitForEvent("download"),
-    host.getByText("Export import.json").click(),
-  ]);
-  expect(download.suggestedFilename()).toBe(`import-${SEED_YOUTUBE_ID}.json`);
-
-  const content = await (
-    await download.createReadStream()
-  )
-    .toArray()
-    .then((chunks) => Buffer.concat(chunks).toString());
-  const data = JSON.parse(content);
-  expect(data).toMatchObject({
-    video: {
-      youtubeId: SEED_YOUTUBE_ID,
-      title: "Billlie | 'cloud palace' 𝐁efore sunrise live",
-      channelName: "Billlie",
-      channelId: "UCyc9sUCxELTDK9vELO5Fzeg",
-      duration: 210,
-      language1: "ko",
-      language2: "en",
-    },
-    bookmarks: [],
-  });
-  expect(data.captions).toHaveLength(56);
-  expect(data.captions[0]).toEqual({
-    idx: 0,
-    begin: 25.714,
-    end: 29.621,
-    text1: "꼬집어 봐 뜬 꿈인 것 같아",
-    text2: "am I awake? or am I still dreaming",
-  });
-  expect(data.captions[55]).toEqual({
-    idx: 55,
-    begin: 197.448,
-    end: 201.542,
-    text1: "날 부른 이름 듣고 있으니까",
-    text2: "I’m hearing my name you left in the wind",
-  });
-});
-
 test("panel left edge can be dragged to resize", async ({ context }) => {
   const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
   const panel = host.getByTestId("resizable-panel");

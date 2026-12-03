@@ -14,7 +14,7 @@ No part calls an AI service. The LLM step goes through the user's clipboard, so 
 
 ## Fetch Subtitles Where Only the Extension Can
 
-Only a script running on a youtube.com page can get subtitles. The page's origin lets it call YouTube's internal APIs without CORS errors, and the page holds the values that the API calls need. A server or the web app has neither, so new videos come from the extension. The other way in is an `import.json` file imported into the web app, which the extension exports or a yt-dlp script builds.
+Only a script running on a youtube.com page can get subtitles. The page's origin lets it call YouTube's internal APIs without CORS errors, and the page holds the values that the API calls need. A server or the web app has neither, so new videos come from the extension. The other way in is the server API, where an agent can create a video from subtitles it fetched with yt-dlp.
 
 YouTube also requires a proof-of-origin token for subtitles requested by its web client. The extension avoids it by asking for the video as a mobile client, the same workaround yt-dlp uses. See [YouTube subtitle fetching](concepts/youtube-subtitle-fetching.md) for how to follow yt-dlp when YouTube breaks this.
 
@@ -27,15 +27,15 @@ The extension and the web app render the same two pages from shared components:
 
 The pages differ where the two surfaces do. The web app can't fetch from YouTube, so its caption panel only opens a session already pulled from the server, and it has no controls for building a new one:
 
-|                                              | 🧩 Extension               | 🌐 Web app                 |
-| -------------------------------------------- | -------------------------- | -------------------------- |
-| Works without login                          | ✅ login only to sync      | ❌                         |
-| Caption source                               | ▶️ YouTube's tracks        | ☁️ pulled session only     |
-| Track picker, alignment strategy             | ✅                         | ❌ language label          |
-| Starts a new session                         | ✅                         | ❌ pull first              |
-| Floating, resizable panel                    | ✅                         | ❌ fixed beside the player |
-| Player                                       | ▶️ YouTube's video element | 📺 YouTube embed           |
-| Runs on phones                               | ❌                         | ✅                         |
-| Bookmarks, AI prompts, export, push and pull | ✅                         | ✅                         |
+|                                      | 🧩 Extension               | 🌐 Web app                 |
+| ------------------------------------ | -------------------------- | -------------------------- |
+| Works without login                  | ✅ login only to sync      | ❌                         |
+| Caption source                       | ▶️ YouTube's tracks        | ☁️ pulled session only     |
+| Track picker, alignment strategy     | ✅                         | ❌ language label          |
+| Starts a new session                 | ✅                         | ❌ pull first              |
+| Floating, resizable panel            | ✅                         | ❌ fixed beside the player |
+| Player                               | ▶️ YouTube's video element | 📺 YouTube embed           |
+| Runs on phones                       | ❌                         | ✅                         |
+| Bookmarks, AI prompts, push and pull | ✅                         | ✅                         |
 
 [Extension runtime](extension-runtime.md) explains how the extension's pieces talk to each other. [Data and sync](data-and-sync.md) explains where data is stored and how it moves between the browser and the server.

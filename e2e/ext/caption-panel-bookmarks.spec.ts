@@ -228,10 +228,10 @@ test("clicking a card from the current row toggles play, like a caption row", as
   expect(await isPaused()).toBe(false);
 });
 
-test("manual bookmark: cancel selection, create, highlight, and export", async ({
+test("manual bookmark: cancel selection, create, and highlight", async ({
   context,
 }) => {
-  const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
 
   // Select text — cancel hides FAB
   await selectTextInCaption(host, { index: 0, start: 0, end: 3 });
@@ -255,26 +255,6 @@ test("manual bookmark: cancel selection, create, highlight, and export", async (
   const highlight = host.locator("[data-index='0'] .bg-highlight-bg").first();
   await expect(highlight).toBeVisible();
   await expect(highlight).toHaveText("꼬집어");
-
-  // Export includes the bookmark
-  await host.getByTitle("Settings").click();
-  const [download] = await Promise.all([
-    ytPage.waitForEvent("download"),
-    host.getByText("Export import.json").click(),
-  ]);
-  const content = await (
-    await download.createReadStream()
-  )
-    .toArray()
-    .then((chunks) => Buffer.concat(chunks).toString());
-  const data = JSON.parse(content);
-  expect(data.bookmarks).toHaveLength(1);
-  expect(data.bookmarks[0]).toMatchObject({
-    text: "꼬집어",
-    captionIdx: 0,
-    side: 0,
-    offset: 0,
-  });
 });
 
 test("track picker locks when bookmarks exist", async ({ context }) => {

@@ -36,7 +36,6 @@ export function DeckReviewPage({ storage }: { storage: CaptionStorage }) {
         <WebAppHeader
           homeHref="/"
           decksHref="/decks"
-          storage={storage}
           authenticated
           {...parts}
         />

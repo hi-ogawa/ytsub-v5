@@ -59,7 +59,7 @@ Features:
 • Bookmark caption lines — select text to create bookmarks with notes
 • Bookmark editor — review and edit bookmarks with AI prompt support (copy context to clipboard, paste into your favorite LLM)
 • Bookmarks page — click the extension icon to see all videos with bookmarks
-• Settings dropdown — configure caption alignment, auto-scroll, and export data
+• Settings dropdown — configure caption alignment, auto-scroll, and text size
 • Adapts to YouTube's dark and light theme automatically
 • Works with both manual and auto-generated YouTube subtitles
 • Auto-translated captions — works even when only one language track is available

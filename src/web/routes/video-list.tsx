@@ -15,12 +15,7 @@ export function VideoListPage({ storage }: { storage: CaptionStorage }) {
   const sync = useVideoListSync(storage);
   return (
     <>
-      <WebAppHeader
-        homeHref="/"
-        decksHref="/decks"
-        storage={storage}
-        authenticated
-      />
+      <WebAppHeader homeHref="/" decksHref="/decks" authenticated />
       <main className="flex-1 overflow-auto">
         <BookmarksPage
           entries={entries}
@@ -49,9 +44,6 @@ function WebAppEmptyState() {
           <ExternalLink className="size-3" />
         </a>{" "}
         to bookmark vocabulary from YouTube videos, then sync them here.
-      </p>
-      <p className="text-sm">
-        You can also import videos from the header menu.
       </p>
     </div>
   );
