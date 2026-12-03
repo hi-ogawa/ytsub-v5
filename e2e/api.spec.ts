@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { callApi, setupDb } from "./helper.ts";
+import { callApi, DEFAULT_TRACK_FIELDS, setupDb, uid } from "./helper.ts";
 
 test.beforeAll(async () => {
   await setupDb();
@@ -11,15 +11,6 @@ test.beforeEach(async ({ request }) => {
     password: "testpassword",
   });
 });
-
-const uid = () => Math.random().toString(36).slice(2);
-
-const DEFAULT_TRACK_FIELDS = {
-  language1: "ko",
-  language2: "en",
-  vssId1: ".ko",
-  vssId2: ".en",
-};
 
 test.describe("videos API", () => {
   test("create, list, and get video", async ({ request }) => {

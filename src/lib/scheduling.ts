@@ -1,4 +1,17 @@
 import { type Grade, State } from "ts-fsrs";
+import z from "zod";
+
+const TIMESTAMP_SCHEMA = z.iso.datetime().transform((value) => new Date(value));
+
+/**
+ * The client's current day as a half-open range, which the client computes
+ * from its time zone and rollover hour
+ */
+export const DAY_RANGE_SCHEMA = z
+  .object({ start: TIMESTAMP_SCHEMA, end: TIMESTAMP_SCHEMA })
+  .refine((range) => range.start < range.end, "end must be after start");
+
+export type DayRange = z.infer<typeof DAY_RANGE_SCHEMA>;
 
 /** Cards left today in each of Anki's three queues */
 export type ReviewCounts = { new: number; learning: number; review: number };
@@ -18,6 +31,41 @@ export type QueueCard = {
 export type QueueResponse = { card?: QueueCard; counts: ReviewCounts };
 
 export type DeckSummary = { id: string; name: string; counts: ReviewCounts };
+
+/** The options a deck schedules its cards with, starting from Anki's defaults */
+export interface DeckOptions {
+  newPerDay: number;
+  reviewsPerDay: number;
+  /** Steps as ts-fsrs takes them, such as `1m`, `10m`, or `1d` */
+  learningSteps: string[];
+  relearningSteps: string[];
+  desiredRetention: number;
+}
+
+export interface DeckDetails {
+  id: string;
+  name: string;
+  options: DeckOptions;
+}
+
+/**
+ * A card with its scheduling state, for agents and card management. Its
+ * video ids are null when the bookmark is gone from the server.
+ */
+export interface CardListItem {
+  id: string;
+  deckId: string;
+  bookmarkId: string;
+  videoId: number | null;
+  youtubeId: string | null;
+  state: State;
+  due: string;
+  stability: number;
+  difficulty: number;
+  reps: number;
+  lapses: number;
+  lastReview: string | null;
+}
 
 /**
  * The deck and card calls the review screens make. The server owns the queue,

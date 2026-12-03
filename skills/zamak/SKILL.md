@@ -1,6 +1,6 @@
 ---
 name: zamak
-description: Work on Zamak, an app for learning Korean from YouTube subtitles. Use when a Zamak AI prompt arrives, when the user asks for one of its tasks (Pick & Fill, Fill Bookmarks, or Fix & Align ASR), or to read or change their Zamak videos and bookmarks.
+description: Work on Zamak, an app for learning Korean from YouTube subtitles. Use when a Zamak AI prompt arrives, when the user asks for one of its tasks (Pick & Fill, Fill Bookmarks, or Fix & Align ASR), or to read or change their Zamak videos, bookmarks, and review decks.
 ---
 
 # Zamak
@@ -30,6 +30,10 @@ The user may ask a fresh session for a second look at fills that another session
 ## Read the Current Rows
 
 The server has every video the user has pushed, and `videos/getFullSession` reads one, as [Use the Server API](references/server-api.md) describes. Each caption's `idx` is its `captionIndex`. The server's copy is the one from the user's last push, so it lacks anything the user changed in the app since then, such as a fix-asr result they imported but haven't pushed. [Share a Video With the App](references/server-api.md#share-a-video-with-the-app) describes how the two copies relate and how a push shows on the server.
+
+## Review Decks
+
+A deck holds spaced repetition cards, one per bookmark, and the server schedules when each card comes up for review. The app has no screen for creating decks and cards, so the user asks an agent instead, such as "make cards for this video's bookmarks". [Manage Decks and Cards](references/server-api.md#manage-decks-and-cards) has the calls. A card needs its bookmark on the server, so the user has to push the video first.
 
 ## Links to a Moment
 

@@ -22,3 +22,10 @@ export async function touchVideo(videoId: number) {
 export const CAPTION_BATCH_SIZE = 10;
 /** 6 bind params per row (id, text, translation, context, etymology, notes) */
 export const BOOKMARK_BATCH_SIZE = 10;
+/**
+ * 11 bind params per row (id, deck_id, bookmark_id, due, and the seven
+ * scheduler fields, which Drizzle sends as params from their defaults)
+ */
+export const CARD_BATCH_SIZE = 9;
+/** Ids per `IN (...)` list, leaving room for the query's other params */
+export const ID_BATCH_SIZE = 90;
