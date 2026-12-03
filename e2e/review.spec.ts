@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import {
   callApi,
   login,
@@ -11,28 +11,47 @@ test.beforeAll(async () => {
   await setupDb({ seed: true });
 });
 
+/** What the stand-in player records, kept under one window property */
+interface YouTubePlayerStub {
+  playCount: number;
+  cuedVideos: string[];
+  /** Makes the player ready, as the embed does once it loads */
+  ready?: () => void;
+}
+
+declare global {
+  interface Window {
+    __e2e_youtubePlayerStub: YouTubePlayerStub;
+  }
+}
+
 /**
  * A stand-in for YouTube's IFrame API, served in place of the real script. Its
- * player becomes ready only when the test calls `readyPlayer()`, counts the
- * plays it's asked for in `playCount`, and lists the videos cued into it in
- * `cuedVideos`.
+ * player becomes ready only when the test calls `ready`.
  */
 function stubIframeApi() {
-  const stubWindow = window as any;
-  stubWindow.playCount = 0;
-  stubWindow.cuedVideos = [];
-  stubWindow.YT = {
+  const stub: YouTubePlayerStub = { playCount: 0, cuedVideos: [] };
+  window.__e2e_youtubePlayerStub = stub;
+  // The globals the real script defines and calls
+  const youtubeWindow = window as unknown as {
+    YT: unknown;
+    onYouTubeIframeAPIReady: () => void;
+  };
+  youtubeWindow.YT = {
     Player: class {
-      constructor(_element: unknown, options: any) {
-        stubWindow.readyPlayer = () => options.events.onReady();
+      constructor(
+        _element: unknown,
+        options: { events: { onReady: () => void } },
+      ) {
+        stub.ready = options.events.onReady;
       }
       playVideo() {
-        stubWindow.playCount++;
+        stub.playCount++;
       }
       pauseVideo() {}
       seekTo() {}
       cueVideoById({ videoId }: { videoId: string }) {
-        stubWindow.cuedVideos.push(videoId);
+        stub.cuedVideos.push(videoId);
       }
       getCurrentTime() {
         return 0;
@@ -43,7 +62,14 @@ function stubIframeApi() {
       destroy() {}
     },
   };
-  stubWindow.onYouTubeIframeAPIReady();
+  youtubeWindow.onYouTubeIframeAPIReady();
+}
+
+function getPlayerStub(page: Page) {
+  return page.evaluate(() => {
+    const { playCount, cuedVideos } = window.__e2e_youtubePlayerStub;
+    return { playCount, cuedVideos };
+  });
 }
 
 test("review cards from two videos from the deck list", async ({ page }) => {
@@ -104,11 +130,9 @@ test("review cards from two videos from the deck list", async ({ page }) => {
   // opens, shows the back at once and plays the line when the player arrives
   await page.getByRole("button", { name: "Show answer" }).click();
   await expect(page.getByText(bookmark.translation)).toBeVisible();
-  expect(await page.evaluate(() => (window as any).playCount)).toBe(0);
-  await page.evaluate(() => (window as any).readyPlayer());
-  await expect
-    .poll(() => page.evaluate(() => (window as any).playCount))
-    .toBe(1);
+  expect((await getPlayerStub(page)).playCount).toBe(0);
+  await page.evaluate(() => window.__e2e_youtubePlayerStub.ready!());
+  await expect.poll(async () => (await getPlayerStub(page)).playCount).toBe(1);
   // Only the card's row links to the watch page
   await expect(page.getByTitle("Open in viewer")).toHaveCount(1);
   await expect(
@@ -122,11 +146,11 @@ test("review cards from two videos from the deck list", async ({ page }) => {
     page.getByText(otherBookmark.text, { exact: true }),
   ).toBeVisible();
   await expect
-    .poll(() => page.evaluate(() => (window as any).cuedVideos.at(-1)))
+    .poll(async () => (await getPlayerStub(page)).cuedVideos.at(-1))
     .toBe(OTHER_YOUTUBE_ID);
   await page.getByRole("button", { name: "Show answer" }).click();
   await expect(page.getByText(otherBookmark.translation)).toBeVisible();
-  expect(await page.evaluate(() => (window as any).playCount)).toBe(2);
+  expect((await getPlayerStub(page)).playCount).toBe(2);
 
   // That was the last card
   await page.getByRole("button", { name: "Easy" }).click();
