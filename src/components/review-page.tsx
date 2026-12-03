@@ -40,7 +40,7 @@ import {
 } from "./youtube-player.tsx";
 
 /** Caption rows shown on each side of the word's row */
-const CONTEXT_ROWS = 3;
+const CONTEXT_ROWS = 5;
 
 const RATINGS: { rating: Grade; label: string; className: string }[] = [
   { rating: Rating.Again, label: "Again", className: "text-destructive" },
