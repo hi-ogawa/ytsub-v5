@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Layers, Loader2 } from "lucide-react";
 import { Link } from "react-router";
-import type { ReviewSource } from "../lib/review-source.ts";
 import { ReviewCountsView } from "./review-counts.tsx";
+import type { ReviewSource } from "./review-page.tsx";
 
 export function DecksPage({
   source,
