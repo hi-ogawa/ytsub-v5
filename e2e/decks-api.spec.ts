@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { type APIRequestContext, expect, test } from "@playwright/test";
 import { callApi, DEFAULT_TRACK_FIELDS, setupDb, uid } from "./helper.ts";
 
 test.beforeAll(async () => {
@@ -13,7 +13,10 @@ test.beforeEach(async ({ request }) => {
 });
 
 /** Import a video with one bookmark per caption row and return the bookmark ids */
-async function importBookmarks(request: any, count: number): Promise<string[]> {
+async function importBookmarks(
+  request: APIRequestContext,
+  count: number,
+): Promise<string[]> {
   const ids = Array.from({ length: count }, () => crypto.randomUUID());
   await callApi(request, "videos/importVideo", {
     video: { youtubeId: `cards-${uid()}`, title: "V", ...DEFAULT_TRACK_FIELDS },
