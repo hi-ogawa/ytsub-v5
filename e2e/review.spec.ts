@@ -14,7 +14,7 @@ test.beforeAll(async () => {
 /** What the stand-in player records, kept under one window property */
 interface YouTubePlayerStub {
   playCount: number;
-  cuedVideos: string[];
+  cues: { videoId: string; startSeconds?: number }[];
   /** Makes the player ready, as the embed does once it loads */
   ready?: () => void;
 }
@@ -30,7 +30,7 @@ declare global {
  * player becomes ready only when the test calls `ready`.
  */
 function stubIframeApi() {
-  const stub: YouTubePlayerStub = { playCount: 0, cuedVideos: [] };
+  const stub: YouTubePlayerStub = { playCount: 0, cues: [] };
   window.__e2e_youtubePlayerStub = stub;
   // The globals the real script defines and calls
   const youtubeWindow = window as unknown as {
@@ -50,8 +50,8 @@ function stubIframeApi() {
       }
       pauseVideo() {}
       seekTo() {}
-      cueVideoById({ videoId }: { videoId: string }) {
-        stub.cuedVideos.push(videoId);
+      cueVideoById(cue: { videoId: string; startSeconds?: number }) {
+        stub.cues.push(cue);
       }
       getCurrentTime() {
         return 0;
@@ -67,8 +67,8 @@ function stubIframeApi() {
 
 function getPlayerStub(page: Page) {
   return page.evaluate(() => {
-    const { playCount, cuedVideos } = window.__e2e_youtubePlayerStub;
-    return { playCount, cuedVideos };
+    const { playCount, cues } = window.__e2e_youtubePlayerStub;
+    return { playCount, cues };
   });
 }
 
@@ -134,10 +134,19 @@ test("review cards from two videos from the deck list", async ({ page }) => {
   await page.evaluate(() => window.__e2e_youtubePlayerStub.ready!());
   await expect.poll(async () => (await getPlayerStub(page)).playCount).toBe(1);
   // Only the card's row links to the watch page
-  await expect(page.getByTitle("Open in viewer")).toHaveCount(1);
-  await expect(
-    page.locator("[data-index]", { has: page.getByTitle("Open in viewer") }),
-  ).toContainText(bookmark.text);
+  const viewerLink = page.getByTitle("Open in viewer");
+  await expect(viewerLink).toHaveCount(1);
+  await expect(page.locator("[data-index]", { has: viewerLink })).toContainText(
+    bookmark.text,
+  );
+  // A phone may block that play, which comes after the tap, so the cue waits at
+  // the card's line for the next play
+  const lineStart = new URL(
+    (await viewerLink.getAttribute("href"))!,
+    page.url(),
+  ).searchParams.get("t");
+  const firstCue = (await getPlayerStub(page)).cues.at(-1)!;
+  expect(String(Math.floor(firstCue.startSeconds!))).toBe(lineStart);
 
   // Easy graduates a new card past today. The next card is from another
   // video, which loads into the same player and plays on the reveal.
@@ -146,7 +155,7 @@ test("review cards from two videos from the deck list", async ({ page }) => {
     page.getByText(otherBookmark.text, { exact: true }),
   ).toBeVisible();
   await expect
-    .poll(async () => (await getPlayerStub(page)).cuedVideos.at(-1))
+    .poll(async () => (await getPlayerStub(page)).cues.at(-1)?.videoId)
     .toBe(OTHER_YOUTUBE_ID);
   await page.getByRole("button", { name: "Show answer" }).click();
   await expect(page.getByText(otherBookmark.translation)).toBeVisible();

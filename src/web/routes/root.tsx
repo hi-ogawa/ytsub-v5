@@ -20,9 +20,7 @@ export function RootLayout() {
 }
 
 export function GuestLayout() {
-  const { authenticated } = useRouteLoaderData("root") as Awaited<
-    ReturnType<typeof authLoader>
-  >;
+  const { authenticated } = useRouteLoaderData<typeof authLoader>("root")!;
   if (authenticated) {
     return <Navigate to="/" replace />;
   }
@@ -30,9 +28,7 @@ export function GuestLayout() {
 }
 
 export function AuthLayout() {
-  const { authenticated } = useRouteLoaderData("root") as Awaited<
-    ReturnType<typeof authLoader>
-  >;
+  const { authenticated } = useRouteLoaderData<typeof authLoader>("root")!;
   if (!authenticated) {
     return <Navigate to="/login" replace />;
   }
