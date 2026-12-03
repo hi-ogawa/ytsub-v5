@@ -10,6 +10,37 @@ test.beforeAll(async () => {
   await setupDb({ seed: true });
 });
 
+/**
+ * A stand-in for YouTube's IFrame API, served in place of the real script. Its
+ * player becomes ready only when the test calls `readyPlayer()`, and counts the
+ * plays it's asked for in `playCount`.
+ */
+function stubIframeApi() {
+  const stubWindow = window as any;
+  stubWindow.playCount = 0;
+  stubWindow.YT = {
+    Player: class {
+      constructor(_element: unknown, options: any) {
+        stubWindow.readyPlayer = () => options.events.onReady();
+      }
+      playVideo() {
+        stubWindow.playCount++;
+      }
+      pauseVideo() {}
+      seekTo() {}
+      cueVideoById() {}
+      getCurrentTime() {
+        return 0;
+      }
+      getPlayerState() {
+        return -1;
+      }
+      destroy() {}
+    },
+  };
+  stubWindow.onYouTubeIframeAPIReady();
+}
+
 test("review a card from the deck list", async ({ page }) => {
   await openPulledVideo(page, SEED_YOUTUBE_ID);
   const videos = await callApi(page.request, "videos/listVideos", {});
@@ -30,6 +61,15 @@ test("review a card from the deck list", async ({ page }) => {
     bookmarkIds: [bookmark.id],
   });
 
+  // The viewer's aborted request leaves the API loader waiting for good, so
+  // the stub takes effect from a fresh page load
+  await page.route("https://www.youtube.com/iframe_api", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: `(${stubIframeApi})()`,
+    }),
+  );
+  await page.reload();
   await page.getByTestId("header-menu").click();
   await page.getByRole("menuitem", { name: "Decks" }).click();
   await expect(page).toHaveURL("/decks");
@@ -44,8 +84,16 @@ test("review a card from the deck list", async ({ page }) => {
   await expect(header.getByRole("link", { name: "Korean" })).toBeVisible();
   await expect(header.getByLabel("New 1")).toBeVisible();
   await expect(page.getByText(bookmark.text, { exact: true })).toBeVisible();
+
+  // The back plays the video inside the reveal's tap, so the reveal waits for
+  // the player
+  await expect(
+    page.getByRole("button", { name: "Loading video…" }),
+  ).toBeDisabled();
+  await page.evaluate(() => (window as any).readyPlayer());
   await page.getByRole("button", { name: "Show answer" }).click();
   await expect(page.getByText(bookmark.translation)).toBeVisible();
+  expect(await page.evaluate(() => (window as any).playCount)).toBe(1);
   // Only the card's row links to the watch page
   await expect(page.getByTitle("Open in viewer")).toHaveCount(1);
   await expect(
