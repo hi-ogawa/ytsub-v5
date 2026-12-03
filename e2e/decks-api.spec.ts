@@ -1,4 +1,5 @@
 import { type APIRequestContext, expect, test } from "@playwright/test";
+import { type Grade, Rating, State } from "ts-fsrs";
 import { callApi, DEFAULT_TRACK_FIELDS, setupDb, uid } from "./helper.ts";
 
 test.beforeAll(async () => {
@@ -77,7 +78,7 @@ test("create, list, and delete decks and cards", async ({ request }) => {
   expect(items.map((c: any) => c.bookmarkId)).toEqual(bookmarkIds);
   expect(items[0].videoId).toBeGreaterThan(0);
   expect(items[0].youtubeId).toMatch(/^cards-/);
-  expect(items[0].state).toBe(0);
+  expect(items[0].state).toBe(State.New);
 
   const decks = await callApi(request, "decks/listDecks", { dayRange });
   expect(decks.items).toEqual([
@@ -104,7 +105,7 @@ test("create, list, and delete decks and cards", async ({ request }) => {
   // Deleting a deck deletes its cards and their review logs
   await callApi(request, "cards/reviewCard", {
     id: afterDelete.items[0].id,
-    rating: 3,
+    rating: Rating.Good,
     dayRange,
   });
   await callApi(request, "decks/deleteDeck", { id: deck.id });
@@ -190,27 +191,27 @@ test("a card rated Again comes back within the learn-ahead limit", async ({
   expect(queue.card.bookmarkId).toBe(bookmarkId);
   expect(queue.counts).toEqual({ new: 1, learning: 0, review: 0 });
 
-  const review = (rating: number) =>
+  const review = (rating: Grade) =>
     callApi(request, "cards/reviewCard", { id: cardId, rating, dayRange });
 
   // Again schedules the 1 minute step, and Good the 10 minute step, both
   // within the 20 minute learn-ahead limit, so the card comes back.
-  const afterAgain = await review(1);
+  const afterAgain = await review(Rating.Again);
   expect(afterAgain.card.id).toBe(cardId);
-  expect(afterAgain.card.state).toBe(1);
+  expect(afterAgain.card.state).toBe(State.Learning);
   expect(afterAgain.counts).toEqual({ new: 0, learning: 1, review: 0 });
-  const afterGood = await review(3);
+  const afterGood = await review(Rating.Good);
   expect(afterGood.card.id).toBe(cardId);
   expect(afterGood.counts).toEqual({ new: 0, learning: 1, review: 0 });
 
   // Good on the last step graduates the card to a review due in a day
-  const graduated = await review(3);
+  const graduated = await review(Rating.Good);
   expect(graduated.card).toBeUndefined();
   expect(graduated.counts).toEqual({ new: 0, learning: 0, review: 0 });
   const { items } = await callApi(request, "cards/listCards", {
     deckId: deck.id,
   });
-  expect(items[0].state).toBe(2);
+  expect(items[0].state).toBe(State.Review);
   expect(items[0].reps).toBe(3);
 });
 
@@ -234,7 +235,7 @@ test("counts follow the client's day", async ({ request }) => {
   expect(await getCounts(today)).toEqual({ new: 20, learning: 0, review: 0 });
 
   // Start one card and graduate it to a review due in a day
-  for (const rating of [1, 3, 3]) {
+  for (const rating of [Rating.Again, Rating.Good, Rating.Good]) {
     await callApi(request, "cards/reviewCard", {
       id: created[0].id,
       rating,
@@ -252,7 +253,7 @@ test("counts follow the client's day", async ({ request }) => {
   });
   expect(tomorrow.counts).toEqual({ new: 20, learning: 0, review: 1 });
   // New cards come before reviews
-  expect(tomorrow.card.state).toBe(0);
+  expect(tomorrow.card.state).toBe(State.New);
   // A day the client ends earlier, such as one shortened by daylight saving,
   // ends before the review is due
   expect(await getCounts(getDayRange(1, 23))).toEqual({
