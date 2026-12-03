@@ -1,4 +1,8 @@
-import { MutationCache, QueryClient } from "@tanstack/react-query";
+import {
+  MutationCache,
+  QueryClient,
+  type QueryClientConfig,
+} from "@tanstack/react-query";
 import { toast } from "sonner";
 import { assertTypeEqual } from "../utils/type-assert.ts";
 
@@ -11,9 +15,7 @@ declare module "@tanstack/react-query" {
   }
 }
 
-export function createAppQueryClient(
-  options?: ConstructorParameters<typeof QueryClient>[0],
-) {
+export function createAppQueryClient(options?: QueryClientConfig) {
   return new QueryClient({
     ...options,
     mutationCache: new MutationCache({
