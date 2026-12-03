@@ -3,6 +3,7 @@ import {
   callApi,
   login,
   OTHER_YOUTUBE_ID,
+  pullVideo,
   SEED_YOUTUBE_ID,
   setupDb,
 } from "./helper.ts";
@@ -16,13 +17,8 @@ test("review cards from two videos from the deck list", async ({ page }) => {
   const player = await mockYouTubePlayer(page);
   await login(page);
   // The review reads each card's bookmark from this device
-  for (const youtubeId of [SEED_YOUTUBE_ID, OTHER_YOUTUBE_ID]) {
-    const badge = page
-      .getByTestId(`video-card-${youtubeId}`)
-      .getByTestId("video-sync-badge");
-    await badge.click();
-    await expect(badge).toHaveAttribute("data-sync-status", "synced");
-  }
+  await pullVideo(page, SEED_YOUTUBE_ID);
+  await pullVideo(page, OTHER_YOUTUBE_ID);
 
   const videos = await callApi(page.request, "videos/listVideos", {});
   async function getFirstBookmark(youtubeId: string) {

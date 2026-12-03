@@ -139,12 +139,24 @@ export async function openPulledVideo(page: Page, youtubeId: string) {
     async () => {
       await mockYouTubePlayer(page);
       await login(page);
-      const card = page.getByTestId(`video-card-${youtubeId}`);
-      const badge = card.getByTestId("video-sync-badge");
+      await pullVideo(page, youtubeId);
+      await page.getByTestId(`video-card-${youtubeId}`).click();
+      await expect(page).toHaveURL(`/videos/${youtubeId}`);
+    },
+    { box: true },
+  );
+}
+
+/** Pull a server video to this device from its sync badge in the video list. */
+export async function pullVideo(page: Page, youtubeId: string) {
+  await test.step(
+    "Pull video",
+    async () => {
+      const badge = page
+        .getByTestId(`video-card-${youtubeId}`)
+        .getByTestId("video-sync-badge");
       await badge.click();
       await expect(badge).toHaveAttribute("data-sync-status", "synced");
-      await card.click();
-      await expect(page).toHaveURL(`/videos/${youtubeId}`);
     },
     { box: true },
   );

@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test } from "@playwright/test";
-import { login, SEED_YOUTUBE_ID, setupDb } from "./helper.ts";
+import { login, pullVideo, SEED_YOUTUBE_ID, setupDb } from "./helper.ts";
 
 test("video card shows thumbnail and channel, clicking navigates to viewer", async ({
   page,
@@ -47,10 +47,7 @@ test("a failed server delete keeps the local copy", async ({ page }) => {
   await setupDb({ seed: true });
   await login(page);
 
-  const card = page.getByTestId(`video-card-${SEED_YOUTUBE_ID}`);
-  const badge = card.getByTestId("video-sync-badge");
-  await badge.click();
-  await expect(badge).toHaveAttribute("data-sync-status", "synced");
+  await pullVideo(page, SEED_YOUTUBE_ID);
 
   await page.route("**/api/videos/deleteVideo", (route) =>
     route.fulfill({
@@ -60,6 +57,7 @@ test("a failed server delete keeps the local copy", async ({ page }) => {
     }),
   );
   page.once("dialog", (dialog) => dialog.accept());
+  const card = page.getByTestId(`video-card-${SEED_YOUTUBE_ID}`);
   await card.getByTestId("video-card-menu").click();
   await page.getByRole("menuitem", { name: /Delete/ }).click();
 
@@ -68,7 +66,10 @@ test("a failed server delete keeps the local copy", async ({ page }) => {
   ).toBeVisible();
   // Without the local copy, the card would fall back to the server entry,
   // which shows a pull badge
-  await expect(badge).toHaveAttribute("data-sync-status", "synced");
+  await expect(card.getByTestId("video-sync-badge")).toHaveAttribute(
+    "data-sync-status",
+    "synced",
+  );
 });
 
 test("import JSON file adds video to list with captions and bookmarks", async ({
