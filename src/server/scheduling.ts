@@ -11,7 +11,7 @@ import type { ReviewCounts } from "../lib/scheduling.ts";
 import { db } from "./db.ts";
 import { bookmarks, cards, decks, reviewLogs, videos } from "./schema.ts";
 
-type Deck = typeof decks.$inferSelect;
+type DeckRow = typeof decks.$inferSelect;
 type CardRow = typeof cards.$inferSelect;
 /** The card's scheduler state, which a review rewrites */
 type CardSchedule = Omit<CardRow, "id" | "deckId" | "bookmarkId">;
@@ -79,7 +79,7 @@ export async function getQueue({
   dayRange,
   now,
 }: {
-  deck: Deck;
+  deck: DeckRow;
   dayRange: DayRange;
   now: Date;
 }): Promise<Queue> {
@@ -221,7 +221,7 @@ export async function scheduleReview({
   rating,
   now,
 }: {
-  deck: Deck;
+  deck: DeckRow;
   card: CardRow;
   rating: Grade;
   now: Date;
