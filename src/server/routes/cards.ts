@@ -93,7 +93,7 @@ export const cardsRouter = authed.router({
       await getOwnedDeck({ deckId: input.deckId, userId: context.userId });
       const items = await selectCards()
         .where(eq(cards.deckId, input.deckId))
-        .orderBy(sql`${cards}.rowid`)
+        .orderBy(cards.createdAt, sql`${cards}.rowid`)
         .limit(input.limit);
       return { items };
     }),
@@ -157,7 +157,10 @@ export const cardsRouter = authed.router({
         now,
       });
       await db.batch([
-        db.update(cards).set(update).where(eq(cards.id, input.id)),
+        db
+          .update(cards)
+          .set({ ...update, updatedAt: now.toISOString() })
+          .where(eq(cards.id, input.id)),
         db.insert(reviewLogs).values(log),
       ]);
       return getQueue({ deck: row.deck, dayRange: input.dayRange, now });

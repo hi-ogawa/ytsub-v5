@@ -110,6 +110,9 @@ export const bookmarks = sqliteTable(
   ],
 );
 
+/** The current time as an ISO string to the millisecond, the format the review tables use */
+const ISO_NOW_DEFAULT = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
+
 export const decks = sqliteTable(
   "decks",
   {
@@ -129,9 +132,8 @@ export const decks = sqliteTable(
       .$type<StepUnit[]>()
       .default(["10m"]),
     desiredRetention: real("desired_retention").notNull().default(0.9),
-    createdAt: utcDatetime("created_at")
-      .notNull()
-      .default(sql`(datetime('now'))`),
+    createdAt: text("created_at").notNull().default(ISO_NOW_DEFAULT),
+    updatedAt: text("updated_at").notNull().default(ISO_NOW_DEFAULT),
   },
   (t) => [index("idx_decks_user").on(t.userId)],
 );
@@ -154,6 +156,8 @@ export const cards = sqliteTable(
     reps: int().notNull().default(0),
     lapses: int().notNull().default(0),
     lastReview: text("last_review"),
+    createdAt: text("created_at").notNull().default(ISO_NOW_DEFAULT),
+    updatedAt: text("updated_at").notNull().default(ISO_NOW_DEFAULT),
   },
   (t) => [
     unique().on(t.deckId, t.bookmarkId),
