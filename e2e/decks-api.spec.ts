@@ -39,11 +39,8 @@ async function importBookmarks(
   return ids;
 }
 
-/** January 15 in Seoul, which starts at 4:00 local time */
-const SEOUL_DAY_RANGE = {
-  start: "2026-01-14T19:00:00.000Z",
-  end: "2026-01-15T19:00:00.000Z",
-};
+/** 4:00 on January 15 in Seoul */
+const SEOUL_DAY_START = "2026-01-14T19:00:00.000Z";
 
 /** The days from a card's last review to its due time */
 const getIntervalDays = (card: { due: string; lastReview: string }) =>
@@ -148,7 +145,7 @@ test("import cards with their review history", async ({ request }) => {
   const day = 24 * 60;
   const result = await callApi(request, "cards/importCards", {
     deckId: deck.id,
-    dayRange: SEOUL_DAY_RANGE,
+    dayStart: SEOUL_DAY_START,
     items: [
       { bookmarkId: first, reviews: [] },
       {
@@ -254,7 +251,7 @@ test("import more cards and reviews than one statement's variables hold", async 
   }));
   const result = await callApi(request, "cards/importCards", {
     deckId: deck.id,
-    dayRange: SEOUL_DAY_RANGE,
+    dayStart: SEOUL_DAY_START,
     items: bookmarkIds.map((bookmarkId) => ({ bookmarkId, reviews })),
   });
   expect(result.created).toHaveLength(30);
@@ -277,7 +274,7 @@ test("imported reviews count days from the user's day start", async ({
     }));
   await callApi(request, "cards/importCards", {
     deckId: deck.id,
-    dayRange: SEOUL_DAY_RANGE,
+    dayStart: SEOUL_DAY_START,
     items: [
       {
         // One day in Seoul, across midnight UTC
@@ -312,7 +309,7 @@ test("a review counts days from the user's day start", async ({ request }) => {
   const reviewedAt = new Date(Date.now() - 30 * 60_000).toISOString();
   const { created } = await callApi(request, "cards/importCards", {
     deckId: deck.id,
-    dayRange: getDayRange(-1, 23),
+    dayStart: getDayRange(-1, 23).start,
     items: bookmarkIds.map((bookmarkId) => ({
       bookmarkId,
       reviews: [{ rating: Rating.Good, reviewedAt }],

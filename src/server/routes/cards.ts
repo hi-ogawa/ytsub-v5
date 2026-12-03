@@ -80,8 +80,8 @@ export const cardsRouter = authed.router({
             ),
           }),
         ),
-        // The client's current day, not the day of the reviews
-        dayRange: DAY_RANGE_SCHEMA,
+        // When the client's current day started, not the day of the reviews
+        dayStart: TIMESTAMP_SCHEMA,
       }),
     )
     .handler(
@@ -107,7 +107,7 @@ export const cardsRouter = authed.router({
         });
         const scheduler = createScheduler({
           deck,
-          dayStart: input.dayRange.start,
+          dayStart: input.dayStart,
         });
         const now = new Date();
         const cardRows: (typeof cards.$inferInsert)[] = [];
