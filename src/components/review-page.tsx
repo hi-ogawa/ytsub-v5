@@ -1,4 +1,3 @@
-import type { InferRouterOutputs } from "@orpc/server";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   ChevronDown,
@@ -25,9 +24,13 @@ import {
   type ExtensionBookmark,
   indexBookmarks,
 } from "../lib/extension-bookmarks.ts";
-import { getCountKey, type ReviewCounts } from "../lib/scheduling.ts";
+import {
+  getCountKey,
+  type QueueCard,
+  type QueueResponse,
+  type ReviewSource,
+} from "../lib/scheduling.ts";
 import { getLangCodeFromVssId } from "../lib/youtube.ts";
-import type { Router } from "../server/rpc.ts";
 import { CaptionRow } from "./caption-list.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
 import { useScrollOverflow } from "./use-scroll-overflow.ts";
@@ -35,34 +38,6 @@ import {
   useYouTubePlayer,
   type YouTubeEmbedPlayer,
 } from "./youtube-player.tsx";
-
-type RouterOutputs = InferRouterOutputs<Router>;
-type ServerQueue = RouterOutputs["cards"]["getQueue"];
-
-/**
- * A card in the review queue, pointing at its bookmark in the local session.
- * Its video is null when the bookmark is gone from the server.
- */
-export type QueueCard = Pick<
-  NonNullable<ServerQueue["card"]>,
-  "id" | "bookmarkId" | "youtubeId" | "state"
->;
-
-/** The next card, absent once today's queue is finished, with today's counts */
-export type QueueResponse = { card?: QueueCard; counts: ReviewCounts };
-
-export type DeckSummary = RouterOutputs["decks"]["listDecks"]["items"][number];
-
-/**
- * The deck and card calls the review screens make. The server owns the queue,
- * so each call returns the next card and the counts instead of the client
- * scheduling anything.
- */
-export interface ReviewSource {
-  listDecks(): Promise<{ items: DeckSummary[] }>;
-  getQueue(input: { deckId: string }): Promise<QueueResponse>;
-  reviewCard(input: { id: string; rating: Grade }): Promise<QueueResponse>;
-}
 
 /** Caption rows shown on each side of the word's row */
 const CONTEXT_ROWS = 3;
