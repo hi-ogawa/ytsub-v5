@@ -19,7 +19,7 @@ Workers Builds builds every push with `pnpm build`, then runs one of two command
 
 A PR gets a comment with its Preview URL. Check the build log in the Cloudflare dashboard when a deploy or Preview fails.
 
-Migrations run before the new code goes live, so code can rely on the schema of its own commit. Older code still meets the newer schema at times: for the moment between a build's migration and its deploy, until the next deploy when a deploy fails after migrating, and when an older commit's build finishes after a newer one's, which Workers Builds doesn't prevent (#580). A build applies only the migrations in its own commit, and `main` is linear, so a late older build finds nothing pending, and only the code goes back.
+Migrations run before the new code goes live, so code can rely on the schema of its own commit. Older code meets the newer schema only briefly, between a build's migration and its deploy, or until the next deploy when a deploy fails after migrating.
 
 Previews don't inherit production bindings or secrets. The `previews` block in `wrangler.jsonc` binds `DB` to `zamak-staging`, and `wrangler.preview-migrations.jsonc` exists only so `wrangler d1 migrations apply` can reach that database. All Previews share it, so two open PRs with different new migrations conflict. When a closed PR leaves a migration behind that conflicts with a later one, delete and recreate `zamak-staging` (see [Initial Setup](#initial-setup)).
 
