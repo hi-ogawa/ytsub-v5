@@ -78,6 +78,8 @@ export interface ReviewSource {
   listDecks(): Promise<{ items: DeckSummary[] }>;
   getQueue(input: { deckId: string }): Promise<QueueResponse>;
   reviewCard(input: { id: string; rating: Grade }): Promise<QueueResponse>;
+  /** Takes back the card's latest review and returns that card as the next one */
+  undoReview(input: { id: string }): Promise<QueueResponse>;
 }
 
 /** The count a card in this state belongs to, where relearning counts as learning */

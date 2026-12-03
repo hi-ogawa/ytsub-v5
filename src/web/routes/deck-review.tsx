@@ -24,6 +24,11 @@ export function DeckReviewPage({ storage }: { storage: CaptionStorage }) {
             rating,
             dayRange: getDayRange(new Date()),
           }),
+        undoReview: ({ id }) =>
+          orpc.cards.undoReview.call({
+            id,
+            dayRange: getDayRange(new Date()),
+          }),
       }}
       storage={storage}
       deckId={deckId!}

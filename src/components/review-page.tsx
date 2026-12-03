@@ -4,6 +4,7 @@ import {
   ChevronUp,
   CircleCheck,
   ExternalLink,
+  Undo2,
 } from "lucide-react";
 import {
   useCallback,
@@ -34,10 +35,7 @@ import { getLangCodeFromVssId } from "../lib/youtube.ts";
 import { CaptionRow } from "./caption-list.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
 import { useScrollOverflow } from "./use-scroll-overflow.ts";
-import {
-  useYouTubePlayer,
-  type YouTubeEmbedPlayer,
-} from "./youtube-player.tsx";
+import { useYouTubePlayer } from "./youtube-player.tsx";
 
 /** Caption rows shown on each side of the word's row */
 const CONTEXT_ROWS = 3;
@@ -91,19 +89,31 @@ export function ReviewPage({
     queryKey: ["review", "decks"],
     queryFn: () => source.listDecks(),
   });
-  const [reviewed, setReviewed] = useState<QueueResponse>();
+  // The response to the last rating or undo, which replaces the query's
+  const [latestResponse, setLatestResponse] = useState<QueueResponse>();
+  const [undoableCardId, setUndoableCardId] = useState<string>();
   const [showBack, setShowBack] = useState(false);
   const reviewMutation = useMutation({
     mutationFn: (input: { id: string; rating: Grade }) =>
       source.reviewCard(input),
-    onSuccess: (next) => {
-      setReviewed(next);
+    onSuccess: (next, { id }) => {
+      setLatestResponse(next);
+      setUndoableCardId(id);
       setShowBack(false);
     },
   });
+  const undoMutation = useMutation({
+    mutationFn: (input: { id: string }) => source.undoReview(input),
+    onSuccess: (next) => {
+      setLatestResponse(next);
+      setUndoableCardId(undefined);
+      setShowBack(false);
+    },
+  });
+  const isPending = reviewMutation.isPending || undoMutation.isPending;
   const [textSize] = captionPanelPreferences.useValue("textSize");
 
-  const response = reviewed ?? queueQuery.data;
+  const response = latestResponse ?? queueQuery.data;
   const card = response?.card;
   const deckName =
     decksQuery.data?.items.find((deck) => deck.id === deckId)?.name ?? "Decks";
@@ -123,10 +133,22 @@ export function ReviewPage({
           </Link>
         ),
         status: response && (
-          <ReviewCountsView
-            counts={response.counts}
-            current={card && getCountKey(card.state)}
-          />
+          <>
+            {undoableCardId && (
+              <button
+                className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
+                title="Undo"
+                disabled={isPending}
+                onClick={() => undoMutation.mutate({ id: undoableCardId })}
+              >
+                <Undo2 className="size-4" />
+              </button>
+            )}
+            <ReviewCountsView
+              counts={response.counts}
+              current={card && getCountKey(card.state)}
+            />
+          </>
         ),
       })}
       {queueQuery.error ? (
@@ -140,7 +162,7 @@ export function ReviewPage({
           storage={storage}
           showBack={showBack}
           onShowBack={() => setShowBack(true)}
-          isRating={reviewMutation.isPending}
+          isPending={isPending}
           onRate={(rating) => reviewMutation.mutate({ id: card.id, rating })}
           videoListHref={videoListHref}
           viewerHref={viewerHref}
@@ -200,7 +222,7 @@ function ReviewSession({
   storage,
   showBack,
   onShowBack,
-  isRating,
+  isPending,
   onRate,
   videoListHref,
   viewerHref,
@@ -210,7 +232,7 @@ function ReviewSession({
   storage: CaptionStorage;
   showBack: boolean;
   onShowBack: () => void;
-  isRating: boolean;
+  isPending: boolean;
   onRate: (rating: Grade) => void;
   videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
@@ -251,6 +273,16 @@ function ReviewSession({
     }
   }, [runtime, player]);
 
+  // The line plays on repeat until it's paused, and the next card can be from the
+  // same video, which keeps the player going. Pausing as soon as a rating or an
+  // undo is pending stops the line at the tap.
+  const canPlay = showBack && !isPending;
+  useEffect(() => {
+    if (!canPlay) {
+      player?.pauseVideo();
+    }
+  }, [canPlay]);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row lg:gap-2 lg:p-2">
       {/* Off screen on the front, so the player stays loaded for the back */}
@@ -286,12 +318,11 @@ function ReviewSession({
         <ReviewCard
           card={card}
           runtime={runtime}
-          player={player}
           session={session}
           bookmark={bookmark}
           showBack={showBack}
           onShowBack={onShowBack}
-          isRating={isRating}
+          isPending={isPending}
           onRate={onRate}
           viewerHref={viewerHref}
         />
@@ -304,23 +335,21 @@ function ReviewSession({
 function ReviewCard({
   card,
   runtime,
-  player,
   session,
   bookmark,
   showBack,
   onShowBack,
-  isRating,
+  isPending,
   onRate,
   viewerHref,
 }: {
   card: QueueCard;
   runtime: CaptionPanelRuntime;
-  player?: YouTubeEmbedPlayer;
   session: CaptionSession;
   bookmark: ExtensionBookmark;
   showBack: boolean;
   onShowBack: () => void;
-  isRating: boolean;
+  isPending: boolean;
   onRate: (rating: Grade) => void;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
@@ -330,11 +359,6 @@ function ReviewCard({
   function onShowAnswer() {
     onShowBack();
     runtime.repeatRow(bookmark.captionIndex);
-  }
-
-  function onRateCard(rating: Grade) {
-    player?.pauseVideo();
-    onRate(rating);
   }
 
   return (
@@ -363,11 +387,11 @@ function ReviewCard({
       )}
       <div className="flex-none border-t border-border">
         {showBack ? (
-          <RatingBar disabled={isRating} onRate={onRateCard} />
+          <RatingBar disabled={isPending} onRate={onRate} />
         ) : (
           <button
             className="h-10 w-full font-medium hover:bg-muted active:bg-muted disabled:opacity-50"
-            disabled={isRating}
+            disabled={isPending}
             onClick={onShowAnswer}
           >
             Show answer

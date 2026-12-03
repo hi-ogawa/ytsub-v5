@@ -166,6 +166,20 @@ test("review cards from two videos from the deck list", async ({ page }) => {
   await expect(
     page.getByText("You've finished this deck for now"),
   ).toBeVisible();
+
+  // Undo brings it back on its front, and only the last rating can be undone
+  const undoButton = page.getByRole("button", { name: "Undo" });
+  await undoButton.click();
+  await expect(
+    page.getByText(otherBookmark.text, { exact: true }),
+  ).toBeVisible();
+  await expect(header.getByLabel("New 1")).toBeVisible();
+  await expect(undoButton).toBeHidden();
+  await page.getByRole("button", { name: "Show answer" }).click();
+  await page.getByRole("button", { name: "Easy" }).click();
+  await expect(
+    page.getByText("You've finished this deck for now"),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Back to decks" }).click();
   await expect(deckLink.getByLabel("New 0")).toBeVisible();
 });

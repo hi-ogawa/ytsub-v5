@@ -75,6 +75,9 @@ export async function createPreviewReviewSource(options: {
     return { card: queue[0], counts };
   }
 
+  // The card as it was before the review
+  let lastReview: { card: FixtureCard; queue: FixtureCard[] } | undefined;
+
   return {
     listDecks: async () => ({
       items: decks.map(({ id, name, queue }) => ({
@@ -94,10 +97,21 @@ export async function createPreviewReviewSource(options: {
       )!.queue;
       const index = queue.findIndex((card) => card.id === id);
       const [card] = queue.splice(index, 1);
+      lastReview = { card, queue };
       const next = getNextCard(card, rating);
       if (next) {
         queue.splice(Math.min(3, queue.length), 0, next);
       }
+      return getResponse(queue);
+    },
+    undoReview: async ({ id }) => {
+      await delay();
+      const { card, queue } = lastReview!;
+      const index = queue.findIndex((entry) => entry.id === id);
+      if (index >= 0) {
+        queue.splice(index, 1);
+      }
+      queue.unshift(card);
       return getResponse(queue);
     },
   };

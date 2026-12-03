@@ -7,6 +7,7 @@ import {
   defineChrono,
   defineScheduler,
   type Grade,
+  Rating,
   State,
 } from "ts-fsrs";
 import {
@@ -31,6 +32,7 @@ type CardSchedule = Omit<
   "id" | "deckId" | "bookmarkId" | "createdAt" | "updatedAt"
 >;
 type ScheduledCard = Pick<CardRow, "id"> & CardSchedule;
+type ReviewLogRow = typeof reviewLogs.$inferSelect;
 type ReviewLogInsert = typeof reviewLogs.$inferInsert;
 
 /** Anki's default, which brings a card rated Again back in the same session */
@@ -371,6 +373,29 @@ export function scheduleReview({
     difficultyAfter: update.difficulty,
   };
   return { update, log };
+}
+
+/** The card's state before the review in `log`, which must be its latest */
+export function revertReview({
+  card,
+  log,
+}: {
+  card: CardRow;
+  log: ReviewLogRow;
+}): CardSchedule {
+  // The log doesn't hold the counts, so they follow how ts-fsrs raises them
+  const isLapse = log.state === State.Review && log.rating === Rating.Again;
+  return {
+    state: log.state,
+    due: log.due,
+    stability: log.stability,
+    difficulty: log.difficulty,
+    scheduledDays: log.scheduledDays,
+    learningStep: log.learningStep,
+    reps: card.reps - 1,
+    lapses: card.lapses - (isLapse ? 1 : 0),
+    lastReview: log.lastReview,
+  };
 }
 
 function toSchedulerCard({

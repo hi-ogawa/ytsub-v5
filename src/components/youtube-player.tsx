@@ -25,7 +25,7 @@ export interface YouTubePlayer {
 }
 
 /** The IFrame API's player, which can also switch videos */
-export interface YouTubeEmbedPlayer extends YouTubePlayer {
+interface YouTubeEmbedPlayer extends YouTubePlayer {
   /** Loads the video paused at `startSeconds`, replacing the current one */
   cueVideoById(options: { videoId: string; startSeconds?: number }): void;
 }
