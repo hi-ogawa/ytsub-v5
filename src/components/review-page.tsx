@@ -333,6 +333,17 @@ function ReviewCard({
     });
   }, [player, card.id, showBack]);
 
+  // A reveal tapped before the player was ready, as on a phone right after the
+  // review opens, set the repeat but couldn't play, so the line starts once the
+  // player arrives. Outside the tap, a mobile browser may still block it, which
+  // leaves the row's own tap to play.
+  useEffect(() => {
+    if (player && showBack) {
+      player.seekTo(session.rows[bookmark.captionIndex].begin, true);
+      player.playVideo();
+    }
+  }, [player]);
+
   function onShowAnswer() {
     onShowBack();
     runtime.toggleRepeat(bookmark.captionIndex);
@@ -371,14 +382,12 @@ function ReviewCard({
         {showBack ? (
           <RatingBar disabled={isRating} onRate={onRateCard} />
         ) : (
-          // Revealing the back plays the video inside its tap, which reaches
-          // the player only once the embed is ready, a few seconds on a phone
           <button
             className="h-10 w-full font-medium hover:bg-muted active:bg-muted disabled:opacity-50"
-            disabled={!player || isRating}
+            disabled={isRating}
             onClick={onShowAnswer}
           >
-            {player ? "Show answer" : "Loading video…"}
+            Show answer
           </button>
         )}
       </div>

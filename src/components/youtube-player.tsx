@@ -34,7 +34,8 @@ export interface YouTubeEmbedPlayer extends YTPlayer {
 
 let iframeApiPromise: Promise<void> | undefined;
 
-function loadYoutubeIframeApi(): Promise<void> {
+/** Starts loading the API once, so a page can begin before it shows a player */
+export function loadYoutubeIframeApi(): Promise<void> {
   if (iframeApiPromise) {
     return iframeApiPromise;
   }

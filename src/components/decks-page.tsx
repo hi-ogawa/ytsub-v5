@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Layers, Loader2 } from "lucide-react";
+import { useEffect } from "react";
 import { Link } from "react-router";
 import type { ReviewSource } from "../lib/scheduling.ts";
 import { ReviewCountsView } from "./review-counts.tsx";
+import { loadYoutubeIframeApi } from "./youtube-player.tsx";
 
 export function DecksPage({
   source,
@@ -17,6 +19,12 @@ export function DecksPage({
     queryFn: () => source.listDecks(),
     staleTime: 0,
   });
+
+  // A phone takes seconds to load the YouTube API, so it starts before a
+  // review opens
+  useEffect(() => {
+    loadYoutubeIframeApi();
+  }, []);
 
   return (
     <div className="mx-auto max-w-5xl p-4 sm:p-8">
