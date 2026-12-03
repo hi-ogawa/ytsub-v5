@@ -8,7 +8,6 @@ import {
   type Page,
   test,
 } from "@playwright/test";
-import { mockYouTubePlayer } from "./youtube-player-mock.ts";
 
 export const execAsync = promisify(exec);
 
@@ -124,24 +123,6 @@ export async function login(page: Page, options?: { username?: string }) {
       await page.getByPlaceholder("Password").fill("devpassword");
       await page.getByRole("button", { name: "Login" }).click();
       await expect(page).toHaveURL("/");
-    },
-    { box: true },
-  );
-}
-
-/**
- * Log in as the seed user, pull the seed video from its sync badge, and open
- * it in the viewer. Requires setupDb({ seed: true }) beforehand.
- */
-export async function openPulledVideo(page: Page, youtubeId: string) {
-  await test.step(
-    "Open pulled video",
-    async () => {
-      await mockYouTubePlayer(page);
-      await login(page);
-      await pullVideo(page, youtubeId);
-      await page.getByTestId(`video-card-${youtubeId}`).click();
-      await expect(page).toHaveURL(`/videos/${youtubeId}`);
     },
     { box: true },
   );
