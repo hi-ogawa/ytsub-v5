@@ -13,7 +13,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Link } from "react-router";
-import { type Grade, Rating, type State } from "ts-fsrs";
+import { type Grade, Rating } from "ts-fsrs";
 import { captionPanelPreferences } from "../lib/caption-panel-preferences.ts";
 import {
   type CaptionSession,
@@ -24,7 +24,12 @@ import {
   type ExtensionBookmark,
   indexBookmarks,
 } from "../lib/extension-bookmarks.ts";
-import { getCountKey, type ReviewCounts } from "../lib/scheduling.ts";
+import {
+  getCountKey,
+  type QueueCard,
+  type QueueResponse,
+  type ReviewSource,
+} from "../lib/scheduling.ts";
 import { getLangCodeFromVssId } from "../lib/youtube.ts";
 import { CaptionRow } from "./caption-list.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
@@ -33,33 +38,6 @@ import {
   useYouTubePlayer,
   type YouTubeEmbedPlayer,
 } from "./youtube-player.tsx";
-
-/**
- * A card in the review queue, pointing at its bookmark in the local session.
- * Its video is null when the bookmark is gone from the server.
- */
-export type QueueCard = {
-  id: string;
-  bookmarkId: string;
-  youtubeId: string | null;
-  state: State;
-};
-
-/** The next card, absent once today's queue is finished, with today's counts */
-export type QueueResponse = { card?: QueueCard; counts: ReviewCounts };
-
-export type DeckSummary = { id: string; name: string; counts: ReviewCounts };
-
-/**
- * The deck and card calls the review screens make. The server owns the queue,
- * so each call returns the next card and the counts instead of the client
- * scheduling anything.
- */
-export interface ReviewSource {
-  listDecks(): Promise<{ items: DeckSummary[] }>;
-  getQueue(input: { deckId: string }): Promise<QueueResponse>;
-  reviewCard(input: { id: string; rating: Grade }): Promise<QueueResponse>;
-}
 
 /** Caption rows shown on each side of the word's row */
 const CONTEXT_ROWS = 3;

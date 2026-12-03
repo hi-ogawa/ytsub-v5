@@ -1,11 +1,12 @@
 import { type Grade, Rating, State } from "ts-fsrs";
-import type {
-  QueueCard,
-  QueueResponse,
-  ReviewSource,
-} from "../../components/review-page.tsx";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
-import { getCountKey, type ReviewCounts } from "../../lib/scheduling.ts";
+import {
+  getCountKey,
+  type QueueCard,
+  type QueueResponse,
+  type ReviewCounts,
+  type ReviewSource,
+} from "../../lib/scheduling.ts";
 
 type FixtureCard = QueueCard & { step: number };
 
