@@ -213,9 +213,9 @@ export function createScheduler(deck: DeckRow) {
 type Scheduler = Awaited<ReturnType<typeof createScheduler>>;
 
 /**
- * Replay a card's reviews in time order from a new card, as if each had been
- * made in the app, returning the card's resulting state and a log row per
- * review. A card with no reviews stays new, due at `now`.
+ * Replay a card's reviews in time order, starting from a new card due at
+ * `now`, as if each had been made in the app. Returns the card's resulting
+ * state and a log row per review.
  */
 export function replayReviews({
   scheduler,
@@ -230,14 +230,10 @@ export function replayReviews({
   reviews: { rating: Grade; reviewedAt: Date }[];
   now: Date;
 }) {
-  const sorted = reviews.toSorted(
-    (a, b) => a.reviewedAt.getTime() - b.reviewedAt.getTime(),
-  );
   let card: ScheduledCard = {
     id: cardId,
     state: State.New,
-    // A new card is due from when it was first reviewed
-    due: (sorted[0]?.reviewedAt ?? now).toISOString(),
+    due: now.toISOString(),
     stability: 0,
     difficulty: 0,
     scheduledDays: 0,
@@ -247,6 +243,9 @@ export function replayReviews({
     lastReview: null,
   };
   const logs: ReviewLogInsert[] = [];
+  const sorted = reviews.toSorted(
+    (a, b) => a.reviewedAt.getTime() - b.reviewedAt.getTime(),
+  );
   for (const review of sorted) {
     const { update, log } = scheduleReview({
       scheduler,

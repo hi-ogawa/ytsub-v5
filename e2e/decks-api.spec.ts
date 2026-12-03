@@ -196,7 +196,8 @@ test("import cards with their review history", async ({ request }) => {
       rating: Rating.Again,
       reviewed_at: at(0),
       state: State.New,
-      due: at(0),
+      // The import time
+      due: expect.any(String),
       state_after: State.Learning,
       due_after: at(1),
     },
