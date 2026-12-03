@@ -156,3 +156,14 @@ export function createCheckpoint(): (label: string) => void {
     console.log(`[${Math.round(performance.now() - startedAt)}ms] ${label}`);
   };
 }
+
+/** A random suffix that keeps test usernames and YouTube ids unique */
+export const uid = () => Math.random().toString(36).slice(2);
+
+/** The caption track fields a test video needs, for a ko and en video */
+export const DEFAULT_TRACK_FIELDS = {
+  language1: "ko",
+  language2: "en",
+  vssId1: ".ko",
+  vssId2: ".en",
+};
