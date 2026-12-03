@@ -1,10 +1,7 @@
 import z from "zod";
 
-/**
- * A whole video as the clients push it and as `import.json` holds it. The
- * server's import takes it as input, so a file that parses here imports there.
- */
-export const exportDataSchema = z.object({
+/** The input of `videos/importVideo`, a whole video as a push or an agent sends it */
+export const importVideoInputSchema = z.object({
   video: z.object({
     youtubeId: z.string(),
     title: z.string(),
@@ -49,7 +46,7 @@ export const exportDataSchema = z.object({
     .default([]),
 });
 
-export type ExportData = z.input<typeof exportDataSchema>;
+export type ImportVideoInput = z.input<typeof importVideoInputSchema>;
 
 /** A video as the server stores it, which pull and the video list return */
 export interface ServerVideo {

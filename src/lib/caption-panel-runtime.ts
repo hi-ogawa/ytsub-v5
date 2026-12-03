@@ -6,14 +6,14 @@ import { type MergedCaption, mergeCaptions } from "./caption-merge.ts";
 import {
   getInitialTracks,
   saveSelectedTracks,
-  sessionToExportData,
+  sessionToImportVideoInput,
 } from "./caption-session.ts";
 import type {
   CaptionStorage,
   PersistedCaptionSession,
 } from "./caption-storage.ts";
 import type { ExtensionBookmark } from "./extension-bookmarks.ts";
-import type { ExportData } from "./video-data.ts";
+import type { ImportVideoInput } from "./video-data.ts";
 import {
   type Json3File,
   type YouTubeCaptionTrack,
@@ -267,9 +267,9 @@ export class CaptionPanelRuntime {
     await this.updateSession({ bookmarks: [] });
   }
 
-  toExportData(options?: { editedAt?: string }): ExportData {
+  toImportVideoInput(options?: { editedAt?: string }): ImportVideoInput {
     const session = this.getSession();
-    return sessionToExportData(
+    return sessionToImportVideoInput(
       {
         ...session.video,
         language1: getLangCodeFromVssId(session.vssId1),

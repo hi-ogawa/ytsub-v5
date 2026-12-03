@@ -3,7 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import {
   serverSessionToLocal,
-  sessionToExportData,
+  sessionToImportVideoInput,
 } from "../lib/caption-session.ts";
 import {
   type CaptionStorage,
@@ -78,7 +78,7 @@ export function useVideoListSync(storage: CaptionStorage) {
         throw new Error("No local index entry found");
       }
       const result = await orpc.videos.importVideo.call(
-        sessionToExportData(session, { editedAt: entry.editedAt }),
+        sessionToImportVideoInput(session, { editedAt: entry.editedAt }),
       );
       await storage.markSynced({ youtubeId, editedAt: result.editedAt });
     });

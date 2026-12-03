@@ -1,6 +1,6 @@
 // Background service worker. docs/extension-runtime.md explains its role.
 
-import { sessionToExportData } from "../lib/caption-session.ts";
+import { sessionToImportVideoInput } from "../lib/caption-session.ts";
 import { serverSessionToLocal } from "../lib/caption-session.ts";
 import { idbCaptionStorage } from "../lib/caption-storage-idb.ts";
 import { orpc, setRpcConfig } from "../lib/rpc-client.ts";
@@ -38,7 +38,7 @@ export const bgRpcHandlers = {
       throw new Error("No local index entry found");
     }
     const result = await orpc.videos.importVideo.call(
-      sessionToExportData(session, { editedAt: entry.editedAt }),
+      sessionToImportVideoInput(session, { editedAt: entry.editedAt }),
     );
     return { editedAt: result.editedAt };
   },

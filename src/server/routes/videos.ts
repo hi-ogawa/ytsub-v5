@@ -4,7 +4,7 @@ import z from "zod";
 import {
   type ServerSession,
   type ServerVideo,
-  exportDataSchema,
+  importVideoInputSchema,
 } from "../../lib/video-data.ts";
 import { authed } from "../auth.ts";
 import {
@@ -212,7 +212,7 @@ export const videosRouter = authed.router({
     }),
 
   importVideo: authed
-    .input(exportDataSchema)
+    .input(importVideoInputSchema)
     .handler(async ({ input, context }) => {
       // Upsert video
       const editedAt = input.video.editedAt ?? ISO_NOW;

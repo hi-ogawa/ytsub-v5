@@ -5,7 +5,7 @@ import type {
   PersistedCaptionSession,
 } from "./caption-storage.ts";
 import type { ExtensionBookmark } from "./extension-bookmarks.ts";
-import type { ExportData, ServerSession } from "./video-data.ts";
+import type { ImportVideoInput, ServerSession } from "./video-data.ts";
 import { type YouTubeCaptionTrack, pickBestTrack } from "./youtube.ts";
 
 // --- Track preference persistence ---
@@ -45,7 +45,7 @@ export function saveSelectedTracks({
 
 // --- Export ---
 
-export function sessionToExportData(
+export function sessionToImportVideoInput(
   session: {
     youtubeId: string;
     title: string;
@@ -60,7 +60,7 @@ export function sessionToExportData(
     bookmarks: ExtensionBookmark[];
   },
   options?: { editedAt?: string },
-): ExportData {
+): ImportVideoInput {
   return {
     video: {
       youtubeId: session.youtubeId,
@@ -95,11 +95,11 @@ export function sessionToExportData(
   };
 }
 
-// --- Import (export data → local storage) ---
+// --- Import (importVideo input → local storage) ---
 
-export async function importExportData(
+export async function saveImportVideoInput(
   storage: CaptionStorage,
-  data: ExportData,
+  data: ImportVideoInput,
 ): Promise<void> {
   const session: PersistedCaptionSession = {
     youtubeId: data.video.youtubeId,
