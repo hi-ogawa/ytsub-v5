@@ -5,20 +5,20 @@ import z from "zod";
 import type { DeckSummary } from "../../lib/scheduling.ts";
 import { authed } from "../auth.ts";
 import { db } from "../db.ts";
-import { dayRangeSchema, getQueue } from "../scheduling.ts";
+import { DAY_RANGE_SCHEMA, getQueue } from "../scheduling.ts";
 import { decks } from "../schema.ts";
 
 /** A learning step as ts-fsrs takes it, such as `1m`, `10m`, or `1d` */
-const stepSchema = z
+const STEP_SCHEMA = z
   .string()
   .regex(/^\d+(\.\d+)?[mhd]$/)
   .transform((step) => step as StepUnit);
 
-const deckOptionsSchema = z.object({
+const DECK_OPTIONS_SCHEMA = z.object({
   newPerDay: z.number().int().min(0),
   reviewsPerDay: z.number().int().min(0),
-  learningSteps: z.array(stepSchema),
-  relearningSteps: z.array(stepSchema),
+  learningSteps: z.array(STEP_SCHEMA),
+  relearningSteps: z.array(STEP_SCHEMA),
   // Anki's allowed range
   desiredRetention: z.number().min(0.7).max(0.99),
 });
@@ -39,7 +39,7 @@ export const decksRouter = authed.router({
     }),
 
   listDecks: authed
-    .input(z.object({ dayRange: dayRangeSchema }))
+    .input(z.object({ dayRange: DAY_RANGE_SCHEMA }))
     .handler(async ({ input, context }): Promise<{ items: DeckSummary[] }> => {
       const rows = await db
         .select()
@@ -86,7 +86,7 @@ export const decksRouter = authed.router({
       z.object({
         id: z.string(),
         name: z.string().min(1).optional(),
-        options: deckOptionsSchema.partial().optional(),
+        options: DECK_OPTIONS_SCHEMA.partial().optional(),
       }),
     )
     .handler(async ({ input, context }) => {

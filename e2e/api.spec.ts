@@ -640,7 +640,7 @@ test.describe("bookmarks API", () => {
 async function importBookmarks(request: any, count: number): Promise<string[]> {
   const ids = Array.from({ length: count }, () => crypto.randomUUID());
   await callApi(request, "videos/importVideo", {
-    video: { youtubeId: `cards-${uid()}`, title: "V", ...defaultTrackFields },
+    video: { youtubeId: `cards-${uid()}`, title: "V", ...DEFAULT_TRACK_FIELDS },
     captions: ids.map((_, i) => ({
       idx: i,
       begin: i,
