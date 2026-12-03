@@ -8,7 +8,7 @@ import {
   type DeckSummary,
 } from "../../lib/scheduling.ts";
 import { authed } from "../auth.ts";
-import { db } from "../db.ts";
+import { db, ISO_NOW } from "../db.ts";
 import { getQueue } from "../scheduling.ts";
 import { decks } from "../schema.ts";
 
@@ -105,7 +105,7 @@ export const decksRouter = authed.router({
         }
         const [row] = await db
           .update(decks)
-          .set(updates)
+          .set({ ...updates, updatedAt: ISO_NOW })
           .where(and(eq(decks.id, input.id), eq(decks.userId, context.userId)))
           .returning({ id: decks.id, name: decks.name });
         if (!row) {

@@ -13,7 +13,10 @@ import { bookmarks, cards, decks, reviewLogs, videos } from "./schema.ts";
 type DeckRow = typeof decks.$inferSelect;
 type CardRow = typeof cards.$inferSelect;
 /** The card's scheduler state, which a review rewrites */
-type CardSchedule = Omit<CardRow, "id" | "deckId" | "bookmarkId">;
+type CardSchedule = Omit<
+  CardRow,
+  "id" | "deckId" | "bookmarkId" | "createdAt" | "updatedAt"
+>;
 type ReviewLogInsert = typeof reviewLogs.$inferInsert;
 
 /** Anki's default, which brings a card rated Again back in the same session */

@@ -1,5 +1,6 @@
 -- Option defaults are Anki's deck option defaults. Steps are ts-fsrs step
--- strings in a JSON array.
+-- strings in a JSON array. Timestamps in these tables are ISO strings to the
+-- millisecond, so they compare as text.
 CREATE TABLE decks (
   id TEXT PRIMARY KEY NOT NULL,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -9,13 +10,13 @@ CREATE TABLE decks (
   learning_steps TEXT NOT NULL DEFAULT '["1m","10m"]',
   relearning_steps TEXT NOT NULL DEFAULT '["10m"]',
   desired_retention REAL NOT NULL DEFAULT 0.9,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
 CREATE INDEX idx_decks_user ON decks(user_id);
 
--- The scheduler state is ts-fsrs's card, with timestamps as ISO strings to the
--- millisecond, so they compare as text. bookmark_id has no foreign key, so a
+-- The scheduler state is ts-fsrs's card. bookmark_id has no foreign key, so a
 -- push that deletes and re-inserts a bookmark leaves its card in place.
 CREATE TABLE cards (
   id TEXT PRIMARY KEY NOT NULL,
@@ -30,6 +31,8 @@ CREATE TABLE cards (
   reps INTEGER NOT NULL DEFAULT 0,
   lapses INTEGER NOT NULL DEFAULT 0,
   last_review TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   UNIQUE(deck_id, bookmark_id)
 );
 
