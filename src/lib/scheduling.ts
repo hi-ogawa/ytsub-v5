@@ -102,7 +102,7 @@ const ROLLOVER_HOUR = 4;
  * takes. Both ends are computed in local time, because a day across a
  * daylight-saving change isn't 24 hours long.
  */
-export function getDayRange(now: Date): { start: string; end: string } {
+export function getDayRange(now: Date): z.input<typeof DAY_RANGE_SCHEMA> {
   const start = new Date(now);
   start.setHours(ROLLOVER_HOUR, 0, 0, 0);
   if (start > now) {
