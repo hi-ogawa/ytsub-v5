@@ -237,8 +237,10 @@ function ReviewSession({
   const bookmark = session?.bookmarks.find(
     (entry) => entry.id === card.bookmarkId,
   );
+  // Cueing loads only the video's thumbnail, and the reveal's play fetches it
   useEffect(() => {
     if (player) {
+      player.cueVideoById({ videoId: youtubeId });
       return runtime.attachPlayer(player);
     }
   }, [runtime, player]);
@@ -316,37 +318,12 @@ function ReviewCard({
   onRate: (rating: Grade) => void;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
-  // Each front cues its card's video at the word's line, so revealing the
-  // back only has to play it, inside the tap that mobile browsers require for
-  // playback.
-  useEffect(() => {
-    if (!player || showBack) {
-      return;
-    }
-    player.cueVideoById({
-      videoId: session.video.youtubeId,
-      startSeconds: session.rows[bookmark.captionIndex].begin,
-    });
-    runtime.playbackStore.update({
-      currentIndex: bookmark.captionIndex,
-      repeatIndex: undefined,
-    });
-  }, [player, card.id, showBack]);
-
-  // A reveal tapped before the player was ready, as on a phone right after the
-  // review opens, set the repeat but couldn't play, so the line starts once the
-  // player arrives. Outside the tap, a mobile browser may still block it, which
-  // leaves the row's own tap to play.
-  useEffect(() => {
-    if (player && showBack) {
-      player.seekTo(session.rows[bookmark.captionIndex].begin, true);
-      player.playVideo();
-    }
-  }, [player]);
-
+  // Mobile browsers play with sound only from a tap, so the reveal plays the
+  // line from its handler. A card rated Again comes back with its row still
+  // repeating, which plays again rather than toggling off.
   function onShowAnswer() {
     onShowBack();
-    runtime.toggleRepeat(bookmark.captionIndex);
+    runtime.repeatRow(bookmark.captionIndex);
   }
 
   function onRateCard(rating: Grade) {
