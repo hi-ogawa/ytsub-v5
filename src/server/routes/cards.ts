@@ -80,6 +80,8 @@ export const cardsRouter = authed.router({
             ),
           }),
         ),
+        // When the client's current day started, not the day of the reviews
+        dayStart: TIMESTAMP_SCHEMA,
       }),
     )
     .handler(
@@ -103,7 +105,10 @@ export const cardsRouter = authed.router({
           deckId: deck.id,
           bookmarkIds,
         });
-        const scheduler = await createScheduler(deck);
+        const scheduler = createScheduler({
+          deck,
+          dayStart: input.dayStart,
+        });
         const now = new Date();
         const cardRows: (typeof cards.$inferInsert)[] = [];
         const logRows: (typeof reviewLogs.$inferInsert)[] = [];
@@ -228,7 +233,10 @@ export const cardsRouter = authed.router({
       }
       const now = new Date();
       const { update, log } = scheduleReview({
-        scheduler: await createScheduler(row.deck),
+        scheduler: createScheduler({
+          deck: row.deck,
+          dayStart: input.dayRange.start,
+        }),
         deck: row.deck,
         card: row.card,
         rating: input.rating as Grade,
