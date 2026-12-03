@@ -15,7 +15,7 @@ import {
   test,
 } from "./helper";
 
-const fixtureEntries = [
+const FIXTURE_ENTRIES = [
   {
     youtubeId: "abc123",
     title: "Test Video One",
@@ -149,7 +149,7 @@ for (const { choice, button } of [
 
 test("shows local entries without login", async ({ page, extensionId }) => {
   await gotoBookmarks(page, extensionId);
-  await seedVideoIndex(page, fixtureEntries);
+  await seedVideoIndex(page, FIXTURE_ENTRIES);
 
   await expect(page.getByText("Test Video One")).toBeVisible();
   await expect(page.getByText("Test Video Two")).toBeVisible();
@@ -160,7 +160,7 @@ test("shows local entries without login", async ({ page, extensionId }) => {
   // Each card shows its edit time
   await expect(
     page.getByTestId("video-card-abc123").getByTestId("edited-at"),
-  ).toHaveAttribute("datetime", fixtureEntries[0].editedAt);
+  ).toHaveAttribute("datetime", FIXTURE_ENTRIES[0].editedAt);
 });
 
 test("shows local entries with sync badges after login", async ({
@@ -169,7 +169,7 @@ test("shows local entries with sync badges after login", async ({
 }) => {
   await setupDb({ seed: true });
   await gotoBookmarks(page, extensionId);
-  await seedVideoIndex(page, fixtureEntries);
+  await seedVideoIndex(page, FIXTURE_ENTRIES);
 
   // Entries visible before login
   await expect(page.getByText("Test Video One")).toBeVisible();
@@ -216,7 +216,7 @@ test("server errors show a notice over the local list", async ({
   // A failed auth check shows the notice over the local list
   await page.route("**/api/auth/check", (route) => route.abort());
   await gotoBookmarks(page, extensionId);
-  await seedVideoIndex(page, fixtureEntries);
+  await seedVideoIndex(page, FIXTURE_ENTRIES);
   await expectNotice();
   await expect(notice).toContainText("Couldn't load videos from the server");
   await expect(page.getByText("Test Video One")).toBeVisible();
@@ -262,7 +262,7 @@ test("load, login, logout", async ({ page, extensionId }) => {
 
 test("delete removes video from list", async ({ page, extensionId }) => {
   await gotoBookmarks(page, extensionId);
-  await seedVideoIndex(page, fixtureEntries);
+  await seedVideoIndex(page, FIXTURE_ENTRIES);
 
   // Both entries visible
   await expect(page.getByText("Test Video One")).toBeVisible();

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { importExportData } from "../lib/caption-session.ts";
+import { saveImportVideoInput } from "../lib/caption-session.ts";
 import type { CaptionStorage } from "../lib/caption-storage.ts";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog.tsx";
 
@@ -51,9 +51,9 @@ export function ImportDialog({
     setImporting(true);
     setImportError("");
     try {
-      await importExportData(
+      await saveImportVideoInput(
         storage,
-        parsed as Parameters<typeof importExportData>[1],
+        parsed as Parameters<typeof saveImportVideoInput>[1],
       );
       onOpenChange(false);
       setParsed(undefined);

@@ -96,7 +96,7 @@ export function SettingsDropdown({
           onClick={() => {
             downloadText({
               filename: `import-${runtime.youtubeId}.json`,
-              text: JSON.stringify(runtime.toExportData(), null, 2),
+              text: JSON.stringify(runtime.toImportVideoInput(), null, 2),
               type: "application/json",
             });
           }}

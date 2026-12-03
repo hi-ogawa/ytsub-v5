@@ -1,27 +1,27 @@
 import type { VideoListEntry } from "../../components/use-video-list-sync.ts";
-import {
-  type ExportData,
-  importExportData,
-} from "../../lib/caption-session.ts";
+import { saveImportVideoInput } from "../../lib/caption-session.ts";
+import type { ImportVideoInput } from "../../lib/video-data.ts";
 import { MemoryCaptionStorage } from "./memory-caption-storage.ts";
 
 /** The videos the e2e database is seeded with */
-const seedVideos = Object.values(
-  import.meta.glob<ExportData>("/scripts/db-seed-json/*/import.json", {
+const SEED_VIDEOS = Object.values(
+  import.meta.glob<ImportVideoInput>("/scripts/db-seed-json/*/import.json", {
     eager: true,
     import: "default",
   }),
 );
 
-export const previewVideoIds = seedVideos.map((data) => data.video.youtubeId);
+export const PREVIEW_VIDEO_IDS = SEED_VIDEOS.map(
+  (data) => data.video.youtubeId,
+);
 
 /** A video only on the server, which the list offers to pull */
-export const previewServerOnlyVideoId = "aK8Yh3RTBUY";
+export const PREVIEW_SERVER_ONLY_VIDEO_ID = "aK8Yh3RTBUY";
 
 export async function createPreviewStorage() {
   const storage = new MemoryCaptionStorage();
-  for (const data of seedVideos) {
-    await importExportData(storage, data);
+  for (const data of SEED_VIDEOS) {
+    await saveImportVideoInput(storage, data);
   }
   return storage;
 }
@@ -32,7 +32,7 @@ export async function createPreviewStorage() {
  */
 export function createPreviewListEntries(): VideoListEntry[] {
   const statuses = ["synced", "push", "conflict"] as const;
-  const localEntries = seedVideos.map((data, index) => ({
+  const localEntries = SEED_VIDEOS.map((data, index) => ({
     youtubeId: data.video.youtubeId,
     title: data.video.title,
     channelName: data.video.channelName ?? "",
@@ -43,7 +43,7 @@ export function createPreviewListEntries(): VideoListEntry[] {
   return [
     ...localEntries,
     {
-      youtubeId: previewServerOnlyVideoId,
+      youtubeId: PREVIEW_SERVER_ONLY_VIDEO_ID,
       title:
         "260302 타이베이콘서트를 마무리하며. | 유연 코스모 라이브 | YooYeon Cosmo LIVE",
       channelName: "주주",
