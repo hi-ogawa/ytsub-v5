@@ -5,7 +5,7 @@ import {
   CaptionPanel,
 } from "../../components/caption-panel.tsx";
 import {
-  type YouTubePlayer,
+  type YTPlayer,
   useYouTubePlayer,
 } from "../../components/youtube-player.tsx";
 import { CaptionPanelRuntime } from "../../lib/caption-panel-runtime.ts";
@@ -113,7 +113,7 @@ function ViewerCaptionPanel({
   storage: CaptionStorage;
   youtubeId: string;
   startTime?: number;
-  player?: YouTubePlayer;
+  player?: YTPlayer;
   useSync: UseSync;
   bookmarksPageTarget: BookmarksPageTarget;
 }) {

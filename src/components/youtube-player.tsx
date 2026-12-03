@@ -30,7 +30,7 @@ export interface YouTubeCueOptions {
   startSeconds?: number;
 }
 
-export interface YouTubePlayer {
+export interface YTPlayer {
   playVideo(): void;
   pauseVideo(): void;
   seekTo(seconds: number, allowSeekAhead?: boolean): void;
@@ -40,7 +40,7 @@ export interface YouTubePlayer {
 }
 
 /** The IFrame API's player, which can also switch videos */
-export interface YouTubeEmbedPlayer extends YouTubePlayer {
+export interface YouTubeEmbedPlayer extends YTPlayer {
   /** Loads the video paused at `startSeconds`, replacing the current one */
   cueVideoById(options: YouTubeCueOptions): void;
 }

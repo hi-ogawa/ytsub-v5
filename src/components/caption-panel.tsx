@@ -16,7 +16,7 @@ import {
 } from "./settings-menu.tsx";
 import { SyncIndicator } from "./sync-indicator.tsx";
 import { TrackPicker } from "./track-picker.tsx";
-import type { YouTubePlayer } from "./youtube-player.tsx";
+import type { YTPlayer } from "./youtube-player.tsx";
 
 /**
  * How the caption panel opens the bookmarks page. The web app links to its
@@ -34,7 +34,7 @@ export function CaptionPanel({
   bookmarksPageTarget,
 }: {
   runtime: CaptionPanelRuntime;
-  player?: YouTubePlayer;
+  player?: YTPlayer;
   useSync: UseSync;
   bookmarksPageTarget: BookmarksPageTarget;
 }) {
