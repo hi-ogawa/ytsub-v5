@@ -39,6 +39,16 @@ async function importBookmarks(
   return ids;
 }
 
+/** January 15 in Seoul, which starts at 4:00 local time */
+const SEOUL_DAY_RANGE = {
+  start: "2026-01-14T19:00:00.000Z",
+  end: "2026-01-15T19:00:00.000Z",
+};
+
+/** The days from a card's last review to its due time */
+const getIntervalDays = (card: { due: string; lastReview: string }) =>
+  (Date.parse(card.due) - Date.parse(card.lastReview)) / (24 * 3600_000);
+
 /** A day from `start` to `end` hours from now, as a client sends it */
 const getDayRange = (start: number, end: number) => {
   const toTime = (hours: number) =>
@@ -138,6 +148,7 @@ test("import cards with their review history", async ({ request }) => {
   const day = 24 * 60;
   const result = await callApi(request, "cards/importCards", {
     deckId: deck.id,
+    dayRange: SEOUL_DAY_RANGE,
     items: [
       { bookmarkId: first, reviews: [] },
       {
@@ -243,6 +254,7 @@ test("import more cards and reviews than one statement's variables hold", async 
   }));
   const result = await callApi(request, "cards/importCards", {
     deckId: deck.id,
+    dayRange: SEOUL_DAY_RANGE,
     items: bookmarkIds.map((bookmarkId) => ({ bookmarkId, reviews })),
   });
   expect(result.created).toHaveLength(30);
@@ -251,6 +263,78 @@ test("import more cards and reviews than one statement's variables hold", async 
   });
   expect(items).toHaveLength(30);
   expect(items.every((c: any) => c.reps === 10)).toBe(true);
+});
+
+test("imported reviews count days from the user's day start", async ({
+  request,
+}) => {
+  const deck = await callApi(request, "decks/createDeck", { name: "Seoul" });
+  const [sameDay, nextDay] = await importBookmarks(request, 2);
+  const toReviews = (times: string[]) =>
+    times.map((reviewedAt) => ({
+      rating: Rating.Good,
+      reviewedAt: new Date(reviewedAt).toISOString(),
+    }));
+  await callApi(request, "cards/importCards", {
+    deckId: deck.id,
+    dayRange: SEOUL_DAY_RANGE,
+    items: [
+      {
+        // One day in Seoul, across midnight UTC
+        bookmarkId: sameDay,
+        reviews: toReviews([
+          "2026-01-10T08:50:00+09:00",
+          "2026-01-10T09:05:00+09:00",
+        ]),
+      },
+      {
+        // Two days in Seoul, on one UTC date
+        bookmarkId: nextDay,
+        reviews: toReviews([
+          "2026-01-10T10:00:00+09:00",
+          "2026-01-11T07:00:00+09:00",
+        ]),
+      },
+    ],
+  });
+  const { items } = await callApi(request, "cards/listCards", {
+    deckId: deck.id,
+  });
+  expect(getIntervalDays(items[0])).toBe(2);
+  // About 7 days, which fuzz moves
+  expect(getIntervalDays(items[1])).toBeGreaterThanOrEqual(5);
+});
+
+test("a review counts days from the user's day start", async ({ request }) => {
+  const deck = await callApi(request, "decks/createDeck", { name: "Today" });
+  const bookmarkIds = await importBookmarks(request, 2);
+  // Both cards were rated Good half an hour ago, and only the day differs
+  const reviewedAt = new Date(Date.now() - 30 * 60_000).toISOString();
+  const { created } = await callApi(request, "cards/importCards", {
+    deckId: deck.id,
+    dayRange: getDayRange(-1, 23),
+    items: bookmarkIds.map((bookmarkId) => ({
+      bookmarkId,
+      reviews: [{ rating: Rating.Good, reviewedAt }],
+    })),
+  });
+  await callApi(request, "cards/reviewCard", {
+    id: created[0].id,
+    rating: Rating.Good,
+    dayRange: getDayRange(-1, 23),
+  });
+  // A day that started a quarter of an hour ago, after the first review
+  await callApi(request, "cards/reviewCard", {
+    id: created[1].id,
+    rating: Rating.Good,
+    dayRange: getDayRange(-0.25, 23.75),
+  });
+  const { items } = await callApi(request, "cards/listCards", {
+    deckId: deck.id,
+  });
+  expect(getIntervalDays(items[0])).toBe(2);
+  // About 7 days, which fuzz moves
+  expect(getIntervalDays(items[1])).toBeGreaterThanOrEqual(5);
 });
 
 test("get and update deck options", async ({ request }) => {

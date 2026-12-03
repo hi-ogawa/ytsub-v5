@@ -23,6 +23,8 @@ type ReviewLogInsert = typeof reviewLogs.$inferInsert;
 /** Anki's default, which brings a card rated Again back in the same session */
 const LEARN_AHEAD_MS = 20 * 60_000;
 
+const DAY_MS = 24 * 60 * 60_000;
+
 const CARD_COLUMNS = {
   id: cards.id,
   deckId: cards.deckId,
@@ -222,12 +224,14 @@ export function replayReviews({
   deck,
   cardId,
   reviews,
+  dayRange,
   now,
 }: {
   scheduler: Scheduler;
   deck: DeckRow;
   cardId: string;
   reviews: { rating: Grade; reviewedAt: Date }[];
+  dayRange: DayRange;
   now: Date;
 }) {
   let card: ScheduledCard = {
@@ -252,6 +256,7 @@ export function replayReviews({
       deck,
       card,
       rating: review.rating,
+      dayRange,
       now: review.reviewedAt,
     });
     card = { id: cardId, ...update };
@@ -260,36 +265,57 @@ export function replayReviews({
   return { card, logs };
 }
 
-/** Compute a review with ts-fsrs, returning the card's new state and the log row */
+/**
+ * Compute a review with ts-fsrs, returning the card's new state and the log
+ * row. Days between reviews are counted in 24-hour steps from the start of
+ * `dayRange`, which is the user's current day even when the review is a past
+ * one. Anki also counts every review's days from the current one, so a past
+ * daylight-saving change or trip moves the boundary of the days before it.
+ */
 export function scheduleReview({
   scheduler,
   deck,
   card,
   rating,
+  dayRange,
   now,
 }: {
   scheduler: Scheduler;
   deck: DeckRow;
   card: ScheduledCard;
   rating: Grade;
+  dayRange: DayRange;
   now: Date;
 }) {
+  // ts-fsrs counts the days between reviews by UTC date, so it gets times
+  // moved back to make the user's day start at midnight UTC
+  const dayOffset = dayRange.start.getTime() % DAY_MS;
+  const toSchedulerTime = (time: Date) => new Date(time.getTime() - dayOffset);
+  const fromSchedulerTime = (time: Date) =>
+    new Date(time.getTime() + dayOffset);
+  const schedulerCard = toSchedulerCard({ card, deck });
   const result = scheduler.review({
-    card: toSchedulerCard({ card, deck }),
+    card: {
+      ...schedulerCard,
+      dueAt: toSchedulerTime(schedulerCard.dueAt),
+      lastReviewAt:
+        schedulerCard.lastReviewAt &&
+        toSchedulerTime(schedulerCard.lastReviewAt),
+    },
     grade: rating,
-    now,
+    now: toSchedulerTime(now),
   });
   const next = result.card;
   const update: CardSchedule = {
     state: next.state,
-    due: next.dueAt.toISOString(),
+    due: fromSchedulerTime(next.dueAt).toISOString(),
     stability: next.stability,
     difficulty: next.difficulty,
     scheduledDays: next.scheduledDays,
     learningStep: next.learningStep,
     reps: next.reps,
     lapses: next.lapses,
-    lastReview: next.lastReviewAt?.toISOString() ?? null,
+    lastReview: now.toISOString(),
   };
   const log: ReviewLogInsert = {
     id: crypto.randomUUID(),

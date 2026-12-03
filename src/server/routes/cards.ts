@@ -80,6 +80,8 @@ export const cardsRouter = authed.router({
             ),
           }),
         ),
+        // The client's current day, not the day of the reviews
+        dayRange: DAY_RANGE_SCHEMA,
       }),
     )
     .handler(
@@ -122,6 +124,7 @@ export const cardsRouter = authed.router({
               rating: review.rating as Grade,
               reviewedAt: review.reviewedAt,
             })),
+            dayRange: input.dayRange,
             now,
           });
           // New cards are inserted in input order, which the queue keeps
@@ -232,6 +235,7 @@ export const cardsRouter = authed.router({
         deck: row.deck,
         card: row.card,
         rating: input.rating as Grade,
+        dayRange: input.dayRange,
         now,
       });
       await db.batch([
