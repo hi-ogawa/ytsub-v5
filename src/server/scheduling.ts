@@ -36,8 +36,6 @@ type ReviewLogInsert = typeof reviewLogs.$inferInsert;
 /** Anki's default, which brings a card rated Again back in the same session */
 const LEARN_AHEAD_MS = 20 * 60_000;
 
-const DAY_MS = 24 * 60 * 60_000;
-
 const CARD_COLUMNS = {
   id: cards.id,
   deckId: cards.deckId,
@@ -254,6 +252,8 @@ export function createScheduler({
 }
 
 type Scheduler = ReturnType<typeof createScheduler>;
+
+const DAY_MS = 24 * 60 * 60_000;
 
 /**
  * ts-fsrs's `dateChrono`, counting days in 24-hour steps from `dayStart`, the
