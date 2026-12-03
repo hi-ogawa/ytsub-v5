@@ -140,7 +140,10 @@ export async function getQueue({
     review: reviewCount.count,
   };
 
-  const learningCard = getEarlierCard(learningCandidate, relearningCandidate);
+  // The earlier of the learning and relearning candidates
+  const learningCard = [learningCandidate, relearningCandidate]
+    .filter((candidate) => candidate !== undefined)
+    .sort((a, b) => (a.due < b.due ? -1 : 1))[0];
   const card =
     // Learning cards come first once they're due
     learningCard && learningCard.due <= now.toISOString()
@@ -152,14 +155,6 @@ export async function getQueue({
         : // With nothing else left, learn ahead
           learningCard;
   return { card, counts };
-}
-
-function getEarlierCard(
-  ...candidates: (QueueCard | undefined)[]
-): QueueCard | undefined {
-  return candidates
-    .filter((candidate) => candidate !== undefined)
-    .sort((a, b) => (a.due < b.due ? -1 : 1))[0];
 }
 
 /** Today's reviews of new cards and of review cards, which count against the daily limits */
