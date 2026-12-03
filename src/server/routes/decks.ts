@@ -2,10 +2,14 @@ import { ORPCError } from "@orpc/server";
 import { and, eq } from "drizzle-orm";
 import type { StepUnit } from "ts-fsrs";
 import z from "zod";
-import type { DeckDetails, DeckSummary } from "../../lib/scheduling.ts";
+import {
+  DAY_RANGE_SCHEMA,
+  type DeckDetails,
+  type DeckSummary,
+} from "../../lib/scheduling.ts";
 import { authed } from "../auth.ts";
 import { db } from "../db.ts";
-import { DAY_RANGE_SCHEMA, getQueue } from "../scheduling.ts";
+import { getQueue } from "../scheduling.ts";
 import { decks } from "../schema.ts";
 
 /** A learning step as ts-fsrs takes it, such as `1m`, `10m`, or `1d` */
