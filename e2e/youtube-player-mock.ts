@@ -8,8 +8,8 @@ import type {
 
 /**
  * Replace the web app's embedded YouTube player with one that only records
- * calls, and keep the page off youtube.com. The player stays unready, as while
- * the embed loads, until the test calls `makeReady`.
+ * calls, and keep the page off youtube.com. The video never plays, and the app
+ * gets no player until the test calls `makeReady`, as while the embed loads.
  */
 export async function mockYouTubePlayer(page: Page) {
   await page.route("https://www.youtube.com/**", async (route) => {

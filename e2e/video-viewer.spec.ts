@@ -47,7 +47,6 @@ test("pulled video opens in the viewer with its bookmarks and session-only setti
 test("?t link marks and shows its caption before the player plays", async ({
   page,
 }) => {
-  // The player never becomes ready, so only the link can pick the caption
   await mockYouTubePlayer(page);
   await login(page);
   await pullVideo(page, SEED_YOUTUBE_ID);
