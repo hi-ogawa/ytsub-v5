@@ -17,19 +17,19 @@ type CardRow = typeof cards.$inferSelect;
 /** Anki's default, which brings a card rated Again back in the same session */
 const LEARN_AHEAD_MS = 20 * 60_000;
 
-const timestampSchema = z.iso.datetime().transform((value) => new Date(value));
+const TIMESTAMP_SCHEMA = z.iso.datetime().transform((value) => new Date(value));
 
 /**
  * The client's current day as a half-open range, which the client computes
  * from its time zone and rollover hour
  */
-export const dayRangeSchema = z
-  .object({ start: timestampSchema, end: timestampSchema })
+export const DAY_RANGE_SCHEMA = z
+  .object({ start: TIMESTAMP_SCHEMA, end: TIMESTAMP_SCHEMA })
   .refine((range) => range.start < range.end, "end must be after start");
 
-type DayRange = z.infer<typeof dayRangeSchema>;
+type DayRange = z.infer<typeof DAY_RANGE_SCHEMA>;
 
-const cardColumns = {
+const CARD_COLUMNS = {
   id: cards.id,
   deckId: cards.deckId,
   bookmarkId: cards.bookmarkId,
@@ -48,7 +48,7 @@ const cardColumns = {
 };
 
 /** A card and the video its bookmark is on, which is null when the bookmark is gone */
-type QueueCard = SelectResultFields<typeof cardColumns>;
+type QueueCard = SelectResultFields<typeof CARD_COLUMNS>;
 
 /** The next card, absent once today's queue is finished, with the cards left today */
 interface Queue {
@@ -56,10 +56,10 @@ interface Queue {
   counts: ReviewCounts;
 }
 
-/** Select cards with their bookmark's video, for `cardColumns` */
+/** Select cards with their bookmark's video, for `CARD_COLUMNS` */
 export function selectCards() {
   return db
-    .select(cardColumns)
+    .select(CARD_COLUMNS)
     .from(cards)
     .leftJoin(bookmarks, eq(cards.bookmarkId, bookmarks.id))
     .leftJoin(videos, eq(bookmarks.videoId, videos.id));

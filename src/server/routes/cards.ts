@@ -6,7 +6,7 @@ import type { QueueResponse } from "../../lib/scheduling.ts";
 import { authed } from "../auth.ts";
 import { CARD_BATCH_SIZE, db, ID_BATCH_SIZE } from "../db.ts";
 import {
-  dayRangeSchema,
+  DAY_RANGE_SCHEMA,
   getQueue,
   scheduleReview,
   selectCards,
@@ -92,7 +92,7 @@ export const cardsRouter = authed.router({
     }),
 
   getQueue: authed
-    .input(z.object({ deckId: z.string(), dayRange: dayRangeSchema }))
+    .input(z.object({ deckId: z.string(), dayRange: DAY_RANGE_SCHEMA }))
     .handler(async ({ input, context }): Promise<QueueResponse> => {
       const deck = await getOwnedDeck({
         deckId: input.deckId,
@@ -127,7 +127,7 @@ export const cardsRouter = authed.router({
         id: z.string(),
         // Again, Hard, Good, and Easy
         rating: z.number().int().min(1).max(4),
-        dayRange: dayRangeSchema,
+        dayRange: DAY_RANGE_SCHEMA,
       }),
     )
     .handler(async ({ input, context }): Promise<QueueResponse> => {

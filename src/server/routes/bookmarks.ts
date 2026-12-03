@@ -1,3 +1,4 @@
+import { ORPCError } from "@orpc/server";
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import z from "zod";
 import { authed } from "../auth.ts";
@@ -18,7 +19,7 @@ async function assertVideoOwner({
     .where(and(eq(videos.id, videoId), eq(videos.userId, userId)))
     .get();
   if (!video) {
-    throw new Error(`Video ${videoId} not found`);
+    throw new ORPCError("NOT_FOUND", { message: `Video ${videoId} not found` });
   }
 }
 
@@ -37,7 +38,9 @@ async function assertBookmarkOwner({
     .where(and(eq(bookmarks.id, bookmarkId), eq(videos.userId, userId)))
     .get();
   if (!row) {
-    throw new Error(`Bookmark ${bookmarkId} not found`);
+    throw new ORPCError("NOT_FOUND", {
+      message: `Bookmark ${bookmarkId} not found`,
+    });
   }
 }
 
@@ -170,10 +173,12 @@ export const bookmarksRouter = authed.router({
         .where(and(eq(bookmarks.id, id), eq(videos.userId, context.userId)))
         .get();
       if (!current) {
-        throw new Error(`Bookmark ${id} not found`);
+        throw new ORPCError("NOT_FOUND", {
+          message: `Bookmark ${id} not found`,
+        });
       }
       if (Object.values(updates).every((v) => v === undefined)) {
-        throw new Error("No fields to update");
+        throw new ORPCError("BAD_REQUEST", { message: "No fields to update" });
       }
       if (updates.text !== undefined || updates.offset !== undefined) {
         assertTextAtOffset({
@@ -188,7 +193,9 @@ export const bookmarksRouter = authed.router({
         .where(eq(bookmarks.id, id))
         .returning();
       if (!row) {
-        throw new Error(`Bookmark ${id} not found`);
+        throw new ORPCError("NOT_FOUND", {
+          message: `Bookmark ${id} not found`,
+        });
       }
       await touchVideo(row.videoId);
       return row;
@@ -206,7 +213,9 @@ export const bookmarksRouter = authed.router({
         .where(eq(bookmarks.id, input.id))
         .returning();
       if (!row) {
-        throw new Error(`Bookmark ${input.id} not found`);
+        throw new ORPCError("NOT_FOUND", {
+          message: `Bookmark ${input.id} not found`,
+        });
       }
       await touchVideo(row.videoId);
       return row;
@@ -224,11 +233,13 @@ function assertTextAtOffset({
   offset: number;
 }) {
   if (rowText === null) {
-    throw new Error("Bookmark has no caption to check its text against");
+    throw new ORPCError("BAD_REQUEST", {
+      message: "Bookmark has no caption to check its text against",
+    });
   }
   if (rowText.slice(offset, offset + text.length) !== text) {
-    throw new Error(
-      `"${text}" not at offset ${offset} in caption: "${rowText}"`,
-    );
+    throw new ORPCError("BAD_REQUEST", {
+      message: `"${text}" not at offset ${offset} in caption: "${rowText}"`,
+    });
   }
 }

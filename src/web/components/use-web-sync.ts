@@ -30,7 +30,7 @@ export function useWebSync({
           throw new Error("No local index entry found");
         }
         return orpc.videos.importVideo.call(
-          runtime.toExportData({ editedAt: entry.editedAt }),
+          runtime.toImportVideoInput({ editedAt: entry.editedAt }),
         );
       },
       fetchSession: async () => {
