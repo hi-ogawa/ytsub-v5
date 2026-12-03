@@ -11,8 +11,8 @@ import { getStartTime, VideoViewer } from "../routes/video-viewer.tsx";
 import {
   createPreviewListEntries,
   createPreviewStorage,
-  previewServerOnlyVideoId,
-  previewVideoIds,
+  PREVIEW_SERVER_ONLY_VIDEO_ID,
+  PREVIEW_VIDEO_IDS,
 } from "./preview-fixtures.ts";
 import { createPreviewReviewSource } from "./preview-review-source.ts";
 
@@ -24,8 +24,8 @@ export async function loader() {
   const storage = await createPreviewStorage();
   const reviewSource = await createPreviewReviewSource({
     storage,
-    youtubeIds: previewVideoIds,
-    serverOnlyYoutubeId: previewServerOnlyVideoId,
+    youtubeIds: PREVIEW_VIDEO_IDS,
+    serverOnlyYoutubeId: PREVIEW_SERVER_ONLY_VIDEO_ID,
   });
   return { storage, reviewSource };
 }
@@ -98,7 +98,7 @@ export function Component() {
         ) : (
           <WatchPreview
             storage={storage}
-            youtubeId={searchParams.get("video") ?? previewVideoIds[0]}
+            youtubeId={searchParams.get("video") ?? PREVIEW_VIDEO_IDS[0]}
             startTime={getStartTime(searchParams)}
             listHref={getPageHref({ page: "list" })}
           />

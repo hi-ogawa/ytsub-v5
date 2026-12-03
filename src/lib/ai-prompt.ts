@@ -16,11 +16,11 @@ export const AI_TASKS = [
 export type AiTask = (typeof AI_TASKS)[number]["task"];
 
 // Split "# --- task-name ---" sections
-const sections: Record<string, string> = {};
+const SECTIONS: Record<string, string> = {};
 for (const chunk of (promptMd as string).split(/^# --- /m).slice(1)) {
   const nl = chunk.indexOf("\n");
   const key = chunk.slice(0, nl).replace(/ ---$/, "").trim();
-  sections[key] = chunk.slice(nl + 1).trim();
+  SECTIONS[key] = chunk.slice(nl + 1).trim();
 }
 
 function formatCaptions(rows: MergedCaption[]): string {
@@ -311,12 +311,12 @@ export function makeAiPrompt(
     vssId2: string;
   },
 ): string {
-  const template = sections[task];
+  const template = SECTIONS[task];
   if (!template) {
     return "";
   }
   const label = AI_TASKS.find((t) => t.task === task)!.label;
-  return `${sections.header}\n\n${template}`
+  return `${SECTIONS.header}\n\n${template}`
     .replace(/\{\{TASK\}\}/g, label)
     .replace(/\{\{VIDEO_ID\}\}/g, session.youtubeId)
     .replace(/\{\{TITLE\}\}/g, session.title)
