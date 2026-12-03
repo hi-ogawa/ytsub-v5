@@ -19,7 +19,7 @@ export function WebAppHeader({
   status,
 }: {
   homeHref: string;
-  /** Where the menu's Decks item goes, which only the preview has so far */
+  /** Where the menu's Decks item goes, absent when logged out */
   decksHref?: string;
   storage: CaptionStorage;
   authenticated: boolean;

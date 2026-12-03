@@ -20,7 +20,12 @@ export function VideoViewerPage({ storage }: { storage: CaptionStorage }) {
 
   return (
     <>
-      <WebAppHeader homeHref="/" storage={storage} authenticated />
+      <WebAppHeader
+        homeHref="/"
+        decksHref="/decks"
+        storage={storage}
+        authenticated
+      />
       <main className="flex-1 overflow-auto">
         {youtubeId ? (
           <VideoViewer

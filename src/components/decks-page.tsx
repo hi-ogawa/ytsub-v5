@@ -10,7 +10,7 @@ export function DecksPage({
   source,
   reviewHref,
 }: {
-  source: ReviewSource;
+  source: Pick<ReviewSource, "listDecks">;
   reviewHref: (deckId: string) => string;
 }) {
   // Reviews change the counts, so coming back to the list refetches them.

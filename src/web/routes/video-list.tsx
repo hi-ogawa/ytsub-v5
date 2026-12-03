@@ -15,7 +15,12 @@ export function VideoListPage({ storage }: { storage: CaptionStorage }) {
   const sync = useVideoListSync(storage);
   return (
     <>
-      <WebAppHeader homeHref="/" storage={storage} authenticated />
+      <WebAppHeader
+        homeHref="/"
+        decksHref="/decks"
+        storage={storage}
+        authenticated
+      />
       <main className="flex-1 overflow-auto">
         <BookmarksPage
           entries={entries}
