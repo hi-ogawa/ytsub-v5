@@ -70,9 +70,9 @@ export async function getQueue({
   dayRange: DayRange;
   now: Date;
 }): Promise<Queue> {
-  const done = await getDoneToday({ deckId: deck.id, dayRange });
-  const newLeft = Math.max(0, deck.newPerDay - done.new);
-  const reviewLeft = Math.max(0, deck.reviewsPerDay - done.review);
+  const reviewed = await countReviews({ deckId: deck.id, dayRange });
+  const newLeft = Math.max(0, deck.newPerDay - reviewed.new);
+  const reviewLeft = Math.max(0, deck.reviewsPerDay - reviewed.review);
   const learnAheadEnd = new Date(now.getTime() + LEARN_AHEAD_MS).toISOString();
 
   const learningWhere = and(
@@ -149,7 +149,7 @@ export async function getQueue({
     learningCard && learningCard.due <= now.toISOString()
       ? learningCard
       : counts.review > 0 || counts.new > 0
-        ? shouldShowNew({ done, counts })
+        ? shouldShowNewCard({ reviewed, counts })
           ? newCard
           : reviewCard
         : // With nothing else left, learn ahead
@@ -157,8 +157,8 @@ export async function getQueue({
   return { card, counts };
 }
 
-/** Today's reviews of new cards and of review cards, which count against the daily limits */
-async function getDoneToday({
+/** Reviews of new cards and of review cards in the day range, which count against the daily limits */
+async function countReviews({
   deckId,
   dayRange,
 }: {
@@ -168,7 +168,7 @@ async function getDoneToday({
   // Filtered counts rather than GROUP BY, whose sort reads each row again
   const countState = (state: State) =>
     sql<number>`count(*) filter (where ${reviewLogs.state} = ${state})`;
-  const [done] = await db
+  const [reviewed] = await db
     .select({ new: countState(State.New), review: countState(State.Review) })
     .from(reviewLogs)
     .where(
@@ -178,18 +178,19 @@ async function getDoneToday({
         lt(reviewLogs.reviewedAt, dayRange.end.toISOString()),
       ),
     );
-  return done;
+  return reviewed;
 }
 
 /**
  * Anki's default mixes new cards evenly among reviews. Without a session to
- * keep that order in, the share of each kind already done today decides.
+ * keep that order in, the share of each kind already reviewed in the day
+ * decides.
  */
-function shouldShowNew({
-  done,
+function shouldShowNewCard({
+  reviewed,
   counts,
 }: {
-  done: { new: number; review: number };
+  reviewed: { new: number; review: number };
   counts: ReviewCounts;
 }): boolean {
   if (counts.new === 0) {
@@ -198,8 +199,8 @@ function shouldShowNew({
   if (counts.review === 0) {
     return true;
   }
-  const newProgress = done.new / (done.new + counts.new);
-  const reviewProgress = done.review / (done.review + counts.review);
+  const newProgress = reviewed.new / (reviewed.new + counts.new);
+  const reviewProgress = reviewed.review / (reviewed.review + counts.review);
   return newProgress < reviewProgress;
 }
 
