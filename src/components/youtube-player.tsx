@@ -7,7 +7,7 @@ export interface YouTubeIframeApi {
   /** Defined by the script */
   YT: {
     Player: new (
-      element: HTMLElement | string,
+      element: HTMLElement,
       options: YouTubePlayerOptions,
     ) => YouTubeEmbedPlayer;
   };
