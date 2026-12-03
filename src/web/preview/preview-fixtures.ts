@@ -1,13 +1,11 @@
 import type { VideoListEntry } from "../../components/use-video-list-sync.ts";
-import {
-  type ExportData,
-  importExportData,
-} from "../../lib/caption-session.ts";
+import { saveImportVideoInput } from "../../lib/caption-session.ts";
+import type { ImportVideoInput } from "../../lib/video-data.ts";
 import { MemoryCaptionStorage } from "./memory-caption-storage.ts";
 
 /** The videos the e2e database is seeded with */
 const SEED_VIDEOS = Object.values(
-  import.meta.glob<ExportData>("/scripts/db-seed-json/*/import.json", {
+  import.meta.glob<ImportVideoInput>("/scripts/db-seed-json/*/import.json", {
     eager: true,
     import: "default",
   }),
@@ -20,7 +18,7 @@ export const PREVIEW_VIDEO_IDS = SEED_VIDEOS.map(
 export async function createPreviewStorage() {
   const storage = new MemoryCaptionStorage();
   for (const data of SEED_VIDEOS) {
-    await importExportData(storage, data);
+    await saveImportVideoInput(storage, data);
   }
   return storage;
 }
