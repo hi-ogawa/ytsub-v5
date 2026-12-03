@@ -1,6 +1,7 @@
 import { DecksPage } from "../../components/decks-page.tsx";
-import { apiReviewSource } from "../../lib/api-review-source.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
+import { orpc } from "../../lib/rpc-client.ts";
+import { getDayRange } from "../../lib/scheduling.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 
 export function DeckListPage({ storage }: { storage: CaptionStorage }) {
@@ -14,7 +15,10 @@ export function DeckListPage({ storage }: { storage: CaptionStorage }) {
       />
       <main className="flex-1 overflow-auto">
         <DecksPage
-          source={apiReviewSource}
+          source={{
+            listDecks: () =>
+              orpc.decks.listDecks.call({ dayRange: getDayRange(new Date()) }),
+          }}
           reviewHref={(deckId) => `/decks/${deckId}/review`}
         />
       </main>

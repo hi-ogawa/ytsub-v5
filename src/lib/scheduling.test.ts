@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { getDayRange } from "./day-range.ts";
+import { getDayRange } from "./scheduling.ts";
 
 afterEach(() => {
   vi.unstubAllEnvs();
