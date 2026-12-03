@@ -237,10 +237,16 @@ function ReviewSession({
   const bookmark = session?.bookmarks.find(
     (entry) => entry.id === card.bookmarkId,
   );
-  // Cueing loads only the video's thumbnail, and the reveal's play fetches it
+  // Cueing loads only the video's thumbnail, and the reveal's play fetches it.
+  // The cue starts at the card's line when its session is already loaded, as
+  // after a reveal tapped before the player was ready: the browser may block
+  // the play that follows outside the tap, and a later play starts from the cue.
   useEffect(() => {
     if (player) {
-      player.cueVideoById({ videoId: youtubeId });
+      player.cueVideoById({
+        videoId: youtubeId,
+        startSeconds: bookmark && session?.rows[bookmark.captionIndex].begin,
+      });
       return runtime.attachPlayer(player);
     }
   }, [runtime, player]);
