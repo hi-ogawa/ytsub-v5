@@ -220,14 +220,14 @@ async function countReviews({
  */
 export function createScheduler({
   deck,
-  dayRange,
+  dayStart,
 }: {
   deck: DeckRow;
-  dayRange: DayRange;
+  dayStart: Date;
 }) {
   return defineScheduler({
     model: FSRS6Model,
-    chrono: createDayChrono(dayRange),
+    chrono: createDayChrono({ dayStart }),
   })
     .use(
       schedulerDesiredRetentionMiddleware,
@@ -256,14 +256,14 @@ export function createScheduler({
 type Scheduler = ReturnType<typeof createScheduler>;
 
 /**
- * ts-fsrs's `dateChrono`, counting days in 24-hour steps from the start of
- * `dayRange` instead of by UTC date. Anki also counts every review's days from
- * the current one, so a past daylight-saving change or trip moves the boundary
- * of the days before it.
+ * ts-fsrs's `dateChrono`, counting days in 24-hour steps from `dayStart`, the
+ * start of the user's current day, instead of by UTC date. Anki also counts
+ * every review's days from the current one, so a past daylight-saving change or
+ * trip moves the boundary of the days before it.
  */
-function createDayChrono(dayRange: DayRange) {
+function createDayChrono({ dayStart }: { dayStart: Date }) {
   const getDay = (time: Date) =>
-    Math.floor((time.getTime() - dayRange.start.getTime()) / DAY_MS);
+    Math.floor((time.getTime() - dayStart.getTime()) / DAY_MS);
   return defineChrono({
     ...dateChrono,
     create: (context) => ({

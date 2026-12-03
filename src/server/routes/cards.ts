@@ -105,7 +105,10 @@ export const cardsRouter = authed.router({
           deckId: deck.id,
           bookmarkIds,
         });
-        const scheduler = createScheduler({ deck, dayRange: input.dayRange });
+        const scheduler = createScheduler({
+          deck,
+          dayStart: input.dayRange.start,
+        });
         const now = new Date();
         const cardRows: (typeof cards.$inferInsert)[] = [];
         const logRows: (typeof reviewLogs.$inferInsert)[] = [];
@@ -232,7 +235,7 @@ export const cardsRouter = authed.router({
       const { update, log } = scheduleReview({
         scheduler: createScheduler({
           deck: row.deck,
-          dayRange: input.dayRange,
+          dayStart: input.dayRange.start,
         }),
         deck: row.deck,
         card: row.card,
