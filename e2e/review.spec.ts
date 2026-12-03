@@ -85,15 +85,15 @@ test("review a card from the deck list", async ({ page }) => {
   await expect(header.getByLabel("New 1")).toBeVisible();
   await expect(page.getByText(bookmark.text, { exact: true })).toBeVisible();
 
-  // The back plays the video inside the reveal's tap, so the reveal waits for
-  // the player
-  await expect(
-    page.getByRole("button", { name: "Loading video…" }),
-  ).toBeDisabled();
-  await page.evaluate(() => (window as any).readyPlayer());
+  // A reveal before the player is ready, as on a phone right after the review
+  // opens, shows the back at once and plays the line when the player arrives
   await page.getByRole("button", { name: "Show answer" }).click();
   await expect(page.getByText(bookmark.translation)).toBeVisible();
-  expect(await page.evaluate(() => (window as any).playCount)).toBe(1);
+  expect(await page.evaluate(() => (window as any).playCount)).toBe(0);
+  await page.evaluate(() => (window as any).readyPlayer());
+  await expect
+    .poll(() => page.evaluate(() => (window as any).playCount))
+    .toBe(1);
   // Only the card's row links to the watch page
   await expect(page.getByTitle("Open in viewer")).toHaveCount(1);
   await expect(
