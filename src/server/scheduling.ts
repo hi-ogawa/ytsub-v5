@@ -13,6 +13,9 @@ import { bookmarks, cards, decks, reviewLogs, videos } from "./schema.ts";
 
 type Deck = typeof decks.$inferSelect;
 type CardRow = typeof cards.$inferSelect;
+/** The card's scheduler state, which a review rewrites */
+type CardSchedule = Omit<CardRow, "id" | "deckId" | "bookmarkId">;
+type ReviewLogInsert = typeof reviewLogs.$inferInsert;
 
 /** Anki's default, which brings a card rated Again back in the same session */
 const LEARN_AHEAD_MS = 20 * 60_000;
@@ -222,10 +225,7 @@ export async function scheduleReview({
   card: CardRow;
   rating: Grade;
   now: Date;
-}): Promise<{
-  update: Partial<CardRow>;
-  log: typeof reviewLogs.$inferInsert;
-}> {
+}) {
   const scheduler = await DefaultScheduler({
     version: "FSRS-6",
     desiredRetention: deck.desiredRetention,
@@ -239,7 +239,7 @@ export async function scheduleReview({
     now,
   });
   const next = result.card;
-  const update = {
+  const update: CardSchedule = {
     state: next.state,
     due: next.dueAt.toISOString(),
     stability: next.stability,
@@ -248,9 +248,9 @@ export async function scheduleReview({
     learningStep: next.learningStep,
     reps: next.reps,
     lapses: next.lapses,
-    lastReview: next.lastReviewAt?.toISOString(),
+    lastReview: next.lastReviewAt?.toISOString() ?? null,
   };
-  const log = {
+  const log: ReviewLogInsert = {
     id: crypto.randomUUID(),
     cardId: card.id,
     deckId: deck.id,
