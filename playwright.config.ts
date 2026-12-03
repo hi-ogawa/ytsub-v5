@@ -1,20 +1,20 @@
 import net from "node:net";
 import { defineConfig, devices } from "@playwright/test";
 
-const SERVER = process.env.E2E_SERVER ?? "build";
-if (SERVER !== "build" && SERVER !== "dev") {
-  throw new Error(`Invalid E2E_SERVER: ${SERVER}. Expected build or dev.`);
+const server = process.env.E2E_SERVER ?? "build";
+if (server !== "build" && server !== "dev") {
+  throw new Error(`Invalid E2E_SERVER: ${server}. Expected build or dev.`);
 }
 
 // Resolve the port once and share it with Playwright workers. The server binds
 // it only after the build, and Playwright accepts any server that answers on it
 // by then, so concurrent runs from other worktrees must not share a preferred port.
-const PORT = process.env.E2E_PORT
+const port = process.env.E2E_PORT
   ? Number(process.env.E2E_PORT)
   : await getFreePort();
-process.env.E2E_PORT = String(PORT);
+process.env.E2E_PORT = String(port);
 
-const TRACE_ENABLED =
+const traceEnabled =
   process.env.E2E_TRACE === "1" ||
   (!process.env.CI && process.env.E2E_TRACE !== "0");
 
@@ -23,10 +23,10 @@ export default defineConfig({
   globalSetup: "./e2e/global-setup.ts",
   webServer: {
     command:
-      SERVER === "dev"
-        ? `pnpm dev --port ${PORT} --strictPort`
-        : `pnpm build && pnpm preview --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}`,
+      server === "dev"
+        ? `pnpm dev --port ${port} --strictPort`
+        : `pnpm build && pnpm preview --port ${port} --strictPort`,
+    url: `http://localhost:${port}`,
     reuseExistingServer: false,
     env: {
       APP_PERSIST_TO: ".wrangler/state/e2e",
@@ -36,9 +36,9 @@ export default defineConfig({
     timeout: 2000,
   },
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: `http://localhost:${port}`,
     actionTimeout: 2000,
-    trace: TRACE_ENABLED ? { mode: "on", screenshots: false } : "off",
+    trace: traceEnabled ? { mode: "on", screenshots: false } : "off",
     ...devices["Desktop Chrome"],
     channel: "chromium",
   },
