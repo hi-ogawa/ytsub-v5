@@ -9,8 +9,11 @@ import { execFileSync } from "node:child_process";
 // The repo is public, so reading main's tip needs no credentials in CI
 const REPO_URL = "https://github.com/hi-ogawa/ytsub-v5.git";
 
-const commit = process.env.WORKERS_CI_COMMIT_SHA;
-if (commit) {
+function main() {
+  const commit = process.env.WORKERS_CI_COMMIT_SHA;
+  if (!commit) {
+    return;
+  }
   const output = execFileSync(
     "git",
     ["ls-remote", REPO_URL, "refs/heads/main"],
@@ -24,3 +27,5 @@ if (commit) {
     process.exitCode = 1;
   }
 }
+
+main();
