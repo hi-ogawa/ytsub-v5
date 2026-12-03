@@ -1,6 +1,7 @@
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { login, pullVideo, SEED_YOUTUBE_ID, setupDb } from "./helper.ts";
+import { mockYouTubePlayer } from "./youtube-player-mock.ts";
 
 test("video card shows thumbnail and channel, clicking navigates to viewer", async ({
   page,
@@ -80,6 +81,7 @@ test("import JSON file adds video to list with captions and bookmarks", async ({
   );
 
   await setupDb({ seed: true });
+  await mockYouTubePlayer(page);
   await login(page, { username: "dev-empty" });
 
   // Open import dialog from header menu
