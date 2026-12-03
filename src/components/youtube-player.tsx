@@ -15,7 +15,7 @@ declare let YT: {
   ) => YouTubeEmbedPlayer;
 };
 
-export interface YTPlayer {
+export interface YouTubePlayer {
   playVideo(): void;
   pauseVideo(): void;
   seekTo(seconds: number, allowSeekAhead?: boolean): void;
@@ -25,7 +25,7 @@ export interface YTPlayer {
 }
 
 /** The IFrame API's player, which can also switch videos */
-export interface YouTubeEmbedPlayer extends YTPlayer {
+export interface YouTubeEmbedPlayer extends YouTubePlayer {
   /** Loads the video paused at `startSeconds`, replacing the current one */
   cueVideoById(options: { videoId: string; startSeconds?: number }): void;
 }

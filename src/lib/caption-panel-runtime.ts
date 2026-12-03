@@ -1,4 +1,4 @@
-import type { YTPlayer } from "../components/youtube-player.tsx";
+import type { YouTubePlayer } from "../components/youtube-player.tsx";
 import { startAnimationFrameLoop } from "../utils/animation-frame-loop.ts";
 import { RestartableTask } from "../utils/restartable-task.ts";
 import { createStore } from "../utils/store.ts";
@@ -91,7 +91,7 @@ export class CaptionPanelRuntime {
   readonly trackSource?: CaptionTrackSource;
   private readonly startTime?: number;
   private readonly buildTask = new RestartableTask();
-  private player?: YTPlayer;
+  private player?: YouTubePlayer;
 
   constructor(options: {
     storage: CaptionStorage;
@@ -317,7 +317,7 @@ export class CaptionPanelRuntime {
    * caption stays put while the player is paused. A repeat set before a player
    * attached, such as from a tap while the embed was still loading, starts now.
    */
-  attachPlayer(player: YTPlayer): () => void {
+  attachPlayer(player: YouTubePlayer): () => void {
     this.player = player;
     const { repeatIndex } = this.playbackStore.get();
     if (repeatIndex !== undefined) {
@@ -330,7 +330,7 @@ export class CaptionPanelRuntime {
     };
   }
 
-  private syncPlayback(player: YTPlayer): void {
+  private syncPlayback(player: YouTubePlayer): void {
     const rows = this.store.get().session?.rows;
     if (!rows || rows.length === 0) {
       return;
