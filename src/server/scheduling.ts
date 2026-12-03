@@ -7,6 +7,7 @@ import {
   State,
 } from "ts-fsrs";
 import z from "zod";
+import type { ReviewCounts } from "../lib/scheduling.ts";
 import { db } from "./db.ts";
 import { bookmarks, cards, decks, reviewLogs, videos } from "./schema.ts";
 
@@ -27,12 +28,6 @@ export const dayRangeSchema = z
   .refine((range) => range.start < range.end, "end must be after start");
 
 type DayRange = z.infer<typeof dayRangeSchema>;
-
-interface QueueCounts {
-  new: number;
-  learning: number;
-  review: number;
-}
 
 const cardColumns = {
   id: cards.id,
@@ -58,7 +53,7 @@ type QueueCard = SelectResultFields<typeof cardColumns>;
 /** The next card, absent once today's queue is finished, with the cards left today */
 interface Queue {
   card?: QueueCard;
-  counts: QueueCounts;
+  counts: ReviewCounts;
 }
 
 /** Select cards with their bookmark's video, for `cardColumns` */
@@ -148,7 +143,7 @@ export async function getQueue({
       .orderBy(asc(cards.due), sql`${cards}.rowid`)
       .limit(1),
   ]);
-  const counts: QueueCounts = {
+  const counts: ReviewCounts = {
     new: newCount.count,
     learning: learningCount.count,
     review: reviewCount.count,
@@ -199,7 +194,7 @@ function shouldShowNew({
   counts,
 }: {
   done: { new: number; review: number };
-  counts: QueueCounts;
+  counts: ReviewCounts;
 }): boolean {
   if (counts.new === 0) {
     return false;

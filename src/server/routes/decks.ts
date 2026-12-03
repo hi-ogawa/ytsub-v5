@@ -2,6 +2,7 @@ import { ORPCError } from "@orpc/server";
 import { and, eq } from "drizzle-orm";
 import type { StepUnit } from "ts-fsrs";
 import z from "zod";
+import type { DeckSummary } from "../../lib/scheduling.ts";
 import { authed } from "../auth.ts";
 import { db } from "../db.ts";
 import { dayRangeSchema, getQueue } from "../scheduling.ts";
@@ -39,7 +40,7 @@ export const decksRouter = authed.router({
 
   listDecks: authed
     .input(z.object({ dayRange: dayRangeSchema }))
-    .handler(async ({ input, context }) => {
+    .handler(async ({ input, context }): Promise<{ items: DeckSummary[] }> => {
       const rows = await db
         .select()
         .from(decks)
