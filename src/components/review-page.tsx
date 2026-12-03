@@ -371,12 +371,14 @@ function ReviewCard({
         {showBack ? (
           <RatingBar disabled={isRating} onRate={onRateCard} />
         ) : (
+          // Revealing the back plays the video inside its tap, which reaches
+          // the player only once the embed is ready, a few seconds on a phone
           <button
             className="h-10 w-full font-medium hover:bg-muted active:bg-muted disabled:opacity-50"
-            disabled={isRating}
+            disabled={!player || isRating}
             onClick={onShowAnswer}
           >
-            Show answer
+            {player ? "Show answer" : "Loading video…"}
           </button>
         )}
       </div>
