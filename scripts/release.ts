@@ -3,38 +3,42 @@
 // put the older code back over the newer deploy.
 // Usage: node scripts/release.ts
 
-import { execFileSync } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
 
 // The repo is public, so reading main's tip needs no credentials in CI
 const REPO_URL = "https://github.com/hi-ogawa/ytsub-v5.git";
 
-function main() {
-  const commit = getBuildCommit();
-  if (!checkTipOfMain(commit)) {
+async function main() {
+  const commit = await getBuildCommit();
+  if (!(await checkTipOfMain(commit))) {
     return;
   }
-  run("wrangler", ["d1", "migrations", "apply", "DB", "--remote"]);
+  await run("wrangler", ["d1", "migrations", "apply", "DB", "--remote"]);
   // A newer commit can land on main while the migrations run
-  if (!checkTipOfMain(commit)) {
+  if (!(await checkTipOfMain(commit))) {
     return;
   }
-  run("wrangler", ["deploy"]);
+  await run("wrangler", ["deploy"]);
 }
 
-function getBuildCommit(): string {
-  return (
-    process.env.WORKERS_CI_COMMIT_SHA ??
-    execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim()
-  );
+async function getBuildCommit(): Promise<string> {
+  if (process.env.WORKERS_CI_COMMIT_SHA) {
+    return process.env.WORKERS_CI_COMMIT_SHA;
+  }
+  const { stdout } = await execFileAsync("git", ["rev-parse", "HEAD"]);
+  return stdout.trim();
 }
 
-function checkTipOfMain(commit: string): boolean {
-  const output = execFileSync(
-    "git",
-    ["ls-remote", REPO_URL, "refs/heads/main"],
-    { encoding: "utf8" },
-  );
-  const tip = output.split(/\s/)[0];
+async function checkTipOfMain(commit: string): Promise<boolean> {
+  const { stdout } = await execFileAsync("git", [
+    "ls-remote",
+    REPO_URL,
+    "refs/heads/main",
+  ]);
+  const tip = stdout.split(/\s/)[0];
   if (tip === commit) {
     return true;
   }
@@ -44,8 +48,19 @@ function checkTipOfMain(commit: string): boolean {
   return false;
 }
 
-function run(command: string, args: string[]) {
-  execFileSync(command, args, { stdio: "inherit" });
+// Streams the command's output into the build log
+function run(command: string, args: string[]): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { stdio: "inherit" });
+    child.on("error", reject);
+    child.on("exit", (code) => {
+      if (code === 0) {
+        resolve();
+      } else {
+        reject(new Error(`${command} ${args.join(" ")} exited with ${code}`));
+      }
+    });
+  });
 }
 
-main();
+await main();
