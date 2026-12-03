@@ -13,38 +13,6 @@ import { getQueue, scheduleReview, selectCards } from "../scheduling.ts";
 import { bookmarks, cards, decks, reviewLogs, videos } from "../schema.ts";
 import { getOwnedDeck } from "./decks.ts";
 
-/** Verify every bookmark belongs to the user (via its video) */
-async function assertBookmarksOwner({
-  bookmarkIds,
-  userId,
-}: {
-  bookmarkIds: string[];
-  userId: number;
-}) {
-  const found = new Set<string>();
-  for (let i = 0; i < bookmarkIds.length; i += ID_BATCH_SIZE) {
-    const rows = await db
-      .select({ id: bookmarks.id })
-      .from(bookmarks)
-      .innerJoin(videos, eq(bookmarks.videoId, videos.id))
-      .where(
-        and(
-          inArray(bookmarks.id, bookmarkIds.slice(i, i + ID_BATCH_SIZE)),
-          eq(videos.userId, userId),
-        ),
-      );
-    for (const row of rows) {
-      found.add(row.id);
-    }
-  }
-  const missing = bookmarkIds.filter((id) => !found.has(id));
-  if (missing.length > 0) {
-    throw new ORPCError("NOT_FOUND", {
-      message: `Bookmarks not found: ${missing.join(", ")}`,
-    });
-  }
-}
-
 export const cardsRouter = authed.router({
   createCards: authed
     .input(z.object({ deckId: z.string(), bookmarkIds: z.array(z.string()) }))
@@ -86,12 +54,12 @@ export const cardsRouter = authed.router({
     .input(
       z.object({
         deckId: z.string(),
-        limit: z.number().int().optional().default(100),
+        limit: z.number().int().min(1).max(1000).optional().default(100),
       }),
     )
     .handler(async ({ input, context }): Promise<{ items: CardListItem[] }> => {
       await getOwnedDeck({ deckId: input.deckId, userId: context.userId });
-      const items = await selectCards()
+      const items = await selectCards({ userId: context.userId })
         .where(eq(cards.deckId, input.deckId))
         .orderBy(cards.createdAt, sql`${cards}.rowid`)
         .limit(input.limit);
@@ -166,3 +134,35 @@ export const cardsRouter = authed.router({
       return getQueue({ deck: row.deck, dayRange: input.dayRange, now });
     }),
 });
+
+/** Verify every bookmark belongs to the user (via its video) */
+async function assertBookmarksOwner({
+  bookmarkIds,
+  userId,
+}: {
+  bookmarkIds: string[];
+  userId: number;
+}) {
+  const found = new Set<string>();
+  for (let i = 0; i < bookmarkIds.length; i += ID_BATCH_SIZE) {
+    const rows = await db
+      .select({ id: bookmarks.id })
+      .from(bookmarks)
+      .innerJoin(videos, eq(bookmarks.videoId, videos.id))
+      .where(
+        and(
+          inArray(bookmarks.id, bookmarkIds.slice(i, i + ID_BATCH_SIZE)),
+          eq(videos.userId, userId),
+        ),
+      );
+    for (const row of rows) {
+      found.add(row.id);
+    }
+  }
+  const missing = bookmarkIds.filter((id) => !found.has(id));
+  if (missing.length > 0) {
+    throw new ORPCError("NOT_FOUND", {
+      message: `Bookmarks not found: ${missing.join(", ")}`,
+    });
+  }
+}
