@@ -41,21 +41,28 @@ const CARD_COLUMNS = {
 };
 
 /** A card and the video its bookmark is on, which is null when the bookmark is gone */
-type QueueCard = SelectResultFields<typeof CARD_COLUMNS>;
+type CardWithVideo = SelectResultFields<typeof CARD_COLUMNS>;
 
 /** The next card, absent once today's queue is finished, with the cards left today */
 interface Queue {
-  card?: QueueCard;
+  card?: CardWithVideo;
   counts: ReviewCounts;
 }
 
-/** Select cards with their bookmark's video, for `CARD_COLUMNS` */
-export function selectCards() {
+/**
+ * Select cards with their bookmark's video, for `CARD_COLUMNS`. Bookmark ids
+ * are global, so a deleted bookmark's id can come back as another user's
+ * bookmark, and only the user's own videos join.
+ */
+export function selectCards({ userId }: { userId: number }) {
   return db
     .select(CARD_COLUMNS)
     .from(cards)
     .leftJoin(bookmarks, eq(cards.bookmarkId, bookmarks.id))
-    .leftJoin(videos, eq(bookmarks.videoId, videos.id));
+    .leftJoin(
+      videos,
+      and(eq(bookmarks.videoId, videos.id), eq(videos.userId, userId)),
+    );
 }
 
 /**
@@ -122,17 +129,20 @@ export async function getQueue({
     db.select({ count: count() }).from(cards).where(learningWhere),
     countUpTo(reviewWhere, reviewLeft),
     countUpTo(newWhere, newLeft),
-    selectCards()
+    selectCards({ userId: deck.userId })
       .where(learningStateWhere(State.Learning))
       .orderBy(asc(cards.due))
       .limit(1),
-    selectCards()
+    selectCards({ userId: deck.userId })
       .where(learningStateWhere(State.Relearning))
       .orderBy(asc(cards.due))
       .limit(1),
-    selectCards().where(reviewWhere).orderBy(asc(cards.due)).limit(1),
+    selectCards({ userId: deck.userId })
+      .where(reviewWhere)
+      .orderBy(asc(cards.due))
+      .limit(1),
     // New cards keep the order they were created in
-    selectCards()
+    selectCards({ userId: deck.userId })
       .where(newWhere)
       .orderBy(asc(cards.due), sql`${cards}.rowid`)
       .limit(1),
@@ -208,7 +218,7 @@ export async function scheduleReview({
     enableFuzz: true,
   });
   const result = scheduler.review({
-    card: toSchedulerCard(card),
+    card: toSchedulerCard({ card, deck }),
     grade: rating,
     now,
   });
@@ -245,7 +255,15 @@ export async function scheduleReview({
   return { update, log };
 }
 
-function toSchedulerCard(card: CardRow): DefaultSchedulerCardInput<"FSRS-6"> {
+function toSchedulerCard({
+  card,
+  deck,
+}: {
+  card: CardRow;
+  deck: DeckRow;
+}): DefaultSchedulerCardInput<"FSRS-6"> {
+  const steps =
+    card.state === State.Relearning ? deck.relearningSteps : deck.learningSteps;
   return {
     cardId: card.id,
     state: card.state,
@@ -261,7 +279,9 @@ function toSchedulerCard(card: CardRow): DefaultSchedulerCardInput<"FSRS-6"> {
     stability: card.stability,
     difficulty: card.difficulty,
     scheduledDays: card.scheduledDays,
-    learningStep: card.learningStep,
+    // A step past the end of steps the deck since shortened would graduate
+    // the card on any rating, so it stays on the last step instead
+    learningStep: Math.min(card.learningStep, Math.max(steps.length - 1, 0)),
     reps: card.reps,
     lapses: card.lapses,
   };

@@ -262,3 +262,76 @@ test("counts follow the client's day", async ({ request }) => {
     review: 0,
   });
 });
+
+test("a card doesn't show another user's video when its bookmark id comes back", async ({
+  request,
+  playwright,
+}) => {
+  const deck = await callApi(request, "decks/createDeck", { name: "Mine" });
+  const [bookmarkId] = await importBookmarks(request, 1);
+  await callApi(request, "cards/createCards", {
+    deckId: deck.id,
+    bookmarkIds: [bookmarkId],
+  });
+  await callApi(request, "bookmarks/deleteBookmark", { id: bookmarkId });
+
+  // Bookmark ids are global, so another user can create one with the same id
+  const otherRequest = await playwright.request.newContext({
+    baseURL: test.info().project.use.baseURL,
+  });
+  await callApi(otherRequest, "auth/register", {
+    username: `decks-other-${uid()}`,
+    password: "testpassword",
+  });
+  const otherVideo = await callApi(otherRequest, "videos/createVideo", {
+    youtubeId: `other-${uid()}`,
+    title: "Theirs",
+    ...DEFAULT_TRACK_FIELDS,
+  });
+  await callApi(otherRequest, "bookmarks/createBookmarks", {
+    bookmarks: [{ id: bookmarkId, videoId: otherVideo.id, text: "단어" }],
+  });
+  await otherRequest.dispose();
+
+  const { items } = await callApi(request, "cards/listCards", {
+    deckId: deck.id,
+  });
+  expect(items[0].videoId).toBeNull();
+  expect(items[0].youtubeId).toBeNull();
+});
+
+test("Again keeps a card learning after the deck's steps get shorter", async ({
+  request,
+}) => {
+  const dayRange = getDayRange(-1, 23);
+  const deck = await callApi(request, "decks/createDeck", { name: "Steps" });
+  const [bookmarkId] = await importBookmarks(request, 1);
+  const {
+    created: [{ id: cardId }],
+  } = await callApi(request, "cards/createCards", {
+    deckId: deck.id,
+    bookmarkIds: [bookmarkId],
+  });
+  // Again then Good leaves the card on the second of the default two steps
+  for (const rating of [Rating.Again, Rating.Good]) {
+    await callApi(request, "cards/reviewCard", {
+      id: cardId,
+      rating,
+      dayRange,
+    });
+  }
+  await callApi(request, "decks/updateDeck", {
+    id: deck.id,
+    options: { learningSteps: ["1m"] },
+  });
+
+  await callApi(request, "cards/reviewCard", {
+    id: cardId,
+    rating: Rating.Again,
+    dayRange,
+  });
+  const { items } = await callApi(request, "cards/listCards", {
+    deckId: deck.id,
+  });
+  expect(items[0].state).toBe(State.Learning);
+});
