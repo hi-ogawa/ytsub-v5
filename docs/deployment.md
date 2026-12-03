@@ -14,10 +14,10 @@ Workers Builds builds every push with `pnpm build`, then runs one of two command
 
 | Branch         | Command                | What it does                                                                                                                                       |
 | -------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `main`         | `pnpm release`         | Applies pending migrations to `zamak`, then deploys to production                                                                                  |
+| `main`         | `pnpm release`         | Applies pending migrations to `zamak`, then deploys to production, skipping both when a newer commit is already on `main`                          |
 | Other branches | `pnpm release-preview` | Applies pending migrations to `zamak-staging`, then creates or updates the branch's [Preview](https://developers.cloudflare.com/workers/previews/) |
 
-A PR gets a comment with its Preview URL. Check the build log in the Cloudflare dashboard when a deploy or Preview fails.
+Workers Builds can finish an older `main` build after a newer one, so `pnpm release` checks that its commit is still the tip of `main` before migrating and again before deploying, and otherwise exits without doing either. A PR gets a comment with its Preview URL. Check the build log in the Cloudflare dashboard when a deploy or Preview fails.
 
 Migrations run before the new code goes live, so code can rely on the schema of its own commit. If the deploy step fails after migrating, production runs the old code on the new schema until the next deploy, which is harmless as long as migrations only add tables and columns.
 
@@ -27,7 +27,7 @@ To try the extension against a Preview, set its server URL in the Advanced dialo
 
 ## Deploying Manually
 
-Run the same command from a machine logged in with `pnpm wrangler login`:
+Run the same commands from a machine logged in with `pnpm wrangler login`, with the tip of `main` checked out, since `pnpm release` skips any other commit:
 
 ```sh
 pnpm build
