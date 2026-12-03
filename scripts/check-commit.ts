@@ -1,7 +1,6 @@
-// Fail a Workers Builds production build whose commit is no longer the tip of
-// main, so `pnpm release` stops before migrating and deploying. Workers Builds
-// can finish an older main build after a newer one, which would put the older
-// code back over the newer deploy.
+// Workers Builds doesn't keep main builds in commit order, so an older
+// commit's build could deploy over a newer one's. Fail such a build, so
+// `pnpm release` stops before migrating and deploying.
 // Usage: node scripts/check-commit.ts
 
 import { execFileSync } from "node:child_process";
