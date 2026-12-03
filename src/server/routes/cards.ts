@@ -2,7 +2,7 @@ import { ORPCError } from "@orpc/server";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Grade } from "ts-fsrs";
 import z from "zod";
-import type { QueueResponse } from "../../lib/scheduling.ts";
+import type { CardListItem, QueueResponse } from "../../lib/scheduling.ts";
 import { authed } from "../auth.ts";
 import { CARD_BATCH_SIZE, db, ID_BATCH_SIZE } from "../db.ts";
 import {
@@ -49,31 +49,39 @@ async function assertBookmarksOwner({
 export const cardsRouter = authed.router({
   createCards: authed
     .input(z.object({ deckId: z.string(), bookmarkIds: z.array(z.string()) }))
-    .handler(async ({ input, context }) => {
-      await getOwnedDeck({ deckId: input.deckId, userId: context.userId });
-      const bookmarkIds = [...new Set(input.bookmarkIds)];
-      await assertBookmarksOwner({ bookmarkIds, userId: context.userId });
-      const now = new Date().toISOString();
-      const rows = bookmarkIds.map((bookmarkId) => ({
-        id: crypto.randomUUID(),
-        deckId: input.deckId,
-        bookmarkId,
-        due: now,
-      }));
-      const created = [];
-      for (let i = 0; i < rows.length; i += CARD_BATCH_SIZE) {
-        const result = await db
-          .insert(cards)
-          .values(rows.slice(i, i + CARD_BATCH_SIZE))
-          .onConflictDoNothing({ target: [cards.deckId, cards.bookmarkId] })
-          .returning({ id: cards.id, bookmarkId: cards.bookmarkId });
-        created.push(...result);
-      }
-      // Bookmarks that already have a card in the deck
-      const createdIds = new Set(created.map((card) => card.bookmarkId));
-      const skipped = bookmarkIds.filter((id) => !createdIds.has(id));
-      return { created, skipped };
-    }),
+    .handler(
+      async ({
+        input,
+        context,
+      }): Promise<{
+        created: { id: string; bookmarkId: string }[];
+        /** Bookmarks that already have a card in the deck */
+        skipped: string[];
+      }> => {
+        await getOwnedDeck({ deckId: input.deckId, userId: context.userId });
+        const bookmarkIds = [...new Set(input.bookmarkIds)];
+        await assertBookmarksOwner({ bookmarkIds, userId: context.userId });
+        const now = new Date().toISOString();
+        const rows = bookmarkIds.map((bookmarkId) => ({
+          id: crypto.randomUUID(),
+          deckId: input.deckId,
+          bookmarkId,
+          due: now,
+        }));
+        const created = [];
+        for (let i = 0; i < rows.length; i += CARD_BATCH_SIZE) {
+          const result = await db
+            .insert(cards)
+            .values(rows.slice(i, i + CARD_BATCH_SIZE))
+            .onConflictDoNothing({ target: [cards.deckId, cards.bookmarkId] })
+            .returning({ id: cards.id, bookmarkId: cards.bookmarkId });
+          created.push(...result);
+        }
+        const createdIds = new Set(created.map((card) => card.bookmarkId));
+        const skipped = bookmarkIds.filter((id) => !createdIds.has(id));
+        return { created, skipped };
+      },
+    ),
 
   listCards: authed
     .input(
@@ -82,7 +90,7 @@ export const cardsRouter = authed.router({
         limit: z.number().int().optional().default(100),
       }),
     )
-    .handler(async ({ input, context }) => {
+    .handler(async ({ input, context }): Promise<{ items: CardListItem[] }> => {
       await getOwnedDeck({ deckId: input.deckId, userId: context.userId });
       const items = await selectCards()
         .where(eq(cards.deckId, input.deckId))
@@ -103,7 +111,7 @@ export const cardsRouter = authed.router({
 
   deleteCard: authed
     .input(z.object({ id: z.string() }))
-    .handler(async ({ input, context }) => {
+    .handler(async ({ input, context }): Promise<{ id: string }> => {
       const owned = db
         .select({ id: decks.id })
         .from(decks)
