@@ -9,7 +9,7 @@ import { getStartTime, VideoViewer } from "../routes/video-viewer.tsx";
 import {
   createPreviewListEntries,
   createPreviewStorage,
-  previewVideoIds,
+  PREVIEW_VIDEO_IDS,
 } from "./preview-fixtures.ts";
 
 // The list and watch pages with fixture data and fake sync, for looking at the
@@ -46,7 +46,7 @@ export function Component() {
         ) : (
           <WatchPreview
             storage={storage}
-            youtubeId={searchParams.get("video") ?? previewVideoIds[0]}
+            youtubeId={searchParams.get("video") ?? PREVIEW_VIDEO_IDS[0]}
             startTime={getStartTime(searchParams)}
             listHref={getPageHref({ page: "list" })}
           />
