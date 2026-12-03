@@ -1,6 +1,12 @@
 import { type APIRequestContext, expect, test } from "@playwright/test";
 import { type Grade, Rating, State } from "ts-fsrs";
-import { callApi, DEFAULT_TRACK_FIELDS, setupDb, uid } from "./helper.ts";
+import {
+  callApi,
+  DEFAULT_TRACK_FIELDS,
+  getServerReviewLogs,
+  setupDb,
+  uid,
+} from "./helper.ts";
 
 test.beforeAll(async () => {
   await setupDb();
@@ -116,6 +122,135 @@ test("create, list, and delete decks and cards", async ({ request }) => {
   await expect(
     callApi(request, "cards/listCards", { deckId: deck.id }),
   ).rejects.toThrow("404");
+});
+
+test("import cards with their review history", async ({ request }) => {
+  const deck = await callApi(request, "decks/createDeck", { name: "Import" });
+  const [reviewed, first, second, existing] = await importBookmarks(request, 4);
+  await callApi(request, "cards/createCards", {
+    deckId: deck.id,
+    bookmarkIds: [existing],
+  });
+
+  const start = new Date("2026-11-17T10:00:00.000Z").getTime();
+  const at = (minutes: number) =>
+    new Date(start + minutes * 60_000).toISOString();
+  const day = 24 * 60;
+  const result = await callApi(request, "cards/importCards", {
+    deckId: deck.id,
+    items: [
+      { bookmarkId: first, reviews: [] },
+      {
+        bookmarkId: reviewed,
+        // Out of order, replayed by time
+        reviews: [
+          { rating: Rating.Good, reviewedAt: at(11) },
+          { rating: Rating.Again, reviewedAt: at(0) },
+          { rating: Rating.Again, reviewedAt: at(2 * day) },
+          { rating: Rating.Good, reviewedAt: at(1) },
+        ],
+      },
+      { bookmarkId: second, reviews: [] },
+      {
+        bookmarkId: existing,
+        reviews: [{ rating: Rating.Good, reviewedAt: at(0) }],
+      },
+    ],
+  });
+  expect(result.created.map((c: any) => c.bookmarkId)).toEqual([
+    first,
+    reviewed,
+    second,
+  ]);
+  expect(result.skipped).toEqual([existing]);
+
+  // New cards keep the input order
+  const { items } = await callApi(request, "cards/listCards", {
+    deckId: deck.id,
+  });
+  expect(items.map((c: any) => c.bookmarkId)).toEqual([
+    existing,
+    first,
+    reviewed,
+    second,
+  ]);
+  expect(items.map((c: any) => c.state)).toEqual([
+    State.New,
+    State.New,
+    State.Relearning,
+    State.New,
+  ]);
+
+  // Again and Good go through the deck's 1 and 10 minute steps, Good on the
+  // last step graduates the card to a review a day later, and Again on that
+  // review starts the 10 minute relearning step
+  const card = items[2];
+  expect(card).toMatchObject({
+    due: at(2 * day + 10),
+    reps: 4,
+    lapses: 1,
+    lastReview: at(2 * day),
+  });
+  expect(await getServerReviewLogs(card.id)).toEqual([
+    {
+      rating: Rating.Again,
+      reviewed_at: at(0),
+      state: State.New,
+      // The import time
+      due: expect.any(String),
+      state_after: State.Learning,
+      due_after: at(1),
+    },
+    {
+      rating: Rating.Good,
+      reviewed_at: at(1),
+      state: State.Learning,
+      due: at(1),
+      state_after: State.Learning,
+      due_after: at(11),
+    },
+    {
+      rating: Rating.Good,
+      reviewed_at: at(11),
+      state: State.Learning,
+      due: at(11),
+      state_after: State.Review,
+      due_after: at(day + 11),
+    },
+    {
+      rating: Rating.Again,
+      reviewed_at: at(2 * day),
+      state: State.Review,
+      due: at(day + 11),
+      state_after: State.Relearning,
+      due_after: at(2 * day + 10),
+    },
+  ]);
+  // The skipped card keeps its state without logs
+  expect(items[0].reps).toBe(0);
+  expect(await getServerReviewLogs(items[0].id)).toEqual([]);
+});
+
+test("import more cards and reviews than one statement's variables hold", async ({
+  request,
+}) => {
+  const deck = await callApi(request, "decks/createDeck", { name: "Large" });
+  const bookmarkIds = await importBookmarks(request, 30);
+  const start = Date.parse("2026-11-17T10:00:00.000Z");
+  const reviews = Array.from({ length: 10 }, (_, i) => ({
+    rating: Rating.Good,
+    reviewedAt: new Date(start + i * 60_000).toISOString(),
+  }));
+  const result = await callApi(request, "cards/importCards", {
+    deckId: deck.id,
+    items: bookmarkIds.map((bookmarkId) => ({ bookmarkId, reviews })),
+  });
+  expect(result.created).toHaveLength(30);
+  const { items } = await callApi(request, "cards/listCards", {
+    deckId: deck.id,
+  });
+  expect(items).toHaveLength(30);
+  expect(items.every((c: any) => c.reps === 10)).toBe(true);
 });
 
 test("get and update deck options", async ({ request }) => {

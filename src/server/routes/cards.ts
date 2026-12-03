@@ -1,15 +1,28 @@
 import { ORPCError } from "@orpc/server";
 import { and, eq, inArray, sql } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 import type { Grade } from "ts-fsrs";
 import z from "zod";
 import {
   type CardListItem,
   DAY_RANGE_SCHEMA,
   type QueueResponse,
+  TIMESTAMP_SCHEMA,
 } from "../../lib/scheduling.ts";
 import { authed } from "../auth.ts";
-import { CARD_BATCH_SIZE, db, ID_BATCH_SIZE } from "../db.ts";
-import { getQueue, scheduleReview, selectCards } from "../scheduling.ts";
+import {
+  CARD_BATCH_SIZE,
+  db,
+  ID_BATCH_SIZE,
+  REVIEW_LOG_BATCH_SIZE,
+} from "../db.ts";
+import {
+  createScheduler,
+  getQueue,
+  replayReviews,
+  scheduleReview,
+  selectCards,
+} from "../scheduling.ts";
 import { bookmarks, cards, decks, reviewLogs, videos } from "../schema.ts";
 import { getOwnedDeck } from "./decks.ts";
 
@@ -46,6 +59,102 @@ export const cardsRouter = authed.router({
         }
         const createdIds = new Set(created.map((card) => card.bookmarkId));
         const skipped = bookmarkIds.filter((id) => !createdIds.has(id));
+        return { created, skipped };
+      },
+    ),
+
+  importCards: authed
+    .input(
+      z.object({
+        deckId: z.string(),
+        items: z.array(
+          z.object({
+            bookmarkId: z.string(),
+            // Reviews made elsewhere, such as in Anki, in any order
+            reviews: z.array(
+              z.object({
+                // Again, Hard, Good, and Easy
+                rating: z.number().int().min(1).max(4),
+                reviewedAt: TIMESTAMP_SCHEMA,
+              }),
+            ),
+          }),
+        ),
+      }),
+    )
+    .handler(
+      async ({
+        input,
+        context,
+      }): Promise<{
+        created: { id: string; bookmarkId: string }[];
+        /** Bookmarks that already have a card in the deck */
+        skipped: string[];
+      }> => {
+        const deck = await getOwnedDeck({
+          deckId: input.deckId,
+          userId: context.userId,
+        });
+        const bookmarkIds = [
+          ...new Set(input.items.map((item) => item.bookmarkId)),
+        ];
+        await assertBookmarksOwner({ bookmarkIds, userId: context.userId });
+        const carded = await findCardedBookmarks({
+          deckId: deck.id,
+          bookmarkIds,
+        });
+        const scheduler = await createScheduler(deck);
+        const now = new Date();
+        const cardRows: (typeof cards.$inferInsert)[] = [];
+        const logRows: (typeof reviewLogs.$inferInsert)[] = [];
+        const skipped: string[] = [];
+        for (const item of input.items) {
+          if (carded.has(item.bookmarkId)) {
+            skipped.push(item.bookmarkId);
+            continue;
+          }
+          carded.add(item.bookmarkId);
+          const { card, logs } = replayReviews({
+            scheduler,
+            deck,
+            cardId: crypto.randomUUID(),
+            reviews: item.reviews.map((review) => ({
+              rating: review.rating as Grade,
+              reviewedAt: review.reviewedAt,
+            })),
+            now,
+          });
+          // New cards are inserted in input order, which the queue keeps
+          cardRows.push({
+            ...card,
+            deckId: deck.id,
+            bookmarkId: item.bookmarkId,
+          });
+          logRows.push(...logs);
+        }
+        // One batch is one transaction and counts as one query against the
+        // Worker's limit, however many statements the chunks make
+        const statements: BatchItem<"sqlite">[] = [];
+        for (let i = 0; i < cardRows.length; i += CARD_BATCH_SIZE) {
+          statements.push(
+            db.insert(cards).values(cardRows.slice(i, i + CARD_BATCH_SIZE)),
+          );
+        }
+        for (let i = 0; i < logRows.length; i += REVIEW_LOG_BATCH_SIZE) {
+          statements.push(
+            db
+              .insert(reviewLogs)
+              .values(logRows.slice(i, i + REVIEW_LOG_BATCH_SIZE)),
+          );
+        }
+        const [first, ...rest] = statements;
+        if (first) {
+          await db.batch([first, ...rest]);
+        }
+        const created = cardRows.map((row) => ({
+          id: row.id,
+          bookmarkId: row.bookmarkId,
+        }));
         return { created, skipped };
       },
     ),
@@ -118,7 +227,8 @@ export const cardsRouter = authed.router({
         });
       }
       const now = new Date();
-      const { update, log } = await scheduleReview({
+      const { update, log } = scheduleReview({
+        scheduler: await createScheduler(row.deck),
         deck: row.deck,
         card: row.card,
         rating: input.rating as Grade,
@@ -165,4 +275,30 @@ async function assertBookmarksOwner({
       message: `Bookmarks not found: ${missing.join(", ")}`,
     });
   }
+}
+
+/** The bookmarks among `bookmarkIds` that already have a card in the deck */
+async function findCardedBookmarks({
+  deckId,
+  bookmarkIds,
+}: {
+  deckId: string;
+  bookmarkIds: string[];
+}) {
+  const found = new Set<string>();
+  for (let i = 0; i < bookmarkIds.length; i += ID_BATCH_SIZE) {
+    const rows = await db
+      .select({ bookmarkId: cards.bookmarkId })
+      .from(cards)
+      .where(
+        and(
+          eq(cards.deckId, deckId),
+          inArray(cards.bookmarkId, bookmarkIds.slice(i, i + ID_BATCH_SIZE)),
+        ),
+      );
+    for (const row of rows) {
+      found.add(row.bookmarkId);
+    }
+  }
+  return found;
 }
