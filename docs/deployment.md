@@ -14,10 +14,10 @@ Workers Builds builds every push with `pnpm build`, then runs one of two command
 
 | Branch         | Command                | What it does                                                                                                                                       |
 | -------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `main`         | `pnpm release`         | Applies pending migrations to `zamak`, then deploys to production                                                                                  |
+| `main`         | `pnpm release`         | Applies pending migrations to `zamak`, then deploys to production, skipping both when a newer commit is already on `main`                          |
 | Other branches | `pnpm release-preview` | Applies pending migrations to `zamak-staging`, then creates or updates the branch's [Preview](https://developers.cloudflare.com/workers/previews/) |
 
-A PR gets a comment with its Preview URL. Check the build log in the Cloudflare dashboard when a deploy or Preview fails.
+Workers Builds doesn't keep `main` builds in commit order, so an older commit's build can deploy after a newer one's. To prevent that, `pnpm release` in Workers Builds first checks that the build's commit is still the tip of `main`, and fails the build before migrating otherwise. A PR gets a comment with its Preview URL. Check the build log in the Cloudflare dashboard when a deploy or Preview fails.
 
 Migrations run before the new code goes live, so code can rely on the schema of its own commit. If the deploy step fails after migrating, production runs the old code on the new schema until the next deploy, which is harmless as long as migrations only add tables and columns.
 
