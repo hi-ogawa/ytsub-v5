@@ -117,13 +117,14 @@ test("track selection: default empty, select tracks, switch language", async ({
   await expect(host.locator("[data-index='0']")).not.toHaveText(firstRowText!);
 });
 
-test("a session's track that the list lacks shows as an option", async ({
+test("a session's tracks that the list lacks show as options", async ({
   context,
   extensionId,
 }) => {
   const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
 
-  // English has its own track, so the list builds no translation into it
+  // The video has no named Korean track, and English has its own track, so the
+  // list builds no translation into it
   const extensionPage = await context.newPage();
   await extensionPage.goto(`chrome-extension://${extensionId}/bookmarks.html`);
   await extensionPage.evaluate(async (youtubeId) => {
@@ -137,7 +138,11 @@ test("a session's track that the list lacks shows as an option", async ({
       const store = transaction.objectStore("caption-sessions");
       const request = store.get(youtubeId);
       request.onsuccess = () => {
-        store.put({ ...request.result, vssId2: ".ko.t.en" });
+        store.put({
+          ...request.result,
+          vssId1: ".ko.FmoQciUtYSc",
+          vssId2: ".ko.t.en",
+        });
       };
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error);
@@ -148,10 +153,15 @@ test("a session's track that the list lacks shows as an option", async ({
   await ytPage.reload();
   const selects = host.getByTestId("track-picker").locator("select");
   await expect(selects.nth(0)).toBeEnabled();
+  await expect(selects.nth(0)).toHaveValue(".ko.FmoQciUtYSc");
+  await expect(selects.nth(0).locator("option:checked")).toHaveText("Korean");
   await expect(selects.nth(1)).toHaveValue(".ko.t.en");
   await expect(selects.nth(1).locator("option:checked")).toHaveText(
     "English (translated)",
   );
+  const columns = host.locator("[data-index='0'] [data-side]");
+  await expect(columns.nth(0)).toHaveAttribute("lang", "ko");
+  await expect(columns.nth(1)).toHaveAttribute("lang", "en");
 });
 
 test("auto-scroll toggle persists across reload", async ({ context }) => {

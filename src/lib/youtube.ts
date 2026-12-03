@@ -24,8 +24,13 @@ export interface YouTubeCaptionTrack {
   vssId: string;
 }
 
+/**
+ * The language follows the first dot, as in ".ko", "a.ko", and the named track
+ * ".ko.FmoQciUtYSc". A translated track's language follows ".t.", as in "a.ko.t.en".
+ */
 export function getLangCodeFromVssId(vssId: string): string {
-  return vssId.split(".").pop()!;
+  const [sourceVssId, translatedLang] = vssId.split(".t.");
+  return translatedLang ?? sourceVssId.split(".")[1] ?? "";
 }
 
 // "standard" names regional variants the way YouTube does, such as
