@@ -1,7 +1,7 @@
 import z from "zod";
 
 /** The input of `videos/importVideo`, a whole video as a push or an agent sends it */
-export const importVideoInputSchema = z.object({
+export const IMPORT_VIDEO_INPUT_SCHEMA = z.object({
   video: z.object({
     youtubeId: z.string(),
     title: z.string(),
@@ -46,7 +46,7 @@ export const importVideoInputSchema = z.object({
     .default([]),
 });
 
-export type ImportVideoInput = z.input<typeof importVideoInputSchema>;
+export type ImportVideoInput = z.input<typeof IMPORT_VIDEO_INPUT_SCHEMA>;
 
 /** A video as the server stores it, which pull and the video list return */
 export interface ServerVideo {
