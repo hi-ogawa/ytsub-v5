@@ -496,8 +496,11 @@ function ReviewCaptionRows({
             isRepeating={index === repeatIndex}
             bookmarks={bookmarksByIndex.get(index)}
             bookmarkNumberById={bookmarkNumberById}
+            className={
+              index === bookmark.captionIndex ? "bg-accent/15" : undefined
+            }
             headerAction={
-              index === currentIndex && (
+              index === bookmark.captionIndex && (
                 <Link
                   to={viewerHref(youtubeId, session.rows[index].begin)}
                   title="Open in viewer"
