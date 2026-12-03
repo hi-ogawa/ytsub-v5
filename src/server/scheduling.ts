@@ -6,8 +6,7 @@ import {
   type Grade,
   State,
 } from "ts-fsrs";
-import z from "zod";
-import type { ReviewCounts } from "../lib/scheduling.ts";
+import type { DayRange, ReviewCounts } from "../lib/scheduling.ts";
 import { db } from "./db.ts";
 import { bookmarks, cards, decks, reviewLogs, videos } from "./schema.ts";
 
@@ -19,18 +18,6 @@ type ReviewLogInsert = typeof reviewLogs.$inferInsert;
 
 /** Anki's default, which brings a card rated Again back in the same session */
 const LEARN_AHEAD_MS = 20 * 60_000;
-
-const TIMESTAMP_SCHEMA = z.iso.datetime().transform((value) => new Date(value));
-
-/**
- * The client's current day as a half-open range, which the client computes
- * from its time zone and rollover hour
- */
-export const DAY_RANGE_SCHEMA = z
-  .object({ start: TIMESTAMP_SCHEMA, end: TIMESTAMP_SCHEMA })
-  .refine((range) => range.start < range.end, "end must be after start");
-
-type DayRange = z.infer<typeof DAY_RANGE_SCHEMA>;
 
 const CARD_COLUMNS = {
   id: cards.id,

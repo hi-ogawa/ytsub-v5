@@ -1,4 +1,17 @@
 import { type Grade, State } from "ts-fsrs";
+import z from "zod";
+
+const TIMESTAMP_SCHEMA = z.iso.datetime().transform((value) => new Date(value));
+
+/**
+ * The client's current day as a half-open range, which the client computes
+ * from its time zone and rollover hour
+ */
+export const DAY_RANGE_SCHEMA = z
+  .object({ start: TIMESTAMP_SCHEMA, end: TIMESTAMP_SCHEMA })
+  .refine((range) => range.start < range.end, "end must be after start");
+
+export type DayRange = z.infer<typeof DAY_RANGE_SCHEMA>;
 
 /** Cards left today in each of Anki's three queues */
 export type ReviewCounts = { new: number; learning: number; review: number };
