@@ -1,11 +1,24 @@
 import { and, asc, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type { SelectResultFields } from "drizzle-orm/query-builders/select.types";
 import {
-  DefaultScheduler,
+  dateChrono,
+  DEFAULT_MAXIMUM_INTERVAL,
   type DefaultSchedulerCardInput,
+  defineChrono,
+  defineScheduler,
   type Grade,
   State,
 } from "ts-fsrs";
+import {
+  schedulerDesiredRetentionMiddleware,
+  schedulerFuzzingMiddleware,
+  schedulerLearningStepsMiddleware,
+  schedulerMaximumIntervalMiddleware,
+  schedulerMonotonicIntervalMiddleware,
+  schedulerScheduledDaysMiddleware,
+  schedulerStatsMiddleware,
+} from "ts-fsrs/middlewares";
+import { FSRS6_DEFAULT_WEIGHTS, FSRS6Model } from "ts-fsrs/models/fsrs-6";
 import type { DayRange, ReviewCounts } from "../lib/scheduling.ts";
 import { db } from "./db.ts";
 import { bookmarks, cards, decks, reviewLogs, videos } from "./schema.ts";
@@ -22,6 +35,8 @@ type ReviewLogInsert = typeof reviewLogs.$inferInsert;
 
 /** Anki's default, which brings a card rated Again back in the same session */
 const LEARN_AHEAD_MS = 20 * 60_000;
+
+const DAY_MS = 24 * 60 * 60_000;
 
 const CARD_COLUMNS = {
   id: cards.id,
@@ -196,21 +211,67 @@ async function countReviews({
 }
 
 /**
- * The ts-fsrs scheduler for the deck's options. FSRS-6, which Anki uses, keeps
- * the deck's learning steps, while ts-fsrs's default FSRS-7 lets the model
- * lengthen them.
+ * The ts-fsrs scheduler for the deck's options, counting days from the start
+ * of the user's current day. FSRS-6, which Anki uses, keeps the deck's
+ * learning steps, while ts-fsrs's default FSRS-7 lets the model lengthen them.
+ *
+ * This is ts-fsrs's `DefaultScheduler` for FSRS-6 with its own chrono, which
+ * `DefaultScheduler` doesn't take. The middlewares and the config follow it.
  */
-export function createScheduler(deck: DeckRow) {
-  return DefaultScheduler({
-    version: "FSRS-6",
-    desiredRetention: deck.desiredRetention,
-    learningSteps: deck.learningSteps,
-    relearningSteps: deck.relearningSteps,
-    enableFuzz: true,
-  });
+export function createScheduler({
+  deck,
+  dayRange,
+}: {
+  deck: DeckRow;
+  dayRange: DayRange;
+}) {
+  return defineScheduler({
+    model: FSRS6Model,
+    chrono: createDayChrono(dayRange),
+  })
+    .use(
+      schedulerDesiredRetentionMiddleware,
+      schedulerFuzzingMiddleware,
+      schedulerStatsMiddleware,
+      schedulerScheduledDaysMiddleware,
+      schedulerLearningStepsMiddleware,
+      schedulerMaximumIntervalMiddleware,
+      schedulerMonotonicIntervalMiddleware,
+    )
+    .create({
+      config: {
+        weights: [...FSRS6_DEFAULT_WEIGHTS],
+        enableShortTerm: true,
+        numRelearningSteps: deck.relearningSteps.length,
+        desiredRetention: deck.desiredRetention,
+        learningSteps: deck.learningSteps,
+        relearningSteps: deck.relearningSteps,
+        allowModelOverride: false,
+        enableFuzz: true,
+        maximumInterval: DEFAULT_MAXIMUM_INTERVAL,
+      },
+    });
 }
 
-type Scheduler = Awaited<ReturnType<typeof createScheduler>>;
+type Scheduler = ReturnType<typeof createScheduler>;
+
+/**
+ * ts-fsrs's `dateChrono`, counting days in 24-hour steps from the start of
+ * `dayRange` instead of by UTC date. Anki also counts every review's days from
+ * the current one, so a past daylight-saving change or trip moves the boundary
+ * of the days before it.
+ */
+function createDayChrono(dayRange: DayRange) {
+  const getDay = (time: Date) =>
+    Math.floor((time.getTime() - dayRange.start.getTime()) / DAY_MS);
+  return defineChrono({
+    ...dateChrono,
+    create: (context) => ({
+      ...dateChrono.create(context),
+      difference: (from, to) => getDay(to) - getDay(from),
+    }),
+  });
+}
 
 /**
  * Replay a card's reviews in time order, starting from a new card due at
