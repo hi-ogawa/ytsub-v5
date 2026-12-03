@@ -8,8 +8,6 @@ import { execFileSync } from "node:child_process";
 // The repo is public, so reading main's tip needs no credentials in CI
 const REPO_URL = "https://github.com/hi-ogawa/ytsub-v5.git";
 
-main();
-
 function main() {
   const commit = getBuildCommit();
   if (!checkTipOfMain(commit)) {
@@ -49,3 +47,5 @@ function checkTipOfMain(commit: string): boolean {
 function run(command: string, args: string[]) {
   execFileSync(command, args, { stdio: "inherit" });
 }
+
+main();
