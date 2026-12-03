@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
-import { Upload } from "lucide-react";
+import { Layers, Upload } from "lucide-react";
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import { AppHeader } from "../../components/app-header.tsx";
 import { ImportDialog } from "../../components/import-dialog.tsx";
 import { DropdownMenuItem } from "../../components/ui/dropdown-menu.tsx";
@@ -8,15 +9,24 @@ import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import { orpc } from "../../lib/rpc-client.ts";
 import { useTheme } from "../../lib/theme.ts";
 
+/** The web app's header, with its menu and the Import dialog it opens */
 export function WebAppHeader({
   homeHref,
+  decksHref,
   storage,
   authenticated,
+  breadcrumb,
+  status,
 }: {
   homeHref: string;
+  /** Where the menu's Decks item goes, absent when logged out */
+  decksHref?: string;
   storage: CaptionStorage;
   authenticated: boolean;
+  breadcrumb?: React.ReactNode;
+  status?: React.ReactNode;
 }) {
+  const navigate = useNavigate();
   const { theme, cycle, Icon } = useTheme();
   const [showImport, setShowImport] = useState(false);
 
@@ -32,8 +42,19 @@ export function WebAppHeader({
     <>
       <AppHeader
         homeHref={homeHref}
+        breadcrumb={breadcrumb}
+        status={status}
         menuItems={
           <>
+            {decksHref && (
+              <DropdownMenuItem
+                onSelect={() => navigate(decksHref)}
+                className="gap-2"
+              >
+                <Layers className="size-4" />
+                Decks
+              </DropdownMenuItem>
+            )}
             {authenticated && (
               <DropdownMenuItem
                 onSelect={() => setShowImport(true)}

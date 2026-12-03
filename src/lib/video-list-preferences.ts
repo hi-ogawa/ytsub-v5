@@ -4,7 +4,7 @@ import { createLocalStorageStore } from "../utils/local-storage-store.ts";
 
 export type VideoListLayout = "grid" | "list";
 
-const preferencesSchema = z
+const PREFERENCES_SCHEMA = z
   .object({
     layout: z.enum(["grid", "list"]).optional().catch(undefined),
   })
@@ -13,6 +13,6 @@ const preferencesSchema = z
 export const videoListPreferences = withUseValue(
   createLocalStorageStore({
     key: "zamak:video-list",
-    parse: (stored) => preferencesSchema.parse(stored),
+    parse: (stored) => PREFERENCES_SCHEMA.parse(stored),
   }),
 );

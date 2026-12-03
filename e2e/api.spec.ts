@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { callApi, setupDb } from "./helper.ts";
+import { callApi, DEFAULT_TRACK_FIELDS, setupDb, uid } from "./helper.ts";
 
 test.beforeAll(async () => {
   await setupDb();
@@ -12,15 +12,6 @@ test.beforeEach(async ({ request }) => {
   });
 });
 
-const uid = () => Math.random().toString(36).slice(2);
-
-const defaultTrackFields = {
-  language1: "ko",
-  language2: "en",
-  vssId1: ".ko",
-  vssId2: ".en",
-};
-
 test.describe("videos API", () => {
   test("create, list, and get video", async ({ request }) => {
     const youtubeId = `test-${uid()}`;
@@ -29,7 +20,7 @@ test.describe("videos API", () => {
       title: "Test Video",
       channelName: "Test Channel",
       duration: 300,
-      ...defaultTrackFields,
+      ...DEFAULT_TRACK_FIELDS,
     });
     expect(video.youtubeId).toBe(youtubeId);
     expect(video.title).toBe("Test Video");
@@ -54,13 +45,13 @@ test.describe("videos API", () => {
       youtubeId,
       title: "Original",
       channelName: "Ch",
-      ...defaultTrackFields,
+      ...DEFAULT_TRACK_FIELDS,
     });
     const video = await callApi(request, "videos/createVideo", {
       youtubeId,
       title: "Updated",
       channelName: "Ch",
-      ...defaultTrackFields,
+      ...DEFAULT_TRACK_FIELDS,
     });
     expect(video.title).toBe("Updated");
   });
@@ -70,7 +61,7 @@ test.describe("videos API", () => {
     const video = await callApi(request, "videos/createVideo", {
       youtubeId,
       title: "To Delete",
-      ...defaultTrackFields,
+      ...DEFAULT_TRACK_FIELDS,
     });
 
     await callApi(request, "videos/createCaptions", {
@@ -86,7 +77,7 @@ test.describe("videos API", () => {
       callApi(request, "videos/getVideo", {
         id: video.id,
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow(new RegExp(`404 .*Video ${video.id} not found`));
   });
 
   test("create captions for a video", async ({ request }) => {
@@ -94,7 +85,7 @@ test.describe("videos API", () => {
     const video = await callApi(request, "videos/createVideo", {
       youtubeId,
       title: "Caption Video",
-      ...defaultTrackFields,
+      ...DEFAULT_TRACK_FIELDS,
     });
 
     const result = await callApi(request, "videos/createCaptions", {
@@ -117,7 +108,7 @@ test.describe("videos API", () => {
       video: {
         youtubeId: `update-cap-${uid()}`,
         title: "V",
-        ...defaultTrackFields,
+        ...DEFAULT_TRACK_FIELDS,
       },
       captions: [
         { idx: 0, begin: 0, end: 1, text1: "안녕하세요", text2: "Hello" },
@@ -143,7 +134,7 @@ test.describe("videos API", () => {
         idx: 2,
         text1: "없음",
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow("404");
   });
 });
 
@@ -158,7 +149,7 @@ test.describe("importVideo API", () => {
         title: "Import Test",
         channelName: "Test Channel",
         duration: 100,
-        ...defaultTrackFields,
+        ...DEFAULT_TRACK_FIELDS,
       },
       captions: [
         { idx: 0, begin: 0, end: 3, text1: "안녕하세요", text2: "Hello" },
@@ -210,7 +201,7 @@ test.describe("importVideo API", () => {
       text2: `caption${i}`,
     }));
     const result = await callApi(request, "videos/importVideo", {
-      video: { youtubeId, title: "Large Video", ...defaultTrackFields },
+      video: { youtubeId, title: "Large Video", ...DEFAULT_TRACK_FIELDS },
       captions,
     });
     expect(result.captions).toBe(captionCount);
@@ -246,7 +237,7 @@ test.describe("importVideo API", () => {
       video: {
         youtubeId,
         title: "Large Bookmark Video",
-        ...defaultTrackFields,
+        ...DEFAULT_TRACK_FIELDS,
       },
       captions,
       bookmarks,
@@ -265,7 +256,7 @@ test.describe("importVideo API", () => {
     const youtubeId = `reimport-${uid()}`;
     // First import
     const firstImport = await callApi(request, "videos/importVideo", {
-      video: { youtubeId, title: "V1", ...defaultTrackFields },
+      video: { youtubeId, title: "V1", ...DEFAULT_TRACK_FIELDS },
       captions: [
         { idx: 0, begin: 0, end: 1, text1: "원본", text2: "original" },
       ],
@@ -273,7 +264,7 @@ test.describe("importVideo API", () => {
 
     // Re-import with different data
     const secondImport = await callApi(request, "videos/importVideo", {
-      video: { youtubeId, title: "V2", ...defaultTrackFields },
+      video: { youtubeId, title: "V2", ...DEFAULT_TRACK_FIELDS },
       captions: [
         { idx: 0, begin: 0, end: 2, text1: "갱신", text2: "updated" },
         { idx: 1, begin: 2, end: 4, text1: "추가", text2: "added" },
@@ -301,7 +292,7 @@ test.describe("importVideo API", () => {
     request,
   }) => {
     const youtubeId = `keep-captions-${uid()}`;
-    const video = { youtubeId, title: "V", ...defaultTrackFields };
+    const video = { youtubeId, title: "V", ...DEFAULT_TRACK_FIELDS };
     const captions = [
       { idx: 0, begin: 0, end: 1.5, text1: "안녕하세요", text2: "Hello" },
       { idx: 1, begin: 1.5, end: 3, text1: "감사합니다", text2: "Thank you" },
@@ -369,7 +360,7 @@ test.describe("importVideo API", () => {
     request,
   }) => {
     const youtubeId = `bookmark-ids-${uid()}`;
-    const video = { youtubeId, title: "V", ...defaultTrackFields };
+    const video = { youtubeId, title: "V", ...DEFAULT_TRACK_FIELDS };
     const captions = [
       { idx: 0, begin: 0, end: 1.5, text1: "안녕하세요", text2: "Hello" },
       { idx: 1, begin: 1.5, end: 3, text1: "감사합니다", text2: "Thank you" },
@@ -413,7 +404,7 @@ test.describe("importVideo API", () => {
     const video = {
       youtubeId: `bookmark-no-id-${uid()}`,
       title: "V",
-      ...defaultTrackFields,
+      ...DEFAULT_TRACK_FIELDS,
     };
     const captions = [
       { idx: 0, begin: 0, end: 1, text1: "안녕하세요", text2: "Hello" },
@@ -442,7 +433,7 @@ test.describe("importVideo API", () => {
     request,
   }) => {
     const youtubeId = `reimport-empty-${uid()}`;
-    const video = { youtubeId, title: "V", ...defaultTrackFields };
+    const video = { youtubeId, title: "V", ...DEFAULT_TRACK_FIELDS };
     const captions = [
       { idx: 0, begin: 0, end: 1, text1: "안녕하세요", text2: "Hello" },
     ];
@@ -471,7 +462,7 @@ test.describe("bookmarks API", () => {
     const video = await callApi(request, "videos/createVideo", {
       youtubeId,
       title: "Bookmark Video",
-      ...defaultTrackFields,
+      ...DEFAULT_TRACK_FIELDS,
     });
 
     const created = await callApi(request, "bookmarks/createBookmarks", {
@@ -515,7 +506,7 @@ test.describe("bookmarks API", () => {
     const video = await callApi(request, "videos/createVideo", {
       youtubeId,
       title: "BM Del",
-      ...defaultTrackFields,
+      ...DEFAULT_TRACK_FIELDS,
     });
     await callApi(request, "bookmarks/createBookmarks", {
       bookmarks: [{ videoId: video.id, text: "삭제", timestamp: 0 }],
@@ -540,7 +531,7 @@ test.describe("bookmarks API", () => {
       video: {
         youtubeId: `bm-text-${uid()}`,
         title: "V",
-        ...defaultTrackFields,
+        ...DEFAULT_TRACK_FIELDS,
       },
       captions: [
         {
@@ -600,7 +591,7 @@ test.describe("bookmarks API", () => {
         id: side0.id,
         offset: 0,
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow("400");
     const after = await callApi(request, "bookmarks/listBookmarks", {
       videoId,
     });
@@ -613,7 +604,7 @@ test.describe("bookmarks API", () => {
     const video = await callApi(request, "videos/createVideo", {
       youtubeId: `bm-nocap-${uid()}`,
       title: "V",
-      ...defaultTrackFields,
+      ...DEFAULT_TRACK_FIELDS,
     });
     await callApi(request, "bookmarks/createBookmarks", {
       bookmarks: [{ videoId: video.id, text: "단어" }],
@@ -627,7 +618,7 @@ test.describe("bookmarks API", () => {
         id: items[0].id,
         text: "단어들",
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow("400");
 
     await callApi(request, "bookmarks/updateBookmark", {
       id: items[0].id,

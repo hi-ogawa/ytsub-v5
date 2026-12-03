@@ -8,6 +8,7 @@ import {
   text,
   unique,
 } from "drizzle-orm/sqlite-core";
+import type { State, StepUnit } from "ts-fsrs";
 
 const utcDatetime = customType<{ data: string; driverData: string }>({
   dataType() {
@@ -106,5 +107,91 @@ export const bookmarks = sqliteTable(
   (t) => [
     index("idx_bookmarks_video").on(t.videoId),
     index("idx_bookmarks_caption").on(t.captionId),
+  ],
+);
+
+/** The current time as an ISO string to the millisecond, the format the review tables use */
+const ISO_NOW_DEFAULT = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
+
+export const decks = sqliteTable(
+  "decks",
+  {
+    id: text().primaryKey(),
+    userId: int("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    newPerDay: int("new_per_day").notNull().default(20),
+    reviewsPerDay: int("reviews_per_day").notNull().default(200),
+    learningSteps: text("learning_steps", { mode: "json" })
+      .notNull()
+      .$type<StepUnit[]>()
+      .default(["1m", "10m"]),
+    relearningSteps: text("relearning_steps", { mode: "json" })
+      .notNull()
+      .$type<StepUnit[]>()
+      .default(["10m"]),
+    desiredRetention: real("desired_retention").notNull().default(0.9),
+    createdAt: text("created_at").notNull().default(ISO_NOW_DEFAULT),
+    updatedAt: text("updated_at").notNull().default(ISO_NOW_DEFAULT),
+  },
+  (t) => [index("idx_decks_user").on(t.userId)],
+);
+
+export const cards = sqliteTable(
+  "cards",
+  {
+    id: text().primaryKey(),
+    deckId: text("deck_id")
+      .notNull()
+      .references(() => decks.id, { onDelete: "cascade" }),
+    // No foreign key, so a push that re-inserts the bookmark keeps the card.
+    bookmarkId: text("bookmark_id").notNull(),
+    state: int().notNull().$type<State>().default(0),
+    due: text().notNull(),
+    stability: real().notNull().default(0),
+    difficulty: real().notNull().default(0),
+    scheduledDays: real("scheduled_days").notNull().default(0),
+    learningStep: int("learning_step").notNull().default(0),
+    reps: int().notNull().default(0),
+    lapses: int().notNull().default(0),
+    lastReview: text("last_review"),
+    createdAt: text("created_at").notNull().default(ISO_NOW_DEFAULT),
+    updatedAt: text("updated_at").notNull().default(ISO_NOW_DEFAULT),
+  },
+  (t) => [
+    unique().on(t.deckId, t.bookmarkId),
+    index("idx_cards_deck_state_due").on(t.deckId, t.state, t.due),
+  ],
+);
+
+export const reviewLogs = sqliteTable(
+  "review_logs",
+  {
+    id: text().primaryKey(),
+    cardId: text("card_id")
+      .notNull()
+      .references(() => cards.id, { onDelete: "cascade" }),
+    deckId: text("deck_id")
+      .notNull()
+      .references(() => decks.id, { onDelete: "cascade" }),
+    rating: int().notNull(),
+    reviewedAt: text("reviewed_at").notNull(),
+    // The card before the review, as ts-fsrs's review log holds it
+    state: int().notNull().$type<State>(),
+    due: text().notNull(),
+    stability: real().notNull(),
+    difficulty: real().notNull(),
+    scheduledDays: real("scheduled_days").notNull(),
+    learningStep: int("learning_step").notNull(),
+    lastReview: text("last_review"),
+    stateAfter: int("state_after").notNull().$type<State>(),
+    dueAfter: text("due_after").notNull(),
+    stabilityAfter: real("stability_after").notNull(),
+    difficultyAfter: real("difficulty_after").notNull(),
+  },
+  (t) => [
+    index("idx_review_logs_deck_reviewed").on(t.deckId, t.reviewedAt, t.state),
+    index("idx_review_logs_card").on(t.cardId),
   ],
 );

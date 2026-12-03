@@ -1,4 +1,4 @@
-import type { YouTubeIframePlayer } from "../components/youtube-player.tsx";
+import type { YouTubeEmbedPlayer } from "../components/youtube-player.tsx";
 import { captionPanelPreferences } from "../lib/caption-panel-preferences.ts";
 
 const MAX_ENTRIES = 50;
@@ -17,7 +17,7 @@ export function getPlaybackPosition(youtubeId: string): number | undefined {
  */
 export function startSavingPlaybackPosition(
   youtubeId: string,
-  player: YouTubeIframePlayer,
+  player: YouTubeEmbedPlayer,
 ): () => void {
   let savedTime: number | undefined;
   const interval = setInterval(() => {

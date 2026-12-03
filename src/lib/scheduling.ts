@@ -1,0 +1,116 @@
+import { type Grade, State } from "ts-fsrs";
+import z from "zod";
+
+export const TIMESTAMP_SCHEMA = z.iso
+  .datetime()
+  .transform((value) => new Date(value));
+
+/**
+ * The client's current day as a half-open range, which the client computes
+ * from its time zone and rollover hour
+ */
+export const DAY_RANGE_SCHEMA = z
+  .object({ start: TIMESTAMP_SCHEMA, end: TIMESTAMP_SCHEMA })
+  .refine((range) => range.start < range.end, "end must be after start");
+
+export type DayRange = z.infer<typeof DAY_RANGE_SCHEMA>;
+
+/** Cards left today in each of Anki's three queues */
+export type ReviewCounts = { new: number; learning: number; review: number };
+
+/**
+ * A card in the review queue, pointing at its bookmark in the local session.
+ * Its video is null when the bookmark is gone from the server.
+ */
+export type QueueCard = {
+  id: string;
+  bookmarkId: string;
+  youtubeId: string | null;
+  state: State;
+};
+
+/** The next card, absent once today's queue is finished, with today's counts */
+export type QueueResponse = { card?: QueueCard; counts: ReviewCounts };
+
+export type DeckSummary = { id: string; name: string; counts: ReviewCounts };
+
+/** The options a deck schedules its cards with, starting from Anki's defaults */
+export interface DeckOptions {
+  newPerDay: number;
+  reviewsPerDay: number;
+  /** Steps as ts-fsrs takes them, such as `1m`, `10m`, or `1d` */
+  learningSteps: string[];
+  relearningSteps: string[];
+  desiredRetention: number;
+}
+
+export interface DeckDetails {
+  id: string;
+  name: string;
+  options: DeckOptions;
+}
+
+/**
+ * A card with its scheduling state, for agents and card management. Its
+ * video ids are null when the bookmark is gone from the server.
+ */
+export interface CardListItem {
+  id: string;
+  deckId: string;
+  bookmarkId: string;
+  videoId: number | null;
+  youtubeId: string | null;
+  state: State;
+  due: string;
+  stability: number;
+  difficulty: number;
+  reps: number;
+  lapses: number;
+  lastReview: string | null;
+}
+
+/**
+ * The deck and card calls the review screens make. The server owns the queue,
+ * so each call returns the next card and the counts instead of the client
+ * scheduling anything.
+ */
+export interface ReviewSource {
+  listDecks(): Promise<{ items: DeckSummary[] }>;
+  getQueue(input: { deckId: string }): Promise<QueueResponse>;
+  reviewCard(input: { id: string; rating: Grade }): Promise<QueueResponse>;
+}
+
+/** The count a card in this state belongs to, where relearning counts as learning */
+export function getCountKey(state: State): keyof ReviewCounts {
+  switch (state) {
+    case State.New: {
+      return "new";
+    }
+    case State.Learning:
+    case State.Relearning: {
+      return "learning";
+    }
+    case State.Review: {
+      return "review";
+    }
+  }
+}
+
+/** The hour a review day starts, as in Anki, so a late night counts as the day before */
+const ROLLOVER_HOUR = 4;
+
+/**
+ * The local review day containing `now`, as the half-open range the server
+ * takes. Both ends are computed in local time, because a day across a
+ * daylight-saving change isn't 24 hours long.
+ */
+export function getDayRange(now: Date): z.input<typeof DAY_RANGE_SCHEMA> {
+  const start = new Date(now);
+  start.setHours(ROLLOVER_HOUR, 0, 0, 0);
+  if (start > now) {
+    start.setDate(start.getDate() - 1);
+  }
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+  return { start: start.toISOString(), end: end.toISOString() };
+}

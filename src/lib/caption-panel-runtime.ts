@@ -4,16 +4,16 @@ import { RestartableTask } from "../utils/restartable-task.ts";
 import { createStore } from "../utils/store.ts";
 import { type MergedCaption, mergeCaptions } from "./caption-merge.ts";
 import {
-  type ExportData,
   getInitialTracks,
   saveSelectedTracks,
-  sessionToExportData,
+  sessionToImportVideoInput,
 } from "./caption-session.ts";
 import type {
   CaptionStorage,
   PersistedCaptionSession,
 } from "./caption-storage.ts";
 import type { ExtensionBookmark } from "./extension-bookmarks.ts";
+import type { ImportVideoInput } from "./video-data.ts";
 import {
   type Json3File,
   type YouTubeCaptionTrack,
@@ -267,9 +267,9 @@ export class CaptionPanelRuntime {
     await this.updateSession({ bookmarks: [] });
   }
 
-  toExportData(options?: { editedAt?: string }): ExportData {
+  toImportVideoInput(options?: { editedAt?: string }): ImportVideoInput {
     const session = this.getSession();
-    return sessionToExportData(
+    return sessionToImportVideoInput(
       {
         ...session.video,
         language1: getLangCodeFromVssId(session.vssId1),
@@ -314,10 +314,15 @@ export class CaptionPanelRuntime {
   /**
    * Control playback through this player, and follow it to the caption at its
    * playback position, until the returned function is called. The current
-   * caption stays put while the player is paused.
+   * caption stays put while the player is paused. A repeat set before a player
+   * attached, such as from a tap while the embed was still loading, starts now.
    */
   attachPlayer(player: YTPlayer): () => void {
     this.player = player;
+    const { repeatIndex } = this.playbackStore.get();
+    if (repeatIndex !== undefined) {
+      this.repeatRow(repeatIndex);
+    }
     const stopLoop = startAnimationFrameLoop(() => this.syncPlayback(player));
     return () => {
       stopLoop();
@@ -371,14 +376,19 @@ export class CaptionPanelRuntime {
   }
 
   /**
-   * Play the row on repeat from its begin, or stop repeating it if it already
-   * repeats. Only one row repeats at a time.
+   * Play the row on repeat, or stop repeating it if it already repeats. Only
+   * one row repeats at a time.
    */
   toggleRepeat(index: number): void {
     if (this.playbackStore.get().repeatIndex === index) {
       this.playbackStore.update({ repeatIndex: undefined });
       return;
     }
+    this.repeatRow(index);
+  }
+
+  /** Play the row on repeat from its begin, even if it already repeats. */
+  repeatRow(index: number): void {
     this.playRow(index);
     this.playbackStore.update({ repeatIndex: index, currentIndex: index });
   }
