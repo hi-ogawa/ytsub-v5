@@ -1,4 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
+import type {
+  YouTubeCueOptions,
+  YouTubeEmbedPlayer,
+  YouTubeIframeApi,
+  YouTubePlayerOptions,
+} from "../src/components/youtube-player.tsx";
 import {
   callApi,
   login,
@@ -14,7 +20,7 @@ test.beforeAll(async () => {
 /** What the stand-in player records, kept under one window property */
 interface YouTubePlayerStub {
   playCount: number;
-  cues: { videoId: string; startSeconds?: number }[];
+  cues: YouTubeCueOptions[];
   /** Makes the player ready, as the embed does once it loads */
   ready?: () => void;
 }
@@ -32,25 +38,18 @@ declare global {
 function stubIframeApi() {
   const stub: YouTubePlayerStub = { playCount: 0, cues: [] };
   window.__e2e_youtubePlayerStub = stub;
-  // The globals the real script defines and calls
-  const youtubeWindow = window as unknown as {
-    YT: unknown;
-    onYouTubeIframeAPIReady: () => void;
-  };
+  const youtubeWindow = window as typeof window & YouTubeIframeApi;
   youtubeWindow.YT = {
-    Player: class {
-      constructor(
-        _element: unknown,
-        options: { events: { onReady: () => void } },
-      ) {
-        stub.ready = options.events.onReady;
+    Player: class implements YouTubeEmbedPlayer {
+      constructor(_element: unknown, options: YouTubePlayerOptions) {
+        stub.ready = options.events?.onReady;
       }
       playVideo() {
         stub.playCount++;
       }
       pauseVideo() {}
       seekTo() {}
-      cueVideoById(cue: { videoId: string; startSeconds?: number }) {
+      cueVideoById(cue: YouTubeCueOptions) {
         stub.cues.push(cue);
       }
       getCurrentTime() {
