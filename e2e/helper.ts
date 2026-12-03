@@ -8,6 +8,7 @@ import {
   type Page,
   test,
 } from "@playwright/test";
+import { mockYouTubePlayer } from "./youtube-player-mock.ts";
 
 export const execAsync = promisify(exec);
 
@@ -136,8 +137,7 @@ export async function openPulledVideo(page: Page, youtubeId: string) {
   await test.step(
     "Open pulled video",
     async () => {
-      // No test checks playback, so keep the YouTube player off the network
-      await page.route("https://www.youtube.com/**", (route) => route.abort());
+      await mockYouTubePlayer(page);
       await login(page);
       const card = page.getByTestId(`video-card-${youtubeId}`);
       const badge = card.getByTestId("video-sync-badge");

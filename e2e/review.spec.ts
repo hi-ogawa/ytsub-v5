@@ -1,10 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
-import type {
-  YouTubeCueOptions,
-  YouTubeEmbedPlayer,
-  YouTubeIframeApi,
-  YouTubePlayerOptions,
-} from "../src/components/youtube-player.tsx";
+import { expect, test } from "@playwright/test";
 import {
   callApi,
   login,
@@ -12,72 +6,14 @@ import {
   SEED_YOUTUBE_ID,
   setupDb,
 } from "./helper.ts";
+import { mockYouTubePlayer } from "./youtube-player-mock.ts";
 
 test.beforeAll(async () => {
   await setupDb({ seed: true });
 });
 
-/** What the stand-in player records, kept under one window property */
-interface YouTubePlayerStub {
-  playCount: number;
-  cues: YouTubeCueOptions[];
-  /** Makes the player ready, as the embed does once it loads */
-  ready?: () => void;
-}
-
-declare global {
-  interface Window {
-    __e2e_youtubePlayerStub: YouTubePlayerStub;
-  }
-}
-
-/**
- * A stand-in for YouTube's IFrame API, served in place of the real script. Its
- * player becomes ready only when the test calls `ready`.
- */
-function stubIframeApi() {
-  const stub: YouTubePlayerStub = { playCount: 0, cues: [] };
-  window.__e2e_youtubePlayerStub = stub;
-  const youtubeWindow = window as typeof window & YouTubeIframeApi;
-  youtubeWindow.YT = {
-    Player: class implements YouTubeEmbedPlayer {
-      constructor(_element: unknown, options: YouTubePlayerOptions) {
-        stub.ready = options.events?.onReady;
-      }
-      playVideo() {
-        stub.playCount++;
-      }
-      pauseVideo() {}
-      seekTo() {}
-      cueVideoById(cue: YouTubeCueOptions) {
-        stub.cues.push(cue);
-      }
-      getCurrentTime() {
-        return 0;
-      }
-      getPlayerState() {
-        return -1;
-      }
-      destroy() {}
-    },
-  };
-  youtubeWindow.onYouTubeIframeAPIReady();
-}
-
-function getPlayerStub(page: Page) {
-  return page.evaluate(() => {
-    const { playCount, cues } = window.__e2e_youtubePlayerStub;
-    return { playCount, cues };
-  });
-}
-
 test("review cards from two videos from the deck list", async ({ page }) => {
-  await page.route("https://www.youtube.com/iframe_api", (route) =>
-    route.fulfill({
-      contentType: "text/javascript",
-      body: `(${stubIframeApi})()`,
-    }),
-  );
+  const player = await mockYouTubePlayer(page);
   await login(page);
   // The review reads each card's bookmark from this device
   for (const youtubeId of [SEED_YOUTUBE_ID, OTHER_YOUTUBE_ID]) {
@@ -129,9 +65,9 @@ test("review cards from two videos from the deck list", async ({ page }) => {
   // opens, shows the back at once and plays the line when the player arrives
   await page.getByRole("button", { name: "Show answer" }).click();
   await expect(page.getByText(bookmark.translation)).toBeVisible();
-  expect((await getPlayerStub(page)).playCount).toBe(0);
-  await page.evaluate(() => window.__e2e_youtubePlayerStub.ready!());
-  await expect.poll(async () => (await getPlayerStub(page)).playCount).toBe(1);
+  expect(await player.getPlayCount()).toBe(0);
+  await player.makeReady();
+  await expect.poll(() => player.getPlayCount()).toBe(1);
   // Only the card's row links to the watch page
   const viewerLink = page.getByTitle("Open in viewer");
   await expect(viewerLink).toHaveCount(1);
@@ -144,7 +80,7 @@ test("review cards from two videos from the deck list", async ({ page }) => {
     (await viewerLink.getAttribute("href"))!,
     page.url(),
   ).searchParams.get("t");
-  const firstCue = (await getPlayerStub(page)).cues.at(-1)!;
+  const firstCue = (await player.getLastCue())!;
   expect(String(Math.floor(firstCue.startSeconds!))).toBe(lineStart);
 
   // Easy graduates a new card past today. The next card is from another
@@ -154,11 +90,11 @@ test("review cards from two videos from the deck list", async ({ page }) => {
     page.getByText(otherBookmark.text, { exact: true }),
   ).toBeVisible();
   await expect
-    .poll(async () => (await getPlayerStub(page)).cues.at(-1)?.videoId)
+    .poll(async () => (await player.getLastCue())?.videoId)
     .toBe(OTHER_YOUTUBE_ID);
   await page.getByRole("button", { name: "Show answer" }).click();
   await expect(page.getByText(otherBookmark.translation)).toBeVisible();
-  expect((await getPlayerStub(page)).playCount).toBe(2);
+  expect(await player.getPlayCount()).toBe(2);
 
   // That was the last card
   await page.getByRole("button", { name: "Easy" }).click();
