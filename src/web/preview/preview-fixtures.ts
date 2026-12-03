@@ -1,8 +1,6 @@
 import type { VideoListEntry } from "../../components/use-video-list-sync.ts";
-import {
-  type ExportData,
-  importExportData,
-} from "../../lib/caption-session.ts";
+import { importExportData } from "../../lib/caption-session.ts";
+import type { ExportData } from "../../lib/video-data.ts";
 import { MemoryCaptionStorage } from "./memory-caption-storage.ts";
 
 /** The videos the e2e database is seeded with */

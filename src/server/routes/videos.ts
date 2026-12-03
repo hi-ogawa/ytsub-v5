@@ -1,6 +1,11 @@
 import { ORPCError } from "@orpc/server";
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import z from "zod";
+import {
+  type ServerSession,
+  type ServerVideo,
+  exportDataSchema,
+} from "../../lib/video-data.ts";
 import { authed } from "../auth.ts";
 import {
   BOOKMARK_BATCH_SIZE,
@@ -165,21 +170,26 @@ export const videosRouter = authed.router({
         offset: z.number().int().optional().default(0),
       }),
     )
-    .handler(async ({ input, context }) => {
-      const where = eq(videos.userId, context.userId);
-      const [total] = await db
-        .select({ count: count() })
-        .from(videos)
-        .where(where);
-      const items = await db
-        .select()
-        .from(videos)
-        .where(where)
-        .orderBy(desc(videos.createdAt))
-        .limit(input.limit)
-        .offset(input.offset);
-      return { items, total: total.count };
-    }),
+    .handler(
+      async ({
+        input,
+        context,
+      }): Promise<{ items: ServerVideo[]; total: number }> => {
+        const where = eq(videos.userId, context.userId);
+        const [total] = await db
+          .select({ count: count() })
+          .from(videos)
+          .where(where);
+        const items = await db
+          .select()
+          .from(videos)
+          .where(where)
+          .orderBy(desc(videos.createdAt))
+          .limit(input.limit)
+          .offset(input.offset);
+        return { items, total: total.count };
+      },
+    ),
 
   getVideo: authed
     .input(z.object({ id: z.number().int() }))
@@ -202,52 +212,7 @@ export const videosRouter = authed.router({
     }),
 
   importVideo: authed
-    .input(
-      z.object({
-        video: z.object({
-          youtubeId: z.string(),
-          title: z.string(),
-          channelName: z.string().optional().default(""),
-          channelId: z.string().optional().default(""),
-          duration: z.number().int().optional().default(0),
-          language1: z.string(),
-          language2: z.string(),
-          vssId1: z.string(),
-          vssId2: z.string(),
-          // The pushing client's edit time. An import without one counts as
-          // an edit made now.
-          editedAt: z.string().optional(),
-        }),
-        captions: z.array(
-          z.object({
-            idx: z.number().int(),
-            begin: z.number(),
-            end: z.number(),
-            text1: z.string().optional().default(""),
-            text2: z.string().optional().default(""),
-          }),
-        ),
-        bookmarks: z
-          .array(
-            z.object({
-              // No default, unlike createBookmarks: a push replaces the
-              // video's bookmarks, so a bookmark sent without its id would
-              // get a new one on every push.
-              id: z.string(),
-              text: z.string(),
-              translation: z.string().optional().default(""),
-              captionIdx: z.number().int(),
-              side: z.number().int().optional().default(0),
-              offset: z.number().int().optional().default(0),
-              context: z.string().optional().default(""),
-              etymology: z.string().optional().default(""),
-              notes: z.string().optional().default(""),
-            }),
-          )
-          .optional()
-          .default([]),
-      }),
-    )
+    .input(exportDataSchema)
     .handler(async ({ input, context }) => {
       // Upsert video
       const editedAt = input.video.editedAt ?? ISO_NOW;
@@ -344,7 +309,7 @@ export const videosRouter = authed.router({
 
   getFullSession: authed
     .input(z.object({ youtubeId: z.string() }))
-    .handler(async ({ input, context }) => {
+    .handler(async ({ input, context }): Promise<ServerSession | null> => {
       const video = await db
         .select()
         .from(videos)

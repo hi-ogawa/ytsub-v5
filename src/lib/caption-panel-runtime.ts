@@ -4,7 +4,6 @@ import { RestartableTask } from "../utils/restartable-task.ts";
 import { createStore } from "../utils/store.ts";
 import { type MergedCaption, mergeCaptions } from "./caption-merge.ts";
 import {
-  type ExportData,
   getInitialTracks,
   saveSelectedTracks,
   sessionToExportData,
@@ -14,6 +13,7 @@ import type {
   PersistedCaptionSession,
 } from "./caption-storage.ts";
 import type { ExtensionBookmark } from "./extension-bookmarks.ts";
+import type { ExportData } from "./video-data.ts";
 import {
   type Json3File,
   type YouTubeCaptionTrack,

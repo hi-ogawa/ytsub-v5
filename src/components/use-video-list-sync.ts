@@ -1,4 +1,3 @@
-import type { InferRouterOutputs } from "@orpc/server";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -13,9 +12,7 @@ import {
 } from "../lib/caption-storage.ts";
 import { orpc } from "../lib/rpc-client.ts";
 import { type ComputedSyncState, computeSyncState } from "../lib/sync.ts";
-import type { Router } from "../server/rpc.ts";
-
-type ListVideosOutput = InferRouterOutputs<Router>["videos"]["listVideos"];
+import type { ServerVideo } from "../lib/video-data.ts";
 
 export type VideoListSync = ReturnType<typeof useVideoListSync>;
 
@@ -148,7 +145,7 @@ export function useVideoListSync(storage: CaptionStorage) {
 
 function mergeVideoEntries(
   localEntries: VideoIndexEntry[],
-  serverVideos: ListVideosOutput["items"],
+  serverVideos: ServerVideo[],
 ): VideoListEntry[] {
   const merged = new Map<string, VideoListEntry>();
 
