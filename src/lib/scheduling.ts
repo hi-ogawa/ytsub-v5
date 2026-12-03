@@ -19,6 +19,41 @@ export type QueueResponse = { card?: QueueCard; counts: ReviewCounts };
 
 export type DeckSummary = { id: string; name: string; counts: ReviewCounts };
 
+/** The options a deck schedules its cards with, starting from Anki's defaults */
+export interface DeckOptions {
+  newPerDay: number;
+  reviewsPerDay: number;
+  /** Steps as ts-fsrs takes them, such as `1m`, `10m`, or `1d` */
+  learningSteps: string[];
+  relearningSteps: string[];
+  desiredRetention: number;
+}
+
+export interface DeckDetails {
+  id: string;
+  name: string;
+  options: DeckOptions;
+}
+
+/**
+ * A card with its scheduling state, for agents and card management. Its
+ * video ids are null when the bookmark is gone from the server.
+ */
+export interface CardListItem {
+  id: string;
+  deckId: string;
+  bookmarkId: string;
+  videoId: number | null;
+  youtubeId: string | null;
+  state: State;
+  due: string;
+  stability: number;
+  difficulty: number;
+  reps: number;
+  lapses: number;
+  lastReview: string | null;
+}
+
 /**
  * The deck and card calls the review screens make. The server owns the queue,
  * so each call returns the next card and the counts instead of the client

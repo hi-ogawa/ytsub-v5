@@ -2,7 +2,7 @@ import { ORPCError } from "@orpc/server";
 import { and, eq } from "drizzle-orm";
 import type { StepUnit } from "ts-fsrs";
 import z from "zod";
-import type { DeckSummary } from "../../lib/scheduling.ts";
+import type { DeckDetails, DeckSummary } from "../../lib/scheduling.ts";
 import { authed } from "../auth.ts";
 import { db } from "../db.ts";
 import { DAY_RANGE_SCHEMA, getQueue } from "../scheduling.ts";
@@ -26,17 +26,19 @@ const DECK_OPTIONS_SCHEMA = z.object({
 export const decksRouter = authed.router({
   createDeck: authed
     .input(z.object({ name: z.string().min(1) }))
-    .handler(async ({ input, context }) => {
-      const [row] = await db
-        .insert(decks)
-        .values({
-          id: crypto.randomUUID(),
-          name: input.name,
-          userId: context.userId,
-        })
-        .returning({ id: decks.id, name: decks.name });
-      return row;
-    }),
+    .handler(
+      async ({ input, context }): Promise<{ id: string; name: string }> => {
+        const [row] = await db
+          .insert(decks)
+          .values({
+            id: crypto.randomUUID(),
+            name: input.name,
+            userId: context.userId,
+          })
+          .returning({ id: decks.id, name: decks.name });
+        return row;
+      },
+    ),
 
   listDecks: authed
     .input(z.object({ dayRange: DAY_RANGE_SCHEMA }))
@@ -63,7 +65,7 @@ export const decksRouter = authed.router({
 
   getDeck: authed
     .input(z.object({ id: z.string() }))
-    .handler(async ({ input, context }) => {
+    .handler(async ({ input, context }): Promise<DeckDetails> => {
       const deck = await getOwnedDeck({
         deckId: input.id,
         userId: context.userId,
@@ -89,27 +91,31 @@ export const decksRouter = authed.router({
         options: DECK_OPTIONS_SCHEMA.partial().optional(),
       }),
     )
-    .handler(async ({ input, context }) => {
-      const updates = { name: input.name, ...input.options };
-      if (Object.values(updates).every((v) => v === undefined)) {
-        throw new ORPCError("BAD_REQUEST", { message: "No fields to update" });
-      }
-      const [row] = await db
-        .update(decks)
-        .set(updates)
-        .where(and(eq(decks.id, input.id), eq(decks.userId, context.userId)))
-        .returning({ id: decks.id, name: decks.name });
-      if (!row) {
-        throw new ORPCError("NOT_FOUND", {
-          message: `Deck ${input.id} not found`,
-        });
-      }
-      return row;
-    }),
+    .handler(
+      async ({ input, context }): Promise<{ id: string; name: string }> => {
+        const updates = { name: input.name, ...input.options };
+        if (Object.values(updates).every((v) => v === undefined)) {
+          throw new ORPCError("BAD_REQUEST", {
+            message: "No fields to update",
+          });
+        }
+        const [row] = await db
+          .update(decks)
+          .set(updates)
+          .where(and(eq(decks.id, input.id), eq(decks.userId, context.userId)))
+          .returning({ id: decks.id, name: decks.name });
+        if (!row) {
+          throw new ORPCError("NOT_FOUND", {
+            message: `Deck ${input.id} not found`,
+          });
+        }
+        return row;
+      },
+    ),
 
   deleteDeck: authed
     .input(z.object({ id: z.string() }))
-    .handler(async ({ input, context }) => {
+    .handler(async ({ input, context }): Promise<{ id: string }> => {
       // Cards and their review logs go with the deck through ON DELETE CASCADE
       const [row] = await db
         .delete(decks)
