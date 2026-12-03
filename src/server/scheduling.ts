@@ -17,6 +17,7 @@ type CardSchedule = Omit<
   CardRow,
   "id" | "deckId" | "bookmarkId" | "createdAt" | "updatedAt"
 >;
+type ScheduledCard = Pick<CardRow, "id"> & CardSchedule;
 type ReviewLogInsert = typeof reviewLogs.$inferInsert;
 
 /** Anki's default, which brings a card rated Again back in the same session */
@@ -195,28 +196,85 @@ async function countReviews({
 }
 
 /**
- * Compute a review with ts-fsrs, returning the card's new state and the log
- * row. FSRS-6, which Anki uses, keeps the deck's learning steps, while
- * ts-fsrs's default FSRS-7 lets the model lengthen them.
+ * The ts-fsrs scheduler for the deck's options. FSRS-6, which Anki uses, keeps
+ * the deck's learning steps, while ts-fsrs's default FSRS-7 lets the model
+ * lengthen them.
  */
-export async function scheduleReview({
-  deck,
-  card,
-  rating,
-  now,
-}: {
-  deck: DeckRow;
-  card: CardRow;
-  rating: Grade;
-  now: Date;
-}) {
-  const scheduler = await DefaultScheduler({
+export function createScheduler(deck: DeckRow) {
+  return DefaultScheduler({
     version: "FSRS-6",
     desiredRetention: deck.desiredRetention,
     learningSteps: deck.learningSteps,
     relearningSteps: deck.relearningSteps,
     enableFuzz: true,
   });
+}
+
+type Scheduler = Awaited<ReturnType<typeof createScheduler>>;
+
+/**
+ * Replay a card's reviews in time order from a new card, as if each had been
+ * made in the app, returning the card's resulting state and a log row per
+ * review. A card with no reviews stays new, due at `now`.
+ */
+export function replayReviews({
+  scheduler,
+  deck,
+  cardId,
+  reviews,
+  now,
+}: {
+  scheduler: Scheduler;
+  deck: DeckRow;
+  cardId: string;
+  reviews: { rating: Grade; reviewedAt: Date }[];
+  now: Date;
+}) {
+  const sorted = reviews.toSorted(
+    (a, b) => a.reviewedAt.getTime() - b.reviewedAt.getTime(),
+  );
+  let card: ScheduledCard = {
+    id: cardId,
+    state: State.New,
+    // A new card is due from when it was first reviewed
+    due: (sorted[0]?.reviewedAt ?? now).toISOString(),
+    stability: 0,
+    difficulty: 0,
+    scheduledDays: 0,
+    learningStep: 0,
+    reps: 0,
+    lapses: 0,
+    lastReview: null,
+  };
+  const logs: ReviewLogInsert[] = [];
+  for (const review of sorted) {
+    const { update, log } = scheduleReview({
+      scheduler,
+      deck,
+      card,
+      rating: review.rating,
+      now: review.reviewedAt,
+    });
+    card = { id: cardId, ...update };
+    logs.push(log);
+  }
+  return { card, logs };
+}
+
+/** Compute a review with ts-fsrs, returning the card's new state and the log row */
+export function scheduleReview({
+  scheduler,
+  deck,
+  card,
+  rating,
+  now,
+}: {
+  scheduler: Scheduler;
+  deck: DeckRow;
+  card: ScheduledCard;
+  rating: Grade;
+  now: Date;
+}) {
   const result = scheduler.review({
     card: toSchedulerCard({ card, deck }),
     grade: rating,
@@ -259,7 +317,7 @@ function toSchedulerCard({
   card,
   deck,
 }: {
-  card: CardRow;
+  card: ScheduledCard;
   deck: DeckRow;
 }): DefaultSchedulerCardInput<"FSRS-6"> {
   const steps =

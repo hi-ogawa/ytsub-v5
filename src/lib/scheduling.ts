@@ -1,7 +1,9 @@
 import { type Grade, State } from "ts-fsrs";
 import z from "zod";
 
-const TIMESTAMP_SCHEMA = z.iso.datetime().transform((value) => new Date(value));
+export const TIMESTAMP_SCHEMA = z.iso
+  .datetime()
+  .transform((value) => new Date(value));
 
 /**
  * The client's current day as a half-open range, which the client computes

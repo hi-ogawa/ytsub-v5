@@ -58,6 +58,18 @@ export async function clearServerBookmarks(youtubeId: string) {
   `);
 }
 
+/** A card's review logs on the server, oldest first, which no route returns */
+export async function getServerReviewLogs(cardId: string) {
+  const { stdout } = await execAsync(
+    `sqlite3 -json -cmd ".timeout 5000" ${findDbPath()} "
+      SELECT rating, reviewed_at, state, due, state_after, due_after
+      FROM review_logs WHERE card_id = '${cardId}' ORDER BY reviewed_at
+    "`,
+  );
+  // sqlite3 prints nothing for no rows
+  return JSON.parse(stdout || "[]");
+}
+
 async function runSql(sql: string) {
   await execAsync(`sqlite3 -cmd ".timeout 5000" ${findDbPath()} "${sql}"`);
 }
