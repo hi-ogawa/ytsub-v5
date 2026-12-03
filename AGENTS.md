@@ -27,7 +27,7 @@
 - `src/utils/` holds code that knows nothing about the app, so it imports nothing else from `src/`. App logic lives in `src/lib/`.
 - Variable names are full words, such as `bookmark` rather than `bm` and `event` rather than `e`. A one-letter name appears only as the parameter of a one-expression callback, where the collection names it. Terms the code base or its ecosystem uses as words, such as `id`, `url`, `db`, and `props`, count as full words.
 - Function names start with a verb for the action the function performs, so a call site reads as what happens rather than what comes back. That includes class accessors, which are `get`-prefixed methods rather than getters. Components, hooks, and other constructs with their own ecosystem naming conventions follow those conventions.
-- A module-level constant is UPPER_CASE when it is static: its value comes from the source code alone, is the same on every run, and doesn't change after the module loads. A constant whose value depends on the runtime, such as the environment, arguments, or the current time, or that holds state is camelCase, as are functions and the framework objects that code calls into.
+- Module-level constants with static values are UPPER_CASE.
 - The code has no compatibility paths or handling for edge cases that don't occur in practice.
 - Code is organized so each chunk can be validated by one body of expertise. A reader meets files and diffs linearly and loads one such body at a time. A chunk is split where the needed expertise changes, even with one caller, and kept together when it shares one domain, regardless of length.
 - Functions are ordered by reading flow, with primary entry points and callers before their implementation helpers.
