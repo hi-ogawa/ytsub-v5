@@ -46,6 +46,11 @@ test("review a card from the deck list", async ({ page }) => {
   await expect(page.getByText(bookmark.text, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Show answer" }).click();
   await expect(page.getByText(bookmark.translation)).toBeVisible();
+  // Only the card's row links to the watch page
+  await expect(page.getByTitle("Open in viewer")).toHaveCount(1);
+  await expect(
+    page.locator("[data-index]", { has: page.getByTitle("Open in viewer") }),
+  ).toContainText(bookmark.text);
 
   // Easy graduates a new card past today, which finishes the deck
   await page.getByRole("button", { name: "Easy" }).click();

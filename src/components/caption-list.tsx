@@ -197,6 +197,7 @@ export function CaptionRow({
   bookmarks,
   bookmarkNumberById,
   headerAction,
+  className,
   onClick,
   onToggleRepeat,
   onGoToBookmark,
@@ -213,6 +214,7 @@ export function CaptionRow({
   bookmarkNumberById: Map<string, number>;
   /** Placed before the repeat toggle, and pushes both to the right */
   headerAction?: React.ReactNode;
+  className?: string;
   onClick: (index: number) => void;
   onToggleRepeat: (index: number) => void;
   /** Without it, the popover has no go-to button */
@@ -242,6 +244,7 @@ export function CaptionRow({
         "flex w-full cursor-pointer flex-col gap-1 border p-1 px-2 hover:bg-muted",
         isPlaying && "ring-2 ring-ring",
         isCurrent ? "border-ring" : "border-border",
+        className,
       ]
         .filter(Boolean)
         .join(" ")}
