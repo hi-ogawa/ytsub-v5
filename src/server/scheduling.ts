@@ -80,9 +80,10 @@ export async function getQueue({
     inArray(cards.state, [State.Learning, State.Relearning]),
     lt(cards.due, learnAheadEnd),
   );
-  // One state at a time, so the index yields the earliest card without
-  // joining every learning card's bookmark before sorting
-  const learnAheadWhere = (state: State) =>
+  // Learning and relearning are queried one state at a time, because SQLite
+  // reads the index in due order only within one state. A single IN query
+  // would join and sort every learning card due soon to return one.
+  const learningStateWhere = (state: State) =>
     and(
       eq(cards.deckId, deck.id),
       eq(cards.state, state),
@@ -119,11 +120,11 @@ export async function getQueue({
     countUpTo(reviewWhere, reviewLeft),
     countUpTo(newWhere, newLeft),
     selectCards()
-      .where(learnAheadWhere(State.Learning))
+      .where(learningStateWhere(State.Learning))
       .orderBy(asc(cards.due))
       .limit(1),
     selectCards()
-      .where(learnAheadWhere(State.Relearning))
+      .where(learningStateWhere(State.Relearning))
       .orderBy(asc(cards.due))
       .limit(1),
     selectCards().where(reviewWhere).orderBy(asc(cards.due)).limit(1),
@@ -139,16 +140,26 @@ export async function getQueue({
     review: reviewCount.count,
   };
 
-  const learningCard = [learningCandidate, relearningCandidate]
+  const learningCard = getEarlierCard(learningCandidate, relearningCandidate);
+  const card =
+    // Learning cards come first once they're due
+    learningCard && learningCard.due <= now.toISOString()
+      ? learningCard
+      : counts.review > 0 || counts.new > 0
+        ? shouldShowNew({ done, counts })
+          ? newCard
+          : reviewCard
+        : // With nothing else left, learn ahead
+          learningCard;
+  return { card, counts };
+}
+
+function getEarlierCard(
+  ...candidates: (QueueCard | undefined)[]
+): QueueCard | undefined {
+  return candidates
     .filter((candidate) => candidate !== undefined)
     .sort((a, b) => (a.due < b.due ? -1 : 1))[0];
-  let card: QueueCard | undefined = learningCard;
-  if (!learningCard || learningCard.due > now.toISOString()) {
-    if (counts.review > 0 || counts.new > 0) {
-      card = shouldShowNew({ done, counts }) ? newCard : reviewCard;
-    }
-  }
-  return { card, counts };
 }
 
 /** Today's reviews of new cards and of review cards, which count against the daily limits */
