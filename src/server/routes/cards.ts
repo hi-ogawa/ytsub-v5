@@ -2,6 +2,7 @@ import { ORPCError } from "@orpc/server";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Grade } from "ts-fsrs";
 import z from "zod";
+import type { QueueResponse } from "../../lib/scheduling.ts";
 import { authed } from "../auth.ts";
 import { CARD_BATCH_SIZE, db, ID_BATCH_SIZE } from "../db.ts";
 import {
@@ -92,7 +93,7 @@ export const cardsRouter = authed.router({
 
   getQueue: authed
     .input(z.object({ deckId: z.string(), dayRange: dayRangeSchema }))
-    .handler(async ({ input, context }) => {
+    .handler(async ({ input, context }): Promise<QueueResponse> => {
       const deck = await getOwnedDeck({
         deckId: input.deckId,
         userId: context.userId,
@@ -129,7 +130,7 @@ export const cardsRouter = authed.router({
         dayRange: dayRangeSchema,
       }),
     )
-    .handler(async ({ input, context }) => {
+    .handler(async ({ input, context }): Promise<QueueResponse> => {
       const row = await db
         .select({ card: cards, deck: decks })
         .from(cards)
