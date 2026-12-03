@@ -1,9 +1,4 @@
-import type { InferRouterOutputs } from "@orpc/server";
 import { type Grade, State } from "ts-fsrs";
-import type { Router } from "../server/rpc.ts";
-
-type RouterOutputs = InferRouterOutputs<Router>;
-type ServerQueue = RouterOutputs["cards"]["getQueue"];
 
 /** Cards left today in each of Anki's three queues */
 export type ReviewCounts = { new: number; learning: number; review: number };
@@ -12,15 +7,17 @@ export type ReviewCounts = { new: number; learning: number; review: number };
  * A card in the review queue, pointing at its bookmark in the local session.
  * Its video is null when the bookmark is gone from the server.
  */
-export type QueueCard = Pick<
-  NonNullable<ServerQueue["card"]>,
-  "id" | "bookmarkId" | "youtubeId" | "state"
->;
+export type QueueCard = {
+  id: string;
+  bookmarkId: string;
+  youtubeId: string | null;
+  state: State;
+};
 
 /** The next card, absent once today's queue is finished, with today's counts */
 export type QueueResponse = { card?: QueueCard; counts: ReviewCounts };
 
-export type DeckSummary = RouterOutputs["decks"]["listDecks"]["items"][number];
+export type DeckSummary = { id: string; name: string; counts: ReviewCounts };
 
 /**
  * The deck and card calls the review screens make. The server owns the queue,
