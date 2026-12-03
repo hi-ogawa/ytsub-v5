@@ -551,7 +551,7 @@ function ReviewBookmark({ bookmark }: { bookmark: ExtensionBookmark }) {
         <div className="mt-1 text-muted-foreground">{bookmark.notes}</div>
       )}
       {!overflow.isAtEnd && (
-        <div className="pointer-events-none sticky -bottom-2 -mb-2 h-6 bg-linear-to-t from-muted" />
+        <div className="pointer-events-none sticky -bottom-2 -mt-4 -mb-2 h-6 bg-linear-to-t from-muted" />
       )}
     </div>
   );
