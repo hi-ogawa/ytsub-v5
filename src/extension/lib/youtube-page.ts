@@ -1,4 +1,4 @@
-import type { YTPlayer } from "../../components/youtube-player.tsx";
+import type { YouTubePlayer } from "../../components/youtube-player.tsx";
 
 /**
  * YouTube navigates as a single-page app, so the content script runs once and
@@ -45,8 +45,8 @@ export function subscribeYouTubeTheme(onChange: (dark: boolean) => void) {
   return () => observer.disconnect();
 }
 
-/** Adapter: wrap the page's <video> element as YTPlayer */
-export function getVideoPlayer(): YTPlayer | undefined {
+/** Adapter: wrap the page's <video> element as YouTubePlayer */
+export function getVideoPlayer(): YouTubePlayer | undefined {
   const video = document.querySelector("video");
   if (!video) {
     return undefined;
