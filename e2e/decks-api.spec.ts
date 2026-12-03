@@ -39,8 +39,7 @@ async function importBookmarks(
   return ids;
 }
 
-/** 4:00 on January 15 in Seoul */
-const SEOUL_DAY_START = "2026-01-14T19:00:00.000Z";
+const SEOUL_DAY_START = new Date("2026-01-15T04:00:00+09:00").toISOString();
 
 /** The days from a card's last review to its due time */
 const getIntervalDays = (card: { due: string; lastReview: string }) =>
