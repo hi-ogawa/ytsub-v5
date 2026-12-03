@@ -9,14 +9,14 @@ type Theme = (typeof THEMES)[number];
 
 const THEME_ICON = { light: Sun, dark: Moon, system: Monitor } as const;
 
-const preferencesSchema = z
+const PREFERENCES_SCHEMA = z
   .object({ theme: z.enum(THEMES).catch("system") })
   .catch({ theme: "system" });
 
 const themePreferences = withUseValue(
   createLocalStorageStore({
     key: "zamak:theme",
-    parse: (stored) => preferencesSchema.parse(stored),
+    parse: (stored) => PREFERENCES_SCHEMA.parse(stored),
   }),
 );
 

@@ -12,7 +12,7 @@ const DEFAULT_PREFERENCES = {
   textSize: TEXT_SIZE.default,
 };
 
-const preferencesSchema = z
+const PREFERENCES_SCHEMA = z
   .object({
     autoScroll: z.boolean().catch(DEFAULT_PREFERENCES.autoScroll),
     fabOpen: z
@@ -38,6 +38,6 @@ const preferencesSchema = z
 export const captionPanelPreferences = withUseValue(
   createLocalStorageStore({
     key: "zamak:caption-panel",
-    parse: (stored) => preferencesSchema.parse(stored),
+    parse: (stored) => PREFERENCES_SCHEMA.parse(stored),
   }),
 );

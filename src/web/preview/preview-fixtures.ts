@@ -6,18 +6,20 @@ import {
 import { MemoryCaptionStorage } from "./memory-caption-storage.ts";
 
 /** The videos the e2e database is seeded with */
-const seedVideos = Object.values(
+const SEED_VIDEOS = Object.values(
   import.meta.glob<ExportData>("/scripts/db-seed-json/*/import.json", {
     eager: true,
     import: "default",
   }),
 );
 
-export const previewVideoIds = seedVideos.map((data) => data.video.youtubeId);
+export const PREVIEW_VIDEO_IDS = SEED_VIDEOS.map(
+  (data) => data.video.youtubeId,
+);
 
 export async function createPreviewStorage() {
   const storage = new MemoryCaptionStorage();
-  for (const data of seedVideos) {
+  for (const data of SEED_VIDEOS) {
     await importExportData(storage, data);
   }
   return storage;
@@ -29,7 +31,7 @@ export async function createPreviewStorage() {
  */
 export function createPreviewListEntries(): VideoListEntry[] {
   const statuses = ["synced", "push", "conflict"] as const;
-  const localEntries = seedVideos.map((data, index) => ({
+  const localEntries = SEED_VIDEOS.map((data, index) => ({
     youtubeId: data.video.youtubeId,
     title: data.video.title,
     channelName: data.video.channelName ?? "",
