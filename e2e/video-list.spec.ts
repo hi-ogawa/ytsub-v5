@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { login, SEED_YOUTUBE_ID, setupDb } from "./helper.ts";
@@ -110,6 +111,32 @@ test("import JSON file adds video to list with captions and bookmarks", async ({
   // Bookmarks tab shows imported bookmarks
   await page.getByRole("tab", { name: /Bookmarks/ }).click();
   await expect(page.locator("[data-bookmark-id]").first()).toBeVisible();
+});
+
+test("import rejects a file without track ids", async ({ page }) => {
+  const data = JSON.parse(
+    fs.readFileSync(
+      `scripts/db-seed-json/${SEED_YOUTUBE_ID}/import.json`,
+      "utf8",
+    ),
+  );
+  delete data.video.vssId1;
+  delete data.video.vssId2;
+
+  await setupDb({ seed: true });
+  await login(page, { username: "dev-empty" });
+  await page.getByTestId("header-menu").click();
+  await page.getByRole("menuitem", { name: "Import" }).click();
+  const importDialog = page.getByTestId("import-dialog");
+  await page.getByTestId("file-input").setInputFiles({
+    name: "import.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(data)),
+  });
+  await expect(importDialog.getByText("vssId1")).toBeVisible();
+  await expect(
+    importDialog.getByRole("button", { name: "Import" }),
+  ).toBeDisabled();
 });
 
 test("layout starts as a list on a phone and remembers the switch", async ({

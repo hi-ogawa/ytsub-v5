@@ -50,13 +50,16 @@ The automatic captions can list the Korean speech recognition as `ko-orig` next 
 
 A `vssId` names a YouTube caption track, and a video's `vssId1` and `vssId2` name the tracks its rows were built from.
 
-Creating a video through the [server API](server-api.md#replace-or-create-a-video) needs both ids. yt-dlp doesn't print them, but each track's URL carries the parts an id is made from: `kind=asr` adds the `a.` prefix, `lang` is the language code, and `tlang` marks a machine translation of that track into another language.
+Both `import.json` and the [server API](server-api.md#replace-or-create-a-video) need both ids. yt-dlp doesn't print them, but each track's URL carries most of the parts an id is made from: `kind=asr` adds the `a.` prefix, `lang` is the language code, and `tlang` marks a machine translation of that track into another language.
 
-| URL parameters              | vssId       |
-| --------------------------- | ----------- |
-| `lang=en`                   | `.en`       |
-| `kind=asr&lang=ko`          | `a.ko`      |
-| `kind=asr&lang=ko&tlang=en` | `a.ko.t.en` |
+A track can also have its own name, which its URL has as `name`. Its id ends with an id for that name, which is only in the track's yt-dlp code, after the language code.
+
+| yt-dlp code      | URL parameters              | vssId             |
+| ---------------- | --------------------------- | ----------------- |
+| `en`             | `lang=en`                   | `.en`             |
+| `ko-FmoQciUtYSc` | `lang=ko&name=jamake`       | `.ko.FmoQciUtYSc` |
+| `ko`             | `kind=asr&lang=ko`          | `a.ko`            |
+| `en`             | `kind=asr&lang=ko&tlang=en` | `a.ko.t.en`       |
 
 This prints each track's yt-dlp code next to its vssId:
 
@@ -64,8 +67,9 @@ This prints each track's yt-dlp code next to its vssId:
 jq -r '
   def param($k): (capture("[?&]\($k)=(?<v>[^&]*)").v) // null;
   [.subtitles, .automatic_captions][] | to_entries[] | .key as $key | .value[]
-  | select(.ext == "json3") | .url
-  | (if param("kind") == "asr" then "a." else "." end) + param("lang")
+  | select(.ext == "json3") | .url | param("lang") as $lang
+  | (if param("kind") == "asr" then "a." else "." end) + $lang
+    + (if param("name") then "." + ($key | ltrimstr("\($lang)-")) else "" end)
     + (if param("tlang") then ".t.\(param("tlang"))" else "" end)
   | "\($key)\t\(.)"' yt.json | grep -E "^(ko|en)"
 ```
@@ -80,7 +84,16 @@ ko	a.en.t.ko
 ko-orig	a.ko
 ```
 
-A yt-dlp code can stand for several tracks. Here `ko` covers the Korean ASR track and the translation of the English track into Korean, so read the id off the URL rather than the code.
+A yt-dlp code can stand for several tracks. Here `ko` covers the Korean ASR track and the translation of the English track into Korean, so take the id from this output rather than guessing it from the code.
+
+Add the ids of the tracks the rows are built from to `video.json`, such as these for Korean ASR with manual English:
+
+```bash
+jq '. + {vssId1: "a.ko", vssId2: ".en"}' video.json > video-with-ids.json
+mv video-with-ids.json video.json
+```
+
+When one side's text comes from no track, such as English that an LLM translates or Korean from official lyrics, its id is the other side's id with `.t.` and the language code added. For example, English translated from `a.ko` has `a.ko.t.en`, and lyrics paired with `.en` have `.en.t.ko`.
 
 ### Download Subtitles
 

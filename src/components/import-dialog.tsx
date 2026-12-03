@@ -1,7 +1,11 @@
 import { useRef, useState } from "react";
+import z from "zod";
 import { saveImportVideoInput } from "../lib/caption-session.ts";
 import type { CaptionStorage } from "../lib/caption-storage.ts";
-import type { ImportVideoInput } from "../lib/video-data.ts";
+import {
+  IMPORT_VIDEO_INPUT_SCHEMA,
+  type ImportVideoInput,
+} from "../lib/video-data.ts";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog.tsx";
 
 interface ImportData {
@@ -35,6 +39,13 @@ export function ImportDialog({
         const data = JSON.parse(reader.result as string);
         if (!data.video || !data.captions) {
           setParseError("Invalid format: missing 'video' or 'captions' key.");
+          return;
+        }
+        const video = IMPORT_VIDEO_INPUT_SCHEMA.shape.video.safeParse(
+          data.video,
+        );
+        if (!video.success) {
+          setParseError(`Invalid 'video': ${z.prettifyError(video.error)}`);
           return;
         }
         setParsed(data);
@@ -117,7 +128,9 @@ export function ImportDialog({
         </div>
 
         {parseError && (
-          <p className="mb-4 text-sm text-destructive">{parseError}</p>
+          <p className="mb-4 text-sm whitespace-pre-line text-destructive">
+            {parseError}
+          </p>
         )}
 
         {parsed && (
