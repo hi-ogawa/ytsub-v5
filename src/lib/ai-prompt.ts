@@ -1,4 +1,3 @@
-import promptMd from "./ai-prompt.md?raw";
 import type { MergedCaption } from "./caption-merge.ts";
 import type { ExtensionBookmark } from "./extension-bookmarks.ts";
 import {
@@ -8,20 +7,12 @@ import {
 } from "./youtube.ts";
 
 export const AI_TASKS = [
-  { label: "Pick & Fill", task: "pick-fill" },
-  { label: "Fill Bookmarks", task: "fill" },
-  { label: "Fix & Align ASR", task: "fix-asr" },
+  { label: "Add bookmarks", task: "pick-fill" },
+  { label: "Fill bookmarks", task: "fill" },
+  { label: "Fix captions", task: "fix-asr" },
 ] as const;
 
 export type AiTask = (typeof AI_TASKS)[number]["task"];
-
-// Split "# --- task-name ---" sections
-const SECTIONS: Record<string, string> = {};
-for (const chunk of (promptMd as string).split(/^# --- /m).slice(1)) {
-  const nl = chunk.indexOf("\n");
-  const key = chunk.slice(0, nl).replace(/ ---$/, "").trim();
-  SECTIONS[key] = chunk.slice(nl + 1).trim();
-}
 
 function formatCaptions(rows: MergedCaption[]): string {
   return rows
@@ -33,39 +24,17 @@ function formatCaptions(rows: MergedCaption[]): string {
     .join("\n");
 }
 
-function formatBookmarks(
-  rows: MergedCaption[],
-  bookmarks: ExtensionBookmark[],
-): string {
-  const unfilled = bookmarks.filter((b) => !b.translation);
-  const summaries = (unfilled.length > 0 ? unfilled : bookmarks).map(
-    (bookmark) => {
-      const caption = rows[bookmark.captionIndex];
-      return {
-        id: bookmark.id,
-        text: bookmark.text,
-        captionIndex: bookmark.captionIndex,
-        context: bookmark.context,
-        caption: caption
-          ? { text1: caption.text1, text2: caption.text2 }
-          : null,
-      };
-    },
-  );
-  return JSON.stringify(summaries, null, 2);
-}
-
-/**
- * Only what the agent needs to re-anchor each bookmark, so translations and
- * notes never pass through it.
- */
-function formatAnchorBookmarks(bookmarks: ExtensionBookmark[]): string {
+function formatBookmarks(bookmarks: ExtensionBookmark[]): string {
   const summaries = bookmarks.map((b) => ({
     id: b.id,
     text: b.text,
     captionIndex: b.captionIndex,
     side: b.side,
+    offset: b.offset,
     context: b.context,
+    translation: b.translation,
+    etymology: b.etymology,
+    notes: b.notes,
   }));
   return JSON.stringify(summaries, null, 2);
 }
@@ -311,23 +280,29 @@ export function makeAiPrompt(
     vssId2: string;
   },
 ): string {
-  const template = SECTIONS[task];
-  if (!template) {
-    return "";
-  }
   const label = AI_TASKS.find((t) => t.task === task)!.label;
-  return `${SECTIONS.header}\n\n${template}`
-    .replace(/\{\{TASK\}\}/g, label)
-    .replace(/\{\{VIDEO_ID\}\}/g, session.youtubeId)
-    .replace(/\{\{TITLE\}\}/g, session.title)
-    .replace(/\{\{TRACKS\}\}/g, formatTracks(session))
-    .replace(/\{\{CAPTIONS\}\}/g, formatCaptions(session.rows))
-    .replace(
-      /\{\{BOOKMARKS\}\}/g,
-      formatBookmarks(session.rows, session.bookmarks),
-    )
-    .replace(
-      /\{\{ANCHOR_BOOKMARKS\}\}/g,
-      formatAnchorBookmarks(session.bookmarks),
-    );
+  return `\
+# Zamak Task: ${label}
+
+Read the Zamak skill and run its "${label}" task on the data below:
+
+https://raw.githubusercontent.com/hi-ogawa/ytsub-v5/main/skills/zamak/SKILL.md
+
+## Video
+
+ID: ${session.youtubeId}
+Title: ${session.title}
+
+## Caption Tracks
+
+${formatTracks(session)}
+
+## Bookmarks
+
+${formatBookmarks(session.bookmarks)}
+
+## Captions
+
+${formatCaptions(session.rows)}
+`;
 }

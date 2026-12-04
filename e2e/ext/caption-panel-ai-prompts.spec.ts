@@ -15,7 +15,7 @@ test("AI pick prompt: copy and import with markdown fence", async ({
   await expect(host.getByText("AI prompt")).toBeVisible();
   await host.getByTitle("Copy prompt").click();
   const clipboard = await ytPage.evaluate(() => navigator.clipboard.readText());
-  expect(clipboard).toContain("Zamak Task: Pick & Fill");
+  expect(clipboard).toContain("Zamak Task: Add bookmarks");
   expect(clipboard).toContain("skills/zamak/SKILL.md");
   expect(clipboard).toContain("cloud palace");
   expect(clipboard).toContain("꼬집어 봐 뜬 꿈인 것 같아");
@@ -70,7 +70,7 @@ test("AI fill prompt: copy and import updates existing bookmark", async ({
   await aiSelect.selectOption("fill");
   await host.getByTitle("Copy prompt").click();
   const clipboard = await ytPage.evaluate(() => navigator.clipboard.readText());
-  expect(clipboard).toContain("Zamak Task: Fill Bookmarks");
+  expect(clipboard).toContain("Zamak Task: Fill bookmarks");
   expect(clipboard).toContain("꼬집어");
 
   // Import fill result
@@ -131,12 +131,12 @@ test("AI align prompt: copy and import replaces rows, moves bookmarks, and adds 
   await host.locator("select").last().selectOption("fix-asr");
   await host.getByTitle("Copy prompt").click();
   const clipboard = await ytPage.evaluate(() => navigator.clipboard.readText());
-  expect(clipboard).toContain("Zamak Task: Fix & Align ASR");
+  expect(clipboard).toContain("Zamak Task: Fix captions");
   expect(clipboard).toContain(`ID: ${SEED_YOUTUBE_ID}`);
   expect(clipboard).toContain("skills/zamak/SKILL.md");
   expect(clipboard).toContain("`.ko`: ko, manual, current text1");
   expect(clipboard).toContain(bookmarkId!);
-  expect(clipboard).not.toContain("밤새");
+  expect(clipboard).toContain("밤새");
 
   const captions = [
     { begin: 0, end: 2, text1: "새 줄", text2: "new line" },

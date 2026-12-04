@@ -45,13 +45,9 @@ export function AiPromptCopy({
   }
 
   function downloadPrompt() {
-    const text = getPrompt();
-    if (!text) {
-      return;
-    }
     downloadText({
       filename: `zamak-${youtubeId}-prompt-${selected}.txt`,
-      text,
+      text: getPrompt(),
       type: "text/plain",
     });
   }

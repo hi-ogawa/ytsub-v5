@@ -37,7 +37,7 @@ To change a video, read it with `getFullSession` first, as the next section desc
 
 ## Edit a Video's Captions and Bookmarks
 
-1. Read the video with `videos/getFullSession { youtubeId }`. It returns `{ video, captions, bookmarks }`, or `null` when the server doesn't have the video. A bookmark points at its row by `captionId`, the row's server id, and a row's position is its `idx`. The video's `vssId1` and `vssId2` name the tracks the rows were first built from, and a rewrite such as fix-asr keeps them.
+1. Read the video with `videos/getFullSession { youtubeId }`. It returns `{ video, captions, bookmarks }`, or `null` when the server doesn't have the video. A bookmark points at its row by `captionId`, the row's server id, and a row's position is its `idx`. The video's `vssId1` and `vssId2` name the tracks the rows were first built from, and a rewrite such as Fix captions keeps them.
 2. Fix a row with `videos/updateCaption { videoId, idx, text1?, text2? }`.
 3. Change bookmarks by `id`:
    - `bookmarks/updateBookmark { id, text?, offset?, context?, translation?, etymology?, notes? }`
@@ -50,7 +50,7 @@ Use these for small fixes, such as one misheard line and the bookmark on its wor
 
 ## Replace or Create a Video
 
-To replace all of a video's captions, such as after a Fix ASR pass over the whole video, call `videos/importVideo` with the whole video, as `{ video, captions, bookmarks }`. The video ends up with exactly the captions and bookmarks in the call:
+To replace all of a video's captions, such as after a Fix captions pass over the whole video, call `videos/importVideo` with the whole video, as `{ video, captions, bookmarks }`. The video ends up with exactly the captions and bookmarks in the call:
 
 - To keep a bookmark, send it with its current `id`.
 - To add one, send it with a new `id` from `crypto.randomUUID()`.
@@ -106,7 +106,7 @@ A yt-dlp code can stand for several tracks. Here `ko` covers the Korean ASR trac
 
 Make the rows as [Pair a Video's Captions](pair-captions.md) describes. It leaves `yt.json` and `captions.json` in the scratch directory.
 
-Pick vocabulary from the rows as [Pick & Fill](pick-fill.md) describes, and save the picks as `bookmarks.json`, or save `[]` when the user wants none. Each pick needs a new `id` and its place in its row:
+Pick vocabulary from the rows as [Add bookmarks](add-bookmarks.md) describes, and save the picks as `bookmarks.json`, or save `[]` when the user wants none. Each pick needs a new `id` and its place in its row:
 
 ```json
 [

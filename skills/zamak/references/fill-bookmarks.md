@@ -1,6 +1,6 @@
-# Fill Bookmarks
+# Fill bookmarks
 
-The prompt carries the video title, the bookmarks to fill, and the captions in the same format as [Pick & Fill](pick-fill.md). Each bookmark has its `id`, its `text`, the `captionIndex` of its line, and that line's text.
+Fill in the bookmarks that have no `translation`, and leave the others out of the result. When every bookmark has one, the user wants them filled again, so return all of them. [Data in a Prompt](../SKILL.md#data-in-a-prompt) describes the bookmarks and the captions.
 
 Read the lines around each bookmark before filling it, because the sense, the Hanja, and any joke often depend on the scene rather than on that one line.
 
@@ -20,3 +20,5 @@ Read the lines around each bookmark before filling it, because the sense, the Ha
 
 - `id`: the bookmark's `id` from the prompt
 - `translation`, `etymology`, `notes`: as [Vocab Fields](vocab-fields.md) describes
+
+The app replaces these three fields of each bookmark in the result.
