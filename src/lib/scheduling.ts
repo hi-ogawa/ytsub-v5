@@ -106,6 +106,15 @@ export function getCountKey(state: State): keyof ReviewCounts {
   }
 }
 
+export function formatSteps(steps: string[]) {
+  return steps.join(" ");
+}
+
+/** Rounded, because a product such as `0.83 * 100` isn't exact */
+export function formatRetentionPercent(retention: number) {
+  return Number((retention * 100).toFixed(2));
+}
+
 /** The hour a review day starts, as in Anki, so a late night counts as the day before */
 const ROLLOVER_HOUR = 4;
 
