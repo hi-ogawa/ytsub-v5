@@ -29,7 +29,7 @@ One result covers about 150 captions at most, so a longer video takes several re
 
 ```json
 {
-  "type": "pick-fill",
+  "type": "add-bookmarks",
   "entries": [
     {
       "captionIndex": 4,

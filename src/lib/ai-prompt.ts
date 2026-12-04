@@ -7,9 +7,9 @@ import {
 } from "./youtube.ts";
 
 export const AI_TASKS = [
-  { label: "Add bookmarks", task: "pick-fill" },
-  { label: "Fill bookmarks", task: "fill" },
-  { label: "Fix captions", task: "fix-asr" },
+  { label: "Add bookmarks", task: "add-bookmarks" },
+  { label: "Fill bookmarks", task: "fill-bookmarks" },
+  { label: "Fix captions", task: "fix-captions" },
 ] as const;
 
 export type AiTask = (typeof AI_TASKS)[number]["task"];
@@ -71,7 +71,7 @@ function extractJson(text: string): string {
 
 // --- AI result import (parse raw AI response → typed action) ---
 
-type AiImportPickFillEntry = {
+type AiImportAddBookmarksEntry = {
   captionIndex: number;
   text: string;
   translation?: string;
@@ -79,14 +79,14 @@ type AiImportPickFillEntry = {
   notes?: string;
 };
 
-type AiImportFillEntry = {
+type AiImportFillBookmarksEntry = {
   id: string;
   translation?: string;
   etymology?: string;
   notes?: string;
 };
 
-type AiImportAlignCaption = {
+type AiImportFixCaptionsCaption = {
   begin: number;
   end: number;
   text1: string;
@@ -97,7 +97,7 @@ type AiImportAlignCaption = {
  * An entry with an id moves an existing bookmark, and one without adds a new
  * bookmark.
  */
-type AiImportAlignBookmark = {
+type AiImportFixCaptionsBookmark = {
   id?: string;
   captionIndex: number;
   offset: number;
@@ -109,16 +109,16 @@ type AiImportAlignBookmark = {
 };
 
 type AiImportResult =
-  | { type: "pick-fill"; entries: AiImportPickFillEntry[] }
-  | { type: "fill"; entries: AiImportFillEntry[] }
+  | { type: "add-bookmarks"; entries: AiImportAddBookmarksEntry[] }
+  | { type: "fill-bookmarks"; entries: AiImportFillBookmarksEntry[] }
   | {
-      type: "fix-asr";
-      captions: AiImportAlignCaption[];
-      bookmarks: AiImportAlignBookmark[];
+      type: "fix-captions";
+      captions: AiImportFixCaptionsCaption[];
+      bookmarks: AiImportFixCaptionsBookmark[];
     };
 
-export function pickFillToBookmarks(
-  entries: AiImportPickFillEntry[],
+export function convertAddBookmarksResult(
+  entries: AiImportAddBookmarksEntry[],
   rows: MergedCaption[],
 ): {
   bookmarks: Omit<ExtensionBookmark, "id" | "createdAt">[];
@@ -155,10 +155,10 @@ export function pickFillToBookmarks(
   return { bookmarks, warnings };
 }
 
-export function alignResultToSession(
+export function applyFixCaptionsResult(
   result: {
-    captions: AiImportAlignCaption[];
-    bookmarks: AiImportAlignBookmark[];
+    captions: AiImportFixCaptionsCaption[];
+    bookmarks: AiImportFixCaptionsBookmark[];
   },
   bookmarks: ExtensionBookmark[],
 ): {
@@ -178,7 +178,7 @@ export function alignResultToSession(
     text1Segments: [c.text1],
     text2Segments: [c.text2],
   }));
-  function placeOnRow(anchor: AiImportAlignBookmark, side: number) {
+  function placeOnRow(anchor: AiImportFixCaptionsBookmark, side: number) {
     const row = captions[anchor.captionIndex];
     if (!row) {
       errors.push(
@@ -249,13 +249,13 @@ export function alignResultToSession(
 export function parseAiResult(raw: string): AiImportResult {
   const json = JSON.parse(extractJson(raw));
   switch (json?.type) {
-    case "pick-fill":
-    case "fill": {
+    case "add-bookmarks":
+    case "fill-bookmarks": {
       return { type: json.type, entries: json.entries };
     }
-    case "fix-asr": {
+    case "fix-captions": {
       return {
-        type: "fix-asr",
+        type: "fix-captions",
         captions: json.captions,
         bookmarks: json.bookmarks,
       };

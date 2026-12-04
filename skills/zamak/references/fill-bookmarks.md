@@ -6,7 +6,7 @@ Read the lines around each bookmark before filling it, because the sense, the Ha
 
 ```json
 {
-  "type": "fill",
+  "type": "fill-bookmarks",
   "entries": [
     {
       "id": "abc-123",

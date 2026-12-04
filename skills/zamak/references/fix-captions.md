@@ -12,7 +12,7 @@ Follow [Pair a Video's Captions](pair-captions.md). Run "Fetch and Assess" to ge
 
 ```json
 {
-  "type": "fix-asr",
+  "type": "fix-captions",
   "captions": [{ "begin": 1.2, "end": 3.4, "text1": "...", "text2": "..." }],
   "bookmarks": [
     { "id": "...", "captionIndex": 5, "offset": 3, "text": "쌍꺼풀" },

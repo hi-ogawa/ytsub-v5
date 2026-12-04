@@ -13,11 +13,11 @@ The app hands a task to the AI through a prompt that the user copies from the ca
 
 Each task's reference has the steps and the result shape.
 
-| Task                                           | What it does                                                                 | Needs                              | Result `type` |
-| ---------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------- | ------------- |
-| [Add bookmarks](references/add-bookmarks.md)   | Picks words from the captions and adds them as filled-in bookmarks           | Any AI chat                        | `pick-fill`   |
-| [Fill bookmarks](references/fill-bookmarks.md) | Fills in the bookmarks the user made                                         | Any AI chat                        | `fill`        |
-| [Fix captions](references/fix-captions.md)     | Corrects auto-generated Korean captions and aligns them to an official track | An agent with a shell and `yt-dlp` | `fix-asr`     |
+| Task                                           | What it does                                                                 | Needs                              | Result `type`    |
+| ---------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------- | ---------------- |
+| [Add bookmarks](references/add-bookmarks.md)   | Picks words from the captions and adds them as filled-in bookmarks           | Any AI chat                        | `add-bookmarks`  |
+| [Fill bookmarks](references/fill-bookmarks.md) | Fills in the bookmarks the user made                                         | Any AI chat                        | `fill-bookmarks` |
+| [Fix captions](references/fix-captions.md)     | Corrects auto-generated Korean captions and aligns them to an official track | An agent with a shell and `yt-dlp` | `fix-captions`   |
 
 Each task returns one JSON object. The user pastes it into **Import AI result** in the same settings menu, and the app reads its `type` to tell which task it belongs to.
 

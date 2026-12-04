@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import { SEED_YOUTUBE_ID } from "../helper";
 import { createBookmarkAt, openPanelWithTracks, test } from "./helper";
 
-test("AI pick prompt: copy and import with markdown fence", async ({
+test("AI add bookmarks prompt: copy and import with markdown fence", async ({
   context,
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], {
@@ -11,7 +11,7 @@ test("AI pick prompt: copy and import with markdown fence", async ({
   const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
   await host.getByTitle("Settings").click();
 
-  // Copy pick prompt
+  // Copy add bookmarks prompt
   await expect(host.getByText("AI prompt")).toBeVisible();
   await host.getByTitle("Copy prompt").click();
   const clipboard = await ytPage.evaluate(() => navigator.clipboard.readText());
@@ -22,7 +22,7 @@ test("AI pick prompt: copy and import with markdown fence", async ({
 
   // Import result wrapped in markdown code fence
   const wrapped = `\`\`\`json
-{"type": "pick-fill", "entries": [
+{"type": "add-bookmarks", "entries": [
 {"captionIndex": 0, "text": "꼬집어", "translation": "to pinch", "etymology": "" },
 {"captionIndex": 1, "text": "밤새", "translation": "all night", "etymology": "" }]}
 \`\`\``;
@@ -44,7 +44,7 @@ test("AI pick prompt: copy and import with markdown fence", async ({
   ).toBeVisible();
 });
 
-test("AI fill prompt: copy and import updates existing bookmark", async ({
+test("AI fill bookmarks prompt: copy and import updates existing bookmark", async ({
   context,
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], {
@@ -64,10 +64,10 @@ test("AI fill prompt: copy and import updates existing bookmark", async ({
     .first()
     .getAttribute("data-bookmark-id");
 
-  // Copy fill prompt
+  // Copy fill bookmarks prompt
   await host.getByTitle("Settings").click();
   const aiSelect = host.locator("select").last();
-  await aiSelect.selectOption("fill");
+  await aiSelect.selectOption("fill-bookmarks");
   await host.getByTitle("Copy prompt").click();
   const clipboard = await ytPage.evaluate(() => navigator.clipboard.readText());
   expect(clipboard).toContain("Zamak Task: Fill bookmarks");
@@ -75,7 +75,7 @@ test("AI fill prompt: copy and import updates existing bookmark", async ({
 
   // Import fill result
   const json = JSON.stringify({
-    type: "fill",
+    type: "fill-bookmarks",
     entries: [
       {
         id: bookmarkId,
@@ -110,7 +110,7 @@ test("AI fill prompt: copy and import updates existing bookmark", async ({
   await expect(popover.getByText("Figurative use.")).toBeVisible();
 });
 
-test("AI align prompt: copy and import replaces rows, moves bookmarks, and adds new ones", async ({
+test("AI fix captions prompt: copy and import replaces rows, moves bookmarks, and adds new ones", async ({
   context,
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], {
@@ -126,9 +126,9 @@ test("AI align prompt: copy and import replaces rows, moves bookmarks, and adds 
     .getAttribute("data-bookmark-id");
   await panel.getByRole("tab", { name: /Captions/ }).click();
 
-  // Copy align prompt
+  // Copy fix captions prompt
   await host.getByTitle("Settings").click();
-  await host.locator("select").last().selectOption("fix-asr");
+  await host.locator("select").last().selectOption("fix-captions");
   await host.getByTitle("Copy prompt").click();
   const clipboard = await ytPage.evaluate(() => navigator.clipboard.readText());
   expect(clipboard).toContain("Zamak Task: Fix captions");
@@ -155,7 +155,7 @@ test("AI align prompt: copy and import replaces rows, moves bookmarks, and adds 
 
   // A bookmark that isn't at its offset rejects the whole result
   answer = JSON.stringify({
-    type: "fix-asr",
+    type: "fix-captions",
     captions,
     bookmarks: [{ id: bookmarkId, captionIndex: 1, offset: 0, text: "꼬집어" }],
   });
@@ -164,7 +164,7 @@ test("AI align prompt: copy and import replaces rows, moves bookmarks, and adds 
   await expect(host.locator("[data-index='0']")).toContainText("꼬집어 봐");
 
   answer = JSON.stringify({
-    type: "fix-asr",
+    type: "fix-captions",
     captions,
     bookmarks: [
       { id: bookmarkId, captionIndex: 1, offset: 3, text: "꼬집어" },
