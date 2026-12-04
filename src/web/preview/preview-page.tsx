@@ -52,7 +52,7 @@ export function Component() {
     });
   }
 
-  // The review screen fills the header with its deck and counts.
+  // The review screen fills the header with its back link and counts.
   if (page === "review") {
     return (
       <div className="h-dvh">
@@ -65,7 +65,6 @@ export function Component() {
           viewerHref={getWatchHref}
           renderHeader={(parts) => (
             <WebAppHeader
-              homeHref="/_preview"
               decksHref={getPageHref({ page: "decks" })}
               storage={storage}
               authenticated={false}
