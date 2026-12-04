@@ -8,14 +8,15 @@ import type {
 
 /**
  * Replace the web app's embedded YouTube player with one that only records
- * calls, and keep the page off youtube.com. The video never plays, and the app
- * gets no player until the test calls `makeReady`, as while the embed loads.
+ * calls, and keep every tab of the test off www.youtube.com. The video never
+ * plays, and the app gets no player until the test calls `makeReady`, as while
+ * the embed loads.
  *
  * The player's box shows its video, position, and play count, so trace snapshots
  * show what the app asked of it between assertions.
  */
 export async function mockYouTubePlayer(page: Page) {
-  await page.route("https://www.youtube.com/**", async (route) => {
+  await page.context().route("https://www.youtube.com/**", async (route) => {
     if (new URL(route.request().url()).pathname === "/iframe_api") {
       await route.fulfill({
         contentType: "text/javascript",

@@ -1,6 +1,6 @@
 import { DecksPage } from "../../components/decks-page.tsx";
 import { orpc } from "../../lib/rpc-client.ts";
-import { getDayRange } from "../../lib/scheduling.ts";
+import { getTodayRange } from "../../lib/scheduling.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 
 export function DeckListPage() {
@@ -11,7 +11,7 @@ export function DeckListPage() {
         <DecksPage
           source={{
             listDecks: () =>
-              orpc.decks.listDecks.call({ dayRange: getDayRange(new Date()) }),
+              orpc.decks.listDecks.call({ dayRange: getTodayRange() }),
           }}
           reviewHref={(deckId) => `/decks/${deckId}/review`}
         />

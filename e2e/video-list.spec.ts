@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { login, pullVideo, SEED_YOUTUBE_ID, setupDb } from "./helper.ts";
+import { expect } from "@playwright/test";
+import { login, pullVideo, SEED_YOUTUBE_ID, setupDb, test } from "./helper.ts";
 
 test("video card shows thumbnail and channel, clicking navigates to viewer", async ({
   page,
