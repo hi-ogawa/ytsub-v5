@@ -1,8 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
-import { getDayRange } from "../src/lib/scheduling.ts";
-import { callApi, login, setServerCardState, setupDb } from "./helper.ts";
-import { mockYouTubePlayer } from "./youtube-player-mock.ts";
+import { getTodayRange } from "../src/lib/scheduling.ts";
+import { callApi, login, setServerCardState, setupDb, test } from "./helper.ts";
 
 const OVERDUE = "2026-01-01T00:00:00.000Z";
 
@@ -11,8 +10,6 @@ test.beforeAll(async () => {
 });
 
 test("create, edit, and delete a deck", async ({ page }) => {
-  // The deck list loads the player ahead of a review
-  await mockYouTubePlayer(page);
   await login(page);
   await page.goto("/decks");
   await expect(page.getByText("No decks yet")).toBeVisible();
@@ -76,7 +73,6 @@ test("create, edit, and delete a deck", async ({ page }) => {
 });
 
 test("open a deck's stats", async ({ page }) => {
-  await mockYouTubePlayer(page);
   await login(page);
   const deck = await callApi(page.request, "decks/createDeck", {
     name: "Korean",
@@ -101,7 +97,7 @@ test("open a deck's stats", async ({ page }) => {
     await callApi(page.request, "cards/reviewCard", {
       id: cards.created[0].id,
       rating,
-      dayRange: getDayRange(new Date()),
+      dayRange: getTodayRange(),
     });
   }
   await setServerCardState(cards.created[0].id, {

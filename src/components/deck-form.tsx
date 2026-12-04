@@ -1,6 +1,10 @@
 import { Trash2 } from "lucide-react";
 import type { SubmitEvent } from "react";
-import type { DeckEdit } from "../lib/scheduling.ts";
+import {
+  type DeckEdit,
+  formatRetentionPercent,
+  formatSteps,
+} from "../lib/scheduling.ts";
 
 const INPUT_CLASS =
   "w-full rounded-md border border-input bg-background px-3 py-1.5 text-base sm:text-sm";
@@ -171,15 +175,6 @@ function Field({
   );
 }
 
-export function formatSteps(steps: string[]) {
-  return steps.join(" ");
-}
-
 function parseSteps(text: string) {
   return text.split(/\s+/).filter(Boolean);
-}
-
-/** Rounded, because a product such as `0.83 * 100` isn't exact */
-export function formatRetentionPercent(retention: number) {
-  return Number((retention * 100).toFixed(2));
 }

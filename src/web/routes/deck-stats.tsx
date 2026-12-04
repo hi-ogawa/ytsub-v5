@@ -3,13 +3,13 @@ import { DeckBreadcrumb } from "../../components/deck-breadcrumb.tsx";
 import { StatsPage } from "../../components/stats-page.tsx";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import { orpc } from "../../lib/rpc-client.ts";
-import { type DeckSource, getDayRange } from "../../lib/scheduling.ts";
+import { type DeckSource, getTodayRange } from "../../lib/scheduling.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 
 export function DeckStatsPage({ storage }: { storage: CaptionStorage }) {
   const { deckId } = useParams<"deckId">();
   const getDeck: DeckSource["getDeck"] = ({ id }) =>
-    orpc.decks.getDeck.call({ id, dayRange: getDayRange(new Date()) });
+    orpc.decks.getDeck.call({ id, dayRange: getTodayRange() });
 
   return (
     <>

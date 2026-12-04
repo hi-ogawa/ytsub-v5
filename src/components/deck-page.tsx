@@ -2,8 +2,14 @@ import { useMutation } from "@tanstack/react-query";
 import { ChartColumn, Pencil, Play } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import type { DeckEdit, DeckOptions, DeckSource } from "../lib/scheduling.ts";
-import { DeckForm, formatRetentionPercent, formatSteps } from "./deck-form.tsx";
+import {
+  type DeckEdit,
+  type DeckOptions,
+  type DeckSource,
+  formatRetentionPercent,
+  formatSteps,
+} from "../lib/scheduling.ts";
+import { DeckForm } from "./deck-form.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
 import { useDeckQuery } from "./use-deck-query.ts";
 

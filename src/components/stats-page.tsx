@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   type CardStats,
-  getDayRange,
+  formatRetentionPercent,
+  getTodayRange,
   type ReviewStats,
   type StatsSource,
 } from "../lib/scheduling.ts";
 import { DayBarChart } from "./day-bar-chart.tsx";
-import { formatRetentionPercent } from "./deck-form.tsx";
 import { useDeckQuery } from "./use-deck-query.ts";
 
 /** A deck's cards by state, the days they come due, and its recent reviews */
@@ -20,7 +20,7 @@ export function StatsPage({
   const cardStatsQuery = useQuery({
     queryKey: ["review", "card-stats", deckId],
     queryFn: async () => {
-      const dayRange = getDayRange(new Date());
+      const dayRange = getTodayRange();
       const stats = await source.getCardStats({ id: deckId, dayRange });
       // With the day it was counted for, which a page left open can outlast
       return { stats, today: new Date(dayRange.start) };
@@ -30,7 +30,7 @@ export function StatsPage({
   const reviewStatsQuery = useQuery({
     queryKey: ["review", "review-stats", deckId],
     queryFn: async () => {
-      const dayRange = getDayRange(new Date());
+      const dayRange = getTodayRange();
       const stats = await source.getReviewStats({ id: deckId, dayRange });
       return { stats, today: new Date(dayRange.start) };
     },
