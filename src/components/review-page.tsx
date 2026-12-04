@@ -86,7 +86,6 @@ export function ReviewPage({
     queryFn: () => source.getQueue({ deckId }),
     staleTime: Infinity,
     gcTime: 0,
-    retry: false,
   });
   const [reviewed, setReviewed] = useState<QueueResponse>();
   const [showBack, setShowBack] = useState(false);

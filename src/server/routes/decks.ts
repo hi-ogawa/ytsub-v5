@@ -71,15 +71,21 @@ export const decksRouter = authed.router({
     }),
 
   getDeck: authed
-    .input(z.object({ id: z.string() }))
+    .input(z.object({ id: z.string(), dayRange: DAY_RANGE_SCHEMA }))
     .handler(async ({ input, context }): Promise<DeckDetails> => {
       const deck = await getOwnedDeck({
         deckId: input.id,
         userId: context.userId,
       });
+      const { counts } = await getQueue({
+        deck,
+        dayRange: input.dayRange,
+        now: new Date(),
+      });
       return {
         id: deck.id,
         name: deck.name,
+        counts,
         options: {
           newPerDay: deck.newPerDay,
           reviewsPerDay: deck.reviewsPerDay,

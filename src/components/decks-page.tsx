@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Layers, Loader2, Plus, Settings } from "lucide-react";
 import { type SubmitEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import type { DeckSource } from "../lib/scheduling.ts";
+import type { DeckSource, DeckSummary } from "../lib/scheduling.ts";
 import { DeckNameField } from "./deck-form.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog.tsx";
@@ -19,11 +19,12 @@ export function DecksPage({
 }) {
   const navigate = useNavigate();
   const [showNewDeck, setShowNewDeck] = useState(false);
-  // Reviews change the counts, so coming back to the list refetches them.
+  // Reviews and deck edits change the list, so coming back loads it again
+  // rather than showing the old one first.
   const decksQuery = useQuery({
-    queryKey: ["review", "decks"],
+    queryKey: ["decks"],
     queryFn: () => source.listDecks(),
-    staleTime: 0,
+    gcTime: 0,
   });
 
   // A phone takes seconds to load the YouTube API, so it starts before a
@@ -56,23 +57,12 @@ export function DecksPage({
       )}
       <div className="flex flex-col gap-2">
         {decksQuery.data?.items.map((deck) => (
-          <div key={deck.id} className="flex rounded-md border border-border">
-            <Link
-              to={reviewHref(deck.id)}
-              className="flex min-w-0 flex-1 items-center gap-3 rounded-l-md px-3 py-3 hover:bg-muted"
-            >
-              <Layers className="size-5 flex-none text-muted-foreground" />
-              <span className="flex-1 truncate font-medium">{deck.name}</span>
-              <ReviewCountsView counts={deck.counts} />
-            </Link>
-            <Link
-              to={deckHref(deck.id)}
-              title="Manage deck"
-              className="flex w-11 flex-none items-center justify-center rounded-r-md border-l border-border text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              <Settings className="size-4" />
-            </Link>
-          </div>
+          <DeckRow
+            key={deck.id}
+            deck={deck}
+            deckHref={deckHref(deck.id)}
+            reviewHref={reviewHref(deck.id)}
+          />
         ))}
       </div>
       <NewDeckDialog
@@ -81,6 +71,36 @@ export function DecksPage({
         onOpenChange={setShowNewDeck}
         onCreated={(deckId) => navigate(deckHref(deckId))}
       />
+    </div>
+  );
+}
+
+function DeckRow({
+  deck,
+  deckHref,
+  reviewHref,
+}: {
+  deck: DeckSummary;
+  deckHref: string;
+  reviewHref: string;
+}) {
+  return (
+    <div className="flex rounded-md border border-border">
+      <Link
+        to={reviewHref}
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-l-md px-3 py-3 hover:bg-muted"
+      >
+        <Layers className="size-5 flex-none text-muted-foreground" />
+        <span className="flex-1 truncate font-medium">{deck.name}</span>
+        <ReviewCountsView counts={deck.counts} />
+      </Link>
+      <Link
+        to={deckHref}
+        title="Manage deck"
+        className="flex w-11 flex-none items-center justify-center rounded-r-md border-l border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+      >
+        <Settings className="size-4" />
+      </Link>
     </div>
   );
 }

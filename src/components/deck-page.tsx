@@ -1,12 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { ChartColumn, Pencil, Play } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import type {
-  DeckDetails,
-  DeckOptions,
-  DeckSource,
-} from "../lib/scheduling.ts";
+import type { DeckEdit, DeckOptions, DeckSource } from "../lib/scheduling.ts";
 import { DeckForm, formatRetentionPercent, formatSteps } from "./deck-form.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
 import { useDeckQuery } from "./use-deck-query.ts";
@@ -19,46 +15,32 @@ export function DeckPage({
   reviewHref,
   statsHref,
 }: {
-  source: Omit<DeckSource, "createDeck">;
+  source: Pick<DeckSource, "getDeck" | "updateDeck" | "deleteDeck">;
   deckId: string;
   decksHref: string;
   reviewHref: string;
   statsHref: string;
 }) {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const deckQuery = useDeckQuery({ source, deckId });
-  const decksQuery = useQuery({
-    queryKey: ["review", "decks"],
-    queryFn: () => source.listDecks(),
-  });
 
   const updateMutation = useMutation({
-    mutationFn: (deck: DeckDetails) => source.updateDeck(deck),
+    mutationFn: (deck: DeckEdit) => source.updateDeck(deck),
     onSuccess: async () => {
-      // The daily limits change the counts in the list
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["review", "deck", deckId] }),
-        queryClient.invalidateQueries({ queryKey: ["review", "decks"] }),
-      ]);
+      await deckQuery.refetch();
       setIsEditing(false);
     },
   });
   const deleteMutation = useMutation({
     mutationFn: () => source.deleteDeck({ id: deckId }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["review", "decks"] });
       // Replaced, so going back doesn't open the deleted deck
       await navigate(decksHref, { replace: true });
     },
   });
 
-  const deck = deckQuery.data;
-  const counts = decksQuery.data?.items.find(
-    (item) => item.id === deckId,
-  )?.counts;
-  const error = deckQuery.error ?? decksQuery.error;
+  const { data: deck, error } = deckQuery;
 
   function onDelete(name: string) {
     if (
@@ -82,7 +64,7 @@ export function DeckPage({
             <h1 className="min-w-0 flex-1 text-2xl font-bold wrap-break-word">
               {deck.name}
             </h1>
-            {counts && <ReviewCountsView counts={counts} />}
+            <ReviewCountsView counts={deck.counts} />
             <Link
               to={reviewHref}
               className="flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover"

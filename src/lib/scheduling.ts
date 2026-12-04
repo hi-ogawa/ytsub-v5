@@ -47,11 +47,12 @@ export interface DeckOptions {
   desiredRetention: number;
 }
 
-export interface DeckDetails {
-  id: string;
-  name: string;
+export interface DeckDetails extends DeckSummary {
   options: DeckOptions;
 }
+
+/** A deck with the fields its form edits */
+export type DeckEdit = Omit<DeckDetails, "counts">;
 
 /** The days a deck's stats cover, counting today */
 export const STATS_DAYS = 30;
@@ -100,7 +101,7 @@ export interface DeckSource {
   listDecks(): Promise<{ items: DeckSummary[] }>;
   createDeck(input: { name: string }): Promise<{ id: string }>;
   getDeck(input: { id: string }): Promise<DeckDetails>;
-  updateDeck(input: DeckDetails): Promise<{ id: string }>;
+  updateDeck(input: DeckEdit): Promise<{ id: string }>;
   /** Deletes the deck's cards and their review history too */
   deleteDeck(input: { id: string }): Promise<{ id: string }>;
 }

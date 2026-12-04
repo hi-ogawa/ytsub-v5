@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { DeckSource } from "../lib/scheduling.ts";
 
-/** A deck's name and options, which a page and its header share */
+/** A deck's name, options, and counts, which a page and its header share */
 export function useDeckQuery({
   source,
   deckId,
@@ -10,8 +10,7 @@ export function useDeckQuery({
   deckId: string;
 }) {
   return useQuery({
-    queryKey: ["review", "deck", deckId],
+    queryKey: ["decks", deckId],
     queryFn: () => source.getDeck({ id: deckId }),
-    retry: false,
   });
 }

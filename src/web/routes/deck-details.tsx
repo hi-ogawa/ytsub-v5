@@ -27,9 +27,11 @@ export function DeckDetailsPage({ storage }: { storage: CaptionStorage }) {
       <main className="flex-1 overflow-auto">
         <DeckPage
           source={{
-            listDecks: () =>
-              orpc.decks.listDecks.call({ dayRange: getDayRange(new Date()) }),
-            getDeck: ({ id }) => orpc.decks.getDeck.call({ id }),
+            getDeck: ({ id }) =>
+              orpc.decks.getDeck.call({
+                id,
+                dayRange: getDayRange(new Date()),
+              }),
             updateDeck: (deck) => orpc.decks.updateDeck.call(deck),
             deleteDeck: ({ id }) => orpc.decks.deleteDeck.call({ id }),
           }}
