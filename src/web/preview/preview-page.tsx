@@ -64,7 +64,6 @@ export function Component() {
 
   const deckId = searchParams.get("deck") ?? "default";
 
-  // The review screen fills the header with its deck and counts.
   if (page === "review") {
     return (
       <div className="h-dvh">
@@ -77,7 +76,6 @@ export function Component() {
           viewerHref={getWatchHref}
           renderHeader={(parts) => (
             <WebAppHeader
-              homeHref="/_preview"
               decksHref={getPageHref({ page: "decks" })}
               storage={storage}
               authenticated={false}

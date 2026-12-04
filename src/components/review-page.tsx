@@ -31,6 +31,7 @@ import {
   type ReviewSource,
 } from "../lib/scheduling.ts";
 import { getLangCodeFromVssId } from "../lib/youtube.ts";
+import type { HeaderBackLink } from "./app-header.tsx";
 import { CaptionRow } from "./caption-list.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
 import { useScrollOverflow } from "./use-scroll-overflow.ts";
@@ -76,7 +77,7 @@ export function ReviewPage({
    * slots, so the web app and the extension each keep their own menu
    */
   renderHeader: (parts: {
-    breadcrumb: React.ReactNode;
+    backLink: HeaderBackLink;
     status: React.ReactNode;
   }) => React.ReactNode;
 }) {
@@ -86,10 +87,6 @@ export function ReviewPage({
     staleTime: Infinity,
     gcTime: 0,
     retry: false,
-  });
-  const decksQuery = useQuery({
-    queryKey: ["review", "decks"],
-    queryFn: () => source.listDecks(),
   });
   const [reviewed, setReviewed] = useState<QueueResponse>();
   const [showBack, setShowBack] = useState(false);
@@ -105,8 +102,6 @@ export function ReviewPage({
 
   const response = reviewed ?? queueQuery.data;
   const card = response?.card;
-  const deckName =
-    decksQuery.data?.items.find((deck) => deck.id === deckId)?.name ?? "Decks";
 
   return (
     <div
@@ -114,14 +109,7 @@ export function ReviewPage({
       style={{ "--caption-text-size": `${textSize}px` } as React.CSSProperties}
     >
       {renderHeader({
-        breadcrumb: (
-          <Link
-            to={decksHref}
-            className="truncate text-muted-foreground hover:text-foreground"
-          >
-            {deckName}
-          </Link>
-        ),
+        backLink: { href: decksHref, title: "Review", label: "Back to decks" },
         status: response && (
           <ReviewCountsView
             counts={response.counts}
@@ -172,7 +160,10 @@ function ReviewMessage({
 
 function ReviewFinished({ decksHref }: { decksHref: string }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
+    <div
+      data-testid="review-finished"
+      className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center"
+    >
       <CircleCheck className="size-10 text-accent" />
       <div className="text-lg font-semibold">
         You've finished this deck for now
