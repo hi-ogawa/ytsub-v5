@@ -4,7 +4,9 @@ import {
   type CardSchedule,
   createScheduler,
   LEARN_AHEAD_MS,
+  previewIntervals,
   replayReviews,
+  type SchedulerDeck,
   scheduleReview,
 } from "../../lib/scheduler.ts";
 import {
@@ -19,7 +21,7 @@ import {
   type ReviewSource,
 } from "../../lib/scheduling.ts";
 
-type FixtureCard = QueueCard & CardSchedule;
+type FixtureCard = Omit<QueueCard, "intervals"> & CardSchedule;
 
 type FixtureDeck = DeckEdit & { queue: FixtureCard[] };
 
@@ -96,20 +98,33 @@ export async function createPreviewReviewSource(options: {
     return deck;
   }
 
-  function getResponse(queue: FixtureCard[]): QueueResponse {
+  function getResponse({ id, options, queue }: FixtureDeck): QueueResponse {
     const counts: ReviewCounts = { new: 0, learning: 0, review: 0 };
     for (const card of queue) {
       counts[getCountKey(card.state)]++;
     }
-    return { card: queue[0], counts };
+    const card = queue[0];
+    const deck = { id, ...options };
+    return {
+      card: card && {
+        ...card,
+        intervals: previewIntervals({
+          scheduler: createTodayScheduler(deck),
+          deck,
+          card,
+          now: new Date(),
+        }),
+      },
+      counts,
+    };
   }
 
   return {
     listDecks: async () => ({
-      items: decks.map(({ id, name, queue }) => ({
-        id,
-        name,
-        counts: getResponse(queue).counts,
+      items: decks.map((deck) => ({
+        id: deck.id,
+        name: deck.name,
+        counts: getResponse(deck).counts,
       })),
     }),
     createDeck: async ({ name }) => {
@@ -119,8 +134,9 @@ export async function createPreviewReviewSource(options: {
       return { id };
     },
     getDeck: async ({ id }) => {
-      const { name, options, queue } = findDeck(id);
-      return { id, name, options, counts: getResponse(queue).counts };
+      const deck = findDeck(id);
+      const { name, options } = deck;
+      return { id, name, options, counts: getResponse(deck).counts };
     },
     updateDeck: async ({ id, name, options }) => {
       await delay();
@@ -134,24 +150,20 @@ export async function createPreviewReviewSource(options: {
     },
     getQueue: async ({ deckId }) => {
       await delay();
-      return getResponse(findDeck(deckId).queue);
+      return getResponse(findDeck(deckId));
     },
     reviewCard: async ({ id, rating }) => {
       await delay();
-      const {
-        id: deckId,
-        options,
-        queue,
-      } = decks.find((deck) => deck.queue.some((card) => card.id === id))!;
+      const fixtureDeck = decks.find((deck) =>
+        deck.queue.some((card) => card.id === id),
+      )!;
+      const { queue } = fixtureDeck;
       const index = queue.findIndex((card) => card.id === id);
       const [card] = queue.splice(index, 1);
-      const deck = { id: deckId, ...options };
+      const deck = { id: fixtureDeck.id, ...fixtureDeck.options };
       const now = new Date();
       const { update } = scheduleReview({
-        scheduler: createScheduler({
-          deck,
-          dayStart: new Date(getTodayRange().start),
-        }),
+        scheduler: createTodayScheduler(deck),
         deck,
         card,
         rating,
@@ -160,7 +172,7 @@ export async function createPreviewReviewSource(options: {
       if (Date.parse(update.due) < now.getTime() + LEARN_AHEAD_MS) {
         queue.splice(Math.min(3, queue.length), 0, { ...card, ...update });
       }
-      return getResponse(queue);
+      return getResponse(fixtureDeck);
     },
   };
 }
@@ -207,10 +219,7 @@ function createFixtureSchedule(
   const deck = { id: "default", ...DEFAULT_OPTIONS };
   const now = new Date();
   const { card } = replayReviews({
-    scheduler: createScheduler({
-      deck,
-      dayStart: new Date(getTodayRange().start),
-    }),
+    scheduler: createTodayScheduler(deck),
     deck,
     cardId: "fixture",
     reviews: FIXTURE_REVIEWS[history].map(({ rating, age }) => ({
@@ -221,6 +230,13 @@ function createFixtureSchedule(
   });
   const { id: _id, ...schedule } = card;
   return schedule;
+}
+
+function createTodayScheduler(deck: SchedulerDeck) {
+  return createScheduler({
+    deck,
+    dayStart: new Date(getTodayRange().start),
+  });
 }
 
 /** Keeps the pending state visible, as a server round trip would */

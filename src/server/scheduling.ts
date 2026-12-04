@@ -1,8 +1,16 @@
 import { and, asc, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type { SelectResultFields } from "drizzle-orm/query-builders/select.types";
 import { State } from "ts-fsrs";
-import { LEARN_AHEAD_MS } from "../lib/scheduler.ts";
-import type { DayRange, ReviewCounts } from "../lib/scheduling.ts";
+import {
+  createScheduler,
+  LEARN_AHEAD_MS,
+  previewIntervals,
+} from "../lib/scheduler.ts";
+import type {
+  DayRange,
+  RatingIntervals,
+  ReviewCounts,
+} from "../lib/scheduling.ts";
 import { db } from "./db.ts";
 import { bookmarks, cards, decks, reviewLogs, videos } from "./schema.ts";
 
@@ -21,6 +29,8 @@ const CARD_COLUMNS = {
   due: cards.due,
   stability: cards.stability,
   difficulty: cards.difficulty,
+  scheduledDays: cards.scheduledDays,
+  learningStep: cards.learningStep,
   reps: cards.reps,
   lapses: cards.lapses,
   lastReview: cards.lastReview,
@@ -31,7 +41,7 @@ type CardWithVideo = SelectResultFields<typeof CARD_COLUMNS>;
 
 /** The next card, absent once today's queue is finished, with the cards left today */
 interface Queue {
-  card?: CardWithVideo;
+  card?: CardWithVideo & { intervals: RatingIntervals };
   counts: ReviewCounts;
 }
 
@@ -153,7 +163,18 @@ export async function getQueue({
           ? reviewCard
           : // With nothing else left, learn ahead
             learningCard;
-  return { card, counts };
+  return {
+    card: card && {
+      ...card,
+      intervals: previewIntervals({
+        scheduler: createScheduler({ deck, dayStart: dayRange.start }),
+        deck,
+        card,
+        now,
+      }),
+    },
+    counts,
+  };
 }
 
 /** Reviews of new cards and of review cards in the day range, which count against the daily limits */

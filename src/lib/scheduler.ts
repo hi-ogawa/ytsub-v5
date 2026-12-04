@@ -18,6 +18,7 @@ import {
 } from "ts-fsrs/middlewares";
 import { FSRS6_DEFAULT_WEIGHTS, FSRS6Model } from "ts-fsrs/models/fsrs-6";
 import type { cards, decks, reviewLogs } from "../server/schema.ts";
+import type { RatingIntervals } from "./scheduling.ts";
 
 type CardRow = typeof cards.$inferSelect;
 /** The card's scheduler state, which a review rewrites */
@@ -27,7 +28,7 @@ export type CardSchedule = Omit<
 >;
 type ScheduledCard = Pick<CardRow, "id"> & CardSchedule;
 /** The deck's id and the options that decide when a card comes back */
-type SchedulerDeck = Pick<
+export type SchedulerDeck = Pick<
   typeof decks.$inferSelect,
   "id" | "learningSteps" | "relearningSteps" | "desiredRetention"
 >;
@@ -199,6 +200,30 @@ export function scheduleReview({
     difficultyAfter: update.difficulty,
   };
   return { update, log };
+}
+
+/** Compute how long each rating made at `now` would put the card off */
+export function previewIntervals({
+  scheduler,
+  deck,
+  card,
+  now,
+}: {
+  scheduler: Scheduler;
+  deck: SchedulerDeck;
+  card: ScheduledCard;
+  now: Date;
+}): RatingIntervals {
+  const outcomes = scheduler.preview({
+    card: toSchedulerCard({ card, deck }),
+    now,
+  });
+  return Object.fromEntries(
+    Array.from(outcomes, (outcome) => [
+      outcome.grade,
+      outcome.card.dueAt.getTime() - now.getTime(),
+    ]),
+  ) as RatingIntervals;
 }
 
 function toSchedulerCard({
