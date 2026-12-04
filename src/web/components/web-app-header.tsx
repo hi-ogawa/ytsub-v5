@@ -9,7 +9,6 @@ import { DropdownMenuItem } from "../../components/ui/dropdown-menu.tsx";
 import { orpc } from "../../lib/rpc-client.ts";
 import { useTheme } from "../../lib/theme.ts";
 
-/** The web app's header with its menu */
 export function WebAppHeader({
   homeHref,
   decksHref,

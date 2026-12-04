@@ -1,6 +1,6 @@
 # Generate import.json From a YouTube Video
 
-This guide builds an `import.json` for a video from its YouTube subtitles, with clean bilingual captions (ko/en) and curated vocab bookmarks. It works without the extension, so use it for seed fixtures or to create a video on the server.
+This guide builds an `import.json` for a video from its YouTube subtitles, with clean bilingual captions (ko/en) and curated vocab bookmarks. It works without the extension. The file can become a seed fixture, or its content can go to the server to create the video there.
 
 | File             | Quality bar                                                           |
 | ---------------- | --------------------------------------------------------------------- |
@@ -323,4 +323,4 @@ jq -n --slurpfile c captions.json --slurpfile b bookmarks.json \
 
 For a seed fixture, put the file in `scripts/db-seed-json/<id>/` and run `pnpm db:seed-gen`.
 
-To create the video on the server, send the file's content to `videos/importVideo`, as [Use the Server API](server-api.md#replace-or-create-a-video) describes. The server also requires `vssId1` and `vssId2` in `video`, and an `id` on each bookmark, so add them first. The video reaches the app when the user pulls it.
+To create the video on the server, first add the fields that the server requires and the steps above leave out. These are `vssId1` and `vssId2` in `video`, and an `id` on each bookmark. Then send the content to `videos/importVideo`, as [Use the Server API](server-api.md#replace-or-create-a-video) describes. The video shows in the app after the user pulls it.
