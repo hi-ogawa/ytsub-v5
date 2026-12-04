@@ -1,15 +1,15 @@
-# Generate import.json From a YouTube Video
+# Pair a Video's Korean and English Captions
 
-This guide builds an `import.json` for a video from its YouTube subtitles, with clean bilingual captions (ko/en) and curated vocab bookmarks. It works without the extension, so use it for seed fixtures or for a one-off import through the app's upload dialog.
+This guide turns a YouTube video's subtitles into rows to study from. Each row holds one Korean line and the English that means the same, at the time the line is spoken. Bookmarks mark the words worth learning in those rows.
 
-| File             | Quality bar                                                           |
-| ---------------- | --------------------------------------------------------------------- |
-| `video.json`     | Correct metadata (title, channel, duration)                           |
-| `captions.json`  | Clean, well-segmented text1/text2 pairs where translations correspond |
-| `bookmarks.json` | Notable vocab items with correct offsets                              |
-| `import.json`    | Valid payload assembled from above                                    |
+YouTube's tracks rarely give such rows directly. The Korean is often auto-generated and full of mistakes, and the two tracks often split the speech in different places. So the work is to choose the best sources, fix the text, and pair the lines.
 
-Work in a scratch directory.
+Work in a scratch directory. The guide produces two files, and the task that uses them decides where they go:
+
+| File             | Quality bar                                                                               |
+| ---------------- | ----------------------------------------------------------------------------------------- |
+| `captions.json`  | Clean rows, split where the speech splits, whose Korean `text1` and English `text2` match |
+| `bookmarks.json` | Words worth learning, each at the right place in its row                                  |
 
 ## Fetch and Assess
 
@@ -25,12 +25,6 @@ yt-dlp -J --skip-download "<URL>" > yt.json
 
 If `yt-dlp` answers "Sign in to confirm you're not a bot", stop and report it. Retrying keeps the machine blocked longer.
 
-### Write Metadata
-
-```bash
-jq '{youtubeId: .id, title, channelName: .channel, channelId: .channel_id, duration, language1: "ko", language2: "en"}' yt.json > video.json
-```
-
 ### List Available Subtitle Tracks
 
 ```bash
@@ -45,42 +39,6 @@ Note the exact language code of each track the task needs, such as `en-US` rathe
 A row such as `ko-en` (Korean from English) is YouTube's machine translation of another track, not Korean speech recognition, so it doesn't count as a Korean source. Korean songs often have this: manual `en` and `ja` tracks and no Korean track at all, which is Scenario F.
 
 The automatic captions can list the Korean speech recognition as `ko-orig` next to `ko`, so check which one it is before downloading it.
-
-### Caption Track IDs (vssId)
-
-A `vssId` names a YouTube caption track, and a video's `vssId1` and `vssId2` name the tracks its rows were built from.
-
-Creating a video through the [server API](server-api.md#replace-or-create-a-video) needs both ids. yt-dlp doesn't print them, but each track's URL carries the parts an id is made from: `kind=asr` adds the `a.` prefix, `lang` is the language code, and `tlang` marks a machine translation of that track into another language.
-
-| URL parameters              | vssId       |
-| --------------------------- | ----------- |
-| `lang=en`                   | `.en`       |
-| `kind=asr&lang=ko`          | `a.ko`      |
-| `kind=asr&lang=ko&tlang=en` | `a.ko.t.en` |
-
-This prints each track's yt-dlp code next to its vssId:
-
-```bash
-jq -r '
-  def param($k): (capture("[?&]\($k)=(?<v>[^&]*)").v) // null;
-  [.subtitles, .automatic_captions][] | to_entries[] | .key as $key | .value[]
-  | select(.ext == "json3") | .url
-  | (if param("kind") == "asr" then "a." else "." end) + param("lang")
-    + (if param("tlang") then ".t.\(param("tlang"))" else "" end)
-  | "\($key)\t\(.)"' yt.json | grep -E "^(ko|en)"
-```
-
-For a Korean video with manual English subtitles, the output includes:
-
-```
-en	.en
-en	a.ko.t.en
-ko	a.ko
-ko	a.en.t.ko
-ko-orig	a.ko
-```
-
-A yt-dlp code can stand for several tracks. Here `ko` covers the Korean ASR track and the translation of the English track into Korean, so read the id off the URL rather than the code.
 
 ### Download Subtitles
 
@@ -171,9 +129,7 @@ For a song with official lyrics, use Scenario F even when a Korean track exists,
 
 When the user asks to use the captions burned into the picture, read them with the [burned-in captions skill](../../burned-in-captions/SKILL.md) and use Scenario G, because the picture is a Korean source that the ASR is not.
 
-## Produce captions.json
-
-The goal is clean, well-segmented text1/text2 pairs where translations correspond.
+## Pair the Rows
 
 ### Nonstandard Korean
 
@@ -278,7 +234,7 @@ The rows keep the transcript's lines and times, because those come from the pict
 
 Check that the text1/text2 pairs make sense together, and fix any misaligned rows.
 
-## Pick Bookmarks
+## Place the Bookmarks
 
 If the video already has bookmarks, re-anchor them instead, as described in [Re-anchor Existing Bookmarks](#re-anchor-existing-bookmarks).
 
@@ -313,12 +269,3 @@ Agents miscount character offsets, so check every bookmark against its row befor
 ### Re-anchor Existing Bookmarks
 
 When the video already has bookmarks, from an earlier export or in the app, keep them instead of picking new ones. The new rows are split differently, so each bookmark's old caption index means nothing. Find the row that now holds the bookmark's word, and write the bookmark to `bookmarks.json` with that row's `captionIdx`, its `side`, and its `text` as the row now spells it, which differs when the fix changed the word. Then set `offset` and `context` from the new rows as [Validate Offsets](#validate-offsets) describes, and keep other fields, such as an `id`, as they are.
-
-## Assemble import.json
-
-```bash
-jq -n --slurpfile c captions.json --slurpfile b bookmarks.json \
-  '{video: input, captions: $c[], bookmarks: $b[]}' video.json > import.json
-```
-
-Import it through the app's upload dialog.

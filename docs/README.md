@@ -21,8 +21,8 @@
 ## Agent Skills
 
 - [Zamak skill](../skills/zamak/SKILL.md): the AI tasks that the app's prompts and its AI prompt help link point to, with the agent guides it links:
-  - [Generate import.json from a YouTube video](../skills/zamak/references/generate-import-json.md): build captions and vocab bookmarks for a video with yt-dlp and an LLM for a one-off import without the extension, or for a seed fixture.
-  - [Use the server API](../skills/zamak/references/server-api.md): log in, read a video, and edit its bookmarks from a script or agent, and keep the server's copy current.
+  - [Pair a video's Korean and English captions](../skills/zamak/references/pair-captions.md): choose a YouTube video's best subtitle sources, fix and pair them into rows, and place bookmarks on the rows.
+  - [Use the server API](../skills/zamak/references/server-api.md): log in, read, edit, and create videos from a script or agent, and keep the server's copy current.
 - [Burned-in captions skill](../skills/burned-in-captions/SKILL.md): read the captions burned into a video's picture and combine them with the ASR into a timed Korean transcript.
 
 ## References
