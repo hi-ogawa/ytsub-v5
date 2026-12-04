@@ -14,7 +14,7 @@ No part calls an AI service. The LLM step goes through the user's clipboard, so 
 
 ## Fetch Subtitles Where Only the Extension Can
 
-Only a script running on a youtube.com page can get subtitles. The page's origin lets it call YouTube's internal APIs without CORS errors, and the page holds the values that the API calls need. A server or the web app has neither, so new videos come from the extension. The other way in is an `import.json` file imported into the web app, which the extension exports or a yt-dlp script builds.
+Only a script running on a youtube.com page can get subtitles. The page's origin lets it call YouTube's internal APIs without CORS errors, and the page holds the values that the API calls need. A server or the web app has neither, so new videos come from the extension. The other way in is the server API, where an agent can create a video from subtitles it fetched with yt-dlp.
 
 YouTube also requires a proof-of-origin token for subtitles requested by its web client. The extension avoids it by asking for the video as a mobile client, the same workaround yt-dlp uses. See [YouTube subtitle fetching](concepts/youtube-subtitle-fetching.md) for how to follow yt-dlp when YouTube breaks this.
 

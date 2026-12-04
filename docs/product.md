@@ -37,4 +37,4 @@ Each setup adds to the one before it:
 | Extension + account           | Push a video to the server or pull it back, one video at a time, to back it up or move it to another browser with the extension. The bookmarks page shows which videos need a push or a pull | A sign-in        |
 | Extension + account + web app | Review synced videos with their captions and bookmarks on a device without the extension, such as a phone                                                                                    | The same sign-in |
 
-The web app can't fetch new videos from YouTube. It only shows videos you pushed, or ones you import from an `import.json` file, which the caption panel exports or [Generate import.json](../skills/zamak/references/generate-import-json.md) builds with yt-dlp and an LLM.
+The web app can't fetch new videos from YouTube. It only shows videos that are on the server, which you pushed from the extension or an agent created through the [server API](../skills/zamak/references/server-api.md#replace-or-create-a-video).

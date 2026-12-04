@@ -46,8 +46,8 @@ function createAppRouter(storage: CaptionStorage) {
         {
           Component: GuestLayout,
           children: [
-            { path: "/login", element: <LoginPage storage={storage} /> },
-            { path: "/register", element: <RegisterPage storage={storage} /> },
+            { path: "/login", element: <LoginPage /> },
+            { path: "/register", element: <RegisterPage /> },
           ],
         },
         {
@@ -58,10 +58,10 @@ function createAppRouter(storage: CaptionStorage) {
               path: "/videos/:youtubeId",
               element: <VideoViewerPage storage={storage} />,
             },
-            { path: "/decks", element: <DeckListPage storage={storage} /> },
+            { path: "/decks", element: <DeckListPage /> },
             {
               path: "/decks/:deckId",
-              element: <DeckDetailsPage storage={storage} />,
+              element: <DeckDetailsPage />,
             },
             {
               path: "/decks/:deckId/review",
