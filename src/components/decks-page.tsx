@@ -19,11 +19,12 @@ export function DecksPage({
 }) {
   const navigate = useNavigate();
   const [showNewDeck, setShowNewDeck] = useState(false);
-  // Reviews change the counts, so coming back to the list refetches them.
+  // Reviews and deck edits change the list, so coming back loads it again
+  // rather than showing the old one first.
   const decksQuery = useQuery({
     queryKey: ["decks"],
     queryFn: () => source.listDecks(),
-    staleTime: 0,
+    gcTime: 0,
   });
 
   // A phone takes seconds to load the YouTube API, so it starts before a

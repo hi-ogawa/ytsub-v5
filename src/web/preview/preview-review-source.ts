@@ -1,7 +1,7 @@
 import { type Grade, Rating, State } from "ts-fsrs";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import {
-  type DeckDetails,
+  type DeckEdit,
   type DeckOptions,
   type DeckSource,
   getCountKey,
@@ -13,7 +13,7 @@ import {
 
 type FixtureCard = QueueCard & { step: number };
 
-type FixtureDeck = DeckDetails & { queue: FixtureCard[] };
+type FixtureDeck = DeckEdit & { queue: FixtureCard[] };
 
 /** The server's defaults for a new deck */
 const DEFAULT_OPTIONS: DeckOptions = {
@@ -113,8 +113,8 @@ export async function createPreviewReviewSource(options: {
       return { id };
     },
     getDeck: async ({ id }) => {
-      const { name, options } = findDeck(id);
-      return { id, name, options };
+      const { name, options, queue } = findDeck(id);
+      return { id, name, options, counts: getResponse(queue).counts };
     },
     updateDeck: async ({ id, name, options }) => {
       await delay();

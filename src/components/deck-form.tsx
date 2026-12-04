@@ -1,6 +1,6 @@
 import { Trash2 } from "lucide-react";
 import type { SubmitEvent } from "react";
-import type { DeckDetails } from "../lib/scheduling.ts";
+import type { DeckEdit } from "../lib/scheduling.ts";
 
 const INPUT_CLASS =
   "w-full rounded-md border border-input bg-background px-3 py-1.5 text-base sm:text-sm";
@@ -16,9 +16,9 @@ export function DeckForm({
   onCancel,
   onDelete,
 }: {
-  deck: DeckDetails;
+  deck: DeckEdit;
   isPending: boolean;
-  onSave: (deck: DeckDetails) => void;
+  onSave: (deck: DeckEdit) => void;
   onCancel: () => void;
   onDelete: () => void;
 }) {
