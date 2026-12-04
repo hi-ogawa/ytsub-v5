@@ -20,6 +20,13 @@ export type DayRangeInput = z.input<typeof DAY_RANGE_SCHEMA>;
 export type ReviewCounts = { new: number; learning: number; review: number };
 
 /**
+ * Milliseconds until the card comes back after each rating. They are durations
+ * rather than due times because a rating counts from when it is made, so they
+ * stay right while the card is open.
+ */
+export type RatingIntervals = Record<Grade, number>;
+
+/**
  * A card in the review queue, pointing at its bookmark in the local session.
  * Its video is null when the bookmark is gone from the server.
  */
@@ -28,6 +35,7 @@ export type QueueCard = {
   bookmarkId: string;
   youtubeId: string | null;
   state: State;
+  intervals: RatingIntervals;
 };
 
 /** The next card, absent once today's queue is finished, with today's counts */
@@ -89,6 +97,8 @@ export interface CardListItem {
   due: string;
   stability: number;
   difficulty: number;
+  scheduledDays: number;
+  learningStep: number;
   reps: number;
   lapses: number;
   lastReview: string | null;
