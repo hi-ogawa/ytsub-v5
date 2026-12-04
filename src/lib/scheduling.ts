@@ -119,12 +119,11 @@ export interface StatsSource {
 }
 
 /**
- * The deck and card calls the review screens make. The server owns the queue,
- * so each call returns the next card and the counts instead of the client
- * scheduling anything.
+ * The card calls the review screen makes. The server owns the queue, so each
+ * call returns the next card and the counts instead of the client scheduling
+ * anything.
  */
 export interface ReviewSource {
-  listDecks(): Promise<{ items: DeckSummary[] }>;
   getQueue(input: { deckId: string }): Promise<QueueResponse>;
   reviewCard(input: { id: string; rating: Grade }): Promise<QueueResponse>;
 }
