@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Layers, Loader2 } from "lucide-react";
 import { useEffect } from "react";
 import { Link } from "react-router";
-import type { ReviewSource } from "../lib/scheduling.ts";
+import type { DeckSource } from "../lib/scheduling.ts";
 import { ReviewCountsView } from "./review-counts.tsx";
 import { loadYoutubeIframeApi } from "./youtube-player.tsx";
 
@@ -10,7 +10,7 @@ export function DecksPage({
   source,
   reviewHref,
 }: {
-  source: Pick<ReviewSource, "listDecks">;
+  source: DeckSource;
   reviewHref: (deckId: string) => string;
 }) {
   // Reviews change the counts, so coming back to the list refetches them.
