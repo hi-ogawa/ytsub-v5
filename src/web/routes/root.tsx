@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { Navigate, Outlet, useRouteLoaderData } from "react-router";
+import { loadYoutubeIframeApi } from "../../components/youtube-player.tsx";
 
 export async function authLoader() {
   const response = await fetch("/api/auth/check", {
@@ -29,6 +31,15 @@ export function GuestLayout() {
 
 export function AuthLayout() {
   const { authenticated } = useRouteLoaderData<typeof authLoader>("root")!;
+
+  // A phone takes seconds to load the YouTube API, so it starts before a page
+  // shows a player
+  useEffect(() => {
+    if (authenticated) {
+      loadYoutubeIframeApi();
+    }
+  }, [authenticated]);
+
   if (!authenticated) {
     return <Navigate to="/login" replace />;
   }

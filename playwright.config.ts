@@ -54,6 +54,13 @@ export default defineConfig({
       name: "app",
       testDir: "./e2e",
       testIgnore: ["e2e/ext/**", "e2e/youtube/**"],
+      use: {
+        launchOptions: {
+          // Every logged-in page requests the YouTube player API. Routes such as
+          // `mockYouTubePlayer` still answer, because they run before DNS.
+          args: ["--host-resolver-rules=MAP www.youtube.com ~NOTFOUND"],
+        },
+      },
     },
     {
       name: "ext",
