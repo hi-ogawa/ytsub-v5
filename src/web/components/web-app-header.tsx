@@ -2,7 +2,10 @@ import { useMutation } from "@tanstack/react-query";
 import { Layers, Upload } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { AppHeader } from "../../components/app-header.tsx";
+import {
+  AppHeader,
+  type HeaderBackLink,
+} from "../../components/app-header.tsx";
 import { ImportDialog } from "../../components/import-dialog.tsx";
 import { DropdownMenuItem } from "../../components/ui/dropdown-menu.tsx";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
@@ -16,14 +19,17 @@ export function WebAppHeader({
   storage,
   authenticated,
   breadcrumb,
+  backLink,
   status,
 }: {
-  homeHref: string;
+  /** Absent on a page whose header has a back link instead of Zamak */
+  homeHref?: string;
   /** Where the menu's Decks item goes, absent when logged out */
   decksHref?: string;
   storage: CaptionStorage;
   authenticated: boolean;
   breadcrumb?: React.ReactNode;
+  backLink?: HeaderBackLink;
   status?: React.ReactNode;
 }) {
   const navigate = useNavigate();
@@ -43,6 +49,7 @@ export function WebAppHeader({
       <AppHeader
         homeHref={homeHref}
         breadcrumb={breadcrumb}
+        backLink={backLink}
         status={status}
         menuItems={
           <>

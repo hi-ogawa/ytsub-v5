@@ -1,6 +1,7 @@
 import { type Grade, Rating, State } from "ts-fsrs";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import {
+  type DeckSource,
   getCountKey,
   type QueueCard,
   type QueueResponse,
@@ -24,7 +25,7 @@ export async function createPreviewReviewSource(options: {
   storage: CaptionStorage;
   youtubeIds: string[];
   serverOnlyYoutubeId: string;
-}): Promise<ReviewSource> {
+}): Promise<DeckSource & ReviewSource> {
   const decks: { id: string; name: string; queue: FixtureCard[] }[] = [
     {
       id: "default",
