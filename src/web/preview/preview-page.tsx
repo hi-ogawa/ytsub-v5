@@ -52,7 +52,6 @@ export function Component() {
     });
   }
 
-  // The review screen fills the header with its back link and counts.
   if (page === "review") {
     return (
       <div className="h-dvh">
