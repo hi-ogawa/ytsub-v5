@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { State } from "ts-fsrs";
+import { Rating, State } from "ts-fsrs";
+import { getDayRange } from "../src/lib/scheduling.ts";
 import { callApi, login, setServerCardState, setupDb } from "./helper.ts";
 import { mockYouTubePlayer } from "./youtube-player-mock.ts";
+
+const OVERDUE = "2026-01-01T00:00:00.000Z";
 
 test.beforeAll(async () => {
   await setupDb({ seed: true });
@@ -87,10 +90,23 @@ test("open a deck's stats", async ({ page }) => {
     deckId: deck.id,
     bookmarkIds: bookmarks.items.map((item: { id: string }) => item.id),
   });
-  // Overdue, so it counts as today
+  // Reviews of the first card while it's new and then twice in review, which
+  // leave it overdue, so it counts as today
+  for (const { rating, state } of [
+    { rating: Rating.Easy, state: State.New },
+    { rating: Rating.Good, state: State.Review },
+    { rating: Rating.Again, state: State.Review },
+  ]) {
+    await setServerCardState(cards.created[0].id, { state, due: OVERDUE });
+    await callApi(page.request, "cards/reviewCard", {
+      id: cards.created[0].id,
+      rating,
+      dayRange: getDayRange(new Date()),
+    });
+  }
   await setServerCardState(cards.created[0].id, {
     state: State.Review,
-    due: "2026-01-01T00:00:00.000Z",
+    due: OVERDUE,
   });
 
   await page.goto(`/decks/${deck.id}`);
@@ -115,6 +131,17 @@ test("open a deck's stats", async ({ page }) => {
   await expect(dueSummary).toHaveText(/^\w+, \w+ \d+: 0$/);
   await page.getByRole("heading", { name: "Stats" }).hover();
   await expect(dueSummary).toContainText("1 today");
+
+  const reviewChart = page.getByRole("region", { name: "Last 30 days" });
+  await expect(reviewChart.getByTestId("chart-summary")).toHaveText(
+    "About 0 reviews a day, on 1 of 30 days",
+  );
+  await reviewChart.getByRole("button", { name: "Today" }).hover();
+  await expect(reviewChart.getByTestId("chart-summary")).toHaveText(
+    "Today: 3 (2 review, 1 new, 0 learning)",
+  );
+  await expect(page.getByText("Retention 50%, target 90%")).toBeVisible();
+  await expect(page.getByText("Remembered in 1 of 2 reviews")).toBeVisible();
 
   const header = page.getByRole("banner");
   await expect(header.getByRole("link", { name: "Decks" })).toHaveAttribute(

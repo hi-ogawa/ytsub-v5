@@ -66,6 +66,16 @@ export interface CardStats {
   due: number[];
 }
 
+export interface ReviewStats {
+  /**
+   * Reviews on each of the last `STATS_DAYS` days, ending with today, by the
+   * card's state before the review
+   */
+  days: ReviewCounts[];
+  /** Reviews on cards in review, and how many of them weren't rated Again */
+  retention: { remembered: number; total: number };
+}
+
 /**
  * A card with its scheduling state, for agents and card management. Its
  * video ids are null when the bookmark is gone from the server.
@@ -97,10 +107,15 @@ export interface DeckSource {
 
 /** The calls the stats page makes */
 export interface StatsSource {
+  getDeck(input: { id: string }): Promise<DeckDetails>;
   getCardStats(input: {
     id: string;
     dayRange: DayRangeInput;
   }): Promise<CardStats>;
+  getReviewStats(input: {
+    id: string;
+    dayRange: DayRangeInput;
+  }): Promise<ReviewStats>;
 }
 
 /**

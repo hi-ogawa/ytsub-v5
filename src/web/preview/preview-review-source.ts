@@ -10,6 +10,7 @@ import {
   type QueueResponse,
   type ReviewCounts,
   type ReviewSource,
+  type ReviewStats,
   STATS_DAYS,
   type StatsSource,
 } from "../../lib/scheduling.ts";
@@ -20,6 +21,18 @@ const DEFAULT_CARD_STATS: CardStats = {
     62, 35, 44, 21, 38, 29, 33, 24, 18, 27, 15, 22, 12, 19, 16, 9, 14, 11, 17,
     8, 12, 6, 10, 13, 5, 9, 7, 11, 4, 8,
   ],
+};
+
+const DEFAULT_REVIEW_STATS: ReviewStats = {
+  days: [
+    22, 18, 31, 27, 0, 34, 29, 33, 38, 26, 41, 35, 30, 0, 0, 58, 44, 39, 47, 36,
+    52, 43, 48, 40, 55, 46, 51, 38, 57, 49,
+  ].map((review, i) =>
+    review === 0
+      ? { new: 0, learning: 0, review }
+      : { new: i % 6 === 2 ? 10 : 20, learning: 14 + ((i * 7) % 13), review },
+  ),
+  retention: { remembered: 1003, total: 1067 },
 };
 
 type FixtureCard = QueueCard & { step: number };
@@ -44,7 +57,7 @@ const DEFAULT_OPTIONS: DeckOptions = {
  * card still in its learning steps comes back three cards later, standing in
  * for the server's learn-ahead. Deck options are kept but
  * don't change the queue. The default deck's stats are made up, for a larger
- * deck, and the other decks' stats count their queues.
+ * deck, and the other decks' stats count their queues and have no reviews.
  */
 export async function createPreviewReviewSource(options: {
   storage: CaptionStorage;
@@ -164,6 +177,17 @@ export async function createPreviewReviewSource(options: {
       due[0] = counts.learning + counts.review;
       return { counts, due };
     },
+    getReviewStats: async ({ id }) =>
+      id === "default"
+        ? DEFAULT_REVIEW_STATS
+        : {
+            days: Array.from({ length: STATS_DAYS }, () => ({
+              new: 0,
+              learning: 0,
+              review: 0,
+            })),
+            retention: { remembered: 0, total: 0 },
+          },
   };
 }
 

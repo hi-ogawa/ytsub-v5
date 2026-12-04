@@ -1,14 +1,15 @@
-import { and, count, eq, inArray, lt, sql } from "drizzle-orm";
-import { State } from "ts-fsrs";
+import { and, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { Rating, State } from "ts-fsrs";
 import {
   type CardStats,
   type DayRange,
   getCountKey,
   type ReviewCounts,
+  type ReviewStats,
   STATS_DAYS,
 } from "../lib/scheduling.ts";
 import { db } from "./db.ts";
-import { cards } from "./schema.ts";
+import { cards, reviewLogs } from "./schema.ts";
 
 const DAY_SECONDS = 24 * 60 * 60;
 
@@ -61,12 +62,58 @@ export async function getCardStats({
   return { counts, due };
 }
 
+/** Count the deck's reviews up to the end of `dayRange` by day and card state, with their retention */
+export async function getReviewStats({
+  deckId,
+  dayRange,
+}: {
+  deckId: string;
+  dayRange: DayRange;
+}): Promise<ReviewStats> {
+  const start = addDays(dayRange.start, 1 - STATS_DAYS);
+  // Today is the last day, even when a clock change makes it 25 hours
+  const day = sql<number>`min(${sql.raw(String(STATS_DAYS - 1))}, ${getDaysSince(
+    { column: reviewLogs.reviewedAt, start },
+  )})`;
+  const rows = await db
+    .select({
+      day,
+      state: reviewLogs.state,
+      count: count(),
+      forgotten: sql<number>`count(*) filter (where ${reviewLogs.rating} = ${Rating.Again})`,
+    })
+    .from(reviewLogs)
+    .where(
+      and(
+        eq(reviewLogs.deckId, deckId),
+        gte(reviewLogs.reviewedAt, start.toISOString()),
+        lt(reviewLogs.reviewedAt, dayRange.end.toISOString()),
+      ),
+    )
+    .groupBy(day, reviewLogs.state);
+
+  const days = Array.from({ length: STATS_DAYS }, (): ReviewCounts => ({
+    new: 0,
+    learning: 0,
+    review: 0,
+  }));
+  const retention = { remembered: 0, total: 0 };
+  for (const row of rows) {
+    days[row.day][getCountKey(row.state)] += row.count;
+    if (row.state === State.Review) {
+      retention.remembered += row.count - row.forgotten;
+      retention.total += row.count;
+    }
+  }
+  return { days, retention };
+}
+
 /** Whole 24-hour steps from `start` to an ISO timestamp column, truncated toward zero */
 function getDaysSince({
   column,
   start,
 }: {
-  column: typeof cards.due;
+  column: typeof cards.due | typeof reviewLogs.reviewedAt;
   start: Date;
 }) {
   const startSeconds = Math.floor(start.getTime() / 1000);

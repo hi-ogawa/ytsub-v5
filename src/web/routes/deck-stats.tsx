@@ -27,7 +27,9 @@ export function DeckStatsPage({ storage }: { storage: CaptionStorage }) {
       <main className="flex-1 overflow-auto">
         <StatsPage
           source={{
+            getDeck: ({ id }) => orpc.decks.getDeck.call({ id }),
             getCardStats: (input) => orpc.decks.getCardStats.call(input),
+            getReviewStats: (input) => orpc.decks.getReviewStats.call(input),
           }}
           deckId={deckId!}
         />

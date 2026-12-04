@@ -516,6 +516,69 @@ test("card stats count cards by state and due day", async ({ request }) => {
   expect(stats.due).toEqual([2, 2, ...Array(27).fill(0), 1]);
 });
 
+test("review stats count reviews by day and state, with retention", async ({
+  request,
+}) => {
+  const deck = await callApi(request, "decks/createDeck", { name: "Stats" });
+  const [bookmarkId] = await importBookmarks(request, 1);
+  const dayRange = getDayRange(-1, 23);
+  const start = Date.parse(dayRange.start);
+  const dayMs = 24 * 3600_000;
+  const minuteMs = 60_000;
+  // One card, whose state before each review follows from the ones before it
+  const reviews = [
+    // Before the 30 days
+    { rating: Rating.Easy, time: start - 29 * dayMs - minuteMs },
+    { rating: Rating.Good, time: start - 29 * dayMs + minuteMs },
+    { rating: Rating.Again, time: start - 10 * dayMs + minuteMs },
+    // Relearning counts as learning
+    { rating: Rating.Good, time: start - 10 * dayMs + 11 * minuteMs },
+    { rating: Rating.Hard, time: start - minuteMs },
+    { rating: Rating.Good, time: start + minuteMs },
+  ];
+  await callApi(request, "cards/importCards", {
+    deckId: deck.id,
+    dayStart: dayRange.start,
+    items: [
+      {
+        bookmarkId,
+        reviews: reviews.map(({ rating, time }) => ({
+          rating,
+          reviewedAt: new Date(time).toISOString(),
+        })),
+      },
+    ],
+  });
+  // A new card started today
+  const [newBookmarkId] = await importBookmarks(request, 1);
+  const { created } = await callApi(request, "cards/createCards", {
+    deckId: deck.id,
+    bookmarkIds: [newBookmarkId],
+  });
+  await callApi(request, "cards/reviewCard", {
+    id: created[0].id,
+    rating: Rating.Again,
+    dayRange,
+  });
+
+  const stats = await callApi(request, "decks/getReviewStats", {
+    id: deck.id,
+    dayRange,
+  });
+  const expected = Array.from({ length: 30 }, () => ({
+    new: 0,
+    learning: 0,
+    review: 0,
+  }));
+  expected[0].review = 1;
+  expected[19] = { new: 0, learning: 1, review: 1 };
+  expected[28].review = 1;
+  expected[29] = { new: 1, learning: 0, review: 1 };
+  expect(stats.days).toEqual(expected);
+  // Only Again on a card in review counts as forgotten
+  expect(stats.retention).toEqual({ remembered: 3, total: 4 });
+});
+
 test("a card doesn't show another user's video when its bookmark id comes back", async ({
   request,
   playwright,

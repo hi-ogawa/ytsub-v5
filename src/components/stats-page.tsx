@@ -2,11 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 import {
   type CardStats,
   getDayRange,
+  type ReviewStats,
   type StatsSource,
 } from "../lib/scheduling.ts";
 import { DayBarChart } from "./day-bar-chart.tsx";
+import { formatRetentionPercent } from "./deck-form.tsx";
+import { useDeckQuery } from "./use-deck-query.ts";
 
-/** A deck's cards by state and the days they come due */
+/** A deck's cards by state, the days they come due, and its recent reviews */
 export function StatsPage({
   source,
   deckId,
@@ -24,8 +27,21 @@ export function StatsPage({
     },
     retry: false,
   });
+  const reviewStatsQuery = useQuery({
+    queryKey: ["review", "review-stats", deckId],
+    queryFn: async () => {
+      const dayRange = getDayRange(new Date());
+      const stats = await source.getReviewStats({ id: deckId, dayRange });
+      return { stats, today: new Date(dayRange.start) };
+    },
+    retry: false,
+  });
+  const deckQuery = useDeckQuery({ source, deckId });
   const cardStats = cardStatsQuery.data;
-  const error = cardStatsQuery.error;
+  const reviewStats = reviewStatsQuery.data;
+  const deck = deckQuery.data;
+  const error =
+    cardStatsQuery.error ?? reviewStatsQuery.error ?? deckQuery.error;
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-10 p-4 sm:p-8">
@@ -39,6 +55,18 @@ export function StatsPage({
       </div>
       {cardStats && (
         <DueChart due={cardStats.stats.due} today={cardStats.today} />
+      )}
+      {reviewStats && deck && (
+        <div>
+          <ReviewChart
+            days={reviewStats.stats.days}
+            today={reviewStats.today}
+          />
+          <Retention
+            retention={reviewStats.stats.retention}
+            desiredRetention={deck.options.desiredRetention}
+          />
+        </div>
       )}
     </div>
   );
@@ -74,6 +102,67 @@ function DueChart({ due, today }: { due: number[]; today: Date }) {
       }
       note="Overdue cards count as today. New cards and repeat reviews aren't included, so later days will fill up."
     />
+  );
+}
+
+function ReviewChart({
+  days,
+  today,
+}: {
+  days: ReviewStats["days"];
+  today: Date;
+}) {
+  const totals = days.map((day) => day.review + day.new + day.learning);
+  return (
+    <DayBarChart
+      title={`Last ${days.length} days`}
+      today={today}
+      firstOffset={1 - days.length}
+      segments={[
+        { label: "Review", className: "bg-green-600" },
+        { label: "New", className: "bg-blue-500" },
+        { label: "Learning", className: "bg-red-500" },
+      ]}
+      days={days.map((day) => [day.review, day.new, day.learning])}
+      summary={
+        <>
+          About{" "}
+          <b className="text-foreground">
+            {Math.round(sum(totals) / days.length)}
+          </b>{" "}
+          reviews a day, on{" "}
+          <b className="text-foreground">
+            {totals.filter((total) => total > 0).length}
+          </b>{" "}
+          of {days.length} days
+        </>
+      }
+    />
+  );
+}
+
+function Retention({
+  retention: { remembered, total },
+  desiredRetention,
+}: {
+  retention: ReviewStats["retention"];
+  desiredRetention: number;
+}) {
+  return (
+    <div className="mt-4 text-sm text-muted-foreground">
+      <p>
+        <span className="font-medium text-foreground">Retention</span>{" "}
+        <b className="text-foreground">
+          {total === 0 ? "–" : `${Math.round((remembered / total) * 100)}%`}
+        </b>
+        , target {formatRetentionPercent(desiredRetention)}%
+      </p>
+      <p>
+        {total === 0
+          ? "No reviews on cards in review yet"
+          : `Remembered in ${remembered.toLocaleString("en")} of ${total.toLocaleString("en")} reviews`}
+      </p>
+    </div>
   );
 }
 
