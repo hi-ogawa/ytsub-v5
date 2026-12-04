@@ -33,6 +33,8 @@ test("create, edit, and delete a deck", async ({ page }) => {
     deckId,
     bookmarkIds: bookmarks.items.map((item: { id: string }) => item.id),
   });
+  await page.reload();
+  await expect(page.getByLabel("New 2")).toBeVisible();
 
   await page.getByRole("button", { name: "Edit deck" }).click();
   await page.getByLabel("Name").fill("Songs");
