@@ -68,6 +68,7 @@ test("AI fill prompt: copy and import updates existing bookmark", async ({
   await host.getByTitle("Settings").click();
   const aiSelect = host.locator("select").last();
   await aiSelect.selectOption("fill");
+  await host.getByTitle("Copy prompt").click();
   const clipboard = await ytPage.evaluate(() => navigator.clipboard.readText());
   expect(clipboard).toContain("Zamak Task: Fill Bookmarks");
   expect(clipboard).toContain("꼬집어");
@@ -128,6 +129,7 @@ test("AI align prompt: copy and import replaces rows, moves bookmarks, and adds 
   // Copy align prompt
   await host.getByTitle("Settings").click();
   await host.locator("select").last().selectOption("fix-asr");
+  await host.getByTitle("Copy prompt").click();
   const clipboard = await ytPage.evaluate(() => navigator.clipboard.readText());
   expect(clipboard).toContain("Zamak Task: Fix & Align ASR");
   expect(clipboard).toContain(`ID: ${SEED_YOUTUBE_ID}`);
