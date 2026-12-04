@@ -8,7 +8,7 @@ The prompt carries:
 - the tracks the app sees, each with its `vssId`, language, source (manual, ASR, or translated), and whether it is the current `text1` or `text2`. The app's list can miss official tracks, so check the track list from "Fetch and Assess" too.
 - the existing bookmarks. `captionIndex` points into the current rows, and `context` is the current row text, which shows where each word was before the fix. `side` is 0 for a Korean word and 1 for an English one.
 
-Follow [Generate import.json](generate-import-json.md). Run "Fetch and Assess" to get the tracks, then produce `captions.json` as Scenario B describes. For a song with official lyrics, follow Scenario F instead. When the user asks to use the captions burned into the picture, follow Scenario G. Instead of picking bookmarks, re-anchor the existing bookmarks to the new rows, as "Re-anchor Existing Bookmarks" describes, and keep each bookmark's `id` in `bookmarks.json`. Skip "Assemble import.json".
+Follow [Pair a Video's Captions](pair-captions.md). Run "Fetch and Assess" to get the tracks, then produce `captions.json` as Scenario B describes. For a song with official lyrics, follow Scenario F instead. When the user asks to use the captions burned into the picture, follow Scenario G. Re-anchor the existing bookmarks to the new rows, as "Re-anchor Existing Bookmarks" describes, and keep each bookmark's `id` in `bookmarks.json`.
 
 ```json
 {
@@ -40,6 +40,6 @@ The app replaces all caption rows with the result's, moves each existing bookmar
 The user can ask for the result to go straight to the server instead of being returned. Then write the whole video with `videos/importVideo`, as [Use the Server API](server-api.md#replace-or-create-a-video) describes. Send `captions.json` and `bookmarks.json`, with any new picks added, rather than the result, whose fields differ.
 
 - When the server has the video, its bookmarks carry the `translation`, `etymology`, and `notes` that the prompt leaves out, so those come from `getFullSession`, along with the video's `vssId1` and `vssId2`. The server's bookmarks are the ones from the user's last push, as [Share a Video With the App](server-api.md#share-a-video-with-the-app) describes, so a bookmark made in the app since then has no server copy to take them from.
-- When it doesn't, `importVideo` creates it, with the metadata from "Write Metadata" in [Generate import.json](generate-import-json.md), and `vssId1` and `vssId2` from "Caption Track IDs (vssId)" there. If the prompt lists bookmarks, their translations exist only in the app, because the prompt leaves them out. A video created from the prompt has those bookmarks without translations, and a pull would replace the user's copy with it. Once the user pushes, the server has the video and its translations, which is the case above.
+- When it doesn't, `importVideo` creates it, with the metadata and track ids that [Create a New Video](server-api.md#create-a-new-video) describes. If the prompt lists bookmarks, their translations exist only in the app, because the prompt leaves them out. A video created from the prompt has those bookmarks without translations, and a pull would replace the user's copy with it. Once the user pushes, the server has the video and its translations, which is the case above.
 
 The new rows reach the app when the user pulls.

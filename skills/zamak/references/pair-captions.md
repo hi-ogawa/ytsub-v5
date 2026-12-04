@@ -1,15 +1,8 @@
-# Generate import.json From a YouTube Video
+# Pair a Video's Captions
 
-This guide builds an `import.json` for a video from its YouTube subtitles, with clean bilingual captions (ko/en) and curated vocab bookmarks. Its content can then go to the server, which creates the video without the extension.
+This guide turns a YouTube video's subtitles into rows to study from. Each row holds one Korean line and the English that means the same, at the time the line is spoken. When the video already has bookmarks, the guide also moves them to the new rows.
 
-| File             | Quality bar                                                           |
-| ---------------- | --------------------------------------------------------------------- |
-| `video.json`     | Correct metadata (title, channel, duration)                           |
-| `captions.json`  | Clean, well-segmented text1/text2 pairs where translations correspond |
-| `bookmarks.json` | Notable vocab items with correct offsets                              |
-| `import.json`    | Valid payload assembled from above                                    |
-
-Work in a scratch directory.
+Work in a scratch directory. The result is `captions.json`, and `bookmarks.json` when there are bookmarks to move. The task that uses the guide decides where they go.
 
 ## Fetch and Assess
 
@@ -25,12 +18,6 @@ yt-dlp -J --skip-download "<URL>" > yt.json
 
 If `yt-dlp` answers "Sign in to confirm you're not a bot", stop and report it. Retrying keeps the machine blocked longer.
 
-### Write Metadata
-
-```bash
-jq '{youtubeId: .id, title, channelName: .channel, channelId: .channel_id, duration, language1: "ko", language2: "en"}' yt.json > video.json
-```
-
 ### List Available Subtitle Tracks
 
 ```bash
@@ -45,42 +32,6 @@ Note the exact language code of each track the task needs, such as `en-US` rathe
 A row such as `ko-en` (Korean from English) is YouTube's machine translation of another track, not Korean speech recognition, so it doesn't count as a Korean source. Korean songs often have this: manual `en` and `ja` tracks and no Korean track at all, which is Scenario F.
 
 The automatic captions can list the Korean speech recognition as `ko-orig` next to `ko`, so check which one it is before downloading it.
-
-### Caption Track IDs (vssId)
-
-A `vssId` names a YouTube caption track, and a video's `vssId1` and `vssId2` name the tracks its rows were built from.
-
-Creating a video through the [server API](server-api.md#replace-or-create-a-video) needs both ids. yt-dlp doesn't print them, but each track's URL carries the parts an id is made from: `kind=asr` adds the `a.` prefix, `lang` is the language code, and `tlang` marks a machine translation of that track into another language.
-
-| URL parameters              | vssId       |
-| --------------------------- | ----------- |
-| `lang=en`                   | `.en`       |
-| `kind=asr&lang=ko`          | `a.ko`      |
-| `kind=asr&lang=ko&tlang=en` | `a.ko.t.en` |
-
-This prints each track's yt-dlp code next to its vssId:
-
-```bash
-jq -r '
-  def param($k): (capture("[?&]\($k)=(?<v>[^&]*)").v) // null;
-  [.subtitles, .automatic_captions][] | to_entries[] | .key as $key | .value[]
-  | select(.ext == "json3") | .url
-  | (if param("kind") == "asr" then "a." else "." end) + param("lang")
-    + (if param("tlang") then ".t.\(param("tlang"))" else "" end)
-  | "\($key)\t\(.)"' yt.json | grep -E "^(ko|en)"
-```
-
-For a Korean video with manual English subtitles, the output includes:
-
-```
-en	.en
-en	a.ko.t.en
-ko	a.ko
-ko	a.en.t.ko
-ko-orig	a.ko
-```
-
-A yt-dlp code can stand for several tracks. Here `ko` covers the Korean ASR track and the translation of the English track into Korean, so read the id off the URL rather than the code.
 
 ### Download Subtitles
 
@@ -171,9 +122,7 @@ For a song with official lyrics, use Scenario F even when a Korean track exists,
 
 When the user asks to use the captions burned into the picture, read them with the [burned-in captions skill](../../burned-in-captions/SKILL.md) and use Scenario G, because the picture is a Korean source that the ASR is not.
 
-## Produce captions.json
-
-The goal is clean, well-segmented text1/text2 pairs where translations correspond.
+## Pair the Rows
 
 ### Nonstandard Korean
 
@@ -278,47 +227,33 @@ The rows keep the transcript's lines and times, because those come from the pict
 
 Check that the text1/text2 pairs make sense together, and fix any misaligned rows.
 
-## Pick Bookmarks
+## Re-anchor Existing Bookmarks
 
-If the video already has bookmarks, re-anchor them instead, as described in [Re-anchor Existing Bookmarks](#re-anchor-existing-bookmarks).
-
-Pick vocabulary from the Korean captions as [Pick & Fill](pick-fill.md) describes, fill in each word as [Vocab Fields](vocab-fields.md) describes, and save the picks as `bookmarks.json`:
+When the video already has bookmarks, they have to move to the new rows. The new rows are split differently, so each bookmark's old caption index means nothing. Find the row that now holds the bookmark's word, and write the bookmark to `bookmarks.json` with its place in that row:
 
 ```json
 [
   {
-    "text": "헷갈리다",
-    "translation": "to be confused",
+    "id": "0b9f6c1e-6f0c-4f5e-9a51-2f6f3c1d7a10",
+    "text": "헷갈리",
     "captionIdx": 4,
     "side": 0,
     "offset": 5,
-    "context": "아직 좀 헷갈리기는 해",
-    "etymology": "",
-    "notes": ""
+    "context": "아직 좀 헷갈리기는 해"
   }
 ]
 ```
 
-| Field        | Description                                                  |
-| ------------ | ------------------------------------------------------------ |
-| `captionIdx` | The `idx` of the row in `captions.json`                      |
-| `side`       | 0 for a word in `text1` (Korean), 1 for a word in `text2`    |
-| `offset`     | Character offset of `text` within the row's text on its side |
-| `context`    | The row's text on the bookmark's side                        |
+| Field        | Description                                                              |
+| ------------ | ------------------------------------------------------------------------ |
+| `text`       | The word as the row now spells it, which differs when the fix changed it |
+| `captionIdx` | The `idx` of the row in `captions.json`                                  |
+| `side`       | 0 for a word in `text1` (Korean), 1 for a word in `text2`                |
+| `offset`     | Character offset of `text` within the row's text on its side             |
+| `context`    | The row's text on the bookmark's side                                    |
+
+Keep the bookmark's other fields, such as its `id` and `translation`, as they are.
 
 ### Validate Offsets
 
 Agents miscount character offsets, so check every bookmark against its row before returning it. Its `context` must be the row's text on the bookmark's `side`, and its `text` must be at its `offset` in that text. Compute the offset by searching the row for `text`, not by counting. A bookmark whose `text` isn't in its row at all points at the wrong row, so find the right one.
-
-### Re-anchor Existing Bookmarks
-
-When the video already has bookmarks, from an earlier export or in the app, keep them instead of picking new ones. The new rows are split differently, so each bookmark's old caption index means nothing. Find the row that now holds the bookmark's word, and write the bookmark to `bookmarks.json` with that row's `captionIdx`, its `side`, and its `text` as the row now spells it, which differs when the fix changed the word. Then set `offset` and `context` from the new rows as [Validate Offsets](#validate-offsets) describes, and keep other fields, such as an `id`, as they are.
-
-## Assemble import.json
-
-```bash
-jq -n --slurpfile c captions.json --slurpfile b bookmarks.json \
-  '{video: input, captions: $c[], bookmarks: $b[]}' video.json > import.json
-```
-
-To create the video on the server, first add the fields that the server requires and the steps above leave out. These are `vssId1` and `vssId2` in `video`, and an `id` on each bookmark. Then send the content to `videos/importVideo`, as [Use the Server API](server-api.md#replace-or-create-a-video) describes. The video shows in the app after the user pulls it.
