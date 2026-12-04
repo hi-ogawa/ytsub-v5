@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { openPulledVideo, SEED_YOUTUBE_ID, setupDb } from "./helper.ts";
+import { login, pullVideo, SEED_YOUTUBE_ID, setupDb } from "./helper.ts";
+import { mockYouTubePlayer } from "./youtube-player-mock.ts";
 
 test.use({ hasTouch: true });
 
@@ -7,7 +8,10 @@ test("dropdown toggles on tap but not on a scroll that starts on its trigger", a
   page,
 }) => {
   await setupDb({ seed: true });
-  await openPulledVideo(page, SEED_YOUTUBE_ID);
+  await mockYouTubePlayer(page);
+  await login(page);
+  await pullVideo(page, SEED_YOUTUBE_ID);
+  await page.goto(`/videos/${SEED_YOUTUBE_ID}`);
 
   const trigger = page.getByTitle("Settings");
   const menu = page.getByRole("menu");

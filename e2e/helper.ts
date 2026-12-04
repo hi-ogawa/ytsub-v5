@@ -128,23 +128,16 @@ export async function login(page: Page, options?: { username?: string }) {
   );
 }
 
-/**
- * Log in as the seed user, pull the seed video from its sync badge, and open
- * it in the viewer. Requires setupDb({ seed: true }) beforehand.
- */
-export async function openPulledVideo(page: Page, youtubeId: string) {
+/** Pull a server video to this device from its sync badge in the video list. */
+export async function pullVideo(page: Page, youtubeId: string) {
   await test.step(
-    "Open pulled video",
+    "Pull video",
     async () => {
-      // No test checks playback, so keep the YouTube player off the network
-      await page.route("https://www.youtube.com/**", (route) => route.abort());
-      await login(page);
-      const card = page.getByTestId(`video-card-${youtubeId}`);
-      const badge = card.getByTestId("video-sync-badge");
+      const badge = page
+        .getByTestId(`video-card-${youtubeId}`)
+        .getByTestId("video-sync-badge");
       await badge.click();
       await expect(badge).toHaveAttribute("data-sync-status", "synced");
-      await card.click();
-      await expect(page).toHaveURL(`/videos/${youtubeId}`);
     },
     { box: true },
   );

@@ -2,10 +2,11 @@ import { expect, test } from "@playwright/test";
 import {
   getOffsetFromListCenter,
   login,
-  openPulledVideo,
+  pullVideo,
   SEED_YOUTUBE_ID,
   setupDb,
 } from "./helper.ts";
+import { mockYouTubePlayer } from "./youtube-player-mock.ts";
 
 test.beforeAll(async () => {
   await setupDb({ seed: true });
@@ -14,7 +15,10 @@ test.beforeAll(async () => {
 test("pulled video opens in the viewer with its bookmarks and session-only settings", async ({
   page,
 }) => {
-  await openPulledVideo(page, SEED_YOUTUBE_ID);
+  await mockYouTubePlayer(page);
+  await login(page);
+  await pullVideo(page, SEED_YOUTUBE_ID);
+  await page.goto(`/videos/${SEED_YOUTUBE_ID}`);
 
   // Track label shows the session's languages instead of a track picker
   await expect(page.getByText("Korean · English")).toBeVisible();
@@ -43,8 +47,9 @@ test("pulled video opens in the viewer with its bookmarks and session-only setti
 test("?t link marks and shows its caption before the player plays", async ({
   page,
 }) => {
-  // The player stays off the network, so only the link can pick the caption
-  await openPulledVideo(page, SEED_YOUTUBE_ID);
+  await mockYouTubePlayer(page);
+  await login(page);
+  await pullVideo(page, SEED_YOUTUBE_ID);
   // Row 30 runs from 128.7s to 133.8s
   await page.goto(`/videos/${SEED_YOUTUBE_ID}?t=130`);
 
@@ -55,7 +60,7 @@ test("?t link marks and shows its caption before the player plays", async ({
 });
 
 test("server-only video downloads in the viewer", async ({ page }) => {
-  await page.route("https://www.youtube.com/**", (route) => route.abort());
+  await mockYouTubePlayer(page);
   await login(page);
   await page.getByTestId(`video-card-${SEED_YOUTUBE_ID}`).click();
   await expect(page).toHaveURL(`/videos/${SEED_YOUTUBE_ID}`);
