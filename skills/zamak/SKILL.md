@@ -32,18 +32,6 @@ Every prompt carries the video as the app had it when the user copied the prompt
 - **Bookmarks**: all of the user's bookmarks in the video. `captionIndex` is the row, `side` is 0 for a word in the Korean and 1 for one in the English, `offset` is where `text` starts in the row's text on that side, and `context` is that text. `translation`, `etymology`, and `notes` are missing or empty when they aren't filled in.
 - **Captions**: the current rows, one per line, as `[captionIndex] m:ss | Korean | English`.
 
-### Prompts From Older Extensions
-
-An installed extension keeps sending the prompts of its own version until it is updated. Its tasks have other names and carry less data, but they return the same results:
-
-| Name in the prompt | Task           | Data it carries besides the title                                                                 |
-| ------------------ | -------------- | ------------------------------------------------------------------------------------------------- |
-| Pick & Fill        | Add bookmarks  | The captions                                                                                      |
-| Fill Bookmarks     | Fill bookmarks | The captions and only the bookmarks to fill, without their translations, etymology, and notes     |
-| Fix & Align ASR    | Fix captions   | The video ID, the tracks, and all the bookmarks, without their translations, etymology, and notes |
-
-Run the task on the data it has. Another task may need data that the prompt lacks, which can come from the server or from a prompt for that task.
-
 ## Second Look at Fills
 
 The user may ask a fresh session for a second look at fills that another session wrote. A fill can read fluently and still be wrong, so look up each claim in `etymology` and `notes` in a dictionary such as 표준국어대사전, even one that sounds right. Typical mistakes are the Hanja of a homophone, a made-up origin, a wrong statement about which form is standard, and an ending read the wrong way. Report each fill that needs a fix with its evidence, and leave the choice of words alone.

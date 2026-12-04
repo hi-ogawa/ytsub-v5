@@ -43,6 +43,4 @@ The user can ask for the result to go straight to the server instead of being re
 - When the server has the video, take its `vssId1` and `vssId2` from `getFullSession`, and compare its bookmarks with the prompt's. A bookmark or a filled field that only the server has may be an API edit that the user hasn't pulled, or something they removed in the app. `importVideo` would delete it, so ask the user whether to keep it.
 - When it doesn't, `importVideo` creates it, with the metadata and track ids that [Create a New Video](server-api.md#create-a-new-video) describes.
 
-A prompt from an older extension, which names the task Fix & Align ASR, leaves out those three fields. Take them from `getFullSession` instead. When the server lacks the video or one of the prompt's bookmarks, they exist only in the app, and a pull would replace the user's copy with one that lacks them. So ask the user to push first.
-
 The new rows reach the app when the user pulls.
