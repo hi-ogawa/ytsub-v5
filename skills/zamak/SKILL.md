@@ -25,12 +25,12 @@ A task can also come without its own prompt, such as "fill my bookmarks too" aft
 
 ## Data in a Prompt
 
-Every prompt carries the video as the app had it when the user copied the prompt, whichever task it names:
+Every prompt carries the video as the app had it when the user copied the prompt, whichever task it names. The video is one JSON object, and each other section has one JSON object per line:
 
-- **Video**: the YouTube ID and the title.
-- **Caption Tracks**: the tracks the app sees, each with its `vssId`, language, source (manual, ASR for auto-generated, or translated), and whether it is the current `text1` or `text2`.
-- **Bookmarks**: all of the user's bookmarks in the video. `captionIndex` is the row, `side` is 0 for a word in the Korean and 1 for one in the English, `offset` is where `text` starts in the row's text on that side, and `context` is that text. `translation`, `etymology`, and `notes` are missing or empty when they aren't filled in.
-- **Captions**: the current rows, one per line, as `[captionIndex] m:ss | Korean | English`.
+- **Video**: the `youtubeId`, the `title`, and the ids of the tracks the rows were first built from, `vssId1` for `text1` and `vssId2` for `text2`.
+- **Caption Tracks**: the tracks the app sees, each with its `vssId`, `language`, and `source`, which is `manual`, `asr` for auto-generated, or `translated`.
+- **Bookmarks**: all of the user's bookmarks in the video. `captionIndex` is the `idx` of the bookmark's row, `side` is 0 for a word in `text1` and 1 for one in `text2`, `offset` is where `text` starts in the row's text on that side, and `context` is that text. `translation`, `etymology`, and `notes` are missing or empty when they aren't filled in.
+- **Captions**: the current rows, each with its `idx`, `begin` and `end` in seconds, the Korean in `text1`, and the English in `text2`.
 
 ## Second Look at Fills
 

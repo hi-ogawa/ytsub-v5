@@ -132,9 +132,11 @@ test("AI fix captions prompt: copy and import replaces rows, moves bookmarks, an
   await host.getByTitle("Copy prompt").click();
   const clipboard = await ytPage.evaluate(() => navigator.clipboard.readText());
   expect(clipboard).toContain("Zamak Task: Fix captions");
-  expect(clipboard).toContain(`ID: ${SEED_YOUTUBE_ID}`);
+  expect(clipboard).toContain(`"youtubeId":"${SEED_YOUTUBE_ID}"`);
   expect(clipboard).toContain("skills/zamak/SKILL.md");
-  expect(clipboard).toContain("`.ko`: ko, manual, current text1");
+  expect(clipboard).toContain(
+    '{"vssId":".ko","language":"ko","source":"manual"}',
+  );
   expect(clipboard).toContain(bookmarkId!);
   expect(clipboard).toContain("밤새");
 

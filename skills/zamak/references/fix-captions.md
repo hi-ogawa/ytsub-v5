@@ -5,7 +5,7 @@ This task needs an agent with a shell and `yt-dlp`. The video has no manual Kore
 [Data in a Prompt](../SKILL.md#data-in-a-prompt) describes what the prompt carries. For this task:
 
 - The caption tracks can miss official tracks, so check the track list from "Fetch and Assess" too.
-- The captions are the rows to replace. They have no end times and only whole seconds, so the new rows are built from the fetched tracks.
+- The captions are the rows to replace. Build the new rows from the fetched tracks, not from these.
 - Each bookmark's `captionIndex` and `offset` point into those old rows, and its `context` shows where the word was before the fix.
 
 Follow [Pair a Video's Captions](pair-captions.md). Run "Fetch and Assess" to get the tracks, then produce `captions.json` as Scenario B describes. For a song with official lyrics, follow Scenario F instead. When the user asks to use the captions burned into the picture, follow Scenario G. Re-anchor the existing bookmarks to the new rows, as "Re-anchor Existing Bookmarks" describes, and keep each bookmark's `id` in `bookmarks.json`.

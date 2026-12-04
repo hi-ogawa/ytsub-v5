@@ -14,56 +14,6 @@ export const AI_TASKS = [
 
 export type AiTask = (typeof AI_TASKS)[number]["task"];
 
-function formatCaptions(rows: MergedCaption[]): string {
-  return rows
-    .map((r) => {
-      const m = Math.floor(r.begin / 60);
-      const s = String(Math.floor(r.begin % 60)).padStart(2, "0");
-      return `[${r.idx}] ${m}:${s} | ${r.text1} | ${r.text2}`;
-    })
-    .join("\n");
-}
-
-function formatBookmarks(bookmarks: ExtensionBookmark[]): string {
-  const summaries = bookmarks.map((b) => ({
-    id: b.id,
-    text: b.text,
-    captionIndex: b.captionIndex,
-    side: b.side,
-    offset: b.offset,
-    context: b.context,
-    translation: b.translation,
-    etymology: b.etymology,
-    notes: b.notes,
-  }));
-  return JSON.stringify(summaries, null, 2);
-}
-
-function formatTracks({
-  tracks,
-  vssId1,
-  vssId2,
-}: {
-  tracks: YouTubeCaptionTrack[];
-  vssId1: string;
-  vssId2: string;
-}): string {
-  const vssIds = [...new Set([vssId1, vssId2, ...tracks.map((t) => t.vssId)])];
-  return vssIds
-    .map((vssId) => {
-      const lang = getLangCodeFromVssId(vssId);
-      const source = getTrackSourceFromVssId(vssId);
-      const use =
-        vssId === vssId1
-          ? ", current text1"
-          : vssId === vssId2
-            ? ", current text2"
-            : "";
-      return `- \`${vssId}\`: ${lang}, ${source}${use}`;
-    })
-    .join("\n");
-}
-
 function extractJson(text: string): string {
   const match = text.match(/```(?:json)?\s*\n([\s\S]*?)\n```/);
   return match ? match[1].trim() : text.trim();
@@ -281,6 +231,36 @@ export function makeAiPrompt(
   },
 ): string {
   const label = AI_TASKS.find((t) => t.task === task)!.label;
+  const { youtubeId, title, vssId1, vssId2 } = session;
+  const video = { youtubeId, title, vssId1, vssId2 };
+  const vssIds = new Set([
+    vssId1,
+    vssId2,
+    ...session.tracks.map((t) => t.vssId),
+  ]);
+  const tracks = [...vssIds].map((vssId) => ({
+    vssId,
+    language: getLangCodeFromVssId(vssId),
+    source: getTrackSourceFromVssId(vssId),
+  }));
+  const bookmarks = session.bookmarks.map((b) => ({
+    id: b.id,
+    text: b.text,
+    captionIndex: b.captionIndex,
+    side: b.side,
+    offset: b.offset,
+    context: b.context,
+    translation: b.translation,
+    etymology: b.etymology,
+    notes: b.notes,
+  }));
+  const captions = session.rows.map((r) => ({
+    idx: r.idx,
+    begin: r.begin,
+    end: r.end,
+    text1: r.text1,
+    text2: r.text2,
+  }));
   return `\
 # Zamak Task: ${label}
 
@@ -290,19 +270,30 @@ https://raw.githubusercontent.com/hi-ogawa/ytsub-v5/main/skills/zamak/SKILL.md
 
 ## Video
 
-ID: ${session.youtubeId}
-Title: ${session.title}
+\`\`\`json
+${JSON.stringify(video)}
+\`\`\`
 
 ## Caption Tracks
 
-${formatTracks(session)}
+\`\`\`jsonl
+${formatJsonLines(tracks)}
+\`\`\`
 
 ## Bookmarks
 
-${formatBookmarks(session.bookmarks)}
+\`\`\`jsonl
+${formatJsonLines(bookmarks)}
+\`\`\`
 
 ## Captions
 
-${formatCaptions(session.rows)}
+\`\`\`jsonl
+${formatJsonLines(captions)}
+\`\`\`
 `;
+}
+
+function formatJsonLines(items: object[]): string {
+  return items.map((item) => JSON.stringify(item)).join("\n");
 }

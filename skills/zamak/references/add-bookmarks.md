@@ -56,8 +56,8 @@ One result covers about 150 captions at most, so a longer video takes several re
 }
 ```
 
-- `captionIndex`: the number in brackets at the start of the caption line
-- `text`: an exact substring of that line's Korean
+- `captionIndex`: the caption's `idx`
+- `text`: an exact substring of that caption's `text1`
 - `translation`, `etymology`, `notes`: as [Vocab Fields](vocab-fields.md) describes
 
 Before returning the result, check that each `text` is in the Korean of its `captionIndex` row, because an index that is off by one is easy to make and nothing else catches it.
