@@ -14,6 +14,7 @@ export const DAY_RANGE_SCHEMA = z
   .refine((range) => range.start < range.end, "end must be after start");
 
 export type DayRange = z.infer<typeof DAY_RANGE_SCHEMA>;
+export type DayRangeInput = z.input<typeof DAY_RANGE_SCHEMA>;
 
 /** Cards left today in each of Anki's three queues */
 export type ReviewCounts = { new: number; learning: number; review: number };
@@ -103,7 +104,7 @@ export function getCountKey(state: State): keyof ReviewCounts {
 /** The hour a review day starts, as in Anki, so a late night counts as the day before */
 const ROLLOVER_HOUR = 4;
 
-export function getTodayRange() {
+export function getTodayRange(): DayRangeInput {
   return getDayRange(new Date(), { rolloverHour: ROLLOVER_HOUR });
 }
 
@@ -115,7 +116,7 @@ export function getTodayRange() {
 export function getDayRange(
   now: Date,
   { rolloverHour }: { rolloverHour: number },
-) {
+): DayRangeInput {
   const start = new Date(now);
   start.setHours(rolloverHour, 0, 0, 0);
   if (start > now) {
