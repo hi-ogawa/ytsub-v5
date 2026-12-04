@@ -21,7 +21,7 @@ export function DecksPage({
   const [showNewDeck, setShowNewDeck] = useState(false);
   // Reviews change the counts, so coming back to the list refetches them.
   const decksQuery = useQuery({
-    queryKey: ["review", "decks"],
+    queryKey: ["decks"],
     queryFn: () => source.listDecks(),
     staleTime: 0,
   });

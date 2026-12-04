@@ -25,12 +25,12 @@ export function DeckPage({
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
   const deckQuery = useQuery({
-    queryKey: ["review", "deck", deckId],
+    queryKey: ["decks", deckId],
     queryFn: () => source.getDeck({ id: deckId }),
     retry: false,
   });
   const decksQuery = useQuery({
-    queryKey: ["review", "decks"],
+    queryKey: ["decks"],
     queryFn: () => source.listDecks(),
   });
 
