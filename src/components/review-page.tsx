@@ -28,9 +28,12 @@ import {
   getCountKey,
   type QueueCard,
   type QueueResponse,
+  type RatingIntervals,
   type ReviewSource,
 } from "../lib/scheduling.ts";
 import { getLangCodeFromVssId } from "../lib/youtube.ts";
+import { formatDuration } from "../utils/duration.ts";
+import type { HeaderBackLink } from "./app-header.tsx";
 import { CaptionRow } from "./caption-list.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
 import { useScrollOverflow } from "./use-scroll-overflow.ts";
@@ -76,7 +79,7 @@ export function ReviewPage({
    * slots, so the web app and the extension each keep their own menu
    */
   renderHeader: (parts: {
-    breadcrumb: React.ReactNode;
+    backLink: HeaderBackLink;
     status: React.ReactNode;
   }) => React.ReactNode;
 }) {
@@ -85,11 +88,6 @@ export function ReviewPage({
     queryFn: () => source.getQueue({ deckId }),
     staleTime: Infinity,
     gcTime: 0,
-    retry: false,
-  });
-  const decksQuery = useQuery({
-    queryKey: ["review", "decks"],
-    queryFn: () => source.listDecks(),
   });
   const [reviewed, setReviewed] = useState<QueueResponse>();
   const [showBack, setShowBack] = useState(false);
@@ -105,8 +103,6 @@ export function ReviewPage({
 
   const response = reviewed ?? queueQuery.data;
   const card = response?.card;
-  const deckName =
-    decksQuery.data?.items.find((deck) => deck.id === deckId)?.name ?? "Decks";
 
   return (
     <div
@@ -114,14 +110,7 @@ export function ReviewPage({
       style={{ "--caption-text-size": `${textSize}px` } as React.CSSProperties}
     >
       {renderHeader({
-        breadcrumb: (
-          <Link
-            to={decksHref}
-            className="truncate text-muted-foreground hover:text-foreground"
-          >
-            {deckName}
-          </Link>
-        ),
+        backLink: { href: decksHref, title: "Review", label: "Back to decks" },
         status: response && (
           <ReviewCountsView
             counts={response.counts}
@@ -172,7 +161,10 @@ function ReviewMessage({
 
 function ReviewFinished({ decksHref }: { decksHref: string }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
+    <div
+      data-testid="review-finished"
+      className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center"
+    >
       <CircleCheck className="size-10 text-accent" />
       <div className="text-lg font-semibold">
         You've finished this deck for now
@@ -363,10 +355,14 @@ function ReviewCard({
       )}
       <div className="flex-none border-t border-border">
         {showBack ? (
-          <RatingBar disabled={isRating} onRate={onRateCard} />
+          <RatingBar
+            intervals={card.intervals}
+            disabled={isRating}
+            onRate={onRateCard}
+          />
         ) : (
           <button
-            className="h-10 w-full font-medium hover:bg-muted active:bg-muted disabled:opacity-50"
+            className="h-12 w-full font-medium hover:bg-muted active:bg-muted disabled:opacity-50"
             disabled={isRating}
             onClick={onShowAnswer}
           >
@@ -383,22 +379,30 @@ function ReviewCard({
  * on a bar tapped many times a session.
  */
 function RatingBar({
+  intervals,
   disabled,
   onRate,
 }: {
+  intervals: RatingIntervals;
   disabled: boolean;
   onRate: (rating: Grade) => void;
 }) {
   return (
-    <div className="grid grid-cols-4 divide-x divide-border">
+    <div
+      data-testid="rating-bar"
+      className="grid grid-cols-4 divide-x divide-border"
+    >
       {RATINGS.map((entry) => (
         <button
           key={entry.rating}
-          className={`h-10 font-medium hover:bg-muted active:bg-muted disabled:opacity-50 ${entry.className}`}
+          className={`h-12 leading-tight font-medium hover:bg-muted active:bg-muted disabled:opacity-50 ${entry.className}`}
           disabled={disabled}
           onClick={() => onRate(entry.rating)}
         >
-          {entry.label}
+          {entry.label}{" "}
+          <span className="block text-xs font-normal text-muted-foreground">
+            {formatDuration(intervals[entry.rating])}
+          </span>
         </button>
       ))}
     </div>

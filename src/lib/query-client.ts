@@ -1,3 +1,4 @@
+import { ORPCError } from "@orpc/client";
 import {
   MutationCache,
   QueryClient,
@@ -18,6 +19,17 @@ declare module "@tanstack/react-query" {
 export function createAppQueryClient(options?: QueryClientConfig) {
   return new QueryClient({
     ...options,
+    defaultOptions: {
+      ...options?.defaultOptions,
+      queries: {
+        // A 4xx answer stays the same on a retry, so its error shows at once.
+        // Other errors keep React Query's default of three retries.
+        retry: (failureCount, error) =>
+          !(error instanceof ORPCError && error.status < 500) &&
+          failureCount < 3,
+        ...options?.defaultOptions?.queries,
+      },
+    },
     mutationCache: new MutationCache({
       onError: (error, _variables, _context, mutation) => {
         // verify the Register augmentation above is applied

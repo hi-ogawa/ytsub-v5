@@ -4,6 +4,7 @@ import { createBrowserRouter, RouterProvider } from "react-router";
 import { Toaster } from "sonner";
 import type { CaptionStorage } from "../lib/caption-storage.ts";
 import { createAppQueryClient } from "../lib/query-client.ts";
+import { DeckDetailsPage } from "./routes/deck-details.tsx";
 import { DeckListPage } from "./routes/deck-list.tsx";
 import { DeckReviewPage } from "./routes/deck-review.tsx";
 import { LoginPage } from "./routes/login.tsx";
@@ -45,8 +46,8 @@ function createAppRouter(storage: CaptionStorage) {
         {
           Component: GuestLayout,
           children: [
-            { path: "/login", element: <LoginPage storage={storage} /> },
-            { path: "/register", element: <RegisterPage storage={storage} /> },
+            { path: "/login", element: <LoginPage /> },
+            { path: "/register", element: <RegisterPage /> },
           ],
         },
         {
@@ -57,7 +58,11 @@ function createAppRouter(storage: CaptionStorage) {
               path: "/videos/:youtubeId",
               element: <VideoViewerPage storage={storage} />,
             },
-            { path: "/decks", element: <DeckListPage storage={storage} /> },
+            { path: "/decks", element: <DeckListPage /> },
+            {
+              path: "/decks/:deckId",
+              element: <DeckDetailsPage />,
+            },
             {
               path: "/decks/:deckId/review",
               element: <DeckReviewPage storage={storage} />,

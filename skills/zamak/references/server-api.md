@@ -50,17 +50,102 @@ Use these for small fixes, such as one misheard line and the bookmark on its wor
 
 ## Replace or Create a Video
 
-To replace all of a video's captions, such as after a Fix ASR pass over the whole video, call `videos/importVideo` with the whole video, in the same `{ video, captions, bookmarks }` shape as [`import.json`](generate-import-json.md). The video ends up with exactly the captions and bookmarks in the call:
+To replace all of a video's captions, such as after a Fix ASR pass over the whole video, call `videos/importVideo` with the whole video, as `{ video, captions, bookmarks }`. The video ends up with exactly the captions and bookmarks in the call:
 
 - To keep a bookmark, send it with its current `id`.
 - To add one, send it with a new `id` from `crypto.randomUUID()`.
 - A bookmark left out is deleted.
 
-When the server doesn't have the video, `importVideo` creates it, so a new video doesn't need a push from the app first.
+When the server doesn't have the video, `importVideo` creates it, so a new video doesn't need a push from the app first. [Create a New Video](#create-a-new-video) has the steps.
 
-Its `video` also needs `vssId1` and `vssId2`. For a video on the server, copy them from `getFullSession`. For a new video, take the ids of the tracks the rows were built from, as [Caption Track IDs](generate-import-json.md#caption-track-ids-vssid) describes. The app looks a track up by its exact id, so it can't match a guessed id to any of the video's tracks.
+Its `video` also needs `vssId1` and `vssId2`. For a video on the server, copy them from `getFullSession`. For a new video, take the ids of the tracks the rows were built from, as [Caption Track IDs](#caption-track-ids-vssid) describes. The app looks a track up by its exact id, so it can't match a guessed id to any of the video's tracks.
 
 Set `language1` and `language2` to the language code in each id, because the app derives them that way when it saves the video. The code is the part after `.t.` for a translated track, such as `en` for `a.ko.t.en`. Otherwise it is the part after the first dot, such as `en-US` for `.en-US` and `ko` for `.ko.FmoQciUtYSc`, where the last part identifies the track's own name.
+
+### Caption Track IDs (vssId)
+
+A `vssId` names a YouTube caption track, and a video's `vssId1` and `vssId2` name the tracks its rows were built from.
+
+yt-dlp doesn't print these ids, but `yt.json` from [Fetch the Video Once](pair-captions.md#fetch-the-video-once) has each track's URL. The URL carries most of the parts an id is made from: `kind=asr` adds the `a.` prefix, `lang` is the language code, and `tlang` marks a machine translation of that track into another language.
+
+A track can also have its own name, which its URL has as `name`. The id of such a track ends with an id for the name, which appears only in the track's yt-dlp code, after the language code.
+
+| yt-dlp code      | URL parameters              | vssId             |
+| ---------------- | --------------------------- | ----------------- |
+| `en`             | `lang=en`                   | `.en`             |
+| `ko-FmoQciUtYSc` | `lang=ko&name=jamake`       | `.ko.FmoQciUtYSc` |
+| `ko`             | `kind=asr&lang=ko`          | `a.ko`            |
+| `en`             | `kind=asr&lang=ko&tlang=en` | `a.ko.t.en`       |
+
+This prints each track's yt-dlp code next to its vssId:
+
+```bash
+jq -r '
+  def param($k): (capture("[?&]\($k)=(?<v>[^&]*)").v) // null;
+  [.subtitles, .automatic_captions][] | to_entries[] | .key as $key | .value[]
+  | select(.ext == "json3") | .url | param("lang") as $lang
+  | (if param("kind") == "asr" then "a." else "." end) + $lang
+    + (if param("name") then "." + ($key | ltrimstr("\($lang)-")) else "" end)
+    + (if param("tlang") then ".t.\(param("tlang"))" else "" end)
+  | "\($key)\t\(.)"' yt.json | grep -E "^(ko|en)"
+```
+
+For a Korean video with manual English subtitles, the output includes:
+
+```
+en	.en
+en	a.ko.t.en
+ko	a.ko
+ko	a.en.t.ko
+ko-orig	a.ko
+```
+
+A yt-dlp code can stand for several tracks. Here `ko` covers the Korean ASR track and the translation of the English track into Korean, so take the id from this output rather than guessing it from the code.
+
+### Create a New Video
+
+Make the rows as [Pair a Video's Captions](pair-captions.md) describes. It leaves `yt.json` and `captions.json` in the scratch directory.
+
+Pick vocabulary from the rows as [Pick & Fill](pick-fill.md) describes, and save the picks as `bookmarks.json`, or save `[]` when the user wants none. Each pick needs a new `id` and its place in its row:
+
+```json
+[
+  {
+    "id": "0b9f6c1e-6f0c-4f5e-9a51-2f6f3c1d7a10",
+    "text": "헷갈리",
+    "translation": "to be confused (헷갈리다)",
+    "etymology": "",
+    "notes": "",
+    "captionIdx": 4,
+    "side": 0,
+    "offset": 5,
+    "context": "아직 좀 헷갈리기는 해"
+  }
+]
+```
+
+[Re-anchor Existing Bookmarks](pair-captions.md#re-anchor-existing-bookmarks) describes the fields for the place, and [Validate Offsets](pair-captions.md#validate-offsets) how to check them.
+
+Write the video's metadata with its track ids and their language codes, here for rows built from auto-generated Korean and manual English:
+
+```bash
+jq '{youtubeId: .id, title, channelName: .channel, channelId: .channel_id, duration,
+  vssId1: "a.ko", language1: "ko", vssId2: ".en", language2: "en"}' yt.json > video.json
+```
+
+Put the three files together:
+
+```bash
+jq -n --slurpfile c captions.json --slurpfile b bookmarks.json \
+  '{video: input, captions: $c[], bookmarks: $b[]}' video.json > payload.json
+```
+
+Send the result to the server:
+
+```bash
+jq '{json: .}' payload.json | curl -s -X POST https://zamak.hiro18181.workers.dev/api/videos/importVideo \
+  -H "authorization: Bearer $TOKEN" -H "content-type: application/json" -d @-
+```
 
 ## Manage Decks and Cards
 
@@ -70,7 +155,7 @@ Decks:
 
 - `decks/listDecks { dayRange: { start, end } }` returns each deck's `id`, `name`, and its `counts` of new, learning, and review cards left for `dayRange`, a pair of ISO timestamps that covers the user's today, from 04:00 to 04:00 the next day in their time zone, such as `{ "start": "2026-01-14T19:00:00.000Z", "end": "2026-01-15T19:00:00.000Z" }` for January 15 in Seoul.
 - `decks/createDeck { name }` creates a deck with the default options.
-- `decks/getDeck { id }` returns the deck's `name` and `options`.
+- `decks/getDeck { id, dayRange }` returns the deck's `name`, `options`, and `counts`, where `dayRange` and `counts` are the same as in `listDecks`.
 - `decks/updateDeck { id, name?, options? }` renames the deck or changes the options it is given, and keeps the rest.
 - `decks/deleteDeck { id }` deletes the deck with its cards and their review history, which can't be restored.
 

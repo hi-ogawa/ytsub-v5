@@ -1,93 +1,26 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
   callApi,
   login,
   OTHER_YOUTUBE_ID,
+  pullVideo,
   SEED_YOUTUBE_ID,
   setupDb,
+  test,
 } from "./helper.ts";
 
 test.beforeAll(async () => {
   await setupDb({ seed: true });
 });
 
-/** What the stand-in player records, kept under one window property */
-interface YouTubePlayerStub {
-  playCount: number;
-  cues: { videoId: string; startSeconds?: number }[];
-  /** Makes the player ready, as the embed does once it loads */
-  ready?: () => void;
-}
-
-declare global {
-  interface Window {
-    __e2e_youtubePlayerStub: YouTubePlayerStub;
-  }
-}
-
-/**
- * A stand-in for YouTube's IFrame API, served in place of the real script. Its
- * player becomes ready only when the test calls `ready`.
- */
-function stubIframeApi() {
-  const stub: YouTubePlayerStub = { playCount: 0, cues: [] };
-  window.__e2e_youtubePlayerStub = stub;
-  // The globals the real script defines and calls
-  const youtubeWindow = window as unknown as {
-    YT: unknown;
-    onYouTubeIframeAPIReady: () => void;
-  };
-  youtubeWindow.YT = {
-    Player: class {
-      constructor(
-        _element: unknown,
-        options: { events: { onReady: () => void } },
-      ) {
-        stub.ready = options.events.onReady;
-      }
-      playVideo() {
-        stub.playCount++;
-      }
-      pauseVideo() {}
-      seekTo() {}
-      cueVideoById(cue: { videoId: string; startSeconds?: number }) {
-        stub.cues.push(cue);
-      }
-      getCurrentTime() {
-        return 0;
-      }
-      getPlayerState() {
-        return -1;
-      }
-      destroy() {}
-    },
-  };
-  youtubeWindow.onYouTubeIframeAPIReady();
-}
-
-function getPlayerStub(page: Page) {
-  return page.evaluate(() => {
-    const { playCount, cues } = window.__e2e_youtubePlayerStub;
-    return { playCount, cues };
-  });
-}
-
-test("review cards from two videos from the deck list", async ({ page }) => {
-  await page.route("https://www.youtube.com/iframe_api", (route) =>
-    route.fulfill({
-      contentType: "text/javascript",
-      body: `(${stubIframeApi})()`,
-    }),
-  );
+test("review cards from two videos from the deck list", async ({
+  page,
+  player,
+}) => {
   await login(page);
   // The review reads each card's bookmark from this device
-  for (const youtubeId of [SEED_YOUTUBE_ID, OTHER_YOUTUBE_ID]) {
-    const badge = page
-      .getByTestId(`video-card-${youtubeId}`)
-      .getByTestId("video-sync-badge");
-    await badge.click();
-    await expect(badge).toHaveAttribute("data-sync-status", "synced");
-  }
+  await pullVideo(page, SEED_YOUTUBE_ID);
+  await pullVideo(page, OTHER_YOUTUBE_ID);
 
   const videos = await callApi(page.request, "videos/listVideos", {});
   async function getFirstBookmark(youtubeId: string) {
@@ -119,10 +52,9 @@ test("review cards from two videos from the deck list", async ({ page }) => {
   await deckLink.click();
 
   await expect(page).toHaveURL(`/decks/${deck.id}/review`);
-  // Only the review page has the deck in its header. The deck list, which can
-  // still be on screen here, has the same name and counts in its rows.
+  // Only the review page has counts in its header. The deck list, which can
+  // still be on screen here, has the same counts in its rows.
   const header = page.getByRole("banner");
-  await expect(header.getByRole("link", { name: "Korean" })).toBeVisible();
   await expect(header.getByLabel("New 2")).toBeVisible();
   await expect(page.getByText(bookmark.text, { exact: true })).toBeVisible();
 
@@ -130,9 +62,9 @@ test("review cards from two videos from the deck list", async ({ page }) => {
   // opens, shows the back at once and plays the line when the player arrives
   await page.getByRole("button", { name: "Show answer" }).click();
   await expect(page.getByText(bookmark.translation)).toBeVisible();
-  expect((await getPlayerStub(page)).playCount).toBe(0);
-  await page.evaluate(() => window.__e2e_youtubePlayerStub.ready!());
-  await expect.poll(async () => (await getPlayerStub(page)).playCount).toBe(1);
+  expect(await player.getPlayCount()).toBe(0);
+  await player.makeReady();
+  await expect.poll(() => player.getPlayCount()).toBe(1);
   // Only the card's row links to the watch page
   const viewerLink = page.getByTitle("Open in viewer");
   await expect(viewerLink).toHaveCount(1);
@@ -145,8 +77,17 @@ test("review cards from two videos from the deck list", async ({ page }) => {
     (await viewerLink.getAttribute("href"))!,
     page.url(),
   ).searchParams.get("t");
-  const firstCue = (await getPlayerStub(page)).cues.at(-1)!;
+  const firstCue = (await player.getLastCue())!;
   expect(String(Math.floor(firstCue.startSeconds!))).toBe(lineStart);
+
+  // Each rating says when the card comes back. Easy skips the deck's steps for
+  // an interval in days, which fuzz varies between runs.
+  await expect(page.getByTestId("rating-bar").getByRole("button")).toHaveText([
+    "Again 1m",
+    "Hard 5.5m",
+    "Good 10m",
+    /^Easy \d+d$/,
+  ]);
 
   // Easy graduates a new card past today. The next card is from another
   // video, which loads into the same player and plays on the reveal.
@@ -155,17 +96,32 @@ test("review cards from two videos from the deck list", async ({ page }) => {
     page.getByText(otherBookmark.text, { exact: true }),
   ).toBeVisible();
   await expect
-    .poll(async () => (await getPlayerStub(page)).cues.at(-1)?.videoId)
+    .poll(async () => (await player.getLastCue())?.videoId)
     .toBe(OTHER_YOUTUBE_ID);
   await page.getByRole("button", { name: "Show answer" }).click();
   await expect(page.getByText(otherBookmark.translation)).toBeVisible();
-  expect((await getPlayerStub(page)).playCount).toBe(2);
+  expect(await player.getPlayCount()).toBe(2);
 
   // That was the last card
   await page.getByRole("button", { name: "Easy" }).click();
   await expect(
     page.getByText("You've finished this deck for now"),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Back to decks" }).click();
+
+  // The finished screen and the header each have a link back
+  const finished = page.getByTestId("review-finished");
+  await finished.getByRole("link", { name: "Back to decks" }).click();
   await expect(deckLink.getByLabel("New 0")).toBeVisible();
+  await deckLink.click();
+  await header.getByRole("link", { name: "Back to decks" }).click();
+  await expect(page).toHaveURL("/decks");
+});
+
+test("a deck that doesn't exist shows its error without retries", async ({
+  page,
+}) => {
+  await login(page);
+  // Three retries would delay the error by about 7s, past the default timeout
+  await page.goto("/decks/unknown/review");
+  await expect(page.getByText("Deck unknown not found")).toBeVisible();
 });

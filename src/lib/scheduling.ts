@@ -14,9 +14,17 @@ export const DAY_RANGE_SCHEMA = z
   .refine((range) => range.start < range.end, "end must be after start");
 
 export type DayRange = z.infer<typeof DAY_RANGE_SCHEMA>;
+export type DayRangeInput = z.input<typeof DAY_RANGE_SCHEMA>;
 
 /** Cards left today in each of Anki's three queues */
 export type ReviewCounts = { new: number; learning: number; review: number };
+
+/**
+ * Milliseconds until the card comes back after each rating. They are durations
+ * rather than due times because a rating counts from when it is made, so they
+ * stay right while the card is open.
+ */
+export type RatingIntervals = Record<Grade, number>;
 
 /**
  * A card in the review queue, pointing at its bookmark in the local session.
@@ -27,6 +35,7 @@ export type QueueCard = {
   bookmarkId: string;
   youtubeId: string | null;
   state: State;
+  intervals: RatingIntervals;
 };
 
 /** The next card, absent once today's queue is finished, with today's counts */
@@ -44,11 +53,12 @@ export interface DeckOptions {
   desiredRetention: number;
 }
 
-export interface DeckDetails {
-  id: string;
-  name: string;
+export interface DeckDetails extends DeckSummary {
   options: DeckOptions;
 }
+
+/** A deck with the fields its form edits */
+export type DeckEdit = Omit<DeckDetails, "counts">;
 
 /**
  * A card with its scheduling state, for agents and card management. Its
@@ -64,18 +74,29 @@ export interface CardListItem {
   due: string;
   stability: number;
   difficulty: number;
+  scheduledDays: number;
+  learningStep: number;
   reps: number;
   lapses: number;
   lastReview: string | null;
 }
 
+/** The calls the deck list and deck pages make */
+export interface DeckSource {
+  listDecks(): Promise<{ items: DeckSummary[] }>;
+  createDeck(input: { name: string }): Promise<{ id: string }>;
+  getDeck(input: { id: string }): Promise<DeckDetails>;
+  updateDeck(input: DeckEdit): Promise<{ id: string }>;
+  /** Deletes the deck's cards and their review history too */
+  deleteDeck(input: { id: string }): Promise<{ id: string }>;
+}
+
 /**
- * The deck and card calls the review screens make. The server owns the queue,
- * so each call returns the next card and the counts instead of the client
- * scheduling anything.
+ * The card calls the review screen makes. The server owns the queue, so each
+ * call returns the next card and the counts instead of the client scheduling
+ * anything.
  */
 export interface ReviewSource {
-  listDecks(): Promise<{ items: DeckSummary[] }>;
   getQueue(input: { deckId: string }): Promise<QueueResponse>;
   reviewCard(input: { id: string; rating: Grade }): Promise<QueueResponse>;
 }
@@ -96,17 +117,33 @@ export function getCountKey(state: State): keyof ReviewCounts {
   }
 }
 
+export function formatSteps(steps: string[]) {
+  return steps.join(" ");
+}
+
+/** Rounded, because a product such as `0.83 * 100` isn't exact */
+export function formatRetentionPercent(retention: number) {
+  return Number((retention * 100).toFixed(2));
+}
+
 /** The hour a review day starts, as in Anki, so a late night counts as the day before */
 const ROLLOVER_HOUR = 4;
+
+export function getTodayRange(): DayRangeInput {
+  return getDayRange(new Date(), { rolloverHour: ROLLOVER_HOUR });
+}
 
 /**
  * The local review day containing `now`, as the half-open range the server
  * takes. Both ends are computed in local time, because a day across a
  * daylight-saving change isn't 24 hours long.
  */
-export function getDayRange(now: Date): z.input<typeof DAY_RANGE_SCHEMA> {
+export function getDayRange(
+  now: Date,
+  { rolloverHour }: { rolloverHour: number },
+): DayRangeInput {
   const start = new Date(now);
-  start.setHours(ROLLOVER_HOUR, 0, 0, 0);
+  start.setHours(rolloverHour, 0, 0, 0);
   if (start > now) {
     start.setDate(start.getDate() - 1);
   }

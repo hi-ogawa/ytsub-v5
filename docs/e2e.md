@@ -18,9 +18,9 @@ pnpm test-youtube                      # real YouTube pages
 
 Test the caption panel and the bookmarks page in the extension project, `e2e/ext`, because desktop users run them there and bookmarks are created there. These tests need no login or server state unless they sync.
 
-Test the web app for what only it does: login and registration, the server APIs, importing, and the viewer for pulled videos that phones use. These tests need a user in the database. Call `setupDb({ seed: true })` and then `login(page)`, because login needs the seed user. `setupDb()` writes to SQLite directly and takes about 0.15s. The web viewer shows only pulled videos, so `openPulledVideo(page, youtubeId)` logs in, pulls a seed video, and opens it.
+Test the web app for what only it does: login and registration, the server APIs, and the viewer for pulled videos that phones use. These tests need a user in the database. Call `setupDb({ seed: true })` and then `login(page)`, because login needs the seed user. `setupDb()` writes to SQLite directly and takes about 0.15s. The web viewer shows only pulled videos, so call `pullVideo(page, youtubeId)` on the video list before opening one. Every logged-in page loads the YouTube player API, so a spec that opens web app pages imports `test` from `e2e/helper.ts`, which gives each test a mock player and keeps it off `www.youtube.com`. A test that controls the player takes it as the `player` fixture.
 
-The seed videos are the `import.json` files in `scripts/db-seed-json/<id>/`. To add one, build its `import.json` as the Zamak skill's [Generate import.json](../skills/zamak/references/generate-import-json.md) describes, put it there, and run `pnpm db:seed-gen`.
+The seed videos are the `import.json` files in `scripts/db-seed-json/<id>/`. To add one, build its `payload.json` as the Zamak skill's [Create a New Video](../skills/zamak/references/server-api.md#create-a-new-video) describes, save it there as `import.json` instead of sending it to the server, and run `pnpm db:seed-gen`.
 
 To check a UI change while working on it, run one spec on the surface that shows the change and open its trace, such as `pnpm test-e2e e2e/ext/caption-panel.spec.ts -g "<pattern>"` for the extension or `pnpm test-e2e e2e/video-viewer.spec.ts -g "<pattern>"` for the web app.
 
