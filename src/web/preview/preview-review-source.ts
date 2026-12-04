@@ -1,6 +1,9 @@
 import { type Grade, Rating, State } from "ts-fsrs";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import {
+  type DeckDetails,
+  type DeckOptions,
+  type DeckSource,
   getCountKey,
   type QueueCard,
   type QueueResponse,
@@ -10,6 +13,17 @@ import {
 
 type FixtureCard = QueueCard & { step: number };
 
+type FixtureDeck = DeckDetails & { queue: FixtureCard[] };
+
+/** The server's defaults for a new deck */
+const DEFAULT_OPTIONS: DeckOptions = {
+  newPerDay: 20,
+  reviewsPerDay: 200,
+  learningSteps: ["1m", "10m"],
+  relearningSteps: ["10m"],
+  desiredRetention: 0.9,
+};
+
 /**
  * A fake of the server's deck and card routes over the fixture sessions, for
  * the preview. Besides the default deck, which rotates through the fixture
@@ -17,23 +31,31 @@ type FixtureCard = QueueCard & { step: number };
  * this device, and a deck whose card's bookmark was deleted show those states
  * without reviewing to them. It rotates cards rather than scheduling them: a
  * card still in its learning steps comes back three cards later, standing in
- * for the server's learn-ahead.
+ * for the server's learn-ahead. Deck options are kept but
+ * don't change the queue.
  */
 export async function createPreviewReviewSource(options: {
   storage: CaptionStorage;
   youtubeIds: string[];
   serverOnlyYoutubeId: string;
-}): Promise<ReviewSource> {
-  const decks: { id: string; name: string; queue: FixtureCard[] }[] = [
+}): Promise<DeckSource & ReviewSource> {
+  const decks: FixtureDeck[] = [
     {
       id: "default",
       name: "Default",
+      options: DEFAULT_OPTIONS,
       queue: await createFixtureQueue(options),
     },
-    { id: "finished", name: "Finished", queue: [] },
+    {
+      id: "finished",
+      name: "Finished",
+      options: DEFAULT_OPTIONS,
+      queue: [],
+    },
     {
       id: "not-on-device",
       name: "Not on this device",
+      options: DEFAULT_OPTIONS,
       queue: [
         {
           id: "card-not-on-device",
@@ -47,6 +69,7 @@ export async function createPreviewReviewSource(options: {
     {
       id: "deleted-bookmark",
       name: "Deleted bookmark",
+      options: DEFAULT_OPTIONS,
       queue: [
         {
           id: "card-deleted-bookmark",
@@ -59,12 +82,12 @@ export async function createPreviewReviewSource(options: {
     },
   ];
 
-  function getQueue(deckId: string) {
+  function findDeck(deckId: string) {
     const deck = decks.find((entry) => entry.id === deckId);
     if (!deck) {
       throw new Error(`Unknown deck: ${deckId}`);
     }
-    return deck.queue;
+    return deck;
   }
 
   function getResponse(queue: FixtureCard[]): QueueResponse {
@@ -83,9 +106,29 @@ export async function createPreviewReviewSource(options: {
         counts: getResponse(queue).counts,
       })),
     }),
+    createDeck: async ({ name }) => {
+      await delay();
+      const id = crypto.randomUUID();
+      decks.push({ id, name, options: DEFAULT_OPTIONS, queue: [] });
+      return { id };
+    },
+    getDeck: async ({ id }) => {
+      const { name, options } = findDeck(id);
+      return { id, name, options };
+    },
+    updateDeck: async ({ id, name, options }) => {
+      await delay();
+      Object.assign(findDeck(id), { name, options });
+      return { id };
+    },
+    deleteDeck: async ({ id }) => {
+      await delay();
+      decks.splice(decks.indexOf(findDeck(id)), 1);
+      return { id };
+    },
     getQueue: async ({ deckId }) => {
       await delay();
-      return getResponse(getQueue(deckId));
+      return getResponse(findDeck(deckId).queue);
     },
     reviewCard: async ({ id, rating }) => {
       await delay();

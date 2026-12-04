@@ -69,6 +69,16 @@ export interface CardListItem {
   lastReview: string | null;
 }
 
+/** The calls the deck list and deck pages make */
+export interface DeckSource {
+  listDecks(): Promise<{ items: DeckSummary[] }>;
+  createDeck(input: { name: string }): Promise<{ id: string }>;
+  getDeck(input: { id: string }): Promise<DeckDetails>;
+  updateDeck(input: DeckDetails): Promise<{ id: string }>;
+  /** Deletes the deck's cards and their review history too */
+  deleteDeck(input: { id: string }): Promise<{ id: string }>;
+}
+
 /**
  * The deck and card calls the review screens make. The server owns the queue,
  * so each call returns the next card and the counts instead of the client

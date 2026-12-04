@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useLoaderData, useSearchParams } from "react-router";
+import { Link, useLoaderData, useSearchParams } from "react-router";
 import { BookmarksPage } from "../../components/bookmarks-page.tsx";
+import { DeckPage } from "../../components/deck-page.tsx";
 import { DecksPage } from "../../components/decks-page.tsx";
 import { ReviewPage } from "../../components/review-page.tsx";
 import type { VideoListSync } from "../../components/use-video-list-sync.ts";
@@ -16,9 +17,9 @@ import {
 } from "./preview-fixtures.ts";
 import { createPreviewReviewSource } from "./preview-review-source.ts";
 
-// The list, watch, deck, and review pages with fixture data, fake sync, and a
-// fake review queue, for looking at the UI without logging in. Edits last until the page reloads. Keep tests off this
-// page, so they run against what users run.
+// The list, watch, deck, and review pages with fixture data, fake sync, and
+// fake decks, for looking at the UI without logging in. Edits last until the
+// page reloads. Keep tests off this page, so they run against what users run.
 
 export async function loader() {
   const storage = await createPreviewStorage();
@@ -30,7 +31,12 @@ export async function loader() {
   return { storage, reviewSource };
 }
 
-const PAGES = ["list", "watch", "decks", "review"] as const;
+/** Each page is a search param, and rerunning the loader for it would drop edits */
+export function shouldRevalidate() {
+  return false;
+}
+
+const PAGES = ["list", "watch", "decks", "deck", "review"] as const;
 
 export function Component() {
   const [searchParams] = useSearchParams();
@@ -44,6 +50,10 @@ export function Component() {
     return `/_preview?${new URLSearchParams(params)}`;
   }
 
+  function getReviewHref(deckId: string) {
+    return getPageHref({ page: "review", deck: deckId });
+  }
+
   function getWatchHref(youtubeId: string, time?: number) {
     return getPageHref({
       page: "watch",
@@ -52,6 +62,8 @@ export function Component() {
     });
   }
 
+  const deckId = searchParams.get("deck") ?? "default";
+
   // The review screen fills the header with its deck and counts.
   if (page === "review") {
     return (
@@ -59,7 +71,7 @@ export function Component() {
         <ReviewPage
           source={reviewSource}
           storage={storage}
-          deckId={searchParams.get("deck") ?? "default"}
+          deckId={deckId}
           decksHref={getPageHref({ page: "decks" })}
           videoListHref={getPageHref({ page: "list" })}
           viewerHref={getWatchHref}
@@ -84,6 +96,16 @@ export function Component() {
         decksHref={getPageHref({ page: "decks" })}
         storage={storage}
         authenticated={false}
+        breadcrumb={
+          page === "deck" && (
+            <Link
+              to={getPageHref({ page: "decks" })}
+              className="truncate text-muted-foreground hover:text-foreground"
+            >
+              Decks
+            </Link>
+          )
+        }
       />
       <main className="flex-1 overflow-auto">
         {page === "list" ? (
@@ -91,9 +113,15 @@ export function Component() {
         ) : page === "decks" ? (
           <DecksPage
             source={reviewSource}
-            reviewHref={(deckId) =>
-              getPageHref({ page: "review", deck: deckId })
-            }
+            deckHref={(id) => getPageHref({ page: "deck", deck: id })}
+            reviewHref={getReviewHref}
+          />
+        ) : page === "deck" ? (
+          <DeckPage
+            source={reviewSource}
+            deckId={deckId}
+            decksHref={getPageHref({ page: "decks" })}
+            reviewHref={getReviewHref(deckId)}
           />
         ) : (
           <WatchPreview
