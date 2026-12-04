@@ -100,6 +100,11 @@ export function getCountKey(state: State): keyof ReviewCounts {
   }
 }
 
+/** The current review day, which is still the previous date's until the rollover hour */
+export function getTodayRange(): z.input<typeof DAY_RANGE_SCHEMA> {
+  return getDayRange(new Date());
+}
+
 /** The hour a review day starts, as in Anki, so a late night counts as the day before */
 const ROLLOVER_HOUR = 4;
 
