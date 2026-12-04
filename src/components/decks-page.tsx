@@ -35,7 +35,7 @@ export function DecksPage({
         )}
         <div className="flex-1" />
         <button
-          className="-mr-2 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted"
           onClick={() => setShowNewDeck(true)}
         >
           <Plus className="size-4" />
