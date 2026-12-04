@@ -1,11 +1,10 @@
 import { Link, useParams } from "react-router";
 import { DeckPage } from "../../components/deck-page.tsx";
-import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import { orpc } from "../../lib/rpc-client.ts";
 import { getTodayRange } from "../../lib/scheduling.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 
-export function DeckDetailsPage({ storage }: { storage: CaptionStorage }) {
+export function DeckDetailsPage() {
   const { deckId } = useParams<"deckId">();
 
   return (
@@ -13,7 +12,6 @@ export function DeckDetailsPage({ storage }: { storage: CaptionStorage }) {
       <WebAppHeader
         homeHref="/"
         decksHref="/decks"
-        storage={storage}
         authenticated
         breadcrumb={
           <Link

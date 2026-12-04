@@ -79,7 +79,6 @@ export function Component() {
           renderHeader={(parts) => (
             <WebAppHeader
               decksHref={getPageHref({ page: "decks" })}
-              storage={storage}
               authenticated={false}
               {...parts}
             />
@@ -94,7 +93,6 @@ export function Component() {
       <WebAppHeader
         homeHref="/_preview"
         decksHref={getPageHref({ page: "decks" })}
-        storage={storage}
         authenticated={false}
         breadcrumb={
           page === "deck" ? (

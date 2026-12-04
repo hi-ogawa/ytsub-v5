@@ -1,12 +1,11 @@
 import { useParams } from "react-router";
 import { DeckBreadcrumb } from "../../components/deck-breadcrumb.tsx";
 import { StatsPage } from "../../components/stats-page.tsx";
-import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import { orpc } from "../../lib/rpc-client.ts";
 import { type DeckSource, getTodayRange } from "../../lib/scheduling.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 
-export function DeckStatsPage({ storage }: { storage: CaptionStorage }) {
+export function DeckStatsPage() {
   const { deckId } = useParams<"deckId">();
   const getDeck: DeckSource["getDeck"] = ({ id }) =>
     orpc.decks.getDeck.call({ id, dayRange: getTodayRange() });
@@ -16,7 +15,6 @@ export function DeckStatsPage({ storage }: { storage: CaptionStorage }) {
       <WebAppHeader
         homeHref="/"
         decksHref="/decks"
-        storage={storage}
         authenticated
         breadcrumb={
           <DeckBreadcrumb
