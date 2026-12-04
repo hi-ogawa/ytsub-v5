@@ -1,15 +1,12 @@
 # Pair a Video's Korean and English Captions
 
-This guide turns a YouTube video's subtitles into rows to study from. Each row holds one Korean line and the English that means the same, at the time the line is spoken. Bookmarks mark the words worth learning in those rows.
+This guide turns a YouTube video's subtitles into rows to study from. Each row holds one Korean line and the English that means the same, at the time the line is spoken.
 
 YouTube's tracks rarely give such rows directly. The Korean is often auto-generated and full of mistakes, and the two tracks often split the speech in different places. So the work is to choose the best sources, fix the text, and pair the lines.
 
-Work in a scratch directory. The guide produces two files, and the task that uses them decides where they go:
+When the video already has bookmarks, the guide also moves them to the new rows.
 
-| File             | Quality bar                                                                               |
-| ---------------- | ----------------------------------------------------------------------------------------- |
-| `captions.json`  | Clean rows, split where the speech splits, whose Korean `text1` and English `text2` match |
-| `bookmarks.json` | Words worth learning, each at the right place in its row                                  |
+Work in a scratch directory. The result is `captions.json`, and `bookmarks.json` when there are bookmarks to move. The task that uses the guide decides where they go.
 
 ## Fetch and Assess
 
@@ -234,38 +231,33 @@ The rows keep the transcript's lines and times, because those come from the pict
 
 Check that the text1/text2 pairs make sense together, and fix any misaligned rows.
 
-## Place the Bookmarks
+## Re-anchor Existing Bookmarks
 
-If the video already has bookmarks, re-anchor them instead, as described in [Re-anchor Existing Bookmarks](#re-anchor-existing-bookmarks).
-
-Pick vocabulary from the Korean captions as [Pick & Fill](pick-fill.md) describes, fill in each word as [Vocab Fields](vocab-fields.md) describes, and save the picks as `bookmarks.json`:
+When the video already has bookmarks, they have to move to the new rows. The new rows are split differently, so each bookmark's old caption index means nothing. Find the row that now holds the bookmark's word, and write the bookmark to `bookmarks.json` with its place in that row:
 
 ```json
 [
   {
-    "text": "헷갈리다",
-    "translation": "to be confused",
+    "id": "0b9f6c1e-6f0c-4f5e-9a51-2f6f3c1d7a10",
+    "text": "헷갈리",
     "captionIdx": 4,
     "side": 0,
     "offset": 5,
-    "context": "아직 좀 헷갈리기는 해",
-    "etymology": "",
-    "notes": ""
+    "context": "아직 좀 헷갈리기는 해"
   }
 ]
 ```
 
-| Field        | Description                                                  |
-| ------------ | ------------------------------------------------------------ |
-| `captionIdx` | The `idx` of the row in `captions.json`                      |
-| `side`       | 0 for a word in `text1` (Korean), 1 for a word in `text2`    |
-| `offset`     | Character offset of `text` within the row's text on its side |
-| `context`    | The row's text on the bookmark's side                        |
+| Field        | Description                                                              |
+| ------------ | ------------------------------------------------------------------------ |
+| `text`       | The word as the row now spells it, which differs when the fix changed it |
+| `captionIdx` | The `idx` of the row in `captions.json`                                  |
+| `side`       | 0 for a word in `text1` (Korean), 1 for a word in `text2`                |
+| `offset`     | Character offset of `text` within the row's text on its side             |
+| `context`    | The row's text on the bookmark's side                                    |
+
+Keep the bookmark's other fields, such as its `id` and `translation`, as they are.
 
 ### Validate Offsets
 
 Agents miscount character offsets, so check every bookmark against its row before returning it. Its `context` must be the row's text on the bookmark's `side`, and its `text` must be at its `offset` in that text. Compute the offset by searching the row for `text`, not by counting. A bookmark whose `text` isn't in its row at all points at the wrong row, so find the right one.
-
-### Re-anchor Existing Bookmarks
-
-When the video already has bookmarks, from an earlier export or in the app, keep them instead of picking new ones. The new rows are split differently, so each bookmark's old caption index means nothing. Find the row that now holds the bookmark's word, and write the bookmark to `bookmarks.json` with that row's `captionIdx`, its `side`, and its `text` as the row now spells it, which differs when the fix changed the word. Then set `offset` and `context` from the new rows as [Validate Offsets](#validate-offsets) describes, and keep other fields, such as an `id`, as they are.

@@ -100,7 +100,27 @@ A yt-dlp code can stand for several tracks. Here `ko` covers the Korean ASR trac
 
 ### Create a New Video
 
-Make the rows and bookmarks as [Pair a Video's Korean and English Captions](pair-captions.md) describes. It leaves `yt.json`, `captions.json`, and `bookmarks.json` in the scratch directory.
+Make the rows as [Pair a Video's Korean and English Captions](pair-captions.md) describes. It leaves `yt.json` and `captions.json` in the scratch directory.
+
+Pick vocabulary from the rows as [Pick & Fill](pick-fill.md) describes, and save the picks as `bookmarks.json`, or save `[]` when the user wants none. Each pick needs a new `id` and its place in its row:
+
+```json
+[
+  {
+    "id": "0b9f6c1e-6f0c-4f5e-9a51-2f6f3c1d7a10",
+    "text": "헷갈리",
+    "translation": "to be confused (헷갈리다)",
+    "etymology": "",
+    "notes": "",
+    "captionIdx": 4,
+    "side": 0,
+    "offset": 5,
+    "context": "아직 좀 헷갈리기는 해"
+  }
+]
+```
+
+[Re-anchor Existing Bookmarks](pair-captions.md#re-anchor-existing-bookmarks) describes the fields for the place, and [Validate Offsets](pair-captions.md#validate-offsets) how to check them.
 
 Write the video's metadata with its track ids and their language codes, here for rows built from auto-generated Korean and manual English:
 
@@ -109,7 +129,7 @@ jq '{youtubeId: .id, title, channelName: .channel, channelId: .channel_id, durat
   vssId1: "a.ko", language1: "ko", vssId2: ".en", language2: "en"}' yt.json > video.json
 ```
 
-Give each bookmark an `id`, and then put the three files together:
+Put the three files together:
 
 ```bash
 jq -n --slurpfile c captions.json --slurpfile b bookmarks.json \
