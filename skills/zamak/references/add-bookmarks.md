@@ -1,6 +1,6 @@
 # Add bookmarks
 
-Pick words from the captions and return each one as a filled-in bookmark. [Data in a Prompt](../SKILL.md#data-in-a-prompt) describes the captions and the existing bookmarks.
+Pick words from the captions and return each one as a filled-in bookmark. [Data](../SKILL.md#data) describes the captions and the existing bookmarks, and [Data in a Prompt](../SKILL.md#data-in-a-prompt) how a prompt carries them.
 
 ## Pick What Is Useful to the Learner
 

@@ -1,17 +1,40 @@
 ---
 name: zamak
-description: Work on Zamak, an app for learning Korean from YouTube subtitles. Use when a Zamak AI prompt arrives, when the user asks for one of its tasks (Add bookmarks, Fill bookmarks, or Fix captions), or to read or change their Zamak videos, bookmarks, and review decks.
+description: How Zamak works, an app for learning Korean from YouTube subtitles, and how to work with its data. Use to read, create, or change the user's Zamak videos, captions, bookmarks, and review decks, or to run one of its AI tasks (Add bookmarks, Fill bookmarks, or Fix captions), with or without a prompt copied from the app.
 ---
 
 # Zamak
 
-Zamak is an app for learning Korean from YouTube videos. It shows a video's Korean and English captions side by side, one row per line, and the user bookmarks words in the rows to study. An AI fills in each bookmark's meaning and origin, and it can also fix the captions themselves.
+Zamak is an app for learning Korean from YouTube videos. It shows a video's Korean and English captions side by side, one row per line, and the user bookmarks words in the rows to study. Each bookmark can carry the word's meaning, its origin, and a note, and the user can review bookmarks as spaced repetition cards.
 
-The app hands a task to the AI through a prompt that the user copies from the caption panel's settings menu into a chat or an agent session. The prompt names the task, carries the video's data, and links to this skill, which describes the task. So the AI has to be able to open links. Links are relative to the file they appear in, so each one resolves against the URL that file was read from.
+This page describes Zamak's data, where it is kept, and the work an agent can do on it. A prompt that starts with "Zamak Task" names one of the [AI tasks](#ai-tasks). Links are relative to the file they appear in, so each one resolves against the URL that file was read from.
 
-## Tasks
+## Data
 
-Each task's reference has the steps and the result shape.
+- **Video**: a YouTube video, known by its `youtubeId`. `vssId1` and `vssId2` are the ids of the YouTube caption tracks its rows were first built from, for `text1` and `text2`.
+- **Caption**: one row of the video. `idx` is its position, `begin` and `end` are in seconds, `text1` is the Korean, and `text2` is the English.
+- **Bookmark**: a word or phrase in a row. `text` is the word, `side` is 0 when it is in `text1` and 1 when it is in `text2`, `offset` is where it starts in that text, and `context` is that text. `translation`, `etymology`, and `notes` are missing or empty until they are filled in, and [Vocab Fields](references/vocab-fields.md) describes what goes in them.
+- **Deck**: a set of spaced repetition cards, one per bookmark. The server schedules when each card comes up for review.
+
+## Where the Data Is Kept
+
+Videos, captions, and bookmarks have two copies, and decks are only on the server:
+
+- **The app's copy** is in the user's browser, in the Chrome extension or the web viewer. The user works on this one. An agent sees it through a prompt that the user copies from the app.
+- **The server's copy** is the one from the user's last push, plus any edits made through the API since then. An agent with the user's login reads a video with `videos/getFullSession`, as [Use the Server API](references/server-api.md) describes.
+
+A push or a pull replaces the other side's whole video. So the server lacks anything the user changed in the app since the last push, and an edit on the server reaches the app only when the user pulls. [Share a Video With the App](references/server-api.md#share-a-video-with-the-app) has the details.
+
+### Data in a Prompt
+
+A prompt is a snapshot of the app's copy of one video, and it carries the same data whichever task it names. The video is one JSON object, and the caption tracks, bookmarks, and captions have one JSON object per line. The fields are the ones above, with two additions:
+
+- Each bookmark has a `captionIndex`, which is the `idx` of its row.
+- **Caption Tracks** lists the video's YouTube tracks that the app sees, each with its `vssId`, `language`, and `source`, which is `manual`, `asr` for auto-generated, or `translated`.
+
+## AI Tasks
+
+The app has no AI of its own. It hands these three tasks to one through a prompt, which the user copies from the caption panel's settings menu into a chat or an agent session. The prompt names the task, links to this page, and carries the video's data. Each task's reference has the steps and the result shape.
 
 | Task                                           | What it does                                                                 | Needs                              | Result `type`    |
 | ---------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------- | ---------------- |
@@ -21,28 +44,19 @@ Each task's reference has the steps and the result shape.
 
 Each task returns one JSON object. The user pastes it into **Import AI result** in the same settings menu, and the app reads its `type` to tell which task it belongs to.
 
-A task can also come without its own prompt, such as "fill my bookmarks too" after Add bookmarks. Every prompt carries the same data, so one prompt serves all the tasks. Without any prompt, the data comes from the server. After Fix captions, the `captions` it returned are the rows the next task works on, and each `captionIndex` is a row's position in them. The app checks each pick against the rows it holds, so picks on those rows import once the Fix captions result is in the app too.
+A task can also come without its own prompt, such as "fill my bookmarks too" after Add bookmarks. One prompt has the data for all the tasks, and without any prompt, the data comes from the server. After Fix captions, the `captions` it returned are the rows the next task works on, and each `captionIndex` is a row's position in them. The app checks each pick against the rows it holds, so picks on those rows import once the Fix captions result is in the app too.
 
-## Data in a Prompt
-
-Every prompt carries the video as the app had it when the user copied the prompt, whichever task it names. The video is one JSON object, and each other section has one JSON object per line:
-
-- **Video**: the `youtubeId`, the `title`, and the ids of the tracks the rows were first built from, `vssId1` for `text1` and `vssId2` for `text2`.
-- **Caption Tracks**: the tracks the app sees, each with its `vssId`, `language`, and `source`, which is `manual`, `asr` for auto-generated, or `translated`.
-- **Bookmarks**: all of the user's bookmarks in the video. `captionIndex` is the `idx` of the bookmark's row, `side` is 0 for a word in `text1` and 1 for one in `text2`, `offset` is where `text` starts in the row's text on that side, and `context` is that text. `translation`, `etymology`, and `notes` are missing or empty when they aren't filled in.
-- **Captions**: the current rows, each with its `idx`, `begin` and `end` in seconds, the Korean in `text1`, and the English in `text2`.
-
-## Second Look at Fills
+### Second Look at Fills
 
 The user may ask a fresh session for a second look at fills that another session wrote. A fill can read fluently and still be wrong, so look up each claim in `etymology` and `notes` in a dictionary such as 표준국어대사전, even one that sounds right. Typical mistakes are the Hanja of a homophone, a made-up origin, a wrong statement about which form is standard, and an ending read the wrong way. Report each fill that needs a fix with its evidence, and leave the choice of words alone.
 
-## Read the Current Rows
+## Work on the Server's Copy
 
-The server has every video the user has pushed, and `videos/getFullSession` reads one, as [Use the Server API](references/server-api.md) describes. Each caption's `idx` is its `captionIndex`. The server's copy is the one from the user's last push, so it lacks anything the user changed in the app since then, such as a Fix captions result they imported but haven't pushed. [Share a Video With the App](references/server-api.md#share-a-video-with-the-app) describes how the two copies relate and how a push shows on the server.
-
-## Review Decks
-
-A deck holds spaced repetition cards, one per bookmark, and the server schedules when each card comes up for review. The app has screens for decks but none for creating cards, so the user asks an agent for those, such as "make cards for this video's bookmarks". [Manage Decks and Cards](references/server-api.md#manage-decks-and-cards) has the calls. A card needs its bookmark on the server, so the user has to push the video first.
+- **Create a video** without the app: [Create a New Video](references/server-api.md#create-a-new-video) sends it to the server, with rows made from its YouTube subtitles as [Pair a Video's Captions](references/pair-captions.md) describes.
+- **Fix a row or a bookmark**, such as one misheard line: [Edit a Video's Captions and Bookmarks](references/server-api.md#edit-a-videos-captions-and-bookmarks).
+- **Replace all of a video's captions**: [Replace or Create a Video](references/server-api.md#replace-or-create-a-video).
+- **Analyze many videos**: [Keep a Local Copy of Videos](references/server-api.md#keep-a-local-copy-of-videos).
+- **Manage decks and cards**: [Manage Decks and Cards](references/server-api.md#manage-decks-and-cards). The app has screens for decks but none for creating cards, so the user asks an agent for those, such as "make cards for this video's bookmarks". A card needs its bookmark on the server, so the user has to push the video first.
 
 ## Links to a Moment
 
