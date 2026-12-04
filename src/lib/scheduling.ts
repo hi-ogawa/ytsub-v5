@@ -115,7 +115,7 @@ export function getTodayRange() {
 export function getDayRange(
   now: Date,
   { rolloverHour }: { rolloverHour: number },
-): z.input<typeof DAY_RANGE_SCHEMA> {
+) {
   const start = new Date(now);
   start.setHours(rolloverHour, 0, 0, 0);
   if (start > now) {
