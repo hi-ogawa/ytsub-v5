@@ -1,5 +1,6 @@
-import { ChevronLeft, ChevronRight, EllipsisVertical } from "lucide-react";
+import { ChevronLeft, EllipsisVertical } from "lucide-react";
 import { Link } from "react-router";
+import { BreadcrumbSeparator } from "./breadcrumb-separator.tsx";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -64,8 +65,7 @@ export function AppHeader({
           )}
           {breadcrumb && (
             <>
-              {/* The margin cancels the icon's empty space beside the mark */}
-              <ChevronRight className="-mx-[4.5px] size-3 shrink-0 text-muted-foreground" />
+              <BreadcrumbSeparator />
               {breadcrumb}
             </>
           )}
