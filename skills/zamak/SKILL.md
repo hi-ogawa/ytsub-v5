@@ -33,7 +33,7 @@ The server has every video the user has pushed, and `videos/getFullSession` read
 
 ## Review Decks
 
-A deck holds spaced repetition cards, one per bookmark, and the server schedules when each card comes up for review. The app has no screen for creating decks and cards, so the user asks an agent instead, such as "make cards for this video's bookmarks". [Manage Decks and Cards](references/server-api.md#manage-decks-and-cards) has the calls. A card needs its bookmark on the server, so the user has to push the video first.
+A deck holds spaced repetition cards, one per bookmark, and the server schedules when each card comes up for review. The app has screens for decks but none for creating cards, so the user asks an agent for those, such as "make cards for this video's bookmarks". [Manage Decks and Cards](references/server-api.md#manage-decks-and-cards) has the calls. A card needs its bookmark on the server, so the user has to push the video first.
 
 ## Links to a Moment
 
