@@ -160,7 +160,10 @@ function ReviewMessage({
 
 function ReviewFinished({ decksHref }: { decksHref: string }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
+    <div
+      data-testid="review-finished"
+      className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center"
+    >
       <CircleCheck className="size-10 text-accent" />
       <div className="text-lg font-semibold">
         You've finished this deck for now

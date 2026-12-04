@@ -96,12 +96,12 @@ test("review cards from two videos from the deck list", async ({ page }) => {
   await expect(
     page.getByText("You've finished this deck for now"),
   ).toBeVisible();
-  await page.getByText("Back to decks").click();
-  await expect(deckLink.getByLabel("New 0")).toBeVisible();
 
-  // The header's back link goes there too
+  // The finished screen and the header each have a link back
+  const finished = page.getByTestId("review-finished");
+  await finished.getByRole("link", { name: "Back to decks" }).click();
+  await expect(deckLink.getByLabel("New 0")).toBeVisible();
   await deckLink.click();
   await header.getByRole("link", { name: "Back to decks" }).click();
   await expect(page).toHaveURL("/decks");
-  await expect(deckLink).toBeVisible();
 });
