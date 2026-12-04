@@ -25,7 +25,6 @@ export function StatsPage({
       // With the day it was counted for, which a page left open can outlast
       return { stats, today: new Date(dayRange.start) };
     },
-    retry: false,
   });
   const reviewStatsQuery = useQuery({
     queryKey: ["review", "review-stats", deckId],
@@ -34,7 +33,6 @@ export function StatsPage({
       const stats = await source.getReviewStats({ id: deckId, dayRange });
       return { stats, today: new Date(dayRange.start) };
     },
-    retry: false,
   });
   const deckQuery = useDeckQuery({ source, deckId });
   const cardStats = cardStatsQuery.data;
