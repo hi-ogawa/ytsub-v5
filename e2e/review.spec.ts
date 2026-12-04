@@ -82,9 +82,12 @@ test("review cards from two videos from the deck list", async ({
 
   // Each rating says when the card comes back. Easy skips the deck's steps for
   // an interval in days, which fuzz varies between runs.
-  for (const name of ["Again 1m", "Hard 5.5m", "Good 10m", /^Easy \d+d$/]) {
-    await expect(page.getByRole("button", { name })).toBeVisible();
-  }
+  await expect(page.getByTestId("rating-bar").getByRole("button")).toHaveText([
+    "Again 1m",
+    "Hard 5.5m",
+    "Good 10m",
+    /^Easy \d+d$/,
+  ]);
 
   // Easy graduates a new card past today. The next card is from another
   // video, which loads into the same player and plays on the reveal.

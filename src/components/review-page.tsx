@@ -388,7 +388,10 @@ function RatingBar({
   onRate: (rating: Grade) => void;
 }) {
   return (
-    <div className="grid grid-cols-4 divide-x divide-border">
+    <div
+      data-testid="rating-bar"
+      className="grid grid-cols-4 divide-x divide-border"
+    >
       {RATINGS.map((entry) => (
         <button
           key={entry.rating}
