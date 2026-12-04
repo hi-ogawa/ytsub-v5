@@ -23,7 +23,6 @@ export function DeckPage({
   const deckQuery = useQuery({
     queryKey: ["decks", deckId],
     queryFn: () => source.getDeck({ id: deckId }),
-    retry: false,
   });
 
   const updateMutation = useMutation({
