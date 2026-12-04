@@ -11,8 +11,6 @@ export function DeckReviewPage({ storage }: { storage: CaptionStorage }) {
   return (
     <ReviewPage
       source={{
-        listDecks: () =>
-          orpc.decks.listDecks.call({ dayRange: getDayRange(new Date()) }),
         getQueue: ({ deckId }) =>
           orpc.cards.getQueue.call({
             deckId,
@@ -39,7 +37,6 @@ export function DeckReviewPage({ storage }: { storage: CaptionStorage }) {
       }
       renderHeader={(parts) => (
         <WebAppHeader
-          homeHref="/"
           decksHref="/decks"
           storage={storage}
           authenticated
