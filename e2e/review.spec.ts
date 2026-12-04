@@ -100,3 +100,12 @@ test("review cards from two videos from the deck list", async ({ page }) => {
   await page.getByRole("link", { name: "Back to decks" }).click();
   await expect(deckLink.getByLabel("New 0")).toBeVisible();
 });
+
+test("a deck that doesn't exist shows its error without retries", async ({
+  page,
+}) => {
+  await login(page);
+  // Three retries would delay the error by about 7s, past the default timeout
+  await page.goto("/decks/unknown/review");
+  await expect(page.getByText("Deck unknown not found")).toBeVisible();
+});

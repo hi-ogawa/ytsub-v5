@@ -85,7 +85,6 @@ export function ReviewPage({
     queryFn: () => source.getQueue({ deckId }),
     staleTime: Infinity,
     gcTime: 0,
-    retry: false,
   });
   const decksQuery = useQuery({
     queryKey: ["review", "decks"],
