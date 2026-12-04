@@ -80,7 +80,8 @@ test("review cards from two videos from the deck list", async ({
   const firstCue = (await player.getLastCue())!;
   expect(String(Math.floor(firstCue.startSeconds!))).toBe(lineStart);
 
-  // Each rating says when the card comes back, here after the deck's steps
+  // Each rating says when the card comes back. Easy skips the deck's steps for
+  // an interval in days, which fuzz varies between runs.
   for (const name of ["Again 1m", "Hard 5.5m", "Good 10m", /^Easy \d+d$/]) {
     await expect(page.getByRole("button", { name })).toBeVisible();
   }
