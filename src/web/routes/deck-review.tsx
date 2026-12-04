@@ -31,12 +31,7 @@ export function DeckReviewPage({ storage }: { storage: CaptionStorage }) {
         `/videos/${youtubeId}?t=${Math.floor(time)}`
       }
       renderHeader={(parts) => (
-        <WebAppHeader
-          decksHref="/decks"
-          storage={storage}
-          authenticated
-          {...parts}
-        />
+        <WebAppHeader decksHref="/decks" authenticated {...parts} />
       )}
     />
   );

@@ -1,18 +1,12 @@
 import { DecksPage } from "../../components/decks-page.tsx";
-import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import { orpc } from "../../lib/rpc-client.ts";
 import { getTodayRange } from "../../lib/scheduling.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 
-export function DeckListPage({ storage }: { storage: CaptionStorage }) {
+export function DeckListPage() {
   return (
     <>
-      <WebAppHeader
-        homeHref="/"
-        decksHref="/decks"
-        storage={storage}
-        authenticated
-      />
+      <WebAppHeader homeHref="/" decksHref="/decks" authenticated />
       <main className="flex-1 overflow-auto">
         <DecksPage
           source={{
