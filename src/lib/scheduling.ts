@@ -1,4 +1,4 @@
-import { type Grade, State } from "ts-fsrs";
+import { type Grade, State, type StepUnit } from "ts-fsrs";
 import z from "zod";
 
 export const TIMESTAMP_SCHEMA = z.iso
@@ -40,8 +40,8 @@ export interface DeckOptions {
   newPerDay: number;
   reviewsPerDay: number;
   /** Steps as ts-fsrs takes them, such as `1m`, `10m`, or `1d` */
-  learningSteps: string[];
-  relearningSteps: string[];
+  learningSteps: StepUnit[];
+  relearningSteps: StepUnit[];
   desiredRetention: number;
 }
 

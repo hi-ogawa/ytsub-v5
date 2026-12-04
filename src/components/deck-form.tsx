@@ -1,5 +1,6 @@
 import { Trash2 } from "lucide-react";
 import type { SubmitEvent } from "react";
+import type { StepUnit } from "ts-fsrs";
 import {
   type DeckEdit,
   formatRetentionPercent,
@@ -175,6 +176,7 @@ function Field({
   );
 }
 
+/** Splits a steps input, whose pattern has checked each step */
 function parseSteps(text: string) {
-  return text.split(/\s+/).filter(Boolean);
+  return text.split(/\s+/).filter(Boolean) as StepUnit[];
 }

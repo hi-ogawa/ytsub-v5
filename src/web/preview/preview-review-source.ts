@@ -1,17 +1,25 @@
-import { type Grade, Rating, State } from "ts-fsrs";
+import { type Grade, Rating } from "ts-fsrs";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
+import {
+  type CardSchedule,
+  createScheduler,
+  LEARN_AHEAD_MS,
+  replayReviews,
+  scheduleReview,
+} from "../../lib/scheduler.ts";
 import {
   type DeckEdit,
   type DeckOptions,
   type DeckSource,
   getCountKey,
+  getTodayRange,
   type QueueCard,
   type QueueResponse,
   type ReviewCounts,
   type ReviewSource,
 } from "../../lib/scheduling.ts";
 
-type FixtureCard = QueueCard & { step: number };
+type FixtureCard = QueueCard & CardSchedule;
 
 type FixtureDeck = DeckEdit & { queue: FixtureCard[] };
 
@@ -29,10 +37,10 @@ const DEFAULT_OPTIONS: DeckOptions = {
  * the preview. Besides the default deck, which rotates through the fixture
  * bookmarks, a finished deck, a deck whose card is on a video that isn't on
  * this device, and a deck whose card's bookmark was deleted show those states
- * without reviewing to them. It rotates cards rather than scheduling them: a
- * card still in its learning steps comes back three cards later, standing in
- * for the server's learn-ahead. Deck options are kept but
- * don't change the queue.
+ * without reviewing to them. Ratings schedule cards as on the server, with the
+ * deck's steps and retention, but the queue is a simple rotation: a card due
+ * within the learn-ahead limit comes back three cards later, and any other card
+ * leaves the queue. The daily limits are kept but don't change the queue.
  */
 export async function createPreviewReviewSource(options: {
   storage: CaptionStorage;
@@ -61,8 +69,7 @@ export async function createPreviewReviewSource(options: {
           id: "card-not-on-device",
           bookmarkId: "bookmark-not-on-device",
           youtubeId: options.serverOnlyYoutubeId,
-          state: State.Review,
-          step: 0,
+          ...createFixtureSchedule("review"),
         },
       ],
     },
@@ -75,8 +82,7 @@ export async function createPreviewReviewSource(options: {
           id: "card-deleted-bookmark",
           bookmarkId: "bookmark-deleted",
           youtubeId: null,
-          state: State.Review,
-          step: 0,
+          ...createFixtureSchedule("review"),
         },
       ],
     },
@@ -132,14 +138,27 @@ export async function createPreviewReviewSource(options: {
     },
     reviewCard: async ({ id, rating }) => {
       await delay();
-      const queue = decks.find((deck) =>
-        deck.queue.some((card) => card.id === id),
-      )!.queue;
+      const {
+        id: deckId,
+        options,
+        queue,
+      } = decks.find((deck) => deck.queue.some((card) => card.id === id))!;
       const index = queue.findIndex((card) => card.id === id);
       const [card] = queue.splice(index, 1);
-      const next = getNextCard(card, rating);
-      if (next) {
-        queue.splice(Math.min(3, queue.length), 0, next);
+      const deck = { id: deckId, ...options };
+      const now = new Date();
+      const { update } = scheduleReview({
+        scheduler: createScheduler({
+          deck,
+          dayStart: new Date(getTodayRange().start),
+        }),
+        deck,
+        card,
+        rating,
+        now,
+      });
+      if (Date.parse(update.due) < now.getTime() + LEARN_AHEAD_MS) {
+        queue.splice(Math.min(3, queue.length), 0, { ...card, ...update });
       }
       return getResponse(queue);
     },
@@ -151,7 +170,7 @@ async function createFixtureQueue(options: {
   storage: CaptionStorage;
   youtubeIds: string[];
 }): Promise<FixtureCard[]> {
-  const states = [State.Review, State.New, State.Learning, State.New];
+  const histories = ["review", "new", "learning", "new"] as const;
   const queue: FixtureCard[] = [];
   for (const youtubeId of options.youtubeIds) {
     const session = await options.storage.getSession(youtubeId);
@@ -160,52 +179,48 @@ async function createFixtureQueue(options: {
         id: `card-${queue.length}`,
         bookmarkId: bookmark.id,
         youtubeId,
-        state: states[queue.length % states.length],
-        step: 0,
+        ...createFixtureSchedule(histories[queue.length % histories.length]),
       });
     }
   }
   return queue;
 }
 
-/**
- * The card as it comes back this session, or undefined once it leaves today's
- * queue, following learning steps of 1 and 10 minutes and one relearning step.
- */
-function getNextCard(
-  card: FixtureCard,
-  rating: Grade,
-): FixtureCard | undefined {
-  if (rating === Rating.Easy) {
-    return undefined;
-  }
-  switch (card.state) {
-    case State.New: {
-      return {
-        ...card,
-        state: State.Learning,
-        step: rating === Rating.Good ? 1 : 0,
-      };
-    }
-    case State.Learning: {
-      if (rating === Rating.Good && card.step === 1) {
-        return undefined;
-      }
-      return {
-        ...card,
-        step:
-          rating === Rating.Again ? 0 : rating === Rating.Good ? 1 : card.step,
-      };
-    }
-    case State.Relearning: {
-      return rating === Rating.Again ? card : undefined;
-    }
-    case State.Review: {
-      return rating === Rating.Again
-        ? { ...card, state: State.Relearning, step: 0 }
-        : undefined;
-    }
-  }
+const MINUTE_MS = 60_000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
+
+/** Past ratings that leave a card due now in each state, by how long ago they were */
+const FIXTURE_REVIEWS = {
+  new: [],
+  learning: [{ rating: Rating.Again, age: MINUTE_MS }],
+  review: [
+    { rating: Rating.Good, age: 20 * DAY_MS },
+    { rating: Rating.Good, age: 20 * DAY_MS - 10 * MINUTE_MS },
+    { rating: Rating.Good, age: 18 * DAY_MS },
+  ],
+} satisfies Record<string, { rating: Grade; age: number }[]>;
+
+/** The schedule of a card with these past ratings under the default options */
+function createFixtureSchedule(
+  history: keyof typeof FIXTURE_REVIEWS,
+): CardSchedule {
+  const deck = { id: "default", ...DEFAULT_OPTIONS };
+  const now = new Date();
+  const { card } = replayReviews({
+    scheduler: createScheduler({
+      deck,
+      dayStart: new Date(getTodayRange().start),
+    }),
+    deck,
+    cardId: "fixture",
+    reviews: FIXTURE_REVIEWS[history].map(({ rating, age }) => ({
+      rating,
+      reviewedAt: new Date(now.getTime() - age),
+    })),
+    now,
+  });
+  const { id: _id, ...schedule } = card;
+  return schedule;
 }
 
 /** Keeps the pending state visible, as a server round trip would */
