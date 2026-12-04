@@ -66,13 +66,16 @@ Set `language1` and `language2` to the language code in each id, because the app
 
 A `vssId` names a YouTube caption track, and a video's `vssId1` and `vssId2` name the tracks its rows were built from.
 
-yt-dlp doesn't print these ids, but `yt.json` from [Fetch the Video Once](pair-captions.md#fetch-the-video-once) has each track's URL. The URL carries the parts an id is made from: `kind=asr` adds the `a.` prefix, `lang` is the language code, and `tlang` marks a machine translation of that track into another language.
+yt-dlp doesn't print these ids, but `yt.json` from [Fetch the Video Once](pair-captions.md#fetch-the-video-once) has each track's URL. The URL carries most of the parts an id is made from: `kind=asr` adds the `a.` prefix, `lang` is the language code, and `tlang` marks a machine translation of that track into another language.
 
-| URL parameters              | vssId       |
-| --------------------------- | ----------- |
-| `lang=en`                   | `.en`       |
-| `kind=asr&lang=ko`          | `a.ko`      |
-| `kind=asr&lang=ko&tlang=en` | `a.ko.t.en` |
+A track can also have its own name, which its URL has as `name`. The id of such a track ends with an id for the name, which appears only in the track's yt-dlp code, after the language code.
+
+| yt-dlp code      | URL parameters              | vssId             |
+| ---------------- | --------------------------- | ----------------- |
+| `en`             | `lang=en`                   | `.en`             |
+| `ko-FmoQciUtYSc` | `lang=ko&name=jamake`       | `.ko.FmoQciUtYSc` |
+| `ko`             | `kind=asr&lang=ko`          | `a.ko`            |
+| `en`             | `kind=asr&lang=ko&tlang=en` | `a.ko.t.en`       |
 
 This prints each track's yt-dlp code next to its vssId:
 
@@ -80,8 +83,9 @@ This prints each track's yt-dlp code next to its vssId:
 jq -r '
   def param($k): (capture("[?&]\($k)=(?<v>[^&]*)").v) // null;
   [.subtitles, .automatic_captions][] | to_entries[] | .key as $key | .value[]
-  | select(.ext == "json3") | .url
-  | (if param("kind") == "asr" then "a." else "." end) + param("lang")
+  | select(.ext == "json3") | .url | param("lang") as $lang
+  | (if param("kind") == "asr" then "a." else "." end) + $lang
+    + (if param("name") then "." + ($key | ltrimstr("\($lang)-")) else "" end)
     + (if param("tlang") then ".t.\(param("tlang"))" else "" end)
   | "\($key)\t\(.)"' yt.json | grep -E "^(ko|en)"
 ```
@@ -96,7 +100,7 @@ ko	a.en.t.ko
 ko-orig	a.ko
 ```
 
-A yt-dlp code can stand for several tracks. Here `ko` covers the Korean ASR track and the translation of the English track into Korean, so read the id off the URL rather than the code.
+A yt-dlp code can stand for several tracks. Here `ko` covers the Korean ASR track and the translation of the English track into Korean, so take the id from this output rather than guessing it from the code.
 
 ### Create a New Video
 
