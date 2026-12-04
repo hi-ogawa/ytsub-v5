@@ -11,8 +11,6 @@ export function DeckReviewPage({ storage }: { storage: CaptionStorage }) {
   return (
     <ReviewPage
       source={{
-        listDecks: () =>
-          orpc.decks.listDecks.call({ dayRange: getDayRange(new Date()) }),
         getQueue: ({ deckId }) =>
           orpc.cards.getQueue.call({
             deckId,
@@ -33,12 +31,7 @@ export function DeckReviewPage({ storage }: { storage: CaptionStorage }) {
         `/videos/${youtubeId}?t=${Math.floor(time)}`
       }
       renderHeader={(parts) => (
-        <WebAppHeader
-          homeHref="/"
-          decksHref="/decks"
-          authenticated
-          {...parts}
-        />
+        <WebAppHeader decksHref="/decks" authenticated {...parts} />
       )}
     />
   );

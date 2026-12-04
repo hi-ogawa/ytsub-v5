@@ -1,7 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
 import { Layers } from "lucide-react";
 import { useNavigate } from "react-router";
-import { AppHeader } from "../../components/app-header.tsx";
+import {
+  AppHeader,
+  type HeaderBackLink,
+} from "../../components/app-header.tsx";
 import { DropdownMenuItem } from "../../components/ui/dropdown-menu.tsx";
 import { orpc } from "../../lib/rpc-client.ts";
 import { useTheme } from "../../lib/theme.ts";
@@ -12,13 +15,16 @@ export function WebAppHeader({
   decksHref,
   authenticated,
   breadcrumb,
+  backLink,
   status,
 }: {
-  homeHref: string;
+  /** Absent on a page whose header has a back link instead of Zamak */
+  homeHref?: string;
   /** Where the menu's Decks item goes, absent when logged out */
   decksHref?: string;
   authenticated: boolean;
   breadcrumb?: React.ReactNode;
+  backLink?: HeaderBackLink;
   status?: React.ReactNode;
 }) {
   const navigate = useNavigate();
@@ -36,6 +42,7 @@ export function WebAppHeader({
     <AppHeader
       homeHref={homeHref}
       breadcrumb={breadcrumb}
+      backLink={backLink}
       status={status}
       menuItems={
         <>
