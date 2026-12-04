@@ -46,15 +46,21 @@ const SEOUL_DAY_START = new Date("2026-01-15T04:00:00+09:00").toISOString();
 const getIntervalDays = (card: { due: string; lastReview: string }) =>
   (Date.parse(card.due) - Date.parse(card.lastReview)) / (24 * 3600_000);
 
-/** A day from `start` to `end` hours from now, as a client sends it */
-const getDayRange = (start: number, end: number) => {
+/** A range between two times relative to now, in hours */
+const createRangeFromNow = ({
+  startHours,
+  endHours,
+}: {
+  startHours: number;
+  endHours: number;
+}) => {
   const toTime = (hours: number) =>
     new Date(Date.now() + hours * 3600_000).toISOString();
-  return { start: toTime(start), end: toTime(end) };
+  return { start: toTime(startHours), end: toTime(endHours) };
 };
 
 test("create, list, and delete decks and cards", async ({ request }) => {
-  const dayRange = getDayRange(-1, 23);
+  const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   const deck = await callApi(request, "decks/createDeck", { name: "Korean" });
   expect(deck.id).toMatch(/^[0-9a-f-]{36}$/);
   const other = await callApi(request, "decks/createDeck", { name: "Other" });
@@ -309,7 +315,7 @@ test("a review counts days from the user's day start", async ({ request }) => {
   const reviewedAt = new Date(Date.now() - 30 * 60_000).toISOString();
   const { created } = await callApi(request, "cards/importCards", {
     deckId: deck.id,
-    dayStart: getDayRange(-1, 23).start,
+    dayStart: createRangeFromNow({ startHours: -1, endHours: 23 }).start,
     items: bookmarkIds.map((bookmarkId) => ({
       bookmarkId,
       reviews: [{ rating: Rating.Good, reviewedAt }],
@@ -318,13 +324,13 @@ test("a review counts days from the user's day start", async ({ request }) => {
   await callApi(request, "cards/reviewCard", {
     id: created[0].id,
     rating: Rating.Good,
-    dayRange: getDayRange(-1, 23),
+    dayRange: createRangeFromNow({ startHours: -1, endHours: 23 }),
   });
   // A day that started a quarter of an hour ago, after the first review
   await callApi(request, "cards/reviewCard", {
     id: created[1].id,
     rating: Rating.Good,
-    dayRange: getDayRange(-0.25, 23.75),
+    dayRange: createRangeFromNow({ startHours: -0.25, endHours: 23.75 }),
   });
   const { items } = await callApi(request, "cards/listCards", {
     deckId: deck.id,
@@ -335,7 +341,7 @@ test("a review counts days from the user's day start", async ({ request }) => {
 });
 
 test("get and update deck options", async ({ request }) => {
-  const dayRange = getDayRange(-1, 23);
+  const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   const deck = await callApi(request, "decks/createDeck", { name: "Korean" });
   expect(
     await callApi(request, "decks/getDeck", { id: deck.id, dayRange }),
@@ -388,7 +394,7 @@ test("get and update deck options", async ({ request }) => {
   });
   const queue = await callApi(request, "cards/getQueue", {
     deckId: deck.id,
-    dayRange: getDayRange(-1, 23),
+    dayRange: createRangeFromNow({ startHours: -1, endHours: 23 }),
   });
   expect(queue.counts).toEqual({ new: 1, learning: 0, review: 0 });
 });
@@ -396,7 +402,7 @@ test("get and update deck options", async ({ request }) => {
 test("a card rated Again comes back within the learn-ahead limit", async ({
   request,
 }) => {
-  const dayRange = getDayRange(-1, 23);
+  const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   const deck = await callApi(request, "decks/createDeck", { name: "Again" });
   const [bookmarkId] = await importBookmarks(request, 1);
   const {
@@ -454,7 +460,7 @@ test("counts follow the client's day", async ({ request }) => {
   };
 
   // 25 new cards, capped at the daily limit of 20
-  const today = getDayRange(-1, 23);
+  const today = createRangeFromNow({ startHours: -1, endHours: 23 });
   expect(await getCounts(today)).toEqual({ new: 20, learning: 0, review: 0 });
 
   // Start one card and graduate it to a review due in a day
@@ -472,14 +478,16 @@ test("counts follow the client's day", async ({ request }) => {
   // day ends
   const tomorrow = await callApi(request, "cards/getQueue", {
     deckId: deck.id,
-    dayRange: getDayRange(1, 25),
+    dayRange: createRangeFromNow({ startHours: 1, endHours: 25 }),
   });
   expect(tomorrow.counts).toEqual({ new: 20, learning: 0, review: 1 });
   // New cards come before reviews
   expect(tomorrow.card.state).toBe(State.New);
   // A day the client ends earlier, such as one shortened by daylight saving,
   // ends before the review is due
-  expect(await getCounts(getDayRange(1, 23))).toEqual({
+  expect(
+    await getCounts(createRangeFromNow({ startHours: 1, endHours: 23 })),
+  ).toEqual({
     new: 20,
     learning: 0,
     review: 0,
@@ -495,7 +503,7 @@ test("card stats count cards by state and due day", async ({ request }) => {
   });
   const now = Date.now();
   const dayMs = 24 * 3600_000;
-  const dayRange = getDayRange(-1, 23);
+  const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   const end = Date.parse(dayRange.end);
   // Two cards stay new, though they were due at their creation
   const states: { state: State; due: number }[] = [
@@ -528,7 +536,7 @@ test("review stats count reviews by day and state, with retention", async ({
 }) => {
   const deck = await callApi(request, "decks/createDeck", { name: "Stats" });
   const [bookmarkId] = await importBookmarks(request, 1);
-  const dayRange = getDayRange(-1, 23);
+  const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   const start = Date.parse(dayRange.start);
   const dayMs = 24 * 3600_000;
   const minuteMs = 60_000;
@@ -626,7 +634,7 @@ test("a card doesn't show another user's video when its bookmark id comes back",
 test("Again keeps a card learning after the deck's steps get shorter", async ({
   request,
 }) => {
-  const dayRange = getDayRange(-1, 23);
+  const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   const deck = await callApi(request, "decks/createDeck", { name: "Steps" });
   const [bookmarkId] = await importBookmarks(request, 1);
   const {
