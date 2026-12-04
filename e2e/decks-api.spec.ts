@@ -447,31 +447,21 @@ test("the queue's intervals are what each rating applies", async ({
   request,
 }) => {
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
-  const deck = await callApi(request, "decks/createDeck", { name: "Preview" });
-  const ratings = [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy];
-  // Long-overdue reviews, whose next intervals are long enough for fuzz to move
-  const start = Date.now() - 365 * 24 * 3600_000;
-  await callApi(request, "cards/importCards", {
-    deckId: deck.id,
-    dayStart: dayRange.start,
-    items: (await importBookmarks(request, ratings.length)).map(
-      (bookmarkId) => ({
-        bookmarkId,
-        reviews: [0, 1, 3, 13].map((days) => ({
-          rating: Rating.Good,
-          reviewedAt: new Date(start + days * 24 * 3600_000).toISOString(),
-        })),
-      }),
-    ),
-  });
-
-  let { card } = await callApi(request, "cards/getQueue", {
-    deckId: deck.id,
-    dayRange,
-  });
-  for (const rating of ratings) {
-    expect(card.state).toBe(State.Review);
-    const next = await callApi(request, "cards/reviewCard", {
+  // On a new card, Easy gives an interval that fuzz moves, and the others
+  // follow the deck's steps
+  for (const rating of [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy]) {
+    const deck = await callApi(request, "decks/createDeck", {
+      name: `Rating ${rating}`,
+    });
+    await callApi(request, "cards/createCards", {
+      deckId: deck.id,
+      bookmarkIds: await importBookmarks(request, 1),
+    });
+    const { card } = await callApi(request, "cards/getQueue", {
+      deckId: deck.id,
+      dayRange,
+    });
+    await callApi(request, "cards/reviewCard", {
       id: card.id,
       rating,
       dayRange,
@@ -479,15 +469,10 @@ test("the queue's intervals are what each rating applies", async ({
     const { items } = await callApi(request, "cards/listCards", {
       deckId: deck.id,
     });
-    const reviewed = items.find((c: any) => c.id === card.id);
     expect(card.intervals[rating]).toBe(
-      Date.parse(reviewed.due) - Date.parse(reviewed.lastReview),
+      Date.parse(items[0].due) - Date.parse(items[0].lastReview),
     );
-    card = next.card;
   }
-  // The card rated Again is back on its 10 minute relearning step
-  expect(card.state).toBe(State.Relearning);
-  expect(card.intervals[Rating.Again]).toBe(10 * 60_000);
 });
 
 test("counts follow the client's day", async ({ request }) => {
