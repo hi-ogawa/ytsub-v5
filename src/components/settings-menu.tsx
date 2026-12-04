@@ -67,6 +67,7 @@ export function SettingsDropdown({
         <EllipsisVertical className="size-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        <TextSizeStepper textSize={textSize} onSetTextSize={onSetTextSize} />
         <DropdownMenuItem
           data-checked={autoScroll}
           onSelect={(event) => {
@@ -79,7 +80,7 @@ export function SettingsDropdown({
           />
           Auto-scroll
         </DropdownMenuItem>
-        <TextSizeStepper textSize={textSize} onSetTextSize={onSetTextSize} />
+        <div className="my-1 h-px bg-border" />
         <AiPromptCopy session={session} tracks={tracks} />
         <DropdownMenuItem
           onSelect={() => {
