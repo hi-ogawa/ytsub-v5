@@ -100,8 +100,7 @@ export function getCountKey(state: State): keyof ReviewCounts {
   }
 }
 
-/** The current review day, which is still the previous date's until the rollover hour */
-export function getTodayRange(): z.input<typeof DAY_RANGE_SCHEMA> {
+export function getTodayRange() {
   return getDayRange(new Date());
 }
 
