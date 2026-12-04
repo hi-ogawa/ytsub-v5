@@ -58,8 +58,6 @@ In both clients, a pull from the caption panel shows the pulled copy at once, wi
 
 The caption panel shows the sync status in its header. A local edit updates it at once from the stored edit times. The panel asks the server when it opens, each time its tab regains focus, after a push or pull, and when you click Synced. It never polls on a timer. So the status can miss a server edit made while the tab stays focused, and a push from the panel checks the server again first. If the server changed, the push stops instead of replacing the other device's edits. The panel says why under its header, and the status turns into a conflict.
 
-Data can also enter the web app from an `import.json` file, through Import in the header menu. Import writes a session to the web app's storage, and a push then uploads it. [Create a New Video](../skills/zamak/references/server-api.md#create-a-new-video) describes how to build its content without the extension.
-
 ## Know Where an Open Page Can Fall Behind
 
 Each page keeps what it shows of the video index in memory and updates it after its own writes. Writes from other pages show up after a reload. So a second YouTube tab keeps the sync status it loaded, and an open bookmarks page doesn't show what a YouTube tab saves, such as a pull.
