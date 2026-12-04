@@ -17,54 +17,42 @@ export function StatsPage({
   source: StatsSource;
   deckId: string;
 }) {
-  const cardStatsQuery = useQuery({
-    queryKey: ["review", "card-stats", deckId],
+  const statsQuery = useQuery({
+    queryKey: ["review", "stats", deckId],
     queryFn: async () => {
       const dayRange = getTodayRange();
-      const stats = await source.getCardStats({ id: deckId, dayRange });
+      const stats = await source.getStats({ id: deckId, dayRange });
       // With the day it was counted for, which a page left open can outlast
-      return { stats, today: new Date(dayRange.start) };
-    },
-  });
-  const reviewStatsQuery = useQuery({
-    queryKey: ["review", "review-stats", deckId],
-    queryFn: async () => {
-      const dayRange = getTodayRange();
-      const stats = await source.getReviewStats({ id: deckId, dayRange });
-      return { stats, today: new Date(dayRange.start) };
+      return { ...stats, today: new Date(dayRange.start) };
     },
   });
   const deckQuery = useDeckQuery({ source, deckId });
-  const cardStats = cardStatsQuery.data;
-  const reviewStats = reviewStatsQuery.data;
+  const stats = statsQuery.data;
   const deck = deckQuery.data;
-  const error =
-    cardStatsQuery.error ?? reviewStatsQuery.error ?? deckQuery.error;
+  const error = statsQuery.error ?? deckQuery.error;
+  const isLoaded = stats && deck;
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-10 p-4 sm:p-8">
       <div className="-mb-4">
         <h1 className="text-2xl font-bold">Stats</h1>
         {error && <p className="text-sm text-destructive">{String(error)}</p>}
-        {!cardStats && !error && (
+        {!isLoaded && !error && (
           <p className="text-sm text-muted-foreground">Loading…</p>
         )}
-        {cardStats && <CardTotal counts={cardStats.stats.counts} />}
+        {isLoaded && <CardTotal counts={stats.cards.counts} />}
       </div>
-      {cardStats && (
-        <DueChart due={cardStats.stats.due} today={cardStats.today} />
-      )}
-      {reviewStats && deck && (
-        <div>
-          <ReviewChart
-            days={reviewStats.stats.days}
-            today={reviewStats.today}
-          />
-          <Retention
-            retention={reviewStats.stats.retention}
-            desiredRetention={deck.options.desiredRetention}
-          />
-        </div>
+      {isLoaded && (
+        <>
+          <DueChart due={stats.cards.due} today={stats.today} />
+          <div>
+            <ReviewChart days={stats.reviews.days} today={stats.today} />
+            <Retention
+              retention={stats.reviews.retention}
+              desiredRetention={deck.options.desiredRetention}
+            />
+          </div>
+        </>
       )}
     </div>
   );

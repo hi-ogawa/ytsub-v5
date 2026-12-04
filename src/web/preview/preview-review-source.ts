@@ -1,39 +1,39 @@
 import { type Grade, Rating, State } from "ts-fsrs";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import {
-  type CardStats,
   type DeckEdit,
   type DeckOptions,
   type DeckSource,
+  type DeckStats,
   getCountKey,
   type QueueCard,
   type QueueResponse,
   type RatingIntervals,
   type ReviewCounts,
   type ReviewSource,
-  type ReviewStats,
   STATS_DAYS,
   type StatsSource,
 } from "../../lib/scheduling.ts";
 
-const DEFAULT_CARD_STATS: CardStats = {
-  counts: { new: 120, learning: 8, review: 812 },
-  due: [
-    62, 35, 44, 21, 38, 29, 33, 24, 18, 27, 15, 22, 12, 19, 16, 9, 14, 11, 17,
-    8, 12, 6, 10, 13, 5, 9, 7, 11, 4, 8,
-  ],
-};
-
-const DEFAULT_REVIEW_STATS: ReviewStats = {
-  days: [
-    22, 18, 31, 27, 0, 34, 29, 33, 38, 26, 41, 35, 30, 0, 0, 58, 44, 39, 47, 36,
-    52, 43, 48, 40, 55, 46, 51, 38, 57, 49,
-  ].map((review, i) =>
-    review === 0
-      ? { new: 0, learning: 0, review }
-      : { new: i % 6 === 2 ? 10 : 20, learning: 14 + ((i * 7) % 13), review },
-  ),
-  retention: { remembered: 1003, total: 1067 },
+const DEFAULT_STATS: DeckStats = {
+  cards: {
+    counts: { new: 120, learning: 8, review: 812 },
+    due: [
+      62, 35, 44, 21, 38, 29, 33, 24, 18, 27, 15, 22, 12, 19, 16, 9, 14, 11, 17,
+      8, 12, 6, 10, 13, 5, 9, 7, 11, 4, 8,
+    ],
+  },
+  reviews: {
+    days: [
+      22, 18, 31, 27, 0, 34, 29, 33, 38, 26, 41, 35, 30, 0, 0, 58, 44, 39, 47,
+      36, 52, 43, 48, 40, 55, 46, 51, 38, 57, 49,
+    ].map((review, i) =>
+      review === 0
+        ? { new: 0, learning: 0, review }
+        : { new: i % 6 === 2 ? 10 : 20, learning: 14 + ((i * 7) % 13), review },
+    ),
+    retention: { remembered: 1003, total: 1067 },
+  },
 };
 
 type FixtureCard = Omit<QueueCard, "intervals"> & { step: number };
@@ -173,26 +173,25 @@ export async function createPreviewReviewSource(options: {
       }
       return getResponse(queue);
     },
-    getCardStats: async ({ id }) => {
+    getStats: async ({ id }) => {
       if (id === "default") {
-        return DEFAULT_CARD_STATS;
+        return DEFAULT_STATS;
       }
       const { counts } = getResponse(findDeck(id).queue);
       const due = Array.from({ length: STATS_DAYS }, () => 0);
       due[0] = counts.learning + counts.review;
-      return { counts, due };
+      return {
+        cards: { counts, due },
+        reviews: {
+          days: Array.from({ length: STATS_DAYS }, () => ({
+            new: 0,
+            learning: 0,
+            review: 0,
+          })),
+          retention: { remembered: 0, total: 0 },
+        },
+      };
     },
-    getReviewStats: async ({ id }) =>
-      id === "default"
-        ? DEFAULT_REVIEW_STATS
-        : {
-            days: Array.from({ length: STATS_DAYS }, () => ({
-              new: 0,
-              learning: 0,
-              review: 0,
-            })),
-            retention: { remembered: 0, total: 0 },
-          },
   };
 }
 

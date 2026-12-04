@@ -31,8 +31,7 @@ export function DeckStatsPage({ storage }: { storage: CaptionStorage }) {
         <StatsPage
           source={{
             getDeck,
-            getCardStats: (input) => orpc.decks.getCardStats.call(input),
-            getReviewStats: (input) => orpc.decks.getReviewStats.call(input),
+            getStats: (input) => orpc.decks.getStats.call(input),
           }}
           deckId={deckId!}
         />

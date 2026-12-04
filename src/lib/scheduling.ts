@@ -83,6 +83,11 @@ export interface ReviewStats {
   retention: { remembered: number; total: number };
 }
 
+export interface DeckStats {
+  cards: CardStats;
+  reviews: ReviewStats;
+}
+
 /**
  * A card with its scheduling state, for agents and card management. Its
  * video ids are null when the bookmark is gone from the server.
@@ -117,14 +122,7 @@ export interface DeckSource {
 /** The calls the stats page makes */
 export interface StatsSource {
   getDeck(input: { id: string }): Promise<DeckDetails>;
-  getCardStats(input: {
-    id: string;
-    dayRange: DayRangeInput;
-  }): Promise<CardStats>;
-  getReviewStats(input: {
-    id: string;
-    dayRange: DayRangeInput;
-  }): Promise<ReviewStats>;
+  getStats(input: { id: string; dayRange: DayRangeInput }): Promise<DeckStats>;
 }
 
 /**

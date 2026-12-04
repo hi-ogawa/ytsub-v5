@@ -553,14 +553,14 @@ test("card stats count cards by state and due day", async ({ request }) => {
     });
   }
 
-  const stats = await callApi(request, "decks/getCardStats", {
+  const stats = await callApi(request, "decks/getStats", {
     id: deck.id,
     dayRange,
   });
-  expect(stats.counts).toEqual({ new: 2, learning: 2, review: 4 });
+  expect(stats.cards.counts).toEqual({ new: 2, learning: 2, review: 4 });
   // The overdue card and the one in a minute are today, and the last card is
   // past the 30 days
-  expect(stats.due).toEqual([2, 2, ...Array(27).fill(0), 1]);
+  expect(stats.cards.due).toEqual([2, 2, ...Array(27).fill(0), 1]);
 });
 
 test("review stats count reviews by day and state, with retention", async ({
@@ -608,7 +608,7 @@ test("review stats count reviews by day and state, with retention", async ({
     dayRange,
   });
 
-  const stats = await callApi(request, "decks/getReviewStats", {
+  const stats = await callApi(request, "decks/getStats", {
     id: deck.id,
     dayRange,
   });
@@ -621,9 +621,9 @@ test("review stats count reviews by day and state, with retention", async ({
   expected[19] = { new: 0, learning: 1, review: 1 };
   expected[28].review = 1;
   expected[29] = { new: 1, learning: 0, review: 1 };
-  expect(stats.days).toEqual(expected);
+  expect(stats.reviews.days).toEqual(expected);
   // Only Again on a card in review counts as forgotten
-  expect(stats.retention).toEqual({ remembered: 3, total: 4 });
+  expect(stats.reviews.retention).toEqual({ remembered: 3, total: 4 });
 });
 
 test("a card doesn't show another user's video when its bookmark id comes back", async ({

@@ -3,11 +3,10 @@ import { and, eq } from "drizzle-orm";
 import type { StepUnit } from "ts-fsrs";
 import z from "zod";
 import {
-  type CardStats,
   DAY_RANGE_SCHEMA,
   type DeckDetails,
+  type DeckStats,
   type DeckSummary,
-  type ReviewStats,
 } from "../../lib/scheduling.ts";
 import { authed } from "../auth.ts";
 import { db, ISO_NOW } from "../db.ts";
@@ -142,24 +141,18 @@ export const decksRouter = authed.router({
       return row;
     }),
 
-  getCardStats: authed
+  getStats: authed
     .input(z.object({ id: z.string(), dayRange: DAY_RANGE_SCHEMA }))
-    .handler(async ({ input, context }): Promise<CardStats> => {
+    .handler(async ({ input, context }): Promise<DeckStats> => {
       const deck = await getOwnedDeck({
         deckId: input.id,
         userId: context.userId,
       });
-      return getCardStats({ deckId: deck.id, dayRange: input.dayRange });
-    }),
-
-  getReviewStats: authed
-    .input(z.object({ id: z.string(), dayRange: DAY_RANGE_SCHEMA }))
-    .handler(async ({ input, context }): Promise<ReviewStats> => {
-      const deck = await getOwnedDeck({
-        deckId: input.id,
-        userId: context.userId,
-      });
-      return getReviewStats({ deckId: deck.id, dayRange: input.dayRange });
+      const [cards, reviews] = await Promise.all([
+        getCardStats({ deckId: deck.id, dayRange: input.dayRange }),
+        getReviewStats({ deckId: deck.id, dayRange: input.dayRange }),
+      ]);
+      return { cards, reviews };
     }),
 });
 
