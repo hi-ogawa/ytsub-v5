@@ -12,7 +12,9 @@ export function DeckListPage() {
           source={{
             listDecks: () =>
               orpc.decks.listDecks.call({ dayRange: getTodayRange() }),
+            createDeck: ({ name }) => orpc.decks.createDeck.call({ name }),
           }}
+          deckHref={(deckId) => `/decks/${deckId}`}
           reviewHref={(deckId) => `/decks/${deckId}/review`}
         />
       </main>

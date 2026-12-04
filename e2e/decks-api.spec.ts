@@ -334,10 +334,14 @@ test("a review counts days from the user's day start", async ({ request }) => {
 });
 
 test("get and update deck options", async ({ request }) => {
+  const dayRange = getDayRange(-1, 23);
   const deck = await callApi(request, "decks/createDeck", { name: "Korean" });
-  expect(await callApi(request, "decks/getDeck", { id: deck.id })).toEqual({
+  expect(
+    await callApi(request, "decks/getDeck", { id: deck.id, dayRange }),
+  ).toEqual({
     id: deck.id,
     name: "Korean",
+    counts: { new: 0, learning: 0, review: 0 },
     options: {
       newPerDay: 20,
       reviewsPerDay: 200,
@@ -353,9 +357,12 @@ test("get and update deck options", async ({ request }) => {
     id: deck.id,
     options: { newPerDay: 1, learningSteps: ["5m"] },
   });
-  expect(await callApi(request, "decks/getDeck", { id: deck.id })).toEqual({
+  expect(
+    await callApi(request, "decks/getDeck", { id: deck.id, dayRange }),
+  ).toEqual({
     id: deck.id,
     name: "한국어",
+    counts: { new: 0, learning: 0, review: 0 },
     options: {
       newPerDay: 1,
       reviewsPerDay: 200,
