@@ -2,18 +2,33 @@ import { useEffect, useRef, useState, type RefCallback } from "react";
 
 // --- YouTube IFrame API types ---
 
-declare let YT: {
-  Player: new (
-    element: HTMLElement | string,
-    options: {
-      videoId: string;
-      width?: string;
-      height?: string;
-      playerVars?: { start?: number; autoplay?: 0 | 1 };
-      events?: { onReady?: () => void };
-    },
-  ) => YouTubeEmbedPlayer;
-};
+/** The globals through which the IFrame API script and the page meet */
+export interface YouTubeIframeApi {
+  /** Defined by the script */
+  YT: {
+    Player: new (
+      element: HTMLElement,
+      options: YouTubePlayerOptions,
+    ) => YouTubeEmbedPlayer;
+  };
+  /** Defined by the page, and called by the script once `YT` is usable */
+  onYouTubeIframeAPIReady: () => void;
+}
+
+declare const YT: YouTubeIframeApi["YT"];
+
+export interface YouTubePlayerOptions {
+  videoId: string;
+  width?: string;
+  height?: string;
+  playerVars?: { start?: number; autoplay?: 0 | 1 };
+  events?: { onReady?: () => void };
+}
+
+export interface YouTubeCueOptions {
+  videoId: string;
+  startSeconds?: number;
+}
 
 export interface YouTubePlayer {
   playVideo(): void;
@@ -27,7 +42,7 @@ export interface YouTubePlayer {
 /** The IFrame API's player, which can also switch videos */
 export interface YouTubeEmbedPlayer extends YouTubePlayer {
   /** Loads the video paused at `startSeconds`, replacing the current one */
-  cueVideoById(options: { videoId: string; startSeconds?: number }): void;
+  cueVideoById(options: YouTubeCueOptions): void;
 }
 
 // --- YouTube IFrame API loader (singleton) ---
@@ -43,8 +58,8 @@ export function loadYoutubeIframeApi(): Promise<void> {
     const script = document.createElement("script");
     script.src = "https://www.youtube.com/iframe_api";
     document.head.appendChild(script);
-    (window as unknown as Record<string, unknown>).onYouTubeIframeAPIReady =
-      () => resolve();
+    (window as typeof window & YouTubeIframeApi).onYouTubeIframeAPIReady = () =>
+      resolve();
   });
   return iframeApiPromise;
 }
