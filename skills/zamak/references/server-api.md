@@ -70,7 +70,7 @@ Decks:
 
 - `decks/listDecks { dayRange: { start, end } }` returns each deck's `id`, `name`, and its `counts` of new, learning, and review cards left for `dayRange`, a pair of ISO timestamps that covers the user's today, from 04:00 to 04:00 the next day in their time zone, such as `{ "start": "2026-01-14T19:00:00.000Z", "end": "2026-01-15T19:00:00.000Z" }` for January 15 in Seoul.
 - `decks/createDeck { name }` creates a deck with the default options.
-- `decks/getDeck { id }` returns the deck's `name` and `options`.
+- `decks/getDeck { id, dayRange }` returns the deck's `name`, `options`, and `counts`, where `dayRange` and `counts` are the same as in `listDecks`.
 - `decks/updateDeck { id, name?, options? }` renames the deck or changes the options it is given, and keeps the rest.
 - `decks/deleteDeck { id }` deletes the deck with its cards and their review history, which can't be restored.
 
