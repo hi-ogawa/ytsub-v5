@@ -1,14 +1,11 @@
-import { expect, test } from "@playwright/test";
-import { callApi, login, setupDb } from "./helper.ts";
-import { mockYouTubePlayer } from "./youtube-player-mock.ts";
+import { expect } from "@playwright/test";
+import { callApi, login, setupDb, test } from "./helper.ts";
 
 test.beforeAll(async () => {
   await setupDb({ seed: true });
 });
 
 test("create, edit, and delete a deck", async ({ page }) => {
-  // The deck list loads the player ahead of a review
-  await mockYouTubePlayer(page);
   await login(page);
   await page.goto("/decks");
   await expect(page.getByText("No decks yet")).toBeVisible();

@@ -1,12 +1,11 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Layers, Loader2, Plus, Settings } from "lucide-react";
-import { type SubmitEvent, useEffect, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { DeckSource, DeckSummary } from "../lib/scheduling.ts";
 import { DeckNameField } from "./deck-form.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog.tsx";
-import { loadYoutubeIframeApi } from "./youtube-player.tsx";
 
 export function DecksPage({
   source,
@@ -26,12 +25,6 @@ export function DecksPage({
     queryFn: () => source.listDecks(),
     gcTime: 0,
   });
-
-  // A phone takes seconds to load the YouTube API, so it starts before a
-  // review opens
-  useEffect(() => {
-    loadYoutubeIframeApi();
-  }, []);
 
   return (
     <div className="mx-auto max-w-5xl p-4 sm:p-8">

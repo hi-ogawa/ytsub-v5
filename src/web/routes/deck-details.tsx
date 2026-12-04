@@ -2,7 +2,7 @@ import { Link, useParams } from "react-router";
 import { DeckPage } from "../../components/deck-page.tsx";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import { orpc } from "../../lib/rpc-client.ts";
-import { getDayRange } from "../../lib/scheduling.ts";
+import { getTodayRange } from "../../lib/scheduling.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 
 export function DeckDetailsPage({ storage }: { storage: CaptionStorage }) {
@@ -30,7 +30,7 @@ export function DeckDetailsPage({ storage }: { storage: CaptionStorage }) {
             getDeck: ({ id }) =>
               orpc.decks.getDeck.call({
                 id,
-                dayRange: getDayRange(new Date()),
+                dayRange: getTodayRange(),
               }),
             updateDeck: (deck) => orpc.decks.updateDeck.call(deck),
             deleteDeck: ({ id }) => orpc.decks.deleteDeck.call({ id }),
