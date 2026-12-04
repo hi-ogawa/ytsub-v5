@@ -19,6 +19,7 @@ import {
 import {
   createScheduler,
   getQueue,
+  previewIntervals,
   replayReviews,
   revertReview,
   scheduleReview,
@@ -283,7 +284,21 @@ export const cardsRouter = authed.router({
       const undoneCard = await selectCards({ userId: context.userId })
         .where(eq(cards.id, card.id))
         .get();
-      return { card: undoneCard, counts };
+      return {
+        card: undoneCard && {
+          ...undoneCard,
+          intervals: previewIntervals({
+            scheduler: createScheduler({
+              deck,
+              dayStart: input.dayRange.start,
+            }),
+            deck,
+            card: undoneCard,
+            now,
+          }),
+        },
+        counts,
+      };
     }),
 });
 

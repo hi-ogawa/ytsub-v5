@@ -7,11 +7,12 @@ import {
   getCountKey,
   type QueueCard,
   type QueueResponse,
+  type RatingIntervals,
   type ReviewCounts,
   type ReviewSource,
 } from "../../lib/scheduling.ts";
 
-type FixtureCard = QueueCard & { step: number };
+type FixtureCard = Omit<QueueCard, "intervals"> & { step: number };
 
 type FixtureDeck = DeckEdit & { queue: FixtureCard[] };
 
@@ -95,7 +96,11 @@ export async function createPreviewReviewSource(options: {
     for (const card of queue) {
       counts[getCountKey(card.state)]++;
     }
-    return { card: queue[0], counts };
+    const card = queue[0];
+    return {
+      card: card && { ...card, intervals: getIntervals(card) },
+      counts,
+    };
   }
 
   // The card as it was before the review
@@ -212,12 +217,46 @@ function getNextCard(
       };
     }
     case State.Relearning: {
-      return rating === Rating.Again ? card : undefined;
+      return rating === Rating.Good ? undefined : card;
     }
     case State.Review: {
       return rating === Rating.Again
         ? { ...card, state: State.Relearning, step: 0 }
         : undefined;
+    }
+  }
+}
+
+const MINUTE_MS = 60_000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
+
+/** Typical intervals for the steps `getNextCard` follows */
+function getIntervals(card: FixtureCard): RatingIntervals {
+  switch (card.state) {
+    case State.New:
+    case State.Learning: {
+      return {
+        [Rating.Again]: MINUTE_MS,
+        [Rating.Hard]: (card.step === 0 ? 5.5 : 10) * MINUTE_MS,
+        [Rating.Good]: card.step === 0 ? 10 * MINUTE_MS : 2 * DAY_MS,
+        [Rating.Easy]: 8 * DAY_MS,
+      };
+    }
+    case State.Relearning: {
+      return {
+        [Rating.Again]: 10 * MINUTE_MS,
+        [Rating.Hard]: 15 * MINUTE_MS,
+        [Rating.Good]: DAY_MS,
+        [Rating.Easy]: 3 * DAY_MS,
+      };
+    }
+    case State.Review: {
+      return {
+        [Rating.Again]: 10 * MINUTE_MS,
+        [Rating.Hard]: 12 * DAY_MS,
+        [Rating.Good]: 45 * DAY_MS,
+        [Rating.Easy]: 400 * DAY_MS,
+      };
     }
   }
 }
