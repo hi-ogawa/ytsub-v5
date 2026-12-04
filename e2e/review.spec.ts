@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
   callApi,
   login,
@@ -6,15 +6,17 @@ import {
   pullVideo,
   SEED_YOUTUBE_ID,
   setupDb,
+  test,
 } from "./helper.ts";
-import { mockYouTubePlayer } from "./youtube-player-mock.ts";
 
 test.beforeAll(async () => {
   await setupDb({ seed: true });
 });
 
-test("review cards from two videos from the deck list", async ({ page }) => {
-  const player = await mockYouTubePlayer(page);
+test("review cards from two videos from the deck list", async ({
+  page,
+  player,
+}) => {
   await login(page);
   // The review reads each card's bookmark from this device
   await pullVideo(page, SEED_YOUTUBE_ID);

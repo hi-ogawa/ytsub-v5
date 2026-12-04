@@ -6,10 +6,26 @@ import {
   expect,
   type Locator,
   type Page,
-  test,
+  test as baseTest,
 } from "@playwright/test";
+import { mockYouTubePlayer } from "./youtube-player-mock.ts";
 
 export const execAsync = promisify(exec);
+
+/**
+ * The `test` for specs that open web app pages. Every logged-in page loads the
+ * YouTube player API, so each test gets the mock player, even without `player`.
+ */
+export const test = baseTest.extend<{
+  player: Awaited<ReturnType<typeof mockYouTubePlayer>>;
+}>({
+  player: [
+    async ({ page }, use) => {
+      await use(await mockYouTubePlayer(page));
+    },
+    { auto: true },
+  ],
+});
 
 /**
  * Billlie's "cloud palace", which has manual ko and en subtitles. It is in both
