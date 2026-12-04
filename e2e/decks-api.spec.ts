@@ -430,6 +430,53 @@ test("a card rated Again comes back within the learn-ahead limit", async ({
   expect(items[0].reps).toBe(3);
 });
 
+test("the queue's intervals are what each rating applies", async ({
+  request,
+}) => {
+  const dayRange = getDayRange(-1, 23);
+  const deck = await callApi(request, "decks/createDeck", { name: "Preview" });
+  const ratings = [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy];
+  // Long-overdue reviews, whose next intervals are long enough for fuzz to move
+  const start = Date.now() - 365 * 24 * 3600_000;
+  await callApi(request, "cards/importCards", {
+    deckId: deck.id,
+    dayStart: dayRange.start,
+    items: (await importBookmarks(request, ratings.length)).map(
+      (bookmarkId) => ({
+        bookmarkId,
+        reviews: [0, 1, 3, 13].map((days) => ({
+          rating: Rating.Good,
+          reviewedAt: new Date(start + days * 24 * 3600_000).toISOString(),
+        })),
+      }),
+    ),
+  });
+
+  let { card } = await callApi(request, "cards/getQueue", {
+    deckId: deck.id,
+    dayRange,
+  });
+  for (const rating of ratings) {
+    expect(card.state).toBe(State.Review);
+    const next = await callApi(request, "cards/reviewCard", {
+      id: card.id,
+      rating,
+      dayRange,
+    });
+    const { items } = await callApi(request, "cards/listCards", {
+      deckId: deck.id,
+    });
+    const reviewed = items.find((c: any) => c.id === card.id);
+    expect(card.intervals[rating]).toBe(
+      Date.parse(reviewed.due) - Date.parse(reviewed.lastReview),
+    );
+    card = next.card;
+  }
+  // The card rated Again is back on its 10 minute relearning step
+  expect(card.state).toBe(State.Relearning);
+  expect(card.intervals[Rating.Again]).toBe(10 * 60_000);
+});
+
 test("counts follow the client's day", async ({ request }) => {
   const deck = await callApi(request, "decks/createDeck", { name: "Day" });
   const bookmarkIds = await importBookmarks(request, 25);

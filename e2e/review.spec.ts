@@ -79,6 +79,11 @@ test("review cards from two videos from the deck list", async ({ page }) => {
   const firstCue = (await player.getLastCue())!;
   expect(String(Math.floor(firstCue.startSeconds!))).toBe(lineStart);
 
+  // Each rating says when the card comes back, here after the deck's steps
+  for (const name of ["Again 1m", "Hard 5.5m", "Good 10m", /^Easy \d+d$/]) {
+    await expect(page.getByRole("button", { name })).toBeVisible();
+  }
+
   // Easy graduates a new card past today. The next card is from another
   // video, which loads into the same player and plays on the reveal.
   await page.getByRole("button", { name: "Easy" }).click();
