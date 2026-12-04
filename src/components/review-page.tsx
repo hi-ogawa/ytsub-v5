@@ -28,9 +28,11 @@ import {
   getCountKey,
   type QueueCard,
   type QueueResponse,
+  type RatingIntervals,
   type ReviewSource,
 } from "../lib/scheduling.ts";
 import { getLangCodeFromVssId } from "../lib/youtube.ts";
+import { formatDuration } from "../utils/duration.ts";
 import type { HeaderBackLink } from "./app-header.tsx";
 import { CaptionRow } from "./caption-list.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
@@ -353,10 +355,14 @@ function ReviewCard({
       )}
       <div className="flex-none border-t border-border">
         {showBack ? (
-          <RatingBar disabled={isRating} onRate={onRateCard} />
+          <RatingBar
+            intervals={card.intervals}
+            disabled={isRating}
+            onRate={onRateCard}
+          />
         ) : (
           <button
-            className="h-10 w-full font-medium hover:bg-muted active:bg-muted disabled:opacity-50"
+            className="h-12 w-full font-medium hover:bg-muted active:bg-muted disabled:opacity-50"
             disabled={isRating}
             onClick={onShowAnswer}
           >
@@ -373,22 +379,30 @@ function ReviewCard({
  * on a bar tapped many times a session.
  */
 function RatingBar({
+  intervals,
   disabled,
   onRate,
 }: {
+  intervals: RatingIntervals;
   disabled: boolean;
   onRate: (rating: Grade) => void;
 }) {
   return (
-    <div className="grid grid-cols-4 divide-x divide-border">
+    <div
+      data-testid="rating-bar"
+      className="grid grid-cols-4 divide-x divide-border"
+    >
       {RATINGS.map((entry) => (
         <button
           key={entry.rating}
-          className={`h-10 font-medium hover:bg-muted active:bg-muted disabled:opacity-50 ${entry.className}`}
+          className={`h-12 leading-tight font-medium hover:bg-muted active:bg-muted disabled:opacity-50 ${entry.className}`}
           disabled={disabled}
           onClick={() => onRate(entry.rating)}
         >
-          {entry.label}
+          {entry.label}{" "}
+          <span className="block text-xs font-normal text-muted-foreground">
+            {formatDuration(intervals[entry.rating])}
+          </span>
         </button>
       ))}
     </div>
