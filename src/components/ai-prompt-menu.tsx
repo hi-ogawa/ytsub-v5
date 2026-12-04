@@ -26,8 +26,8 @@ export function AiPromptCopy({
   const [copied, setCopied] = useState(false);
   const { youtubeId, title } = session.video;
 
-  function getPrompt(task: AiTask) {
-    return makeAiPrompt(task, {
+  function getPrompt() {
+    return makeAiPrompt(selected, {
       youtubeId,
       title,
       rows: session.rows,
@@ -38,19 +38,19 @@ export function AiPromptCopy({
     });
   }
 
-  function copyPrompt(task: AiTask) {
-    navigator.clipboard.writeText(getPrompt(task));
+  function copyPrompt() {
+    navigator.clipboard.writeText(getPrompt());
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   }
 
-  function downloadPrompt(task: AiTask) {
-    const text = getPrompt(task);
+  function downloadPrompt() {
+    const text = getPrompt();
     if (!text) {
       return;
     }
     downloadText({
-      filename: `zamak-${youtubeId}-prompt-${task}.txt`,
+      filename: `zamak-${youtubeId}-prompt-${selected}.txt`,
       text,
       type: "text/plain",
     });
@@ -74,10 +74,7 @@ export function AiPromptCopy({
         <select
           className="min-w-0 flex-1 rounded border bg-background px-1 py-0.5 text-sm"
           value={selected}
-          onChange={(event) => {
-            setSelected(event.target.value as AiTask);
-            copyPrompt(event.target.value as AiTask);
-          }}
+          onChange={(event) => setSelected(event.target.value as AiTask)}
         >
           {AI_TASKS.map((p) => (
             <option key={p.task} value={p.task}>
@@ -89,7 +86,7 @@ export function AiPromptCopy({
           type="button"
           className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted"
           title="Copy prompt"
-          onClick={() => copyPrompt(selected)}
+          onClick={copyPrompt}
         >
           {copied ? (
             <Check className="size-4 text-green-500" />
@@ -101,7 +98,7 @@ export function AiPromptCopy({
           type="button"
           className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted"
           title="Download prompt"
-          onClick={() => downloadPrompt(selected)}
+          onClick={downloadPrompt}
         >
           <Download className="size-4" />
         </button>
