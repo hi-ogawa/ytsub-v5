@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { callApi, login, setupDb } from "./helper.ts";
+import { State } from "ts-fsrs";
+import { callApi, login, setServerCardState, setupDb } from "./helper.ts";
 import { mockYouTubePlayer } from "./youtube-player-mock.ts";
 
 test.beforeAll(async () => {
@@ -69,4 +70,57 @@ test("create, edit, and delete a deck", async ({ page }) => {
   await page.getByRole("button", { name: "Delete deck" }).click();
   await expect(page).toHaveURL("/decks");
   await expect(page.getByText("No decks yet")).toBeVisible();
+});
+
+test("open a deck's stats", async ({ page }) => {
+  await mockYouTubePlayer(page);
+  await login(page);
+  const deck = await callApi(page.request, "decks/createDeck", {
+    name: "Korean",
+  });
+  const videos = await callApi(page.request, "videos/listVideos", {});
+  const bookmarks = await callApi(page.request, "bookmarks/listBookmarks", {
+    videoId: videos.items[0].id,
+    limit: 3,
+  });
+  const cards = await callApi(page.request, "cards/createCards", {
+    deckId: deck.id,
+    bookmarkIds: bookmarks.items.map((item: { id: string }) => item.id),
+  });
+  // Overdue, so it counts as today
+  await setServerCardState(cards.created[0].id, {
+    state: State.Review,
+    due: "2026-01-01T00:00:00.000Z",
+  });
+
+  await page.goto(`/decks/${deck.id}`);
+  await page.getByRole("link", { name: "Stats" }).click();
+  await expect(page).toHaveURL(`/decks/${deck.id}/stats`);
+  await expect(
+    page.getByText("3 cards: 2 new, 0 learning, 1 review"),
+  ).toBeVisible();
+
+  const dueChart = page.getByRole("region", {
+    name: "Due in the next 30 days",
+  });
+  const dueSummary = dueChart.getByTestId("chart-summary");
+  await expect(dueSummary).toHaveText(
+    "1 today, then about 0 a day over the next week",
+  );
+  // Pointing at a bar shows its day above the chart
+  await expect(dueChart.getByRole("button")).toHaveCount(30);
+  await dueChart.getByRole("button", { name: "Today: 1" }).hover();
+  await expect(dueSummary).toHaveText("Today: 1");
+  await dueChart.getByRole("button").nth(1).hover();
+  await expect(dueSummary).toHaveText(/^\w+, \w+ \d+: 0$/);
+  await page.getByRole("heading", { name: "Stats" }).hover();
+  await expect(dueSummary).toContainText("1 today");
+
+  const header = page.getByRole("banner");
+  await expect(header.getByRole("link", { name: "Decks" })).toHaveAttribute(
+    "href",
+    "/decks",
+  );
+  await header.getByRole("link", { name: "Korean" }).click();
+  await expect(page).toHaveURL(`/decks/${deck.id}`);
 });

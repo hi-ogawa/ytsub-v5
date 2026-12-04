@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Play } from "lucide-react";
+import { ChartColumn, Pencil, Play } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type {
@@ -9,6 +9,7 @@ import type {
 } from "../lib/scheduling.ts";
 import { DeckForm, formatRetentionPercent, formatSteps } from "./deck-form.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
+import { useDeckQuery } from "./use-deck-query.ts";
 
 /** A deck's counts and options, with the form that edits or deletes the deck */
 export function DeckPage({
@@ -16,20 +17,18 @@ export function DeckPage({
   deckId,
   decksHref,
   reviewHref,
+  statsHref,
 }: {
   source: Omit<DeckSource, "createDeck">;
   deckId: string;
   decksHref: string;
   reviewHref: string;
+  statsHref: string;
 }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
-  const deckQuery = useQuery({
-    queryKey: ["review", "deck", deckId],
-    queryFn: () => source.getDeck({ id: deckId }),
-    retry: false,
-  });
+  const deckQuery = useDeckQuery({ source, deckId });
   const decksQuery = useQuery({
     queryKey: ["review", "decks"],
     queryFn: () => source.listDecks(),
@@ -114,6 +113,13 @@ export function DeckPage({
               </div>
             )}
           </div>
+          <Link
+            to={statsHref}
+            className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted"
+          >
+            <ChartColumn className="size-4" />
+            Stats
+          </Link>
         </>
       )}
     </div>

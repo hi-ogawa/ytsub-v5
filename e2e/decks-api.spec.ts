@@ -4,6 +4,7 @@ import {
   callApi,
   DEFAULT_TRACK_FIELDS,
   getServerReviewLogs,
+  setServerCardState,
   setupDb,
   uid,
 } from "./helper.ts";
@@ -476,6 +477,43 @@ test("counts follow the client's day", async ({ request }) => {
     learning: 0,
     review: 0,
   });
+});
+
+test("card stats count cards by state and due day", async ({ request }) => {
+  const deck = await callApi(request, "decks/createDeck", { name: "Stats" });
+  const ids = await importBookmarks(request, 8);
+  const cards = await callApi(request, "cards/createCards", {
+    deckId: deck.id,
+    bookmarkIds: ids,
+  });
+  const now = Date.now();
+  const dayMs = 24 * 3600_000;
+  const dayRange = getDayRange(-1, 23);
+  const end = Date.parse(dayRange.end);
+  // Two cards stay new, though they were due at their creation
+  const states: { state: State; due: number }[] = [
+    { state: State.Review, due: now - 40 * dayMs },
+    { state: State.Learning, due: now + 60_000 },
+    { state: State.Relearning, due: end + 60_000 },
+    { state: State.Review, due: end + dayMs - 60_000 },
+    { state: State.Review, due: end + 29 * dayMs - 60_000 },
+    { state: State.Review, due: end + 29 * dayMs + 60_000 },
+  ];
+  for (const [i, { state, due }] of states.entries()) {
+    await setServerCardState(cards.created[i].id, {
+      state,
+      due: new Date(due).toISOString(),
+    });
+  }
+
+  const stats = await callApi(request, "decks/getCardStats", {
+    id: deck.id,
+    dayRange,
+  });
+  expect(stats.counts).toEqual({ new: 2, learning: 2, review: 4 });
+  // The overdue card and the one in a minute are today, and the last card is
+  // past the 30 days
+  expect(stats.due).toEqual([2, 2, ...Array(27).fill(0), 1]);
 });
 
 test("a card doesn't show another user's video when its bookmark id comes back", async ({

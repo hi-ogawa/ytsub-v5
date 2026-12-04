@@ -15,6 +15,9 @@ export const DAY_RANGE_SCHEMA = z
 
 export type DayRange = z.infer<typeof DAY_RANGE_SCHEMA>;
 
+/** A day range as the client sends it, in ISO timestamps */
+export type DayRangeInput = z.input<typeof DAY_RANGE_SCHEMA>;
+
 /** Cards left today in each of Anki's three queues */
 export type ReviewCounts = { new: number; learning: number; review: number };
 
@@ -50,6 +53,19 @@ export interface DeckDetails {
   options: DeckOptions;
 }
 
+/** The days a deck's stats cover, counting today */
+export const STATS_DAYS = 30;
+
+export interface CardStats {
+  /** All of the deck's cards, where the daily limits don't apply */
+  counts: ReviewCounts;
+  /**
+   * Cards due on each of the next `STATS_DAYS` days, starting with today, which
+   * includes overdue cards
+   */
+  due: number[];
+}
+
 /**
  * A card with its scheduling state, for agents and card management. Its
  * video ids are null when the bookmark is gone from the server.
@@ -77,6 +93,14 @@ export interface DeckSource {
   updateDeck(input: DeckDetails): Promise<{ id: string }>;
   /** Deletes the deck's cards and their review history too */
   deleteDeck(input: { id: string }): Promise<{ id: string }>;
+}
+
+/** The calls the stats page makes */
+export interface StatsSource {
+  getCardStats(input: {
+    id: string;
+    dayRange: DayRangeInput;
+  }): Promise<CardStats>;
 }
 
 /**
@@ -114,7 +138,7 @@ const ROLLOVER_HOUR = 4;
  * takes. Both ends are computed in local time, because a day across a
  * daylight-saving change isn't 24 hours long.
  */
-export function getDayRange(now: Date): z.input<typeof DAY_RANGE_SCHEMA> {
+export function getDayRange(now: Date): DayRangeInput {
   const start = new Date(now);
   start.setHours(ROLLOVER_HOUR, 0, 0, 0);
   if (start > now) {

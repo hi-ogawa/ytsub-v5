@@ -3,12 +3,14 @@ import { and, eq } from "drizzle-orm";
 import type { StepUnit } from "ts-fsrs";
 import z from "zod";
 import {
+  type CardStats,
   DAY_RANGE_SCHEMA,
   type DeckDetails,
   type DeckSummary,
 } from "../../lib/scheduling.ts";
 import { authed } from "../auth.ts";
 import { db, ISO_NOW } from "../db.ts";
+import { getCardStats } from "../deck-stats.ts";
 import { getQueue } from "../scheduling.ts";
 import { decks } from "../schema.ts";
 
@@ -131,6 +133,16 @@ export const decksRouter = authed.router({
         });
       }
       return row;
+    }),
+
+  getCardStats: authed
+    .input(z.object({ id: z.string(), dayRange: DAY_RANGE_SCHEMA }))
+    .handler(async ({ input, context }): Promise<CardStats> => {
+      const deck = await getOwnedDeck({
+        deckId: input.id,
+        userId: context.userId,
+      });
+      return getCardStats({ deckId: deck.id, dayRange: input.dayRange });
     }),
 });
 
