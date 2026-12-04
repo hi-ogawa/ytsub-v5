@@ -1,10 +1,6 @@
 # Pair a Video's Korean and English Captions
 
-This guide turns a YouTube video's subtitles into rows to study from. Each row holds one Korean line and the English that means the same, at the time the line is spoken.
-
-YouTube's tracks rarely give such rows directly. The Korean is often auto-generated and full of mistakes, and the two tracks often split the speech in different places. So the work is to choose the best sources, fix the text, and pair the lines.
-
-When the video already has bookmarks, the guide also moves them to the new rows.
+This guide turns a YouTube video's subtitles into rows to study from. Each row holds one Korean line and the English that means the same, at the time the line is spoken. When the video already has bookmarks, the guide also moves them to the new rows.
 
 Work in a scratch directory. The result is `captions.json`, and `bookmarks.json` when there are bookmarks to move. The task that uses the guide decides where they go.
 
