@@ -35,11 +35,11 @@ export function DecksPage({
         )}
         <div className="flex-1" />
         <button
-          title="New deck"
-          className="flex h-8 w-11 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="-mr-2 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
           onClick={() => setShowNewDeck(true)}
         >
           <Plus className="size-4" />
+          New deck
         </button>
       </div>
       {decksQuery.error && (
