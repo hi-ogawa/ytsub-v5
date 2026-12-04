@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Pencil, Play } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -23,7 +23,6 @@ export function DeckPage({
   reviewHref: string;
 }) {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const deckQuery = useQuery({
     queryKey: ["review", "deck", deckId],
@@ -39,17 +38,14 @@ export function DeckPage({
     mutationFn: (deck: DeckDetails) => source.updateDeck(deck),
     onSuccess: async () => {
       // The daily limits change the counts in the list
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["review", "deck", deckId] }),
-        queryClient.invalidateQueries({ queryKey: ["review", "decks"] }),
-      ]);
+      await Promise.all([deckQuery.refetch(), decksQuery.refetch()]);
       setIsEditing(false);
     },
   });
   const deleteMutation = useMutation({
     mutationFn: () => source.deleteDeck({ id: deckId }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["review", "decks"] });
+      await decksQuery.refetch();
       // Replaced, so going back doesn't open the deleted deck
       await navigate(decksHref, { replace: true });
     },
