@@ -100,7 +100,7 @@ A yt-dlp code can stand for several tracks. Here `ko` covers the Korean ASR trac
 
 ### Create a New Video
 
-Make the rows as [Pair a Video's Korean and English Captions](pair-captions.md) describes. It leaves `yt.json` and `captions.json` in the scratch directory.
+Make the rows as [Pair a Video's Captions](pair-captions.md) describes. It leaves `yt.json` and `captions.json` in the scratch directory.
 
 Pick vocabulary from the rows as [Pick & Fill](pick-fill.md) describes, and save the picks as `bookmarks.json`, or save `[]` when the user wants none. Each pick needs a new `id` and its place in its row:
 

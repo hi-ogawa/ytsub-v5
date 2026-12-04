@@ -8,7 +8,7 @@ The prompt carries:
 - the tracks the app sees, each with its `vssId`, language, source (manual, ASR, or translated), and whether it is the current `text1` or `text2`. The app's list can miss official tracks, so check the track list from "Fetch and Assess" too.
 - the existing bookmarks. `captionIndex` points into the current rows, and `context` is the current row text, which shows where each word was before the fix. `side` is 0 for a Korean word and 1 for an English one.
 
-Follow [Pair a Video's Korean and English Captions](pair-captions.md). Run "Fetch and Assess" to get the tracks, then produce `captions.json` as Scenario B describes. For a song with official lyrics, follow Scenario F instead. When the user asks to use the captions burned into the picture, follow Scenario G. Re-anchor the existing bookmarks to the new rows, as "Re-anchor Existing Bookmarks" describes, and keep each bookmark's `id` in `bookmarks.json`.
+Follow [Pair a Video's Captions](pair-captions.md). Run "Fetch and Assess" to get the tracks, then produce `captions.json` as Scenario B describes. For a song with official lyrics, follow Scenario F instead. When the user asks to use the captions burned into the picture, follow Scenario G. Re-anchor the existing bookmarks to the new rows, as "Re-anchor Existing Bookmarks" describes, and keep each bookmark's `id` in `bookmarks.json`.
 
 ```json
 {

@@ -1,4 +1,4 @@
-# Pair a Video's Korean and English Captions
+# Pair a Video's Captions
 
 This guide turns a YouTube video's subtitles into rows to study from. Each row holds one Korean line and the English that means the same, at the time the line is spoken. When the video already has bookmarks, the guide also moves them to the new rows.
 

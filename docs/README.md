@@ -21,7 +21,7 @@
 ## Agent Skills
 
 - [Zamak skill](../skills/zamak/SKILL.md): the AI tasks that the app's prompts and its AI prompt help link point to, with the agent guides it links:
-  - [Pair a video's Korean and English captions](../skills/zamak/references/pair-captions.md): choose a YouTube video's best subtitle sources, fix and pair them into rows, and move existing bookmarks to the new rows.
+  - [Pair a video's captions](../skills/zamak/references/pair-captions.md): choose a YouTube video's best subtitle sources, fix them and pair them with their translation into rows, and move existing bookmarks to the new rows.
   - [Use the server API](../skills/zamak/references/server-api.md): log in, read, edit, and create videos from a script or agent, and keep the server's copy current.
 - [Burned-in captions skill](../skills/burned-in-captions/SKILL.md): read the captions burned into a video's picture and combine them with the ASR into a timed Korean transcript.
 
