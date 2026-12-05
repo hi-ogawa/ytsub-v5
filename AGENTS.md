@@ -17,7 +17,7 @@
 
 ## Conventions
 
-- Commit messages follow Conventional Commits without a scope (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`).
+- Commit messages follow Conventional Commits without a scope. Any of its standard types fits, such as `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `perf:`, `ci:`, and `chore:`.
 - History is never rewritten. A branch picks up `origin/main` by merging it, not by rebasing, amending, or force pushing.
 - Long-running tasks such as dev servers and watch modes don't fit an agent session, so code is verified with `pnpm build` rather than `pnpm dev`.
 - pnpm passes arguments to scripts without `--`, and a `--` silently breaks filtering, so commands read `pnpm test "filename" -t "pattern"` or `pnpm test-e2e "filename" -g "pattern"`.
