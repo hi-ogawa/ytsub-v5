@@ -57,6 +57,32 @@ test("?t link marks and shows its caption before the player plays", async ({
   await expect(page.locator("[data-index='0']")).not.toBeInViewport();
 });
 
+test("k plays and pauses the video, also after a click on the player", async ({
+  page,
+  player,
+}) => {
+  await login(page);
+  await pullVideo(page, SEED_YOUTUBE_ID);
+  await page.goto(`/videos/${SEED_YOUTUBE_ID}`);
+  await player.makeReady();
+
+  await page.keyboard.press("k");
+  await expect.poll(() => player.getIsPlaying()).toBe(true);
+
+  // The click moves focus into the player's iframe, and the page takes it back
+  await page.locator("iframe").click();
+  await expect(page.locator("iframe")).not.toBeFocused();
+  await page.keyboard.press("k");
+  await expect.poll(() => player.getIsPlaying()).toBe(false);
+
+  // An open menu has the keys to itself
+  await page.getByTitle("Settings").click();
+  await page.keyboard.press("k");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  expect(await player.getIsPlaying()).toBe(false);
+});
+
 test("server-only video downloads in the viewer", async ({ page }) => {
   await login(page);
   await page.getByTestId(`video-card-${SEED_YOUTUBE_ID}`).click();

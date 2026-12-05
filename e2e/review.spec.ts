@@ -65,6 +65,14 @@ test("review cards from two videos from the deck list", async ({
   expect(await player.getPlayCount()).toBe(0);
   await player.makeReady();
   await expect.poll(() => player.getPlayCount()).toBe(1);
+  // k pauses and resumes on the back, also after a click on the player moves
+  // focus into its iframe
+  await page.keyboard.press("k");
+  await expect.poll(() => player.getIsPlaying()).toBe(false);
+  await page.locator("iframe").click();
+  await expect(page.locator("iframe")).not.toBeFocused();
+  await page.keyboard.press("k");
+  await expect.poll(() => player.getIsPlaying()).toBe(true);
   // Only the card's row links to the watch page
   const viewerLink = page.getByTitle("Open in viewer");
   await expect(viewerLink).toHaveCount(1);
@@ -98,9 +106,11 @@ test("review cards from two videos from the deck list", async ({
   await expect
     .poll(async () => (await player.getLastCue())?.videoId)
     .toBe(OTHER_YOUTUBE_ID);
+  // k does nothing on the front
+  await page.keyboard.press("k");
   await page.getByRole("button", { name: "Show answer" }).click();
   await expect(page.getByText(otherBookmark.translation)).toBeVisible();
-  expect(await player.getPlayCount()).toBe(2);
+  expect(await player.getPlayCount()).toBe(3);
 
   // That was the last card
   await page.getByRole("button", { name: "Easy" }).click();

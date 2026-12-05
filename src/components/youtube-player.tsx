@@ -21,7 +21,7 @@ export interface YouTubePlayerOptions {
   videoId: string;
   width?: string;
   height?: string;
-  playerVars?: { start?: number; autoplay?: 0 | 1 };
+  playerVars?: { start?: number; autoplay?: 0 | 1; disablekb?: 0 | 1 };
   events?: { onReady?: () => void };
 }
 
@@ -82,11 +82,15 @@ export function useYouTubePlayer(
         videoId: youtubeId,
         width: "100%",
         height: "100%",
-        // `start` takes whole seconds
-        playerVars:
-          options?.playFrom === undefined
-            ? undefined
-            : { start: Math.floor(options.playFrom), autoplay: 1 },
+        playerVars: {
+          // The page handles the keys (use-keyboard-shortcuts.ts)
+          disablekb: 1,
+          ...(options?.playFrom !== undefined && {
+            // `start` takes whole seconds
+            start: Math.floor(options.playFrom),
+            autoplay: 1,
+          }),
+        },
         events: {
           onReady: () => {
             playerRef.current = p;
