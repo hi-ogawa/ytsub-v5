@@ -263,7 +263,7 @@ test("export downloads the video data", async ({ context }) => {
   });
 });
 
-test("importing exported video data replaces the video", async ({
+test("importing edited exported video data applies the edits", async ({
   context,
 }) => {
   const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
@@ -281,15 +281,7 @@ test("importing exported video data replaces the video", async ({
       .then((chunks) => Buffer.concat(chunks).toString()),
   );
   data.captions[0].text1 = "바뀐 첫 줄";
-  data.bookmarks = [
-    {
-      id: "new-1",
-      text: "바뀐",
-      captionIdx: 0,
-      offset: 0,
-      translation: "changed",
-    },
-  ];
+  data.bookmarks.push({ text: "바뀐", captionIdx: 0, translation: "changed" });
 
   const dialogs: string[] = [];
   ytPage.on("dialog", (dialog) => {

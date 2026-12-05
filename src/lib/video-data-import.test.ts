@@ -111,6 +111,7 @@ test("replaces the rows and moves a bookmark to its new row", () => {
     captions: CAPTIONS,
     bookmarks: [{ id: "b1", captionIdx: 1, offset: 4, text: "쌍꺼풀" }],
   });
+  expect(update).not.toHaveProperty("vssId1");
   expect(update.rows?.map((r) => r.text1)).toEqual([
     "안녕하세요",
     "갑자기 쌍꺼풀이 생겼다",
@@ -171,7 +172,7 @@ test("rejects caption tracks without new rows", () => {
   );
 });
 
-test("replaces the whole video and removes bookmarks it leaves out", () => {
+test("reads an exported video as a change that names everything", () => {
   const { update, summary } = apply({
     video: {
       youtubeId: "abc",
@@ -183,33 +184,33 @@ test("replaces the whole video and removes bookmarks it leaves out", () => {
     },
     captions: CAPTIONS,
     bookmarks: [
-      { id: "b2", captionIdx: 0, offset: 0, text: "안녕", translation: "hi" },
+      {
+        id: "b1",
+        captionIdx: 1,
+        offset: 4,
+        text: "쌍꺼풀",
+        context: "갑자기 쌍꺼풀이 생겼다",
+        translation: "double eyelid",
+        notes: "kept",
+      },
     ],
   });
-  expect(update.vssId1).toBe(".ko");
-  expect(update.rows).toHaveLength(2);
+  expect(update).toMatchObject({ vssId1: ".ko", vssId2: ".en" });
   expect(update.bookmarks).toMatchObject([
-    { id: "b2", text: "안녕", captionIndex: 0, translation: "hi" },
+    { id: "b1", captionIndex: 1, offset: 4, notes: "kept" },
   ]);
   expect(summary).toBe(
-    "Imported: replaced the captions with 2 rows, added 1 bookmarks, removed 1 bookmarks",
+    "Imported: replaced the captions with 2 rows, updated 1 bookmarks",
   );
 });
 
-test("rejects a whole video for another video", () => {
+test("rejects data for another video", () => {
   expect(() =>
     apply({
-      video: {
-        youtubeId: "xyz",
-        title: "",
-        language1: "ko",
-        language2: "en",
-        vssId1: ".ko",
-        vssId2: ".en",
-      },
+      video: { youtubeId: "xyz", vssId1: ".ko", vssId2: ".en" },
       captions: [],
     }),
-  ).toThrow("The file is for video xyz, not abc");
+  ).toThrow("The data is for video xyz, not abc");
 });
 
 test("reads JSON inside a fenced code block", () => {

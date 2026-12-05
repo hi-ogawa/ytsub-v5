@@ -5,14 +5,16 @@ import type { ExtensionBookmark } from "./extension-bookmarks.ts";
 import { IMPORT_VIDEO_INPUT_SCHEMA } from "./video-data.ts";
 
 /**
- * A change names only what changed, in the shapes of `importVideo`. A bookmark
- * with an id updates the fields given, one without an id is new, and
- * `captions` replaces all the rows.
+ * A change names only what changed, in the shapes of `importVideo`, so a whole
+ * exported video is a change that names everything. A bookmark with an id
+ * updates the fields given, one without an id is new, and `captions` replaces
+ * all the rows.
  */
 const VIDEO_CHANGE_SCHEMA = z.object({
-  // The tracks the new rows come from
+  // The video it is for, and the tracks the new rows come from
   video: IMPORT_VIDEO_INPUT_SCHEMA.shape.video
-    .pick({ vssId1: true, vssId2: true })
+    .pick({ youtubeId: true, vssId1: true, vssId2: true })
+    .partial({ youtubeId: true })
     .optional(),
   // Rows replace the old ones in order, so `idx` can be left out.
   captions: z
@@ -44,10 +46,8 @@ type VideoChange = z.output<typeof VIDEO_CHANGE_SCHEMA>;
 type ChangeBookmark = VideoChange["bookmarks"][number];
 
 /**
- * Applies pasted video data to the session. A file whose `video` names a
- * `youtubeId` is a whole video and replaces the session's rows and bookmarks,
- * the way a pull does. Any other file is a change. Throws when nothing can be
- * imported.
+ * Applies pasted video data to the session. A bookmark the data leaves out is
+ * kept, so importing never deletes one. Throws when nothing can be imported.
  */
 export function applyVideoData({
   raw,
@@ -56,29 +56,14 @@ export function applyVideoData({
   raw: string;
   session: CaptionSession;
 }): { update: Partial<CaptionSession>; summary: string } {
-  const json = JSON.parse(extractJson(raw));
-  if (json?.video?.youtubeId !== undefined) {
-    const data = IMPORT_VIDEO_INPUT_SCHEMA.parse(json);
-    if (data.video.youtubeId !== session.video.youtubeId) {
-      throw new Error(
-        `The file is for video ${data.video.youtubeId}, not ${session.video.youtubeId}`,
-      );
-    }
-    return applyChange({
-      session,
-      change: {
-        video: { vssId1: data.video.vssId1, vssId2: data.video.vssId2 },
-        captions: data.captions,
-        bookmarks: data.bookmarks,
-      },
-      replaceBookmarks: true,
-    });
+  const change = VIDEO_CHANGE_SCHEMA.parse(JSON.parse(extractJson(raw)));
+  const youtubeId = change.video?.youtubeId;
+  if (youtubeId !== undefined && youtubeId !== session.video.youtubeId) {
+    throw new Error(
+      `The data is for video ${youtubeId}, not ${session.video.youtubeId}`,
+    );
   }
-  return applyChange({
-    session,
-    change: VIDEO_CHANGE_SCHEMA.parse(json),
-    replaceBookmarks: false,
-  });
+  return applyChange({ session, change });
 }
 
 /** AIs often wrap their JSON in a fenced code block */
@@ -95,11 +80,9 @@ function extractJson(text: string): string {
 function applyChange({
   session,
   change,
-  replaceBookmarks,
 }: {
   session: CaptionSession;
   change: VideoChange;
-  replaceBookmarks: boolean;
 }): { update: Partial<CaptionSession>; summary: string } {
   // Track ids without new rows would mislabel the old ones.
   if (change.video && !change.captions) {
@@ -145,7 +128,7 @@ function applyChange({
       updated++;
       continue;
     }
-    if (entry.id && !replaceBookmarks) {
+    if (entry.id) {
       errors.push(`Unknown bookmark id ${entry.id}`);
       continue;
     }
@@ -165,7 +148,7 @@ function applyChange({
       side,
     });
     if (typeof placed === "string") {
-      (entry.id ? errors : skipped).push(placed);
+      skipped.push(placed);
       continue;
     }
     // Importing the same result twice would otherwise add every pick again.
@@ -180,7 +163,7 @@ function applyChange({
         b.offset === placed.offset &&
         b.text === placed.text,
     );
-    if (same && !replaceBookmarks) {
+    if (same) {
       results.set(same.id, {
         ...(results.get(same.id) ?? same),
         ...pickVocabFields(entry),
@@ -188,7 +171,7 @@ function applyChange({
       updated++;
       continue;
     }
-    const id = entry.id ?? crypto.randomUUID();
+    const id = crypto.randomUUID();
     results.set(id, {
       ...placed,
       id,
@@ -200,14 +183,11 @@ function applyChange({
 
   // Rows that change take every existing bookmark with them, so each one
   // needs its new place.
-  let removed = 0;
   const bookmarks: ExtensionBookmark[] = [];
   for (const bookmark of session.bookmarks) {
     const result = results.get(bookmark.id);
     if (result) {
       bookmarks.push(result);
-    } else if (replaceBookmarks) {
-      removed++;
     } else if (change.captions) {
       errors.push(`"${bookmark.text}" (${bookmark.id}) is missing`);
     } else {
@@ -226,17 +206,18 @@ function applyChange({
     change.captions && `replaced the captions with ${rows.length} rows`,
     updated > 0 && `updated ${updated} bookmarks`,
     added > 0 && `added ${added} bookmarks`,
-    removed > 0 && `removed ${removed} bookmarks`,
   ].filter(Boolean);
   const summary =
     (parts.length > 0 ? `Imported: ${parts.join(", ")}` : "Nothing changed") +
     (skipped.length > 0
       ? `\n\n${skipped.length} skipped:\n${skipped.join("\n")}`
       : "");
+  const tracks = change.video && {
+    vssId1: change.video.vssId1,
+    vssId2: change.video.vssId2,
+  };
   return {
-    update: change.captions
-      ? { ...change.video, rows, bookmarks }
-      : { bookmarks },
+    update: change.captions ? { ...tracks, rows, bookmarks } : { bookmarks },
     summary,
   };
 }

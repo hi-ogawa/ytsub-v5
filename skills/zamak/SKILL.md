@@ -83,7 +83,7 @@ Each task returns a change: one JSON object with `bookmarks`, and `captions` whe
 
 The user pastes it into **Import video data** in the same menu, and the app applies it to the video in the browser. The app checks each bookmark against its row first, and it rejects the whole change when an existing bookmark doesn't fit.
 
-**Import video data** also reads a whole video, whose `video` has the `youtubeId`, as **Export video data** writes it. A whole video replaces the rows and bookmarks the way a pull does, so a bookmark left out is deleted. An agent with a shell can change an exported file with a script and return the whole file, which also works as the input of `importVideo`.
+A whole video, as **Export video data** writes it, is a change that names everything, so an agent with a shell can change an exported file with a script and return the whole file. The app ignores the fields a change doesn't use, and rejects the file when its `youtubeId` is another video's. Importing never deletes a bookmark. The same whole file also works as the input of `importVideo`, which does replace the server's bookmarks.
 
 ### Through the Server
 
