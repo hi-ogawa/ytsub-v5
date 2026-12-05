@@ -122,7 +122,7 @@ A new bookmark at the place of an existing one is that bookmark, so repeating a 
 
 ### Through a Prompt
 
-The user copies or downloads a prompt from the caption panel's settings menu and gives it to a chat or an agent session. The change it returns goes back through the same menu, pasted into **Import video data** or loaded from a file with **Import video data from file**, either as bare JSON or in a fenced code block. The prompt carries the video's data as it is in the browser, with the same data whichever task it names. It also lists the video's YouTube tracks that the app sees, as `{ vssId, language, source }`, where `source` is `manual`, `asr` for auto-generated, or `translated`. In the prompt, `video` is one JSON object, and each other section has one JSON object per line.
+The user copies or downloads a prompt from the caption panel's settings menu and gives it to a chat or an agent session. The change it returns goes back through the same menu, pasted into **Import video data** or loaded from a file with the upload button beside it, either as bare JSON or in a fenced code block. The prompt carries the video's data as it is in the browser, with the same data whichever task it names. It also lists the video's YouTube tracks that the app sees, as `{ vssId, language, source }`, where `source` is `manual`, `asr` for auto-generated, or `translated`. In the prompt, `video` is one JSON object, and each other section has one JSON object per line.
 
 ### Through the Server
 

@@ -5,11 +5,11 @@ import {
   Download,
   EllipsisVertical,
   ExternalLink,
-  FileUp,
   Minus,
   Plus,
   Trash2,
   Type,
+  Upload,
 } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import { Link } from "react-router";
@@ -103,21 +103,30 @@ export function SettingsDropdown({
         </DropdownMenuItem>
         <div className="my-1 h-px bg-border" />
         <AiPromptCopy runtime={runtime} tracks={tracks} />
-        <DropdownMenuItem
-          onSelect={() => {
-            const raw = window.prompt("Paste video data");
-            if (raw) {
-              importMutation.mutate(raw);
-            }
-          }}
-        >
-          <ClipboardPaste className="mr-2 size-4" />
-          Import video data
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => fileInputRef.current?.click()}>
-          <FileUp className="mr-2 size-4" />
-          Import video data from file
-        </DropdownMenuItem>
+        <div className="flex items-center">
+          <DropdownMenuItem
+            className="flex-1"
+            onSelect={() => {
+              const raw = window.prompt("Paste video data");
+              if (raw) {
+                importMutation.mutate(raw);
+              }
+            }}
+          >
+            <ClipboardPaste className="mr-2 size-4" />
+            Import video data
+          </DropdownMenuItem>
+          <div className="flex shrink-0">
+            <DropdownMenuItem
+              className="px-1.5"
+              title="Import from file"
+              aria-label="Import from file"
+              onSelect={() => fileInputRef.current?.click()}
+            >
+              <Upload className="size-4" />
+            </DropdownMenuItem>
+          </div>
+        </div>
         <DropdownMenuItem
           onClick={() => {
             downloadText({
