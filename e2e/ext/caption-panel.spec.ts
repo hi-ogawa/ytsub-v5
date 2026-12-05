@@ -282,7 +282,7 @@ test("importing edited exported video data applies the edits", async ({
     }
   });
   await host.getByTitle("Settings").click();
-  await host.getByText("Import video data").click();
+  await host.getByText("Import video data", { exact: true }).click();
   await expect.poll(() => dialogs.at(-1)).toContain("added 1 bookmarks");
   await expect(host.locator("[data-index='0']")).toContainText("바뀐 첫 줄");
   await expect(

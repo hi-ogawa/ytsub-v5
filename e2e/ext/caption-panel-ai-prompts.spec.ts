@@ -33,7 +33,7 @@ test("AI add bookmarks prompt: copy and import with markdown fence", async ({
       dialog.accept();
     }
   });
-  await host.getByText("Import video data").click();
+  await host.getByText("Import video data", { exact: true }).click();
 
   // Verify bookmarks created
   const panel = host.getByTestId("resizable-panel");
@@ -42,6 +42,38 @@ test("AI add bookmarks prompt: copy and import with markdown fence", async ({
   await expect(
     host.locator("[data-bookmark-id]").first().getByText("to pinch"),
   ).toBeVisible();
+});
+
+test("AI add bookmarks result imports from a file with markdown fence", async ({
+  context,
+}) => {
+  const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const dialogs: string[] = [];
+  ytPage.on("dialog", (dialog) => {
+    dialogs.push(dialog.message());
+    dialog.accept();
+  });
+
+  const wrapped = `\`\`\`json
+{"bookmarks": [
+{"captionIdx": 0, "text": "꼬집어", "translation": "to pinch", "etymology": "" },
+{"captionIdx": 1, "text": "밤새", "translation": "all night", "etymology": "" }]}
+\`\`\``;
+  await host.getByTitle("Settings").click();
+  const [fileChooser] = await Promise.all([
+    ytPage.waitForEvent("filechooser"),
+    host.getByText("Import video data from file").click(),
+  ]);
+  await fileChooser.setFiles({
+    name: "result.md",
+    mimeType: "text/markdown",
+    buffer: Buffer.from(wrapped),
+  });
+
+  await expect.poll(() => dialogs.at(-1)).toContain("added 2 bookmarks");
+  const panel = host.getByTestId("resizable-panel");
+  await panel.getByRole("tab", { name: /Bookmarks/ }).click();
+  await expect(host.locator("[data-bookmark-id]")).toHaveCount(2);
 });
 
 test("AI fill bookmarks prompt: copy and import updates existing bookmark", async ({
@@ -91,7 +123,7 @@ test("AI fill bookmarks prompt: copy and import updates existing bookmark", asyn
       dialog.accept();
     }
   });
-  await host.getByText("Import video data").click();
+  await host.getByText("Import video data", { exact: true }).click();
 
   // Verify translation appears and unfilled badge is gone
   await expect(host.getByText("to pinch")).toBeVisible();
@@ -159,7 +191,7 @@ test("AI fix captions prompt: copy and import replaces rows, moves bookmarks, an
     captions,
     bookmarks: [{ id: bookmarkId, captionIdx: 1, offset: 0, text: "꼬집어" }],
   });
-  await host.getByText("Import video data").click();
+  await host.getByText("Import video data", { exact: true }).click();
   await expect.poll(() => dialogs.at(-1)).toContain("Nothing imported");
   await expect(host.locator("[data-index='0']")).toContainText("꼬집어 봐");
 
@@ -171,7 +203,7 @@ test("AI fix captions prompt: copy and import replaces rows, moves bookmarks, an
     ],
   });
   await host.getByTitle("Settings").click();
-  await host.getByText("Import video data").click();
+  await host.getByText("Import video data", { exact: true }).click();
   await expect
     .poll(() => dialogs.at(-1))
     .toContain("replaced the captions with 2 rows");

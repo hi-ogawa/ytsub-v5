@@ -5,12 +5,13 @@ import {
   Download,
   EllipsisVertical,
   ExternalLink,
+  FileUp,
   Minus,
   Plus,
   Trash2,
   Type,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { Link } from "react-router";
 import { TEXT_SIZE } from "../lib/caption-panel-preferences.ts";
 import type {
@@ -49,6 +50,7 @@ export function SettingsDropdown({
   bookmarksPageTarget: BookmarksPageTarget;
 }) {
   const hasBookmarks = session.bookmarks.length > 0;
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Feedback goes through alert, since the extension's query client has no
   // toaster.
@@ -65,6 +67,20 @@ export function SettingsDropdown({
 
   return (
     <DropdownMenu>
+      {/* Outside the menu content, which unmounts when the menu closes */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        className="hidden"
+        onChange={async (event) => {
+          const file = event.currentTarget.files?.[0];
+          // Cleared so choosing the same file again still fires a change
+          event.currentTarget.value = "";
+          if (file) {
+            importMutation.mutate(await file.text());
+          }
+        }}
+      />
       <DropdownMenuTrigger
         className="mr-1 shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted"
         title="Settings"
@@ -97,6 +113,10 @@ export function SettingsDropdown({
         >
           <ClipboardPaste className="mr-2 size-4" />
           Import video data
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => fileInputRef.current?.click()}>
+          <FileUp className="mr-2 size-4" />
+          Import video data from file
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => {
