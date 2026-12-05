@@ -77,8 +77,6 @@ export function useYouTubePlayer(
 ) {
   const [player, setPlayer] = useState<YouTubeEmbedPlayer>();
 
-  // Stable, because React detaches and reattaches a new ref callback on every
-  // render, which would replace the player each time
   const ref = useCallback((element: HTMLDivElement) => {
     let created: YouTubeEmbedPlayer | undefined;
     let detached = false;
