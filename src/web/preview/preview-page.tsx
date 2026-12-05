@@ -78,6 +78,7 @@ export function Component() {
             <WebAppHeader
               decksHref={getPageHref({ page: "decks" })}
               authenticated={false}
+              badge="preview"
               {...parts}
             />
           )}
@@ -92,6 +93,7 @@ export function Component() {
         homeHref="/_preview"
         decksHref={getPageHref({ page: "decks" })}
         authenticated={false}
+        badge="preview"
         breadcrumb={
           page === "deck" && (
             <Link
