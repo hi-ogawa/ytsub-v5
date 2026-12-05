@@ -69,7 +69,7 @@ function installIframeApi() {
     Player: class implements YouTubeEmbedPlayer {
       private element: HTMLElement;
       private isReady = false;
-      private videoId: string;
+      private videoId?: string;
       private currentTime: number;
 
       constructor(element: HTMLElement, options: YouTubePlayerOptions) {
