@@ -37,7 +37,7 @@ type MethodQueryKey<Name, Args extends unknown[], Output> = DataTag<
   Error
 >;
 
-/** Builds each method's options when it is first read */
+/** Builds a method's options each time its name is read */
 export function createQueryUtils<T extends object>(methods: T): QueryUtils<T> {
   return new Proxy({} as QueryUtils<T>, {
     get: (_target, name: string) => {
