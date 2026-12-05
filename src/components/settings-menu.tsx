@@ -17,7 +17,7 @@ import type {
   CaptionPanelRuntime,
   CaptionSession,
 } from "../lib/caption-panel-runtime.ts";
-import { applyVideoJson } from "../lib/video-json.ts";
+import { applyVideoData } from "../lib/video-data-import.ts";
 import type { YouTubeCaptionTrack } from "../lib/youtube.ts";
 import { downloadText } from "../utils/download-text.ts";
 import { AiPromptCopy } from "./ai-prompt-menu.tsx";
@@ -54,7 +54,7 @@ export function SettingsDropdown({
   // toaster.
   const importMutation = useMutation({
     mutationFn: async (raw: string) => {
-      const { update, summary } = applyVideoJson({ raw, session });
+      const { update, summary } = applyVideoData({ raw, session });
       await runtime.updateSession(update);
       return summary;
     },

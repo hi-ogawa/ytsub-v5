@@ -44,7 +44,7 @@ type ChangeBookmark = VideoChange["bookmarks"][number];
  * whole video and replaces the session's rows and bookmarks, the way a pull
  * does. A file without one is a change. Throws when nothing can be imported.
  */
-export function applyVideoJson({
+export function applyVideoData({
   raw,
   session,
 }: {

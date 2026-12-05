@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import type { CaptionSession } from "./caption-panel-runtime.ts";
 import type { ExtensionBookmark } from "./extension-bookmarks.ts";
-import { applyVideoJson } from "./video-json.ts";
+import { applyVideoData } from "./video-data-import.ts";
 
 const BOOKMARK: ExtensionBookmark = {
   id: "b1",
@@ -54,7 +54,7 @@ const CAPTIONS = [
 ];
 
 function apply(json: unknown) {
-  return applyVideoJson({ raw: JSON.stringify(json), session: SESSION });
+  return applyVideoData({ raw: JSON.stringify(json), session: SESSION });
 }
 
 test("fills an existing bookmark and keeps fields it doesn't give", () => {
@@ -197,7 +197,7 @@ test("rejects a whole video for another video", () => {
 });
 
 test("reads JSON inside a fenced code block", () => {
-  const { summary } = applyVideoJson({
+  const { summary } = applyVideoData({
     raw: '```json\n{"bookmarks": [{"id": "b1", "notes": "x"}]}\n```',
     session: SESSION,
   });
