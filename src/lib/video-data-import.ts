@@ -94,14 +94,14 @@ function applyChange({
     }
     return {
       update: change.captions
-        ? { ...pickTracks(change), rows: change.captions.map(toRow) }
+        ? { ...pickTrackIds(change), rows: change.captions.map(makeRow) }
         : {},
       summary: change.captions
         ? `Imported: replaced the captions with ${change.captions.length} rows`
         : "Nothing changed",
     };
   }
-  const rows = change.captions ? change.captions.map(toRow) : session.rows;
+  const rows = change.captions ? change.captions.map(makeRow) : session.rows;
   const errors: string[] = [];
   const skipped: string[] = [];
   const existing = new Map(session.bookmarks.map((b) => [b.id, b]));
@@ -117,20 +117,20 @@ function applyChange({
         entry.captionIdx !== undefined ||
         entry.offset !== undefined ||
         entry.text !== undefined;
-      const placed = moves
-        ? placeOnRow(rows, {
+      const location = moves
+        ? locateBookmark(rows, {
             captionIdx: entry.captionIdx ?? bookmark.captionIndex,
             offset: entry.offset ?? bookmark.offset,
             text: entry.text ?? bookmark.text,
             side: entry.side ?? bookmark.side,
           })
         : {};
-      if (typeof placed === "string") {
-        errors.push(placed);
+      if (typeof location === "string") {
+        errors.push(location);
         continue;
       }
       const fields = pickVocabFields(entry);
-      results.set(bookmark.id, { ...bookmark, ...placed, ...fields });
+      results.set(bookmark.id, { ...bookmark, ...location, ...fields });
       if (moves || Object.keys(fields).length > 0) {
         updated++;
       }
@@ -149,14 +149,14 @@ function applyChange({
     const offset =
       entry.offset ??
       (side === 0 ? row?.text1 : row?.text2)?.indexOf(entry.text);
-    const placed = placeOnRow(rows, {
+    const location = locateBookmark(rows, {
       captionIdx: entry.captionIdx,
       offset: offset ?? -1,
       text: entry.text,
       side,
     });
-    if (typeof placed === "string") {
-      skipped.push(placed);
+    if (typeof location === "string") {
+      skipped.push(location);
       continue;
     }
     // A new entry at an existing bookmark's place is that bookmark, which
@@ -167,10 +167,10 @@ function applyChange({
       : [...results.values(), ...session.bookmarks];
     const same = candidates.find(
       (b) =>
-        b.captionIndex === placed.captionIndex &&
+        b.captionIndex === location.captionIndex &&
         b.side === side &&
-        b.offset === placed.offset &&
-        b.text === placed.text,
+        b.offset === location.offset &&
+        b.text === location.text,
     );
     if (same) {
       results.set(same.id, {
@@ -182,7 +182,7 @@ function applyChange({
     }
     const id = crypto.randomUUID();
     results.set(id, {
-      ...placed,
+      ...location,
       id,
       ...pickVocabFields(entry),
       createdAt: new Date().toISOString(),
@@ -212,13 +212,13 @@ function applyChange({
       : "");
   return {
     update: change.captions
-      ? { ...pickTracks(change), rows, bookmarks }
+      ? { ...pickTrackIds(change), rows, bookmarks }
       : { bookmarks },
     summary,
   };
 }
 
-function pickTracks(change: VideoChange) {
+function pickTrackIds(change: VideoChange) {
   return (
     change.video && {
       vssId1: change.video.vssId1,
@@ -227,7 +227,7 @@ function pickTracks(change: VideoChange) {
   );
 }
 
-function toRow(
+function makeRow(
   caption: { begin: number; end: number; text1: string; text2: string },
   idx: number,
 ): MergedCaption {
@@ -236,32 +236,32 @@ function toRow(
 }
 
 /** Returns the bookmark's place in its row, or why it doesn't fit there */
-function placeOnRow(
+function locateBookmark(
   rows: MergedCaption[],
-  anchor: { captionIdx: number; offset: number; text: string; side: number },
+  bookmark: { captionIdx: number; offset: number; text: string; side: number },
 ):
   | Pick<
       ExtensionBookmark,
       "captionIndex" | "side" | "offset" | "text" | "context" | "timestamp"
     >
   | string {
-  const row = rows[anchor.captionIdx];
+  const row = rows[bookmark.captionIdx];
   if (!row) {
-    return `"${anchor.text}": captionIdx ${anchor.captionIdx} out of range`;
+    return `"${bookmark.text}": captionIdx ${bookmark.captionIdx} out of range`;
   }
-  const rowText = anchor.side === 0 ? row.text1 : row.text2;
+  const rowText = bookmark.side === 0 ? row.text1 : row.text2;
   if (
-    anchor.offset < 0 ||
-    rowText.slice(anchor.offset, anchor.offset + anchor.text.length) !==
-      anchor.text
+    bookmark.offset < 0 ||
+    rowText.slice(bookmark.offset, bookmark.offset + bookmark.text.length) !==
+      bookmark.text
   ) {
-    return `"${anchor.text}" not at offset ${anchor.offset} in caption ${anchor.captionIdx}: "${rowText}"`;
+    return `"${bookmark.text}" not at offset ${bookmark.offset} in caption ${bookmark.captionIdx}: "${rowText}"`;
   }
   return {
-    captionIndex: anchor.captionIdx,
-    side: anchor.side,
-    offset: anchor.offset,
-    text: anchor.text,
+    captionIndex: bookmark.captionIdx,
+    side: bookmark.side,
+    offset: bookmark.offset,
+    text: bookmark.text,
     context: rowText,
     timestamp: row.begin,
   };
