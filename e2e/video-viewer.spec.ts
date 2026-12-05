@@ -57,6 +57,40 @@ test("?t link marks and shows its caption before the player plays", async ({
   await expect(page.locator("[data-index='0']")).not.toBeInViewport();
 });
 
+test("k plays and pauses the video", async ({ page, player }) => {
+  await login(page);
+  await pullVideo(page, SEED_YOUTUBE_ID);
+  await page.goto(`/videos/${SEED_YOUTUBE_ID}`);
+  await player.makeReady();
+
+  await page.keyboard.press("k");
+  await expect.poll(() => player.getIsPlaying()).toBe(true);
+
+  await page.keyboard.press("k");
+  await expect.poll(() => player.getIsPlaying()).toBe(false);
+
+  // The menu uses letter keys to move between its items, so k doesn't play or pause while one is open
+  await page.getByTitle("Settings").click();
+  await page.keyboard.press("k");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  expect(await player.getIsPlaying()).toBe(false);
+
+  // k under a Korean layout types ㅏ
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ㅏ", code: "KeyK" }),
+    ),
+  );
+  await expect.poll(() => player.getIsPlaying()).toBe(true);
+
+  // A held key toggles once
+  await page.keyboard.down("k");
+  await page.keyboard.down("k");
+  await page.keyboard.up("k");
+  await expect.poll(() => player.getIsPlaying()).toBe(false);
+});
+
 test("server-only video downloads in the viewer", async ({ page }) => {
   await login(page);
   await page.getByTestId(`video-card-${SEED_YOUTUBE_ID}`).click();
