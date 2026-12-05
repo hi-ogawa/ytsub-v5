@@ -110,7 +110,12 @@ export function ReviewPage({
   });
   const [undoableCardId, setUndoableCardId] = useState<string>();
   const [showBack, setShowBack] = useState(false);
-  const { ref: playerElementRef, player } = useYouTubePlayer();
+  const queue = queueQuery.data;
+  const card = queue?.card;
+  // The player's element renders only with a card's video
+  const { ref: playerElementRef, player } = useYouTubePlayer(
+    card?.youtubeId ? { youtubeId: card.youtubeId } : undefined,
+  );
   const reviewMutation = useMutation({
     ...queries.reviewCard.mutationOptions(),
     onMutate: () => player?.pauseVideo(),
@@ -131,9 +136,6 @@ export function ReviewPage({
   });
   const isPending = reviewMutation.isPending || undoMutation.isPending;
   const [textSize] = captionPanelPreferences.useValue("textSize");
-
-  const queue = queueQuery.data;
-  const card = queue?.card;
 
   return (
     <div
