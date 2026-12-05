@@ -9,7 +9,7 @@ Read the lines around each bookmark before filling it, because the sense, the Ha
   "type": "fill-bookmarks",
   "entries": [
     {
-      "id": "abc-123",
+      "id": "3f2a8c4e-91d7-4b6a-a5e0-7c18d2b94f63",
       "translation": "to be confused",
       "etymology": "",
       "notes": ""
