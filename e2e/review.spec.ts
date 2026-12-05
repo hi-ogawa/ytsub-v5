@@ -109,8 +109,8 @@ test("review cards from two videos from the deck list", async ({
   await expect(page.getByText(otherBookmark.translation)).toBeVisible();
   expect(await player.getPlayCount()).toBe(3);
 
-  // That was the last card
-  await page.getByRole("button", { name: "Easy" }).click();
+  // That was the last card, rated Easy with its key
+  await page.keyboard.press("4");
   await expect(
     page.getByText("You've finished this deck for now"),
   ).toBeVisible();

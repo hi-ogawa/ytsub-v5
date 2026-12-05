@@ -332,7 +332,16 @@ function ReviewCard({
 
   useKeyboardShortcuts(
     showBack
-      ? { k: () => runtime.togglePlay() }
+      ? {
+          k: () => runtime.togglePlay(),
+          // 1 to 4 rate Again, Hard, Good, and Easy, as in Anki
+          ...Object.fromEntries(
+            RATINGS.map(({ rating }) => [
+              String(rating),
+              isRating ? undefined : () => onRateCard(rating),
+            ]),
+          ),
+        }
       : { Space: isRating ? undefined : onShowAnswer },
   );
 
