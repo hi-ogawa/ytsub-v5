@@ -400,7 +400,8 @@ export function revertReview({
   card: CardRow;
   log: ReviewLogRow;
 }): CardSchedule {
-  // The log doesn't hold the counts, so they follow how ts-fsrs raises them
+  // The log doesn't store reps and lapses, so undo reverses what ts-fsrs did:
+  // every review adds a rep, and Again on a card in review adds a lapse
   const isLapse = log.state === State.Review && log.rating === Rating.Again;
   return {
     state: log.state,
