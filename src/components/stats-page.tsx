@@ -6,8 +6,8 @@ import {
   type ReviewStats,
   type StatsSource,
 } from "../lib/scheduling.ts";
+import { createQueryUtils } from "../utils/query-utils.ts";
 import { DayBarChart } from "./day-bar-chart.tsx";
-import { useDeckQuery } from "./use-deck-query.ts";
 
 /** A deck's cards by state, the days they come due, and its recent reviews */
 export function StatsPage({
@@ -17,16 +17,14 @@ export function StatsPage({
   source: StatsSource;
   deckId: string;
 }) {
-  const statsQuery = useQuery({
-    queryKey: ["review", "stats", deckId],
-    queryFn: async () => {
-      const dayRange = getTodayRange();
-      const stats = await source.getStats({ id: deckId, dayRange });
-      // With the day it was counted for, which a page left open can outlast
-      return { ...stats, today: new Date(dayRange.start) };
-    },
-  });
-  const deckQuery = useDeckQuery({ source, deckId });
+  const queries = createQueryUtils(source);
+  // The day is part of the key, so the charts' dates always match their data
+  const dayRange = getTodayRange();
+  const today = new Date(dayRange.start);
+  const statsQuery = useQuery(
+    queries.getStats.queryOptions({ id: deckId, dayRange }),
+  );
+  const deckQuery = useQuery(queries.getDeck.queryOptions({ id: deckId }));
   const stats = statsQuery.data;
   const deck = deckQuery.data;
   const error = statsQuery.error ?? deckQuery.error;
@@ -44,9 +42,9 @@ export function StatsPage({
       </div>
       {isLoaded && (
         <>
-          <DueChart due={stats.cards.due} today={stats.today} />
+          <DueChart due={stats.cards.due} today={today} />
           <div>
-            <ReviewChart days={stats.reviews.days} today={stats.today} />
+            <ReviewChart days={stats.reviews.days} today={today} />
             <Retention
               retention={stats.reviews.retention}
               desiredRetention={deck.options.desiredRetention}

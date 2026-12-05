@@ -1,7 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import type { DeckSource } from "../lib/scheduling.ts";
+import { createQueryUtils } from "../utils/query-utils.ts";
 import { BreadcrumbSeparator } from "./breadcrumb-separator.tsx";
-import { useDeckQuery } from "./use-deck-query.ts";
 
 /** The header path to a page under a deck, where a long deck name truncates */
 export function DeckBreadcrumb({
@@ -15,7 +16,9 @@ export function DeckBreadcrumb({
   decksHref: string;
   deckHref: string;
 }) {
-  const deckQuery = useDeckQuery({ source, deckId });
+  const deckQuery = useQuery(
+    createQueryUtils(source).getDeck.queryOptions({ id: deckId }),
+  );
   return (
     <>
       <Link

@@ -1,16 +1,15 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { ChartColumn, Pencil, Play } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import {
-  type DeckEdit,
   type DeckOptions,
   type DeckSource,
   formatRetentionPercent,
   formatSteps,
 } from "../lib/scheduling.ts";
+import { createQueryUtils } from "../utils/query-utils.ts";
 import { DeckForm } from "./deck-form.tsx";
-import { useDeckQuery } from "./use-deck-query.ts";
 
 /** A deck's options, with the form that edits or deletes the deck */
 export function DeckPage({
@@ -28,17 +27,18 @@ export function DeckPage({
 }) {
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
-  const deckQuery = useDeckQuery({ source, deckId });
+  const queries = createQueryUtils(source);
+  const deckQuery = useQuery(queries.getDeck.queryOptions({ id: deckId }));
 
   const updateMutation = useMutation({
-    mutationFn: (deck: DeckEdit) => source.updateDeck(deck),
+    ...queries.updateDeck.mutationOptions(),
     onSuccess: async () => {
       await deckQuery.refetch();
       setIsEditing(false);
     },
   });
   const deleteMutation = useMutation({
-    mutationFn: () => source.deleteDeck({ id: deckId }),
+    ...queries.deleteDeck.mutationOptions(),
     onSuccess: async () => {
       // Replaced, so going back doesn't open the deleted deck
       await navigate(decksHref, { replace: true });
@@ -53,7 +53,7 @@ export function DeckPage({
         `Delete "${name}"?\n\nIts cards and their review history are deleted for good. The bookmarks stay.`,
       )
     ) {
-      deleteMutation.mutate();
+      deleteMutation.mutate({ id: deckId });
     }
   }
 
