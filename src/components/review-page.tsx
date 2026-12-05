@@ -29,12 +29,12 @@ import {
 import {
   getCountKey,
   type ReviewCard,
-  type ReviewQueueState,
   type RatingIntervals,
   type ReviewSource,
 } from "../lib/scheduling.ts";
 import { getLangCodeFromVssId } from "../lib/youtube.ts";
 import { formatDuration } from "../utils/duration.ts";
+import { createQueryUtils } from "../utils/query-utils.ts";
 import type { HeaderBackLink } from "./app-header.tsx";
 import { CaptionRow } from "./caption-list.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
@@ -101,10 +101,10 @@ export function ReviewPage({
   }) => React.ReactNode;
 }) {
   const queryClient = useQueryClient();
-  const queueQueryKey = ["review", "queue", deckId];
+  const queries = createQueryUtils(source);
+  const queueQueryKey = queries.getQueue.key({ deckId });
   const queueQuery = useQuery({
-    queryKey: queueQueryKey,
-    queryFn: () => source.getQueue({ deckId }),
+    ...queries.getQueue.queryOptions({ deckId }),
     staleTime: Infinity,
     gcTime: 0,
   });
@@ -112,20 +112,19 @@ export function ReviewPage({
   const [showBack, setShowBack] = useState(false);
   const { ref: playerElementRef, player } = useYouTubePlayer();
   const reviewMutation = useMutation({
-    mutationFn: (input: { id: string; rating: Grade }) =>
-      source.reviewCard(input),
+    ...queries.reviewCard.mutationOptions(),
     onMutate: () => player?.pauseVideo(),
     onSuccess: (next, { id }) => {
-      queryClient.setQueryData<ReviewQueueState>(queueQueryKey, next);
+      queryClient.setQueryData(queueQueryKey, next);
       setUndoableCardId(id);
       setShowBack(false);
     },
   });
   const undoMutation = useMutation({
-    mutationFn: (input: { id: string }) => source.undoReview(input),
+    ...queries.undoReview.mutationOptions(),
     onMutate: () => player?.pauseVideo(),
     onSuccess: (next) => {
-      queryClient.setQueryData<ReviewQueueState>(queueQueryKey, next);
+      queryClient.setQueryData(queueQueryKey, next);
       setUndoableCardId(undefined);
       setShowBack(false);
     },
