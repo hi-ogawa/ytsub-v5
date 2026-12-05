@@ -2,13 +2,8 @@ import { ORPCError } from "@orpc/server";
 import { deleteCookie, getCookie, setCookie } from "@orpc/server/helpers";
 import { eq } from "drizzle-orm";
 import z from "zod";
-import {
-  createSessionToken,
-  hashPassword,
-  pub,
-  verifyPassword,
-  verifySessionToken,
-} from "../lib/auth.ts";
+import { hashPassword, verifyPassword } from "../../utils/password.ts";
+import { createSessionToken, pub, verifySessionToken } from "../lib/auth.ts";
 import { db } from "../lib/db.ts";
 import { users } from "../lib/schema.ts";
 
