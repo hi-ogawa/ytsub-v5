@@ -2,29 +2,30 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Layers, Loader2, Plus, Settings } from "lucide-react";
 import { type SubmitEvent, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import type { DeckSource, DeckSummary } from "../lib/scheduling.ts";
+import { type DeckSummary, getTodayRange } from "../lib/scheduling.ts";
 import { DeckNameField } from "./deck-form.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog.tsx";
+import { useOrpc } from "./use-orpc.ts";
 
 export function DecksPage({
-  source,
   deckHref,
   reviewHref,
 }: {
-  source: Pick<DeckSource, "listDecks" | "createDeck">;
   deckHref: (deckId: string) => string;
   reviewHref: (deckId: string) => string;
 }) {
+  const orpc = useOrpc();
   const navigate = useNavigate();
   const [showNewDeck, setShowNewDeck] = useState(false);
   // Reviews and deck edits change the list, so coming back loads it again
   // rather than showing the old one first.
-  const decksQuery = useQuery({
-    queryKey: ["decks"],
-    queryFn: () => source.listDecks(),
-    gcTime: 0,
-  });
+  const decksQuery = useQuery(
+    orpc.decks.listDecks.queryOptions({
+      input: { dayRange: getTodayRange() },
+      gcTime: 0,
+    }),
+  );
 
   return (
     <div className="mx-auto max-w-5xl p-4 sm:p-8">
@@ -59,7 +60,6 @@ export function DecksPage({
         ))}
       </div>
       <NewDeckDialog
-        source={source}
         open={showNewDeck}
         onOpenChange={setShowNewDeck}
         onCreated={(deckId) => navigate(deckHref(deckId))}
@@ -99,20 +99,20 @@ function DeckRow({
 }
 
 function NewDeckDialog({
-  source,
   open,
   onOpenChange,
   onCreated,
 }: {
-  source: Pick<DeckSource, "createDeck">;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (deckId: string) => void;
 }) {
-  const createMutation = useMutation({
-    mutationFn: (input: { name: string }) => source.createDeck(input),
-    onSuccess: (deck) => onCreated(deck.id),
-  });
+  const orpc = useOrpc();
+  const createMutation = useMutation(
+    orpc.decks.createDeck.mutationOptions({
+      onSuccess: (deck) => onCreated(deck.id),
+    }),
+  );
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();

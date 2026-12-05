@@ -1,15 +1,16 @@
+import { type InferRouterInputs, os } from "@orpc/server";
 import { type Grade, Rating, State } from "ts-fsrs";
+import z from "zod";
+import type { PreviewableRouter } from "../../components/use-orpc.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import {
   type DeckEdit,
   type DeckOptions,
-  type DeckSource,
   getCountKey,
   type ReviewCard,
   type ReviewQueueState,
   type RatingIntervals,
   type ReviewCounts,
-  type ReviewSource,
 } from "../../lib/scheduling.ts";
 
 type FixtureCard = Omit<ReviewCard, "intervals"> & { step: number };
@@ -25,9 +26,16 @@ const DEFAULT_OPTIONS: DeckOptions = {
   desiredRetention: 0.9,
 };
 
+type Inputs = InferRouterInputs<PreviewableRouter>;
+
+/** A schema that passes the input through, typed as the server route's input */
+function input<T>() {
+  return z.custom<T>();
+}
+
 /**
- * A fake of the server's deck and card routes over the fixture sessions, for
- * the preview. Besides the default deck, which rotates through the fixture
+ * An in-memory router with the server's deck and card routes over the fixture
+ * sessions, for the preview. Besides the default deck, which rotates through the fixture
  * bookmarks, a finished deck, a deck whose card is on a video that isn't on
  * this device, and a deck whose card's bookmark was deleted show those states
  * without reviewing to them. It rotates cards rather than scheduling them: a
@@ -35,11 +43,11 @@ const DEFAULT_OPTIONS: DeckOptions = {
  * for the server's learn-ahead. Deck options are kept but
  * don't change the queue.
  */
-export async function createPreviewReviewSource(options: {
+export async function createPreviewRouter(options: {
   storage: CaptionStorage;
   youtubeIds: string[];
   serverOnlyYoutubeId: string;
-}): Promise<DeckSource & ReviewSource> {
+}) {
   const decks: FixtureDeck[] = [
     {
       id: "default",
@@ -106,63 +114,85 @@ export async function createPreviewReviewSource(options: {
   // The card as it was before the review
   let lastReview: { card: FixtureCard; queue: FixtureCard[] } | undefined;
 
-  return {
-    listDecks: async () => ({
-      items: decks.map(({ id, name, queue }) => ({
-        id,
-        name,
-        counts: getQueueState(queue).counts,
-      })),
-    }),
-    createDeck: async ({ name }) => {
-      await delay();
-      const id = crypto.randomUUID();
-      decks.push({ id, name, options: DEFAULT_OPTIONS, queue: [] });
-      return { id };
+  return os.router({
+    decks: {
+      listDecks: os
+        .input(input<Inputs["decks"]["listDecks"]>())
+        .handler(async () => ({
+          items: decks.map(({ id, name, queue }) => ({
+            id,
+            name,
+            counts: getQueueState(queue).counts,
+          })),
+        })),
+      createDeck: os
+        .input(input<Inputs["decks"]["createDeck"]>())
+        .handler(async ({ input: { name } }) => {
+          await delay();
+          const id: string = crypto.randomUUID();
+          decks.push({ id, name, options: DEFAULT_OPTIONS, queue: [] });
+          return { id, name };
+        }),
+      getDeck: os
+        .input(input<Inputs["decks"]["getDeck"]>())
+        .handler(async ({ input: { id } }) => {
+          const { name, options, queue } = findDeck(id);
+          return { id, name, options, counts: getQueueState(queue).counts };
+        }),
+      updateDeck: os
+        .input(input<Inputs["decks"]["updateDeck"]>())
+        .handler(async ({ input: { id, name, options } }) => {
+          await delay();
+          const deck = findDeck(id);
+          deck.name = name ?? deck.name;
+          deck.options = { ...deck.options, ...options };
+          return { id, name: deck.name };
+        }),
+      deleteDeck: os
+        .input(input<Inputs["decks"]["deleteDeck"]>())
+        .handler(async ({ input: { id } }) => {
+          await delay();
+          decks.splice(decks.indexOf(findDeck(id)), 1);
+          return { id };
+        }),
     },
-    getDeck: async ({ id }) => {
-      const { name, options, queue } = findDeck(id);
-      return { id, name, options, counts: getQueueState(queue).counts };
+    cards: {
+      getQueue: os
+        .input(input<Inputs["cards"]["getQueue"]>())
+        .handler(async ({ input: { deckId } }) => {
+          await delay();
+          return getQueueState(findDeck(deckId).queue);
+        }),
+      reviewCard: os
+        .input(input<Inputs["cards"]["reviewCard"]>())
+        .handler(async ({ input: { id, rating } }) => {
+          await delay();
+          const queue = decks.find((deck) =>
+            deck.queue.some((card) => card.id === id),
+          )!.queue;
+          const index = queue.findIndex((card) => card.id === id);
+          const [card] = queue.splice(index, 1);
+          lastReview = { card, queue };
+          const next = getNextCard(card, rating as Grade);
+          if (next) {
+            queue.splice(Math.min(3, queue.length), 0, next);
+          }
+          return getQueueState(queue);
+        }),
+      undoReview: os
+        .input(input<Inputs["cards"]["undoReview"]>())
+        .handler(async ({ input: { id } }) => {
+          await delay();
+          const { card, queue } = lastReview!;
+          const index = queue.findIndex((entry) => entry.id === id);
+          if (index >= 0) {
+            queue.splice(index, 1);
+          }
+          queue.unshift(card);
+          return getQueueState(queue);
+        }),
     },
-    updateDeck: async ({ id, name, options }) => {
-      await delay();
-      Object.assign(findDeck(id), { name, options });
-      return { id };
-    },
-    deleteDeck: async ({ id }) => {
-      await delay();
-      decks.splice(decks.indexOf(findDeck(id)), 1);
-      return { id };
-    },
-    getQueue: async ({ deckId }) => {
-      await delay();
-      return getQueueState(findDeck(deckId).queue);
-    },
-    reviewCard: async ({ id, rating }) => {
-      await delay();
-      const queue = decks.find((deck) =>
-        deck.queue.some((card) => card.id === id),
-      )!.queue;
-      const index = queue.findIndex((card) => card.id === id);
-      const [card] = queue.splice(index, 1);
-      lastReview = { card, queue };
-      const next = getNextCard(card, rating);
-      if (next) {
-        queue.splice(Math.min(3, queue.length), 0, next);
-      }
-      return getQueueState(queue);
-    },
-    undoReview: async ({ id }) => {
-      await delay();
-      const { card, queue } = lastReview!;
-      const index = queue.findIndex((entry) => entry.id === id);
-      if (index >= 0) {
-        queue.splice(index, 1);
-      }
-      queue.unshift(card);
-      return getQueueState(queue);
-    },
-  };
+  });
 }
 
 /** The first bookmarks of each fixture video, in a mix of states */

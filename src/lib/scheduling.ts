@@ -82,28 +82,6 @@ export interface CardListItem {
   lastReview: string | null;
 }
 
-/** The calls the deck list and deck pages make */
-export interface DeckSource {
-  listDecks(): Promise<{ items: DeckSummary[] }>;
-  createDeck(input: { name: string }): Promise<{ id: string }>;
-  getDeck(input: { id: string }): Promise<DeckDetails>;
-  updateDeck(input: DeckEdit): Promise<{ id: string }>;
-  /** Deletes the deck's cards and their review history too */
-  deleteDeck(input: { id: string }): Promise<{ id: string }>;
-}
-
-/**
- * The card calls the review screen makes. The server owns the queue, so each
- * call returns the next card and the counts instead of the client scheduling
- * anything.
- */
-export interface ReviewSource {
-  getQueue(input: { deckId: string }): Promise<ReviewQueueState>;
-  reviewCard(input: { id: string; rating: Grade }): Promise<ReviewQueueState>;
-  /** Takes back the card's latest review and returns that card as the next one */
-  undoReview(input: { id: string }): Promise<ReviewQueueState>;
-}
-
 /** The count a card in this state belongs to, where relearning counts as learning */
 export function getCountKey(state: State): keyof ReviewCounts {
   switch (state) {

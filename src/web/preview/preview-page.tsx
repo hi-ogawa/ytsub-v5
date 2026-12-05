@@ -1,9 +1,12 @@
+import { createRouterClient } from "@orpc/server";
+import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { useState } from "react";
 import { Link, useLoaderData, useSearchParams } from "react-router";
 import { BookmarksPage } from "../../components/bookmarks-page.tsx";
 import { DeckPage } from "../../components/deck-page.tsx";
 import { DecksPage } from "../../components/decks-page.tsx";
 import { ReviewPage } from "../../components/review-page.tsx";
+import { OrpcContext, type OrpcUtils } from "../../components/use-orpc.ts";
 import type { VideoListSync } from "../../components/use-video-list-sync.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import type { SyncStatus } from "../../lib/sync.ts";
@@ -15,7 +18,7 @@ import {
   PREVIEW_SERVER_ONLY_VIDEO_ID,
   PREVIEW_VIDEO_IDS,
 } from "./preview-fixtures.ts";
-import { createPreviewReviewSource } from "./preview-review-source.ts";
+import { createPreviewRouter } from "./preview-router.ts";
 
 // The list, watch, deck, and review pages with fixture data, fake sync, and
 // fake decks, for looking at the UI without logging in. Edits last until the
@@ -23,12 +26,13 @@ import { createPreviewReviewSource } from "./preview-review-source.ts";
 
 export async function loader() {
   const storage = await createPreviewStorage();
-  const reviewSource = await createPreviewReviewSource({
+  const router = await createPreviewRouter({
     storage,
     youtubeIds: PREVIEW_VIDEO_IDS,
     serverOnlyYoutubeId: PREVIEW_SERVER_ONLY_VIDEO_ID,
   });
-  return { storage, reviewSource };
+  const orpc: OrpcUtils = createTanstackQueryUtils(createRouterClient(router));
+  return { storage, orpc };
 }
 
 /** Each page is a search param, and rerunning the loader for it would drop edits */
@@ -39,12 +43,20 @@ export function shouldRevalidate() {
 const PAGES = ["list", "watch", "decks", "deck", "review"] as const;
 
 export function Component() {
+  const { storage, orpc } = useLoaderData() as Awaited<
+    ReturnType<typeof loader>
+  >;
+  return (
+    <OrpcContext value={orpc}>
+      <PreviewPage storage={storage} />
+    </OrpcContext>
+  );
+}
+
+function PreviewPage({ storage }: { storage: CaptionStorage }) {
   const [searchParams] = useSearchParams();
   const page =
     PAGES.find((entry) => entry === searchParams.get("page")) ?? "list";
-  const { storage, reviewSource } = useLoaderData() as Awaited<
-    ReturnType<typeof loader>
-  >;
 
   function getPageHref(params: Record<string, string>) {
     return `/_preview?${new URLSearchParams(params)}`;
@@ -68,7 +80,6 @@ export function Component() {
     return (
       <div className="h-dvh">
         <ReviewPage
-          source={reviewSource}
           storage={storage}
           deckId={deckId}
           decksHref={getPageHref({ page: "decks" })}
@@ -111,13 +122,11 @@ export function Component() {
           <ListPreview videoHref={(youtubeId) => getWatchHref(youtubeId)} />
         ) : page === "decks" ? (
           <DecksPage
-            source={reviewSource}
             deckHref={(id) => getPageHref({ page: "deck", deck: id })}
             reviewHref={getReviewHref}
           />
         ) : page === "deck" ? (
           <DeckPage
-            source={reviewSource}
             deckId={deckId}
             decksHref={getPageHref({ page: "decks" })}
             reviewHref={getReviewHref(deckId)}

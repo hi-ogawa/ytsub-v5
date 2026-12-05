@@ -1,8 +1,6 @@
 import { useParams } from "react-router";
 import { ReviewPage } from "../../components/review-page.tsx";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
-import { orpc } from "../../lib/rpc-client.ts";
-import { getTodayRange } from "../../lib/scheduling.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 
 export function DeckReviewPage({ storage }: { storage: CaptionStorage }) {
@@ -10,24 +8,6 @@ export function DeckReviewPage({ storage }: { storage: CaptionStorage }) {
 
   return (
     <ReviewPage
-      source={{
-        getQueue: ({ deckId }) =>
-          orpc.cards.getQueue.call({
-            deckId,
-            dayRange: getTodayRange(),
-          }),
-        reviewCard: ({ id, rating }) =>
-          orpc.cards.reviewCard.call({
-            id,
-            rating,
-            dayRange: getTodayRange(),
-          }),
-        undoReview: ({ id }) =>
-          orpc.cards.undoReview.call({
-            id,
-            dayRange: getTodayRange(),
-          }),
-      }}
       storage={storage}
       deckId={deckId!}
       decksHref="/decks"

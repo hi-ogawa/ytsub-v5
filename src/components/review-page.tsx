@@ -28,10 +28,9 @@ import {
 } from "../lib/extension-bookmarks.ts";
 import {
   getCountKey,
-  type ReviewCard,
-  type ReviewQueueState,
+  getTodayRange,
   type RatingIntervals,
-  type ReviewSource,
+  type ReviewCard,
 } from "../lib/scheduling.ts";
 import { getLangCodeFromVssId } from "../lib/youtube.ts";
 import { formatDuration } from "../utils/duration.ts";
@@ -39,6 +38,7 @@ import type { HeaderBackLink } from "./app-header.tsx";
 import { CaptionRow } from "./caption-list.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
 import { useKeyboardShortcuts } from "./use-keyboard-shortcuts.ts";
+import { useOrpc } from "./use-orpc.ts";
 import { useScrollOverflow } from "./use-scroll-overflow.ts";
 import {
   useYouTubePlayer,
@@ -69,11 +69,10 @@ const RATINGS: {
 /**
  * Reviews a deck's queue one card at a time. The front shows the word, and the
  * back plays the word's caption line on repeat with the rows around it and the
- * bookmark's fields. Cards come from the source, while captions and bookmarks
+ * bookmark's fields. Cards come from the server, while captions and bookmarks
  * come from the local session.
  */
 export function ReviewPage({
-  source,
   storage,
   deckId,
   decksHref,
@@ -82,7 +81,6 @@ export function ReviewPage({
   viewerHref,
   renderHeader,
 }: {
-  source: ReviewSource;
   storage: CaptionStorage;
   deckId: string;
   decksHref: string;
@@ -100,36 +98,38 @@ export function ReviewPage({
     status: React.ReactNode;
   }) => React.ReactNode;
 }) {
+  const orpc = useOrpc();
   const queryClient = useQueryClient();
-  const queueQueryKey = ["review", "queue", deckId];
-  const queueQuery = useQuery({
-    queryKey: queueQueryKey,
-    queryFn: () => source.getQueue({ deckId }),
+  const dayRange = getTodayRange();
+  const queueQueryOptions = orpc.cards.getQueue.queryOptions({
+    input: { deckId, dayRange },
     staleTime: Infinity,
     gcTime: 0,
   });
+  const queueQuery = useQuery(queueQueryOptions);
   const [undoableCardId, setUndoableCardId] = useState<string>();
   const [showBack, setShowBack] = useState(false);
   const { ref: playerElementRef, player } = useYouTubePlayer();
-  const reviewMutation = useMutation({
-    mutationFn: (input: { id: string; rating: Grade }) =>
-      source.reviewCard(input),
-    onMutate: () => player?.pauseVideo(),
-    onSuccess: (next, { id }) => {
-      queryClient.setQueryData<ReviewQueueState>(queueQueryKey, next);
-      setUndoableCardId(id);
-      setShowBack(false);
-    },
-  });
-  const undoMutation = useMutation({
-    mutationFn: (input: { id: string }) => source.undoReview(input),
-    onMutate: () => player?.pauseVideo(),
-    onSuccess: (next) => {
-      queryClient.setQueryData<ReviewQueueState>(queueQueryKey, next);
-      setUndoableCardId(undefined);
-      setShowBack(false);
-    },
-  });
+  const reviewMutation = useMutation(
+    orpc.cards.reviewCard.mutationOptions({
+      onMutate: () => player?.pauseVideo(),
+      onSuccess: (next, { id }) => {
+        queryClient.setQueryData(queueQueryOptions.queryKey, next);
+        setUndoableCardId(id);
+        setShowBack(false);
+      },
+    }),
+  );
+  const undoMutation = useMutation(
+    orpc.cards.undoReview.mutationOptions({
+      onMutate: () => player?.pauseVideo(),
+      onSuccess: (next) => {
+        queryClient.setQueryData(queueQueryOptions.queryKey, next);
+        setUndoableCardId(undefined);
+        setShowBack(false);
+      },
+    }),
+  );
   const isPending = reviewMutation.isPending || undoMutation.isPending;
   const [textSize] = captionPanelPreferences.useValue("textSize");
 
@@ -150,7 +150,9 @@ export function ReviewPage({
                 className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
                 title="Undo"
                 disabled={isPending}
-                onClick={() => undoMutation.mutate({ id: undoableCardId })}
+                onClick={() =>
+                  undoMutation.mutate({ id: undoableCardId, dayRange })
+                }
               >
                 <Undo2 className="size-4" />
               </button>
@@ -176,7 +178,9 @@ export function ReviewPage({
           showBack={showBack}
           onShowBack={() => setShowBack(true)}
           isPending={isPending}
-          onRate={(rating) => reviewMutation.mutate({ id: card.id, rating })}
+          onRate={(rating) =>
+            reviewMutation.mutate({ id: card.id, rating, dayRange })
+          }
           videoListHref={videoListHref}
           videoHref={videoHref}
           viewerHref={viewerHref}
