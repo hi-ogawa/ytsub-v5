@@ -23,7 +23,7 @@ Skip:
 
 Pick every word that passes this test, with no target count. Before adding a pick, ask whether this learner already owns the word, because each pick they own is one more to delete, and many of them bury the words worth studying.
 
-## Return the Picks
+## Return the Result
 
 One result covers about 150 captions at most, so a longer video takes several results. Each one says where it stopped, so the next one picks up from there.
 

@@ -124,7 +124,7 @@ Pick vocabulary from the rows as [Add bookmarks](add-bookmarks.md) describes, an
 ]
 ```
 
-[Re-anchor Existing Bookmarks](pair-captions.md#re-anchor-existing-bookmarks) describes the fields for the place, and [Validate Offsets](pair-captions.md#validate-offsets) how to check them.
+[Move Bookmarks to the New Rows](pair-captions.md#move-bookmarks-to-the-new-rows) describes the fields for the place, and [Validate Offsets](pair-captions.md#validate-offsets) how to check them.
 
 Write the video's metadata with its track ids and their language codes, here for rows built from auto-generated Korean and manual English:
 
@@ -174,7 +174,7 @@ Cards:
 - `cards/listCards { deckId, limit? }` returns the deck's cards, oldest first and 100 by default, with their scheduling state and the `bookmarkId`, `videoId`, and `youtubeId` they point at. The video ids are `null` when the bookmark is gone, such as after a push that dropped it.
 - `cards/deleteCard { id }` deletes a card with its review history.
 
-## Share a Video With the App
+## Sync With the App
 
 The app syncs one whole video at a time, and push and pull each replace the other side's copy.
 

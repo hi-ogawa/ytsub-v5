@@ -8,7 +8,7 @@ This task needs an agent with a shell and `yt-dlp`. The video has no manual Kore
 - The captions are the rows to replace. Build the new rows from the fetched tracks, not from these.
 - Each bookmark's `captionIndex` and `offset` point into those old rows, and its `context` shows where the word was before the fix.
 
-Follow [Pair a Video's Captions](pair-captions.md). Run "Fetch and Assess" to get the tracks, then produce `captions.json` as Scenario B describes. For a song with official lyrics, follow Scenario F instead. When the user asks to use the captions burned into the picture, follow Scenario G. Re-anchor the existing bookmarks to the new rows, as "Re-anchor Existing Bookmarks" describes, and keep each bookmark's `id` in `bookmarks.json`.
+Follow [Pair a Video's Captions](pair-captions.md). Run "Fetch and Assess" to get the tracks, then produce `captions.json` as Scenario B describes. For a song with official lyrics, follow Scenario F instead. When the user asks to use the captions burned into the picture, follow Scenario G. Move the existing bookmarks to the new rows, as "Move Bookmarks to the New Rows" describes, and keep each bookmark's `id` in `bookmarks.json`.
 
 ```json
 {
@@ -39,7 +39,7 @@ The app replaces all caption rows with the result's, moves each existing bookmar
 
 The user can ask for the result to go straight to the server instead of being returned. Then write the whole video with `videos/importVideo`, as [Use the Server API](server-api.md#replace-or-create-a-video) describes. Send `captions.json` and `bookmarks.json`, with any new picks added, rather than the result, whose fields differ.
 
-- Take each existing bookmark's `translation`, `etymology`, and `notes` from the prompt, because it has the user's latest copy from the app. The server's copy is from their last push, as [Share a Video With the App](server-api.md#share-a-video-with-the-app) describes.
+- Take each existing bookmark's `translation`, `etymology`, and `notes` from the prompt, because it has the user's latest copy from the app. The server's copy is from their last push, as [Sync With the App](server-api.md#sync-with-the-app) describes.
 - When the server has the video, take its `vssId1` and `vssId2` from `getFullSession`, and compare its bookmarks with the prompt's. A bookmark or a filled field that only the server has may be an API edit that the user hasn't pulled, or something they removed in the app. `importVideo` would delete it, so ask the user whether to keep it.
 - When it doesn't, `importVideo` creates it, with the metadata and track ids that [Create a New Video](server-api.md#create-a-new-video) describes.
 

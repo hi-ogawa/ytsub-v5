@@ -55,13 +55,13 @@ Work on bookmarks:
 
 The user may ask a fresh session to check bookmarks that another session filled in. A filled-in bookmark can read fluently and still be wrong, so look up each claim in `etymology` and `notes` in a dictionary such as 표준국어대사전, even one that sounds right. Typical mistakes are the Hanja of a homophone, a made-up origin, a wrong statement about which form is standard, and an ending read the wrong way. Report each bookmark that needs a fix with its evidence, and leave the choice of words alone.
 
-## Review Decks
+## Decks and Cards
 
 A deck holds spaced repetition cards, one per bookmark, and the server schedules when each card comes up for review. Decks are only on the server.
 
 The app has screens for decks but none for creating cards, so the user asks an agent for those, such as "make cards for this video's bookmarks". [Manage Decks and Cards](references/server-api.md#manage-decks-and-cards) has the calls. A card needs its bookmark on the server, so the user has to push the video first.
 
-## Read and Return Data
+## Read and Write Data
 
 A video has two copies. The app's copy is in the user's browser, and it is the one they work on. The server's copy is from their last push, plus any edits made through the API since then. A push or a pull replaces the other side's whole video.
 
@@ -82,4 +82,4 @@ One prompt serves several tasks, such as "fill my bookmarks too" after Add bookm
 
 With the user's login, an agent reads a video with `videos/getFullSession` and writes changes back, as [Use the Server API](references/server-api.md) describes. The three tasks can take their data from there too when the user asks for one without a prompt.
 
-The server lacks anything the user changed in the app since their last push, such as a Fix captions result they imported but haven't pushed. An edit on the server reaches the app only when the user pulls. [Share a Video With the App](references/server-api.md#share-a-video-with-the-app) describes how to tell whether the user has pushed since.
+The server lacks anything the user changed in the app since their last push, such as a Fix captions result they imported but haven't pushed. An edit on the server reaches the app only when the user pulls. [Sync With the App](references/server-api.md#sync-with-the-app) describes how to tell whether the user has pushed since.
