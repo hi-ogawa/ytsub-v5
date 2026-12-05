@@ -39,6 +39,31 @@ async function importBookmarks(
   return ids;
 }
 
+/** Import one card per history of ratings, made a day apart from 10 days ago, and return the card ids */
+async function importCards(
+  request: APIRequestContext,
+  {
+    deckId,
+    dayStart,
+    histories,
+  }: { deckId: string; dayStart: string; histories: Grade[][] },
+): Promise<string[]> {
+  const bookmarkIds = await importBookmarks(request, histories.length);
+  const start = Date.now() - 10 * 24 * 3600_000;
+  const { created } = await callApi(request, "cards/importCards", {
+    deckId,
+    dayStart,
+    items: histories.map((ratings, i) => ({
+      bookmarkId: bookmarkIds[i],
+      reviews: ratings.map((rating, day) => ({
+        rating,
+        reviewedAt: new Date(start + day * 24 * 3600_000).toISOString(),
+      })),
+    })),
+  });
+  return created.map((card: { id: string }) => card.id);
+}
+
 const SEOUL_DAY_START = new Date("2026-01-15T04:00:00+09:00").toISOString();
 
 /** The days from a card's last review to its due time */
@@ -443,72 +468,122 @@ test("a card rated Again comes back within the learn-ahead limit", async ({
   expect(items[0].reps).toBe(3);
 });
 
-test("undo restores the card from before its latest review", async ({
+/** Ratings imported a day apart from 10 days ago, which leave the card in `state` */
+const UNDO_CASES = [
+  {
+    name: "a new card rated Good",
+    history: [],
+    state: State.New,
+    rating: Rating.Good,
+  },
+  {
+    name: "a review rated Again",
+    history: [Rating.Good, Rating.Good],
+    state: State.Review,
+    rating: Rating.Again,
+  },
+  {
+    name: "a review rated Good",
+    history: [Rating.Good, Rating.Good],
+    state: State.Review,
+    rating: Rating.Good,
+  },
+  {
+    name: "a relearning card rated Again",
+    history: [Rating.Good, Rating.Good, Rating.Again],
+    state: State.Relearning,
+    rating: Rating.Again,
+  },
+];
+
+for (const { name, history, state, rating } of UNDO_CASES) {
+  test(`undo restores ${name}`, async ({ request }) => {
+    const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
+    const deck = await callApi(request, "decks/createDeck", { name: "Undo" });
+    const [cardId] = await importCards(request, {
+      deckId: deck.id,
+      dayStart: dayRange.start,
+      histories: [history],
+    });
+    const getState = async () => ({
+      cards: (await callApi(request, "cards/listCards", { deckId: deck.id }))
+        .items,
+      logs: await getServerReviewLogs(cardId),
+    });
+    const before = await getState();
+    expect(before.cards[0].state).toBe(state);
+    const queue = await callApi(request, "cards/getQueue", {
+      deckId: deck.id,
+      dayRange,
+    });
+
+    await callApi(request, "cards/reviewCard", {
+      id: cardId,
+      rating,
+      dayRange,
+    });
+    const undone = await callApi(request, "cards/undoReview", {
+      id: cardId,
+      dayRange,
+    });
+
+    expect(await getState()).toEqual(before);
+    // Fuzz seeds on the time of the call, so only Again, which follows the
+    // deck's steps, keeps the exact interval the queue showed
+    expect(undone).toEqual({
+      ...queue,
+      card: {
+        ...queue.card,
+        intervals: expect.objectContaining({
+          [Rating.Again]: queue.card.intervals[Rating.Again],
+        }),
+      },
+    });
+  });
+}
+
+test("undo returns the undone card, not the queue's next one", async ({
   request,
 }) => {
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   const deck = await callApi(request, "decks/createDeck", { name: "Undo" });
-  const [reviewBookmarkId, newBookmarkId] = await importBookmarks(request, 2);
-  // Two Good ratings graduate the first card to a review that is now due
-  const start = Date.now() - 10 * 24 * 3600_000;
-  const { created } = await callApi(request, "cards/importCards", {
+  const [reviewCardId, newCardId] = await importCards(request, {
     deckId: deck.id,
     dayStart: dayRange.start,
-    items: [
-      {
-        bookmarkId: reviewBookmarkId,
-        reviews: [0, 10].map((minutes) => ({
-          rating: Rating.Good,
-          reviewedAt: new Date(start + minutes * 60_000).toISOString(),
-        })),
-      },
-      { bookmarkId: newBookmarkId, reviews: [] },
-    ],
-  });
-  const [reviewCardId, newCardId] = created.map((c: any) => c.id);
-  const getState = async () => ({
-    cards: (await callApi(request, "cards/listCards", { deckId: deck.id }))
-      .items,
-    logs: await getServerReviewLogs(reviewCardId),
-  });
-  const review = (id: string, rating: Grade) =>
-    callApi(request, "cards/reviewCard", { id, rating, dayRange });
-  const undo = (id: string) =>
-    callApi(request, "cards/undoReview", { id, dayRange });
-
-  const before = await getState();
-  expect(before.cards[0]).toMatchObject({
-    state: State.Review,
-    reps: 2,
-    lapses: 0,
+    histories: [[Rating.Good, Rating.Good], []],
   });
 
-  // Again on a review counts a lapse, and Good doesn't
-  for (const rating of [Rating.Again, Rating.Good] as const) {
-    const reviewed = await review(reviewCardId, rating);
-    expect(reviewed.counts.review).toBe(0);
-    // The queue would show the new card first
-    const undone = await undo(reviewCardId);
-    expect(undone.card.id).toBe(reviewCardId);
-    // The deck's relearning step
-    expect(undone.card.intervals[Rating.Again]).toBe(10 * 60_000);
-    expect(undone.counts).toEqual({ new: 1, learning: 0, review: 1 });
-    expect(await getState()).toEqual(before);
-  }
+  await callApi(request, "cards/reviewCard", {
+    id: reviewCardId,
+    rating: Rating.Good,
+    dayRange,
+  });
+  const undone = await callApi(request, "cards/undoReview", {
+    id: reviewCardId,
+    dayRange,
+  });
+  const queue = await callApi(request, "cards/getQueue", {
+    deckId: deck.id,
+    dayRange,
+  });
 
-  // Again on a relearning card isn't another lapse
-  await review(reviewCardId, Rating.Again);
-  const relearning = await getState();
-  expect(relearning.cards[0].lapses).toBe(1);
-  await review(reviewCardId, Rating.Again);
-  await undo(reviewCardId);
-  expect(await getState()).toEqual(relearning);
+  // New cards come before reviews
+  expect(queue.card.id).toBe(newCardId);
+  expect(undone.card.id).toBe(reviewCardId);
+  expect(undone.counts).toEqual(queue.counts);
+});
 
-  // A first review goes back to a new card, which has nothing more to undo
-  await review(newCardId, Rating.Good);
-  await undo(newCardId);
-  expect((await getState()).cards[1]).toEqual(before.cards[1]);
-  await expect(undo(newCardId)).rejects.toThrow("404");
+test("undo of a card without reviews isn't found", async ({ request }) => {
+  const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
+  const deck = await callApi(request, "decks/createDeck", { name: "Undo" });
+  const [cardId] = await importCards(request, {
+    deckId: deck.id,
+    dayStart: dayRange.start,
+    histories: [[]],
+  });
+  await expect(
+    callApi(request, "cards/undoReview", { id: cardId, dayRange }),
+  ).rejects.toThrow("404");
 });
 
 test("the queue's intervals are what each rating applies", async ({
