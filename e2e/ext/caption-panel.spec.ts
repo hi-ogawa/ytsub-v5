@@ -222,7 +222,7 @@ test("export downloads valid import.json", async ({ context }) => {
   await host.getByTitle("Settings").click();
   const [download] = await Promise.all([
     ytPage.waitForEvent("download"),
-    host.getByText("Export import.json").click(),
+    host.getByText("Export JSON").click(),
   ]);
   expect(download.suggestedFilename()).toBe(`import-${SEED_YOUTUBE_ID}.json`);
 
@@ -259,6 +259,50 @@ test("export downloads valid import.json", async ({ context }) => {
     text1: "날 부른 이름 듣고 있으니까",
     text2: "I’m hearing my name you left in the wind",
   });
+});
+
+test("importing exported JSON replaces the video", async ({ context }) => {
+  const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+
+  await host.getByTitle("Settings").click();
+  const [download] = await Promise.all([
+    ytPage.waitForEvent("download"),
+    host.getByText("Export JSON").click(),
+  ]);
+  const data = JSON.parse(
+    await (
+      await download.createReadStream()
+    )
+      .toArray()
+      .then((chunks) => Buffer.concat(chunks).toString()),
+  );
+  data.captions[0].text1 = "바뀐 첫 줄";
+  data.bookmarks = [
+    {
+      id: "new-1",
+      text: "바뀐",
+      captionIdx: 0,
+      offset: 0,
+      translation: "changed",
+    },
+  ];
+
+  const dialogs: string[] = [];
+  ytPage.on("dialog", (dialog) => {
+    dialogs.push(dialog.message());
+    if (dialog.type() === "prompt") {
+      dialog.accept(JSON.stringify(data));
+    } else {
+      dialog.accept();
+    }
+  });
+  await host.getByTitle("Settings").click();
+  await host.getByText("Import JSON").click();
+  await expect.poll(() => dialogs.at(-1)).toContain("added 1 bookmarks");
+  await expect(host.locator("[data-index='0']")).toContainText("바뀐 첫 줄");
+  await expect(
+    host.locator("[data-index='0']").getByTestId("bookmark-highlight"),
+  ).toHaveText("바뀐");
 });
 
 test("panel left edge can be dragged to resize", async ({ context }) => {

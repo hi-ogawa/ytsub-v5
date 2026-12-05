@@ -6,18 +6,17 @@ The video and its bookmarks come from a prompt or from the server, as [Read and 
 
 - The tracks come from "Fetch and Assess". A prompt also lists the tracks the app sees, but that list can miss official tracks.
 - The captions are the rows to replace. Build the new rows from the fetched tracks, not from these.
-- Each bookmark's `captionIndex` and `offset` point into those old rows, and its `context` shows where the word was before the fix.
+- Each bookmark's `captionIdx` and `offset` point into those old rows, and its `context` shows where the word was before the fix.
 
 Follow [Pair a Video's Captions](../pair-captions.md). Run "Fetch and Assess" to get the tracks, then produce `captions.json` as Scenario B describes. For a song with official lyrics, follow Scenario F instead. When the user asks to use the captions burned into the picture, follow Scenario G. Move the existing bookmarks to the new rows, as "Move Bookmarks to the New Rows" describes, and keep each bookmark's `id` in `bookmarks.json`.
 
 ```json
 {
-  "type": "fix-captions",
   "captions": [{ "begin": 1.2, "end": 3.4, "text1": "...", "text2": "..." }],
   "bookmarks": [
-    { "id": "...", "captionIndex": 5, "offset": 3, "text": "쌍꺼풀" },
+    { "id": "...", "captionIdx": 5, "offset": 3, "text": "쌍꺼풀" },
     {
-      "captionIndex": 8,
+      "captionIdx": 8,
       "offset": 0,
       "text": "어이없다",
       "translation": "absurd, dumbfounded",
@@ -29,11 +28,11 @@ Follow [Pair a Video's Captions](../pair-captions.md). Run "Fetch and Assess" to
 ```
 
 - `captions`: the rows of `captions.json` in order, with `begin` and `end` in seconds
-- `bookmarks`: the `bookmarks.json` that passed the offset check, one entry for each existing bookmark, with `id`, `text`, `offset`, and `captionIdx` renamed to `captionIndex`. `text` is the word as it reads now, which differs from before when the fix changed it. The app keeps its own `translation`, `etymology`, and `notes` for these bookmarks, so leave them out.
+- `bookmarks`: the `bookmarks.json` that passed the offset check, one entry for each existing bookmark, with `id`, `captionIdx`, `offset`, and `text`. `text` is the word as it reads now, which differs from before when the fix changed it. The app keeps its own `translation`, `etymology`, and `notes` for these bookmarks, so leave them out.
 
-When the user also asks for vocabulary, pick it from the new rows as [Add bookmarks](add-bookmarks.md) describes, and add each pick to `bookmarks` without an `id`. A new entry has `captionIndex`, `offset`, `text`, `side` (0 for Korean, the default), and the `translation`, `etymology`, and `notes` that [Vocab Fields](../vocab-fields.md) describes. Check its offset the same way as for the existing bookmarks.
+When the user also asks for vocabulary, pick it from the new rows as [Add bookmarks](add-bookmarks.md) describes, and add each pick to `bookmarks` without an `id`. A new entry has `captionIdx`, `offset`, `text`, `side` (0 for Korean, the default), and the `translation`, `etymology`, and `notes` that [Vocab Fields](../vocab-fields.md) describes. Check its offset the same way as for the existing bookmarks.
 
-When the user asks for Add bookmarks after this result, pick from its `captions`, because the rows in the prompt are out of date. Each `captionIndex` is then a position in those `captions`, and the user has to import this result before the new one.
+When the user asks for Add bookmarks after this result, pick from its `captions`, because the rows in the prompt are out of date. Each `captionIdx` is then a position in those `captions`, and the user has to import this result before the new one.
 
 The app replaces all caption rows with the result's, moves each existing bookmark to its new position, and adds the new ones. It rejects the whole result if any existing bookmark is missing or any entry's `text` isn't at its `offset`.
 

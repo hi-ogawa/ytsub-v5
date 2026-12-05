@@ -260,7 +260,7 @@ test("manual bookmark: cancel selection, create, highlight, and export", async (
   await host.getByTitle("Settings").click();
   const [download] = await Promise.all([
     ytPage.waitForEvent("download"),
-    host.getByText("Export import.json").click(),
+    host.getByText("Export JSON").click(),
   ]);
   const content = await (
     await download.createReadStream()

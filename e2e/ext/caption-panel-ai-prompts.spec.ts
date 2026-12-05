@@ -22,9 +22,9 @@ test("AI add bookmarks prompt: copy and import with markdown fence", async ({
 
   // Import result wrapped in markdown code fence
   const wrapped = `\`\`\`json
-{"type": "add-bookmarks", "entries": [
-{"captionIndex": 0, "text": "꼬집어", "translation": "to pinch", "etymology": "" },
-{"captionIndex": 1, "text": "밤새", "translation": "all night", "etymology": "" }]}
+{"bookmarks": [
+{"captionIdx": 0, "text": "꼬집어", "translation": "to pinch", "etymology": "" },
+{"captionIdx": 1, "text": "밤새", "translation": "all night", "etymology": "" }]}
 \`\`\``;
   ytPage.on("dialog", (dialog) => {
     if (dialog.type() === "prompt") {
@@ -33,7 +33,7 @@ test("AI add bookmarks prompt: copy and import with markdown fence", async ({
       dialog.accept();
     }
   });
-  await host.getByText("Import AI result").click();
+  await host.getByText("Import JSON").click();
 
   // Verify bookmarks created
   const panel = host.getByTestId("resizable-panel");
@@ -75,8 +75,7 @@ test("AI fill bookmarks prompt: copy and import updates existing bookmark", asyn
 
   // Import fill result
   const json = JSON.stringify({
-    type: "fill-bookmarks",
-    entries: [
+    bookmarks: [
       {
         id: bookmarkId,
         translation: "to pinch",
@@ -92,7 +91,7 @@ test("AI fill bookmarks prompt: copy and import updates existing bookmark", asyn
       dialog.accept();
     }
   });
-  await host.getByText("Import AI result").click();
+  await host.getByText("Import JSON").click();
 
   // Verify translation appears and unfilled badge is gone
   await expect(host.getByText("to pinch")).toBeVisible();
@@ -157,25 +156,25 @@ test("AI fix captions prompt: copy and import replaces rows, moves bookmarks, an
 
   // A bookmark that isn't at its offset rejects the whole result
   answer = JSON.stringify({
-    type: "fix-captions",
     captions,
-    bookmarks: [{ id: bookmarkId, captionIndex: 1, offset: 0, text: "꼬집어" }],
+    bookmarks: [{ id: bookmarkId, captionIdx: 1, offset: 0, text: "꼬집어" }],
   });
-  await host.getByText("Import AI result").click();
+  await host.getByText("Import JSON").click();
   await expect.poll(() => dialogs.at(-1)).toContain("Nothing imported");
   await expect(host.locator("[data-index='0']")).toContainText("꼬집어 봐");
 
   answer = JSON.stringify({
-    type: "fix-captions",
     captions,
     bookmarks: [
-      { id: bookmarkId, captionIndex: 1, offset: 3, text: "꼬집어" },
-      { captionIndex: 0, offset: 2, text: "줄", translation: "line" },
+      { id: bookmarkId, captionIdx: 1, offset: 3, text: "꼬집어" },
+      { captionIdx: 0, offset: 2, text: "줄", translation: "line" },
     ],
   });
   await host.getByTitle("Settings").click();
-  await host.getByText("Import AI result").click();
-  await expect.poll(() => dialogs.at(-1)).toContain("Replaced captions");
+  await host.getByText("Import JSON").click();
+  await expect
+    .poll(() => dialogs.at(-1))
+    .toContain("replaced the captions with 2 rows");
   await expect(host.locator("[data-index='2']")).toHaveCount(0);
   await expect(host.locator("[data-index='0']")).toHaveText(/새 줄/);
   await expect(

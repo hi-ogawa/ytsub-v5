@@ -67,18 +67,27 @@ Zamak is local-first. The user works on a copy of each video in their browser, a
 
 ### Through a Prompt
 
-The user copies a prompt from the caption panel's settings menu into a chat or an agent session. It carries one video as it is in the browser at that moment, with the same data whichever task it names. The video is one JSON object, and each other section has one JSON object per line:
+The user copies a prompt from the caption panel's settings menu into a chat or an agent session. It carries one video as it is in the browser at that moment, with the same data whichever task it names. The data is the video as **Export JSON** writes it, in the shape of the server's `importVideo`. The video is one JSON object, and each other section has one JSON object per line:
 
-- **Video**: `youtubeId`, `title`, `vssId1`, and `vssId2`.
+- **Video**: `youtubeId`, `title`, the channel, the `duration`, and the tracks `vssId1` and `vssId2` with their language codes.
 - **Caption Tracks**: the video's YouTube tracks that the app sees, each with its `vssId`, `language`, and `source`, which is `manual`, `asr` for auto-generated, or `translated`.
-- **Bookmarks**: all of the user's bookmarks in the video, with the fields above, an `id`, and a `captionIndex`, which is the `idx` of the bookmark's row.
+- **Bookmarks**: all of the user's bookmarks in the video, with the fields above, an `id`, and a `captionIdx`, which is the `idx` of the bookmark's row.
 - **Captions**: the current rows, with the fields above.
 
-Each task returns one JSON object, whose `type` names the task. The user pastes it into **Import AI result** in the same menu, and the app applies it to the video in the browser.
+Each task returns a change: one JSON object with `bookmarks`, and `captions` when the rows change, in the same shapes. It names only what changed:
+
+- A bookmark with an `id` changes only the fields it gives.
+- A bookmark without an `id` is new. With its `captionIdx` and `text`, the app finds where it starts in the row.
+- `captions` replaces all the rows, in order.
+- A bookmark left out stays as it is.
+
+The user pastes it into **Import JSON** in the same menu, and the app applies it to the video in the browser. The app checks each bookmark against its row first, and it rejects the whole change when an existing bookmark doesn't fit.
+
+**Import JSON** also reads a whole video, which has a `video` object, as **Export JSON** writes it. A whole video replaces the rows and bookmarks the way a pull does, so a bookmark left out is deleted. An agent with a shell can change an exported file with a script and return the whole file, which also works as the input of `importVideo`.
 
 ### Through the Server
 
-With the user's login, an agent reads a video with `videos/getFullSession` and writes changes back, as [Use the Server API](references/server-api.md) describes. A bookmark there points at its row by `captionId`, the row's server id, and that row's `idx` is the bookmark's `captionIndex`.
+With the user's login, an agent reads a video with `videos/getFullSession` and writes changes back, as [Use the Server API](references/server-api.md) describes. A bookmark there points at its row by `captionId`, the row's server id, and that row's `idx` is the bookmark's `captionIdx`.
 
 The three tasks can run on the server's data when the user asks for one without a prompt. Each task's page then describes how to write its result back to the server, unless the user asks for the JSON to import instead.
 

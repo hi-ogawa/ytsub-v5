@@ -6,8 +6,7 @@ Read the lines around each bookmark before filling it, because the sense, the Ha
 
 ```json
 {
-  "type": "fill-bookmarks",
-  "entries": [
+  "bookmarks": [
     {
       "id": "abc-123",
       "translation": "to be confused",
@@ -21,7 +20,7 @@ Read the lines around each bookmark before filling it, because the sense, the Ha
 - `id`: the bookmark's `id`
 - `translation`, `etymology`, `notes`: as [Vocab Fields](../vocab-fields.md) describes
 
-The app replaces these three fields of each bookmark in the result.
+The app changes only the fields each entry gives.
 
 ## Write the Result to the Server
 

@@ -29,24 +29,23 @@ One result covers about 150 captions at most, so a longer video takes several re
 
 ```json
 {
-  "type": "add-bookmarks",
-  "entries": [
+  "bookmarks": [
     {
-      "captionIndex": 4,
+      "captionIdx": 4,
       "text": "체중",
       "translation": "body weight",
       "etymology": "體重 / 体重",
       "notes": "몸무게 (.syn:native)"
     },
     {
-      "captionIndex": 12,
+      "captionIdx": 12,
       "text": "어이없다",
       "translation": "absurd, dumbfounded",
       "etymology": "",
       "notes": ""
     },
     {
-      "captionIndex": 20,
+      "captionIdx": 20,
       "text": "헤매듯",
       "translation": "as if wandering lost (헤매다)",
       "etymology": "",
@@ -56,13 +55,13 @@ One result covers about 150 captions at most, so a longer video takes several re
 }
 ```
 
-- `captionIndex`: the caption's `idx`
+- `captionIdx`: the caption's `idx`
 - `text`: an exact substring of that caption's `text1`
 - `translation`, `etymology`, `notes`: as [Vocab Fields](../vocab-fields.md) describes
 
-Before returning the result, check that each `text` is in the Korean of its `captionIndex` row, because an index that is off by one is easy to make and nothing else catches it.
+Before returning the result, check that each `text` is in the Korean of its `captionIdx` row, because an index that is off by one is easy to make and nothing else catches it.
 
-The app creates a bookmark for each entry. It skips an entry whose `captionIndex` is out of range or whose `text` isn't in that row's Korean, and lists the skipped entries.
+The app creates a bookmark for each entry where `text` first appears in its row, or updates the bookmark already there, so importing the same result twice adds nothing new. It skips an entry whose `captionIdx` is out of range or whose `text` isn't in that row's Korean, and lists the skipped entries.
 
 ## Write the Result to the Server
 

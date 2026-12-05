@@ -1,40 +1,26 @@
 import { Check, Copy, Download, ExternalLink } from "lucide-react";
 import { useState } from "react";
-import {
-  type AiTask,
-  AI_TASKS,
-  applyFixCaptionsResult,
-  makeAiPrompt,
-  parseAiResult,
-  convertAddBookmarksResult,
-} from "../lib/ai-prompt.ts";
-import type {
-  CaptionPanelRuntime,
-  CaptionSession,
-} from "../lib/caption-panel-runtime.ts";
+import { type AiTask, AI_TASKS, makeAiPrompt } from "../lib/ai-prompt.ts";
+import type { CaptionPanelRuntime } from "../lib/caption-panel-runtime.ts";
 import type { YouTubeCaptionTrack } from "../lib/youtube.ts";
 import { downloadText } from "../utils/download-text.ts";
 
 export function AiPromptCopy({
-  session,
+  runtime,
   tracks,
 }: {
-  session: CaptionSession;
+  runtime: CaptionPanelRuntime;
   tracks: YouTubeCaptionTrack[];
 }) {
   const [selected, setSelected] = useState<AiTask>(AI_TASKS[0].task);
   const [copied, setCopied] = useState(false);
-  const { youtubeId, title } = session.video;
+  const { youtubeId } = runtime;
 
   function getPrompt() {
-    return makeAiPrompt(selected, {
-      youtubeId,
-      title,
-      rows: session.rows,
-      bookmarks: session.bookmarks,
+    return makeAiPrompt({
+      task: selected,
+      data: runtime.toImportVideoInput(),
       tracks,
-      vssId1: session.vssId1,
-      vssId2: session.vssId2,
     });
   }
 
@@ -101,55 +87,4 @@ export function AiPromptCopy({
       </div>
     </div>
   );
-}
-
-/**
- * Applies a pasted AI result to the session and returns a summary for the
- * user. Throws when nothing was imported.
- */
-export async function importAiResult({
-  raw,
-  runtime,
-  session,
-}: {
-  raw: string;
-  runtime: CaptionPanelRuntime;
-  session: CaptionSession;
-}): Promise<string> {
-  const result = parseAiResult(raw);
-  switch (result.type) {
-    case "add-bookmarks": {
-      const { bookmarks, warnings } = convertAddBookmarksResult(
-        result.entries,
-        session.rows,
-      );
-      if (bookmarks.length > 0) {
-        await runtime.createBookmarks(bookmarks);
-      }
-      return (
-        `Created ${bookmarks.length} bookmarks` +
-        (warnings.length > 0
-          ? `\n\n${warnings.length} skipped:\n${warnings.join("\n")}`
-          : "")
-      );
-    }
-    case "fill-bookmarks": {
-      await runtime.updateBookmarks(result.entries);
-      return `Filled ${result.entries.length} bookmarks`;
-    }
-    case "fix-captions": {
-      const { captions, bookmarks, errors } = applyFixCaptionsResult(
-        result,
-        session.bookmarks,
-      );
-      if (errors.length > 0) {
-        throw new Error(
-          `Nothing imported. ${errors.length} bookmark problems:\n${errors.join("\n")}`,
-        );
-      }
-      const moved = session.bookmarks.length;
-      await runtime.updateSession({ rows: captions, bookmarks });
-      return `Replaced captions with ${captions.length} rows, moved ${moved} bookmarks, and added ${bookmarks.length - moved}`;
-    }
-  }
 }
