@@ -6,6 +6,7 @@ import {
   type ReviewStats,
   type StatsSource,
 } from "../lib/scheduling.ts";
+import { sum } from "../utils/math.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
 import { DayBarChart } from "./day-bar-chart.tsx";
 import { DeckBreadcrumb } from "./deck-breadcrumb.tsx";
@@ -171,8 +172,4 @@ function Retention({
       </p>
     </div>
   );
-}
-
-function sum(values: number[]) {
-  return values.reduce((total, value) => total + value, 0);
 }

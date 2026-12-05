@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { addCalendarDays } from "../utils/date.ts";
+import { sum } from "../utils/math.ts";
 
 interface Segment {
   label: string;
@@ -36,7 +38,7 @@ export function DayBarChart({
     offset: firstOffset + i,
     date: addCalendarDays(today, firstOffset + i),
     values,
-    total: values.reduce((total, value) => total + value, 0),
+    total: sum(values),
   }));
   const ticks = getTicks(Math.max(...bars.map((bar) => bar.total)));
   const top = ticks.at(-1)!;
@@ -203,10 +205,4 @@ function formatDay({ offset, date }: { offset: number; date: Date }) {
         month: "short",
         day: "numeric",
       });
-}
-
-function addCalendarDays(date: Date, days: number) {
-  const result = new Date(date);
-  result.setDate(result.getDate() + days);
-  return result;
 }
