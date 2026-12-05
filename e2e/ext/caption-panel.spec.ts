@@ -239,8 +239,6 @@ test("export downloads valid import.json", async ({ context }) => {
       channelName: "Billlie",
       channelId: "UCyc9sUCxELTDK9vELO5Fzeg",
       duration: 210,
-      language1: "ko",
-      language2: "en",
     },
     bookmarks: [],
   });

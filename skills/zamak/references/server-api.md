@@ -60,8 +60,6 @@ When the server doesn't have the video, `importVideo` creates it, so a new video
 
 Its `video` also needs `vssId1` and `vssId2`. For a video on the server, copy them from `getFullSession`. For a new video, take the ids of the tracks the rows were built from, as [Caption Track IDs](#caption-track-ids-vssid) describes. The app looks a track up by its exact id, so it can't match a guessed id to any of the video's tracks.
 
-Set `language1` and `language2` to the language code in each id, because the app derives them that way when it saves the video. The code is the part after `.t.` for a translated track, such as `en` for `a.ko.t.en`. Otherwise it is the part after the first dot, such as `en-US` for `.en-US` and `ko` for `.ko.FmoQciUtYSc`, where the last part identifies the track's own name.
-
 ### Caption Track IDs (vssId)
 
 A `vssId` names a YouTube caption track, and a video's `vssId1` and `vssId2` name the tracks its rows were built from.
