@@ -4,6 +4,7 @@ import {
   ChevronUp,
   CircleCheck,
   ExternalLink,
+  Undo2,
 } from "lucide-react";
 import {
   type RefCallback,
@@ -104,17 +105,29 @@ export function ReviewPage({
     staleTime: Infinity,
     gcTime: 0,
   });
+  const [undoableCardId, setUndoableCardId] = useState<string>();
   const [showBack, setShowBack] = useState(false);
   const { ref: playerElementRef, player } = useYouTubePlayer();
   const reviewMutation = useMutation({
     mutationFn: (input: { id: string; rating: Grade }) =>
       source.reviewCard(input),
     onMutate: () => player?.pauseVideo(),
-    onSuccess: (next) => {
+    onSuccess: (next, { id }) => {
       queryClient.setQueryData<ReviewQueueState>(queueQueryKey, next);
+      setUndoableCardId(id);
       setShowBack(false);
     },
   });
+  const undoMutation = useMutation({
+    mutationFn: (input: { id: string }) => source.undoReview(input),
+    onMutate: () => player?.pauseVideo(),
+    onSuccess: (next) => {
+      queryClient.setQueryData<ReviewQueueState>(queueQueryKey, next);
+      setUndoableCardId(undefined);
+      setShowBack(false);
+    },
+  });
+  const isPending = reviewMutation.isPending || undoMutation.isPending;
   const [textSize] = captionPanelPreferences.useValue("textSize");
 
   const queue = queueQuery.data;
@@ -128,10 +141,22 @@ export function ReviewPage({
       {renderHeader({
         backLink: { href: decksHref, title: "Review", label: "Back to decks" },
         status: queue && (
-          <ReviewCountsView
-            counts={queue.counts}
-            current={card && getCountKey(card.state)}
-          />
+          <>
+            {undoableCardId && (
+              <button
+                className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
+                title="Undo"
+                disabled={isPending}
+                onClick={() => undoMutation.mutate({ id: undoableCardId })}
+              >
+                <Undo2 className="size-4" />
+              </button>
+            )}
+            <ReviewCountsView
+              counts={queue.counts}
+              current={card && getCountKey(card.state)}
+            />
+          </>
         ),
       })}
       {queueQuery.error ? (
@@ -147,7 +172,7 @@ export function ReviewPage({
           storage={storage}
           showBack={showBack}
           onShowBack={() => setShowBack(true)}
-          isRating={reviewMutation.isPending}
+          isPending={isPending}
           onRate={(rating) => reviewMutation.mutate({ id: card.id, rating })}
           videoListHref={videoListHref}
           viewerHref={viewerHref}
@@ -212,7 +237,7 @@ function ReviewSession({
   storage,
   showBack,
   onShowBack,
-  isRating,
+  isPending,
   onRate,
   videoListHref,
   viewerHref,
@@ -224,7 +249,7 @@ function ReviewSession({
   storage: CaptionStorage;
   showBack: boolean;
   onShowBack: () => void;
-  isRating: boolean;
+  isPending: boolean;
   onRate: (rating: Grade) => void;
   videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
@@ -303,7 +328,7 @@ function ReviewSession({
           bookmark={bookmark}
           showBack={showBack}
           onShowBack={onShowBack}
-          isRating={isRating}
+          isPending={isPending}
           onRate={onRate}
           viewerHref={viewerHref}
         />
@@ -320,7 +345,7 @@ function ReviewCardView({
   bookmark,
   showBack,
   onShowBack,
-  isRating,
+  isPending,
   onRate,
   viewerHref,
 }: {
@@ -330,7 +355,7 @@ function ReviewCardView({
   bookmark: ExtensionBookmark;
   showBack: boolean;
   onShowBack: () => void;
-  isRating: boolean;
+  isPending: boolean;
   onRate: (rating: Grade) => void;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
@@ -349,13 +374,13 @@ function ReviewCardView({
           ...Object.fromEntries(
             RATINGS.map(({ rating, key }) => [
               key,
-              isRating ? undefined : () => onRate(rating),
+              isPending ? undefined : () => onRate(rating),
             ]),
           ),
           // Enter rates Good, the usual answer, with a key that is hard to miss
-          Enter: isRating ? undefined : () => onRate(Rating.Good),
+          Enter: isPending ? undefined : () => onRate(Rating.Good),
         }
-      : { Enter: isRating ? undefined : onShowAnswer },
+      : { Enter: isPending ? undefined : onShowAnswer },
   );
 
   return (
@@ -386,13 +411,13 @@ function ReviewCardView({
         {showBack ? (
           <RatingBar
             intervals={card.intervals}
-            disabled={isRating}
+            disabled={isPending}
             onRate={onRate}
           />
         ) : (
           <button
             className="h-12 w-full font-medium hover:bg-muted active:bg-muted disabled:opacity-50"
-            disabled={isRating}
+            disabled={isPending}
             onClick={onShowAnswer}
           >
             Show answer
