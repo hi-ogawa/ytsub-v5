@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link, useLoaderData, useSearchParams } from "react-router";
 import { BookmarksPage } from "../../components/bookmarks-page.tsx";
-import { DeckBreadcrumb } from "../../components/deck-breadcrumb.tsx";
 import { DeckPage } from "../../components/deck-page.tsx";
 import { DecksPage } from "../../components/decks-page.tsx";
 import { ReviewPage } from "../../components/review-page.tsx";
@@ -90,6 +89,28 @@ export function Component() {
     );
   }
 
+  if (page === "stats") {
+    return (
+      <div className="flex h-dvh flex-col">
+        <StatsPage
+          source={reviewSource}
+          deckId={deckId}
+          decksHref={getPageHref({ page: "decks" })}
+          deckHref={getPageHref({ page: "deck", deck: deckId })}
+          renderHeader={(parts) => (
+            <WebAppHeader
+              homeHref="/_preview"
+              decksHref={getPageHref({ page: "decks" })}
+              authenticated={false}
+              badge="preview"
+              {...parts}
+            />
+          )}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-dvh flex-col">
       <WebAppHeader
@@ -105,16 +126,7 @@ export function Component() {
             >
               Decks
             </Link>
-          ) : (
-            page === "stats" && (
-              <DeckBreadcrumb
-                source={reviewSource}
-                deckId={deckId}
-                decksHref={getPageHref({ page: "decks" })}
-                deckHref={getPageHref({ page: "deck", deck: deckId })}
-              />
-            )
-          )
+          ) : undefined
         }
       />
       <main className="flex-1 overflow-auto">
@@ -134,8 +146,6 @@ export function Component() {
             reviewHref={getReviewHref(deckId)}
             statsHref={getPageHref({ page: "stats", deck: deckId })}
           />
-        ) : page === "stats" ? (
-          <StatsPage source={reviewSource} deckId={deckId} />
         ) : (
           <WatchPreview
             storage={storage}

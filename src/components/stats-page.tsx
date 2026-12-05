@@ -8,14 +8,22 @@ import {
 } from "../lib/scheduling.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
 import { DayBarChart } from "./day-bar-chart.tsx";
+import { DeckBreadcrumb } from "./deck-breadcrumb.tsx";
 
 /** A deck's cards by state, the days they come due, and its recent reviews */
 export function StatsPage({
   source,
   deckId,
+  decksHref,
+  deckHref,
+  renderHeader,
 }: {
   source: StatsSource;
   deckId: string;
+  decksHref: string;
+  deckHref: string;
+  /** The host app's header, given the deck's path for its breadcrumb slot */
+  renderHeader: (parts: { breadcrumb: React.ReactNode }) => React.ReactNode;
 }) {
   const queries = createQueryUtils(source);
   // The day is part of the key, so the charts' dates always match their data
@@ -31,28 +39,43 @@ export function StatsPage({
   const isLoaded = stats && deck;
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-10 p-4 sm:p-8">
-      <div className="-mb-4">
-        <h1 className="text-2xl font-bold">Stats</h1>
-        {error && <p className="text-sm text-destructive">{String(error)}</p>}
-        {!isLoaded && !error && (
-          <p className="text-sm text-muted-foreground">Loading…</p>
-        )}
-        {isLoaded && <CardTotal counts={stats.cards.counts} />}
-      </div>
-      {isLoaded && (
-        <>
-          <DueChart due={stats.cards.due} today={today} />
-          <div>
-            <ReviewChart days={stats.reviews.days} today={today} />
-            <Retention
-              retention={stats.reviews.retention}
-              desiredRetention={deck.options.desiredRetention}
-            />
+    <>
+      {renderHeader({
+        breadcrumb: (
+          <DeckBreadcrumb
+            deckName={deck?.name}
+            decksHref={decksHref}
+            deckHref={deckHref}
+          />
+        ),
+      })}
+      <main className="flex-1 overflow-auto">
+        <div className="mx-auto flex max-w-5xl flex-col gap-10 p-4 sm:p-8">
+          <div className="-mb-4">
+            <h1 className="text-2xl font-bold">Stats</h1>
+            {error && (
+              <p className="text-sm text-destructive">{String(error)}</p>
+            )}
+            {!isLoaded && !error && (
+              <p className="text-sm text-muted-foreground">Loading…</p>
+            )}
+            {isLoaded && <CardTotal counts={stats.cards.counts} />}
           </div>
-        </>
-      )}
-    </div>
+          {isLoaded && (
+            <>
+              <DueChart due={stats.cards.due} today={today} />
+              <div>
+                <ReviewChart days={stats.reviews.days} today={today} />
+                <Retention
+                  retention={stats.reviews.retention}
+                  desiredRetention={deck.options.desiredRetention}
+                />
+              </div>
+            </>
+          )}
+        </div>
+      </main>
+    </>
   );
 }
 
