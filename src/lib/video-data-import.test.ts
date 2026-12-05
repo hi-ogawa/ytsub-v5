@@ -70,7 +70,10 @@ test("fills an existing bookmark and keeps fields it doesn't give", () => {
 
 test("adds a new bookmark at the first match in its row", () => {
   const { update, summary } = apply({
-    bookmarks: [{ captionIdx: 0, text: "생겼다", translation: "appeared" }],
+    bookmarks: [
+      { id: "b1" },
+      { captionIdx: 0, text: "생겼다", translation: "appeared" },
+    ],
   });
   expect(update.bookmarks?.[1]).toMatchObject({
     text: "생겼다",
@@ -86,7 +89,10 @@ test("adds a new bookmark at the first match in its row", () => {
 
 test("updates instead of duplicating a new bookmark at an existing one's place", () => {
   const { update, summary } = apply({
-    bookmarks: [{ captionIdx: 0, text: "쌍거풀", translation: "revised" }],
+    bookmarks: [
+      { id: "b1" },
+      { captionIdx: 0, text: "쌍거풀", translation: "revised" },
+    ],
   });
   expect(update.bookmarks).toEqual([{ ...BOOKMARK, translation: "revised" }]);
   expect(summary).toBe("Imported: updated 1 bookmarks");
@@ -94,7 +100,7 @@ test("updates instead of duplicating a new bookmark at an existing one's place",
 
 test("skips a new bookmark whose text isn't in its row", () => {
   const { update, summary } = apply({
-    bookmarks: [{ captionIdx: 0, text: "없다" }],
+    bookmarks: [{ id: "b1" }, { captionIdx: 0, text: "없다" }],
   });
   expect(update.bookmarks).toEqual([BOOKMARK]);
   expect(summary).toContain("1 skipped");
@@ -128,9 +134,29 @@ test("replaces the rows and moves a bookmark to its new row", () => {
   ]);
 });
 
-test("rejects new rows that leave out an existing bookmark", () => {
-  expect(() => apply({ captions: CAPTIONS, bookmarks: [] })).toThrow(
-    '"쌍거풀" (b1) is missing',
+test("keeps an unlisted bookmark that a new entry repeats", () => {
+  const { update, summary } = apply({
+    bookmarks: [{ captionIdx: 0, text: "쌍거풀" }],
+  });
+  expect(update.bookmarks).toEqual([BOOKMARK]);
+  expect(summary).toBe("Imported: updated 1 bookmarks");
+});
+
+test("removes a bookmark the list leaves out", () => {
+  const { update, summary } = apply({ bookmarks: [] });
+  expect(update.bookmarks).toEqual([]);
+  expect(summary).toBe("Imported: removed 1 bookmarks");
+});
+
+test("keeps the bookmarks when the change has no list", () => {
+  const { update, summary } = apply({});
+  expect(update.bookmarks).toBeUndefined();
+  expect(summary).toBe("Nothing changed");
+});
+
+test("rejects new rows without the bookmarks to place on them", () => {
+  expect(() => apply({ captions: CAPTIONS })).toThrow(
+    '"captions" needs "bookmarks", to place each bookmark on the new rows',
   );
 });
 

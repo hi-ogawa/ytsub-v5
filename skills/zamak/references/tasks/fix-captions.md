@@ -36,7 +36,7 @@ When the user also asks for vocabulary, pick it from the new rows as [Add bookma
 
 When the user asks for Add bookmarks after this result, pick from its `captions`, because the rows in the prompt are out of date. Each `captionIdx` is then a position in those `captions`, and the user has to import this result before the new one.
 
-The app replaces all caption rows with the result's, moves each existing bookmark to its new position, and adds the new ones. It rejects the whole result if any existing bookmark is missing or any entry's `text` isn't at its `offset`.
+The app replaces all caption rows with the result's, moves each existing bookmark to its new position, and adds the new ones. It deletes an existing bookmark left out, and rejects the whole result if any entry's `text` isn't at its `offset`.
 
 ## Write the Result to the Server
 

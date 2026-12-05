@@ -5,10 +5,9 @@ import type { ExtensionBookmark } from "./extension-bookmarks.ts";
 import { IMPORT_VIDEO_INPUT_SCHEMA } from "./video-data.ts";
 
 /**
- * A change names only what changed, in the shapes of `importVideo`, so a whole
- * exported video is a change that names everything. A bookmark with an id
- * updates the fields given, one without an id is new, and `captions` replaces
- * all the rows.
+ * A change in the shapes of `importVideo`, where each list given replaces the
+ * old one and a list left out stays. A bookmark with an id updates the fields
+ * given, and one without an id is new.
  */
 const VIDEO_CHANGE_SCHEMA = z.object({
   // The video it is for, and the tracks the new rows come from
@@ -37,18 +36,14 @@ const VIDEO_CHANGE_SCHEMA = z.object({
         notes: z.string().optional(),
       }),
     )
-    .optional()
-    .default([]),
+    .optional(),
 });
 
 type VideoChange = z.output<typeof VIDEO_CHANGE_SCHEMA>;
 
-type ChangeBookmark = VideoChange["bookmarks"][number];
+type ChangeBookmark = NonNullable<VideoChange["bookmarks"]>[number];
 
-/**
- * Applies pasted video data to the session. A bookmark the data leaves out is
- * kept, so importing never deletes one. Throws when nothing can be imported.
- */
+/** Applies pasted video data to the session. Throws when nothing can be imported. */
 export function applyVideoData({
   raw,
   session,
@@ -90,9 +85,23 @@ function applyChange({
       `"video" changes the caption tracks, so it needs "captions"`,
     );
   }
-  const rows = change.captions
-    ? change.captions.map((c, i) => toRow(c, i))
-    : session.rows;
+  if (!change.bookmarks) {
+    // New rows leave the existing bookmarks' places meaningless.
+    if (change.captions && session.bookmarks.length > 0) {
+      throw new Error(
+        `"captions" needs "bookmarks", to place each bookmark on the new rows`,
+      );
+    }
+    return {
+      update: change.captions
+        ? { ...pickTracks(change), rows: change.captions.map(toRow) }
+        : {},
+      summary: change.captions
+        ? `Imported: replaced the captions with ${change.captions.length} rows`
+        : "Nothing changed",
+    };
+  }
+  const rows = change.captions ? change.captions.map(toRow) : session.rows;
   const errors: string[] = [];
   const skipped: string[] = [];
   const existing = new Map(session.bookmarks.map((b) => [b.id, b]));
@@ -120,12 +129,11 @@ function applyChange({
         errors.push(placed);
         continue;
       }
-      results.set(bookmark.id, {
-        ...bookmark,
-        ...placed,
-        ...pickVocabFields(entry),
-      });
-      updated++;
+      const fields = pickVocabFields(entry);
+      results.set(bookmark.id, { ...bookmark, ...placed, ...fields });
+      if (moves || Object.keys(fields).length > 0) {
+        updated++;
+      }
       continue;
     }
     if (entry.id) {
@@ -151,8 +159,9 @@ function applyChange({
       skipped.push(placed);
       continue;
     }
-    // Importing the same result twice would otherwise add every pick again.
-    // New rows leave the existing bookmarks' old places meaningless.
+    // A new entry at an existing bookmark's place is that bookmark, which
+    // keeps its id when a result repeats the picks of an earlier one. New
+    // rows leave the existing bookmarks' old places meaningless.
     const candidates = change.captions
       ? [...results.values()]
       : [...results.values(), ...session.bookmarks];
@@ -181,20 +190,8 @@ function applyChange({
     added++;
   }
 
-  // Rows that change take every existing bookmark with them, so each one
-  // needs its new place.
-  const bookmarks: ExtensionBookmark[] = [];
-  for (const bookmark of session.bookmarks) {
-    const result = results.get(bookmark.id);
-    if (result) {
-      bookmarks.push(result);
-    } else if (change.captions) {
-      errors.push(`"${bookmark.text}" (${bookmark.id}) is missing`);
-    } else {
-      bookmarks.push(bookmark);
-    }
-  }
-  bookmarks.push(...[...results.values()].filter((b) => !existing.has(b.id)));
+  const bookmarks = [...results.values()];
+  const removed = session.bookmarks.filter((b) => !results.has(b.id)).length;
 
   if (errors.length > 0) {
     throw new Error(
@@ -206,20 +203,28 @@ function applyChange({
     change.captions && `replaced the captions with ${rows.length} rows`,
     updated > 0 && `updated ${updated} bookmarks`,
     added > 0 && `added ${added} bookmarks`,
+    removed > 0 && `removed ${removed} bookmarks`,
   ].filter(Boolean);
   const summary =
     (parts.length > 0 ? `Imported: ${parts.join(", ")}` : "Nothing changed") +
     (skipped.length > 0
       ? `\n\n${skipped.length} skipped:\n${skipped.join("\n")}`
       : "");
-  const tracks = change.video && {
-    vssId1: change.video.vssId1,
-    vssId2: change.video.vssId2,
-  };
   return {
-    update: change.captions ? { ...tracks, rows, bookmarks } : { bookmarks },
+    update: change.captions
+      ? { ...pickTracks(change), rows, bookmarks }
+      : { bookmarks },
     summary,
   };
+}
+
+function pickTracks(change: VideoChange) {
+  return (
+    change.video && {
+      vssId1: change.video.vssId1,
+      vssId2: change.video.vssId2,
+    }
+  );
 }
 
 function toRow(

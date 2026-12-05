@@ -99,14 +99,14 @@ type VideoData = {
 };
 ```
 
-A change names only what changed. **Import video data** takes one, and each task returns one:
+A change gives the lists that change. Each list it gives replaces the old one, and a list it leaves out stays. **Import video data** takes one, and each task returns one:
 
 ```ts
 type VideoChange = {
   video?: { youtubeId?: string; vssId1: string; vssId2: string }; // only with captions
   captions?: { begin: number; end: number; text1: string; text2: string }[]; // replaces all the rows, in order
-  bookmarks: {
-    id?: string; // changes only the fields given; without it, the bookmark is new
+  bookmarks?: {
+    id?: string; // changes only the fields given, so { id } keeps it as it is; without it, the bookmark is new
     captionIdx?: number; // needed with text for a new bookmark
     text?: string;
     side?: number; // 0 when left out
@@ -114,11 +114,11 @@ type VideoChange = {
     translation?: string;
     etymology?: string;
     notes?: string;
-  }[]; // a bookmark left out stays as it is
+  }[]; // every bookmark to keep, so a bookmark left out is deleted
 };
 ```
 
-The app checks each bookmark against its row and rejects the whole change when an existing bookmark doesn't fit. A whole exported video is a change that names everything, so an agent with a shell can edit one with a script and return it whole. A file whose `youtubeId` belongs to another video is rejected. Importing never deletes a bookmark, unlike `importVideo`, which replaces the server's bookmarks with the ones it's given.
+A new bookmark at the place of an existing one is that bookmark, so repeating a pick keeps its `id`. The app checks each bookmark against its row and rejects the whole change when an existing bookmark isn't where its `text` and `offset` say, or when an `id` isn't the video's. New `captions` need `bookmarks`, to place each bookmark on the new rows. A whole exported video is a change that gives every list, so an agent with a shell can edit one with a script and return it whole, the same way as with `importVideo`. A file whose `youtubeId` belongs to another video is rejected.
 
 ### Through a Prompt
 

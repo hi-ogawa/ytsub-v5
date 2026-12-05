@@ -30,6 +30,7 @@ One result covers about 150 captions at most, so a longer video takes several re
 ```json
 {
   "bookmarks": [
+    { "id": "abc-123" },
     {
       "captionIdx": 4,
       "text": "체중",
@@ -55,13 +56,14 @@ One result covers about 150 captions at most, so a longer video takes several re
 }
 ```
 
+- `id`: one entry for each bookmark the video already has, because the app deletes a bookmark left out
 - `captionIdx`: the caption's `idx`
 - `text`: an exact substring of that caption's `text1`
 - `translation`, `etymology`, `notes`: as [Vocab Fields](../vocab-fields.md) describes
 
 Before returning the result, check that each `text` is in the Korean of its `captionIdx` row, because an index that is off by one is easy to make and nothing else catches it.
 
-The app creates a bookmark for each entry where `text` first appears in its row, or updates the bookmark already there, so importing the same result twice adds nothing new. It skips an entry whose `captionIdx` is out of range or whose `text` isn't in that row's Korean, and lists the skipped entries.
+The app creates a bookmark for each entry where `text` first appears in its row, or updates the bookmark already there, so importing the same result twice adds nothing new. A result after the first repeats the picks of the earlier ones, because the user has imported them and the app would otherwise delete them. It skips an entry whose `captionIdx` is out of range or whose `text` isn't in that row's Korean, and lists the skipped entries.
 
 ## Write the Result to the Server
 
