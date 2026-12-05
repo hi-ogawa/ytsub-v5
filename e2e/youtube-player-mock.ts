@@ -120,7 +120,9 @@ function installIframeApi() {
         // YT.PlayerState: PLAYING 1, PAUSED 2, UNSTARTED -1
         return record.isPlaying ? 1 : record.playCount > 0 ? 2 : -1;
       }
-      destroy() {}
+      destroy() {
+        record.isPlaying = false;
+      }
     },
   };
   youtubeWindow.onYouTubeIframeAPIReady();

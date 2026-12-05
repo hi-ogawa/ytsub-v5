@@ -59,8 +59,8 @@ test("review cards from two videos from the deck list", async ({
   await expectReviewCounts(header, { new: 2, learning: 0, review: 0 });
   await expect(page.getByText(bookmark.text, { exact: true })).toBeVisible();
 
-  // A reveal before the player is ready, as on a phone right after the review
-  // opens, shows the back at once and plays the line when the player arrives
+  // The reveal shows the back at once and creates the player, which plays the
+  // line once it's ready
   await page.getByRole("button", { name: "Show answer" }).click();
   await expect(page.getByText(bookmark.translation)).toBeVisible();
   expect(await player.getPlayCount()).toBe(0);
@@ -95,19 +95,19 @@ test("review cards from two videos from the deck list", async ({
   ]);
 
   // Easy graduates a new card past today. The next card is from another
-  // video, which gets its own player and plays on the reveal.
+  // video, whose player the reveal creates.
   await page.getByRole("button", { name: "Easy" }).click();
-  // The rating stops the line that was playing
+  // Leaving the back stops the line that was playing
   await expect.poll(() => player.getIsPlaying()).toBe(false);
   await expect(
     page.getByText(otherBookmark.text, { exact: true }),
   ).toBeVisible();
-  await player.makeReady();
-  expect(await player.getVideoId()).toBe(OTHER_YOUTUBE_ID);
   // k does nothing on the front, and Enter shows the answer
   await page.keyboard.press("k");
   await page.keyboard.press("Enter");
   await expect(page.getByText(otherBookmark.translation)).toBeVisible();
+  await player.makeReady();
+  expect(await player.getVideoId()).toBe(OTHER_YOUTUBE_ID);
   await expect.poll(() => player.getPlayCount()).toBe(3);
 
   // Enter rates Good, which keeps a new card learning, so it comes back

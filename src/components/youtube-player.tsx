@@ -56,7 +56,7 @@ export function loadYoutubeIframeApi(): Promise<YouTubeIframeApi["YT"]> {
 /**
  * A player that lives as long as the element its ref is attached to. Only the
  * first render's options are used, so a caller switches videos by rendering a
- * new element, such as under a new `key`.
+ * new element.
  */
 export function useYouTubePlayer(options: {
   youtubeId: string;
