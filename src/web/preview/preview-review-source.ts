@@ -6,8 +6,8 @@ import {
   type DeckSource,
   type DeckStats,
   getCountKey,
-  type QueueCard,
-  type QueueResponse,
+  type ReviewCard,
+  type ReviewQueueState,
   type RatingIntervals,
   type ReviewCounts,
   type ReviewSource,
@@ -36,7 +36,7 @@ const DEFAULT_STATS: DeckStats = {
   },
 };
 
-type FixtureCard = Omit<QueueCard, "intervals"> & { step: number };
+type FixtureCard = Omit<ReviewCard, "intervals"> & { step: number };
 
 type FixtureDeck = DeckEdit & { queue: FixtureCard[] };
 
@@ -116,7 +116,7 @@ export async function createPreviewReviewSource(options: {
     return deck;
   }
 
-  function getResponse(queue: FixtureCard[]): QueueResponse {
+  function getQueueState(queue: FixtureCard[]): ReviewQueueState {
     const counts: ReviewCounts = { new: 0, learning: 0, review: 0 };
     for (const card of queue) {
       counts[getCountKey(card.state)]++;
@@ -133,7 +133,7 @@ export async function createPreviewReviewSource(options: {
       items: decks.map(({ id, name, queue }) => ({
         id,
         name,
-        counts: getResponse(queue).counts,
+        counts: getQueueState(queue).counts,
       })),
     }),
     createDeck: async ({ name }) => {
@@ -144,7 +144,7 @@ export async function createPreviewReviewSource(options: {
     },
     getDeck: async ({ id }) => {
       const { name, options, queue } = findDeck(id);
-      return { id, name, options, counts: getResponse(queue).counts };
+      return { id, name, options, counts: getQueueState(queue).counts };
     },
     updateDeck: async ({ id, name, options }) => {
       await delay();
@@ -158,7 +158,7 @@ export async function createPreviewReviewSource(options: {
     },
     getQueue: async ({ deckId }) => {
       await delay();
-      return getResponse(findDeck(deckId).queue);
+      return getQueueState(findDeck(deckId).queue);
     },
     reviewCard: async ({ id, rating }) => {
       await delay();
@@ -171,13 +171,13 @@ export async function createPreviewReviewSource(options: {
       if (next) {
         queue.splice(Math.min(3, queue.length), 0, next);
       }
-      return getResponse(queue);
+      return getQueueState(queue);
     },
     getStats: async ({ id }) => {
       if (id === "default") {
         return DEFAULT_STATS;
       }
-      const { counts } = getResponse(findDeck(id).queue);
+      const { counts } = getQueueState(findDeck(id).queue);
       const due = Array.from({ length: STATS_DAYS }, () => 0);
       due[0] = counts.learning + counts.review;
       return {

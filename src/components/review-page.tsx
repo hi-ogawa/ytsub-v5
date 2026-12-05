@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
   ChevronUp,
@@ -26,8 +26,8 @@ import {
 } from "../lib/extension-bookmarks.ts";
 import {
   getCountKey,
-  type QueueCard,
-  type QueueResponse,
+  type ReviewCard,
+  type ReviewQueueState,
   type RatingIntervals,
   type ReviewSource,
 } from "../lib/scheduling.ts";
@@ -95,26 +95,27 @@ export function ReviewPage({
     status: React.ReactNode;
   }) => React.ReactNode;
 }) {
+  const queryClient = useQueryClient();
+  const queueQueryKey = ["review", "queue", deckId];
   const queueQuery = useQuery({
-    queryKey: ["review", "queue", deckId],
+    queryKey: queueQueryKey,
     queryFn: () => source.getQueue({ deckId }),
     staleTime: Infinity,
     gcTime: 0,
   });
-  const [reviewed, setReviewed] = useState<QueueResponse>();
   const [showBack, setShowBack] = useState(false);
   const reviewMutation = useMutation({
     mutationFn: (input: { id: string; rating: Grade }) =>
       source.reviewCard(input),
     onSuccess: (next) => {
-      setReviewed(next);
+      queryClient.setQueryData<ReviewQueueState>(queueQueryKey, next);
       setShowBack(false);
     },
   });
   const [textSize] = captionPanelPreferences.useValue("textSize");
 
-  const response = reviewed ?? queueQuery.data;
-  const card = response?.card;
+  const queue = queueQuery.data;
+  const card = queue?.card;
 
   return (
     <div
@@ -123,16 +124,16 @@ export function ReviewPage({
     >
       {renderHeader({
         backLink: { href: decksHref, title: "Review", label: "Back to decks" },
-        status: response && (
+        status: queue && (
           <ReviewCountsView
-            counts={response.counts}
+            counts={queue.counts}
             current={card && getCountKey(card.state)}
           />
         ),
       })}
       {queueQuery.error ? (
         <ReviewMessage error>{String(queueQuery.error)}</ReviewMessage>
-      ) : !response ? (
+      ) : !queue ? (
         <ReviewMessage>Loading…</ReviewMessage>
       ) : card?.youtubeId ? (
         <ReviewSession
@@ -209,7 +210,7 @@ function ReviewSession({
   videoListHref,
   viewerHref,
 }: {
-  card: QueueCard;
+  card: ReviewCard;
   youtubeId: string;
   storage: CaptionStorage;
   showBack: boolean;
@@ -287,7 +288,7 @@ function ReviewSession({
           </span>
         </ReviewMessage>
       ) : (
-        <ReviewCard
+        <ReviewCardView
           card={card}
           runtime={runtime}
           player={player}
@@ -305,7 +306,7 @@ function ReviewSession({
 }
 
 /** The front or back of a card whose bookmark is on this device */
-function ReviewCard({
+function ReviewCardView({
   card,
   runtime,
   player,
@@ -317,7 +318,7 @@ function ReviewCard({
   onRate,
   viewerHref,
 }: {
-  card: QueueCard;
+  card: ReviewCard;
   runtime: CaptionPanelRuntime;
   player?: YouTubeEmbedPlayer;
   session: CaptionSession;

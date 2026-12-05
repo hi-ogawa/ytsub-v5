@@ -27,10 +27,11 @@ export type ReviewCounts = { new: number; learning: number; review: number };
 export type RatingIntervals = Record<Grade, number>;
 
 /**
- * A card in the review queue, pointing at its bookmark in the local session.
- * Its video is null when the bookmark is gone from the server.
+ * The card under review, pointing at its bookmark in the local session, with
+ * the interval each rating would schedule. Its video is null when the bookmark
+ * is gone from the server.
  */
-export type QueueCard = {
+export type ReviewCard = {
   id: string;
   bookmarkId: string;
   youtubeId: string | null;
@@ -39,7 +40,7 @@ export type QueueCard = {
 };
 
 /** The next card, absent once today's queue is finished, with today's counts */
-export type QueueResponse = { card?: QueueCard; counts: ReviewCounts };
+export type ReviewQueueState = { card?: ReviewCard; counts: ReviewCounts };
 
 export type DeckSummary = { id: string; name: string; counts: ReviewCounts };
 
@@ -131,8 +132,8 @@ export interface StatsSource {
  * anything.
  */
 export interface ReviewSource {
-  getQueue(input: { deckId: string }): Promise<QueueResponse>;
-  reviewCard(input: { id: string; rating: Grade }): Promise<QueueResponse>;
+  getQueue(input: { deckId: string }): Promise<ReviewQueueState>;
+  reviewCard(input: { id: string; rating: Grade }): Promise<ReviewQueueState>;
 }
 
 /** The count a card in this state belongs to, where relearning counts as learning */
