@@ -73,6 +73,10 @@ function installIframeApi() {
       private currentTime: number;
 
       constructor(element: HTMLElement, options: YouTubePlayerOptions) {
+        // As the real API does, which leaves the app with no player
+        if ("videoId" in options && options.videoId === undefined) {
+          throw new Error("Invalid video id");
+        }
         this.element = element;
         this.videoId = options.videoId;
         this.currentTime = options.playerVars?.start ?? 0;
