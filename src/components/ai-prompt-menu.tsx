@@ -4,6 +4,7 @@ import { type AiTask, AI_TASKS, makeAiPrompt } from "../lib/ai-prompt.ts";
 import type { CaptionPanelRuntime } from "../lib/caption-panel-runtime.ts";
 import type { YouTubeCaptionTrack } from "../lib/youtube.ts";
 import { downloadText } from "../utils/download-text.ts";
+import { DropdownMenuItem } from "./ui/dropdown-menu.tsx";
 
 export function AiPromptCopy({
   runtime,
@@ -39,8 +40,8 @@ export function AiPromptCopy({
   }
 
   return (
-    <div className="px-2 py-1.5">
-      <label className="mb-1 block text-sm text-muted-foreground flex items-center gap-1">
+    <div>
+      <label className="flex items-center gap-1 px-2 pt-1.5 pb-1 text-sm text-muted-foreground">
         AI prompt{" "}
         <a
           href="https://github.com/hi-ogawa/ytsub-v5/blob/main/skills/zamak/SKILL.md"
@@ -52,7 +53,7 @@ export function AiPromptCopy({
           <ExternalLink className="size-3.5" />
         </a>
       </label>
-      <div className="flex gap-1">
+      <div className="flex items-center gap-1 pl-2">
         <select
           className="min-w-0 flex-1 rounded border bg-background px-1 py-0.5 text-sm"
           value={selected}
@@ -64,26 +65,30 @@ export function AiPromptCopy({
             </option>
           ))}
         </select>
-        <button
-          type="button"
-          className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted"
-          title="Copy prompt"
-          onClick={copyPrompt}
-        >
-          {copied ? (
-            <Check className="size-4 text-green-500" />
-          ) : (
-            <Copy className="size-4" />
-          )}
-        </button>
-        <button
-          type="button"
-          className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted"
-          title="Download prompt"
-          onClick={downloadPrompt}
-        >
-          <Download className="size-4" />
-        </button>
+        <div className="flex shrink-0">
+          <DropdownMenuItem
+            title="Copy prompt"
+            aria-label="Copy prompt"
+            onSelect={(event) => {
+              // Stays open so the check mark shows
+              event.preventDefault();
+              copyPrompt();
+            }}
+          >
+            {copied ? (
+              <Check className="size-4 text-green-500" />
+            ) : (
+              <Copy className="size-4" />
+            )}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            title="Download prompt"
+            aria-label="Download prompt"
+            onSelect={downloadPrompt}
+          >
+            <Download className="size-4" />
+          </DropdownMenuItem>
+        </div>
       </div>
     </div>
   );
