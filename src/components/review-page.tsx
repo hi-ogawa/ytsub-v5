@@ -330,7 +330,11 @@ function ReviewCard({
     onRate(rating);
   }
 
-  useKeyboardShortcuts(showBack ? { k: () => runtime.togglePlay() } : {});
+  useKeyboardShortcuts(
+    showBack
+      ? { k: () => runtime.togglePlay() }
+      : { Space: isRating ? undefined : onShowAnswer },
+  );
 
   return (
     <div

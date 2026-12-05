@@ -103,9 +103,9 @@ test("review cards from two videos from the deck list", async ({
   await expect
     .poll(async () => (await player.getLastCue())?.videoId)
     .toBe(OTHER_YOUTUBE_ID);
-  // k does nothing on the front
+  // k does nothing on the front, and Space shows the answer
   await page.keyboard.press("k");
-  await page.getByRole("button", { name: "Show answer" }).click();
+  await page.keyboard.press("Space");
   await expect(page.getByText(otherBookmark.translation)).toBeVisible();
   expect(await player.getPlayCount()).toBe(3);
 
