@@ -12,6 +12,7 @@ Follow [Pair a Video's Captions](../pair-captions.md). Run "Fetch and Assess" to
 
 ```json
 {
+  "video": { "vssId1": "a.ko", "vssId2": ".en" },
   "captions": [{ "begin": 1.2, "end": 3.4, "text1": "...", "text2": "..." }],
   "bookmarks": [
     { "id": "...", "captionIdx": 5, "offset": 3, "text": "쌍꺼풀" },
@@ -27,6 +28,7 @@ Follow [Pair a Video's Captions](../pair-captions.md). Run "Fetch and Assess" to
 }
 ```
 
+- `video`: the ids of the tracks that `text1` and `text2` were built from, as [Create a video](create-video.md) describes. The app keeps its own ids for any left out.
 - `captions`: the rows of `captions.json` in order, with `begin` and `end` in seconds
 - `bookmarks`: the `bookmarks.json` that passed the offset check, one entry for each existing bookmark, with `id`, `captionIdx`, `offset`, and `text`. `text` is the word as it reads now, which differs from before when the fix changed it. The app keeps its own `translation`, `etymology`, and `notes` for these bookmarks, so leave them out.
 

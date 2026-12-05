@@ -78,12 +78,12 @@ Each task returns a change: one JSON object with `bookmarks`, and `captions` whe
 
 - A bookmark with an `id` changes only the fields it gives.
 - A bookmark without an `id` is new. With its `captionIdx` and `text`, the app finds where it starts in the row.
-- `captions` replaces all the rows, in order.
+- `captions` replaces all the rows, in order. A `video` with `vssId1` and `vssId2` can come with it, naming the tracks the new rows were built from.
 - A bookmark left out stays as it is.
 
 The user pastes it into **Import video data** in the same menu, and the app applies it to the video in the browser. The app checks each bookmark against its row first, and it rejects the whole change when an existing bookmark doesn't fit.
 
-**Import video data** also reads a whole video, which has a `video` object, as **Export video data** writes it. A whole video replaces the rows and bookmarks the way a pull does, so a bookmark left out is deleted. An agent with a shell can change an exported file with a script and return the whole file, which also works as the input of `importVideo`.
+**Import video data** also reads a whole video, whose `video` has the `youtubeId`, as **Export video data** writes it. A whole video replaces the rows and bookmarks the way a pull does, so a bookmark left out is deleted. An agent with a shell can change an exported file with a script and return the whole file, which also works as the input of `importVideo`.
 
 ### Through the Server
 

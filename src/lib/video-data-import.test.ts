@@ -155,6 +155,23 @@ test("checks an English-side bookmark against text2", () => {
   });
 });
 
+test("takes new caption tracks with new rows", () => {
+  const { update } = apply({
+    video: { vssId1: ".ko" },
+    captions: CAPTIONS,
+    bookmarks: [{ id: "b1", captionIdx: 1, offset: 4, text: "쌍꺼풀" }],
+  });
+  expect(update.vssId1).toBe(".ko");
+  expect(update.vssId2).toBeUndefined();
+  expect(update.rows).toHaveLength(2);
+});
+
+test("rejects caption tracks without new rows", () => {
+  expect(() => apply({ video: { vssId1: ".ko" } })).toThrow(
+    '"video" changes the caption tracks, so it needs "captions"',
+  );
+});
+
 test("replaces the whole video and removes bookmarks it leaves out", () => {
   const { update, summary } = apply({
     video: {

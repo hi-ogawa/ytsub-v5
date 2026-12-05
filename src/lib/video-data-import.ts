@@ -10,6 +10,11 @@ import { IMPORT_VIDEO_INPUT_SCHEMA } from "./video-data.ts";
  * `captions` replaces all the rows.
  */
 const VIDEO_CHANGE_SCHEMA = z.object({
+  // The tracks the new rows come from
+  video: IMPORT_VIDEO_INPUT_SCHEMA.shape.video
+    .pick({ vssId1: true, vssId2: true })
+    .partial()
+    .optional(),
   // Rows replace the old ones in order, so `idx` can be left out.
   captions: z
     .array(
@@ -40,9 +45,10 @@ type VideoChange = z.output<typeof VIDEO_CHANGE_SCHEMA>;
 type ChangeBookmark = VideoChange["bookmarks"][number];
 
 /**
- * Applies pasted video data to the session. A file with a `video` object is a
- * whole video and replaces the session's rows and bookmarks, the way a pull
- * does. A file without one is a change. Throws when nothing can be imported.
+ * Applies pasted video data to the session. A file whose `video` names a
+ * `youtubeId` is a whole video and replaces the session's rows and bookmarks,
+ * the way a pull does. Any other file is a change. Throws when nothing can be
+ * imported.
  */
 export function applyVideoData({
   raw,
@@ -52,26 +58,22 @@ export function applyVideoData({
   session: CaptionSession;
 }): { update: Partial<CaptionSession>; summary: string } {
   const json = JSON.parse(extractJson(raw));
-  if (json?.video) {
+  if (json?.video?.youtubeId !== undefined) {
     const data = IMPORT_VIDEO_INPUT_SCHEMA.parse(json);
     if (data.video.youtubeId !== session.video.youtubeId) {
       throw new Error(
         `The file is for video ${data.video.youtubeId}, not ${session.video.youtubeId}`,
       );
     }
-    const { update, summary } = applyChange({
+    return applyChange({
       session,
-      change: { captions: data.captions, bookmarks: data.bookmarks },
+      change: {
+        video: { vssId1: data.video.vssId1, vssId2: data.video.vssId2 },
+        captions: data.captions,
+        bookmarks: data.bookmarks,
+      },
       replaceBookmarks: true,
     });
-    return {
-      update: {
-        ...update,
-        vssId1: data.video.vssId1,
-        vssId2: data.video.vssId2,
-      },
-      summary,
-    };
   }
   return applyChange({
     session,
@@ -100,6 +102,12 @@ function applyChange({
   change: VideoChange;
   replaceBookmarks: boolean;
 }): { update: Partial<CaptionSession>; summary: string } {
+  // Track ids without new rows would mislabel the old ones.
+  if (change.video && !change.captions) {
+    throw new Error(
+      `"video" changes the caption tracks, so it needs "captions"`,
+    );
+  }
   const rows = change.captions
     ? change.captions.map((c, i) => toRow(c, i))
     : session.rows;
@@ -227,7 +235,9 @@ function applyChange({
       ? `\n\n${skipped.length} skipped:\n${skipped.join("\n")}`
       : "");
   return {
-    update: change.captions ? { rows, bookmarks } : { bookmarks },
+    update: change.captions
+      ? { ...change.video, rows, bookmarks }
+      : { bookmarks },
     summary,
   };
 }
