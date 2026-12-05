@@ -81,6 +81,20 @@ test("k plays and pauses the video, also after a click on the player", async ({
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
   expect(await player.getIsPlaying()).toBe(false);
+
+  // k under a Korean layout types ㅏ
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ㅏ", code: "KeyK" }),
+    ),
+  );
+  await expect.poll(() => player.getIsPlaying()).toBe(true);
+
+  // A held key toggles once
+  await page.keyboard.down("k");
+  await page.keyboard.down("k");
+  await page.keyboard.up("k");
+  await expect.poll(() => player.getIsPlaying()).toBe(false);
 });
 
 test("server-only video downloads in the viewer", async ({ page }) => {

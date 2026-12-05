@@ -1,6 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent } from "react";
+import { matchKeyboardShortcut } from "../utils/keyboard-shortcut.ts";
 
-/** The page's actions, keyed by `KeyboardEvent.key` */
+/** The page's actions, keyed by shortcut, such as `k` (`matchKeyboardShortcut`) */
 type KeyboardShortcuts = Partial<Record<string, () => void>>;
 
 /**
@@ -10,27 +11,26 @@ type KeyboardShortcuts = Partial<Record<string, () => void>>;
  * blurs the window, so the page takes focus back for the next key press.
  *
  * Keys typed into a text field, pressed while a menu or dialog is open, or
- * pressed with Ctrl, Cmd, or Alt are left alone.
+ * repeated while held down are left alone.
  */
 export function useKeyboardShortcuts(shortcuts: KeyboardShortcuts) {
-  const shortcutsRef = useRef(shortcuts);
-  shortcutsRef.current = shortcuts;
-
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.ctrlKey || event.metaKey || event.altKey || isTyping(event)) {
-        return;
-      }
-      if (document.querySelector("[role='menu'], [role='dialog']")) {
-        return;
-      }
-      const action = shortcutsRef.current[event.key];
-      if (action) {
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (event.repeat || isTyping(event)) {
+      return;
+    }
+    if (document.querySelector("[role='menu'], [role='dialog']")) {
+      return;
+    }
+    for (const [shortcut, action] of Object.entries(shortcuts)) {
+      if (action && matchKeyboardShortcut(event, shortcut)) {
         event.preventDefault();
         action();
+        return;
       }
     }
+  });
 
+  useEffect(() => {
     function onBlur() {
       // Focus can't move again while the move into the iframe is under way
       setTimeout(() => {
