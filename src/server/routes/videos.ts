@@ -6,7 +6,6 @@ import {
   type ServerVideo,
   IMPORT_VIDEO_INPUT_SCHEMA,
 } from "../../lib/video-data.ts";
-import { authed } from "../lib/auth.ts";
 import {
   BOOKMARK_BATCH_SIZE,
   CAPTION_BATCH_SIZE,
@@ -14,6 +13,7 @@ import {
   ISO_NOW,
   touchVideo,
 } from "../lib/db.ts";
+import { authed } from "../lib/procedures.ts";
 import { bookmarks, captions, videos } from "../lib/schema.ts";
 
 export const videosRouter = authed.router({

@@ -1,4 +1,4 @@
-import { pub } from "./lib/auth.ts";
+import { pub } from "./lib/procedures.ts";
 import { authRouter } from "./routes/auth.ts";
 import { bookmarksRouter } from "./routes/bookmarks.ts";
 import { cardsRouter } from "./routes/cards.ts";

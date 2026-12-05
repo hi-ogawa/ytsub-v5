@@ -7,8 +7,8 @@ import {
   type DeckDetails,
   type DeckSummary,
 } from "../../lib/scheduling.ts";
-import { authed } from "../lib/auth.ts";
 import { db, ISO_NOW } from "../lib/db.ts";
+import { authed } from "../lib/procedures.ts";
 import { getQueue } from "../lib/scheduling.ts";
 import { decks } from "../lib/schema.ts";
 
