@@ -333,7 +333,7 @@ function ReviewCard({
   useKeyboardShortcuts(
     showBack
       ? { k: () => runtime.togglePlay() }
-      : { Space: isRating ? undefined : onShowAnswer },
+      : { Enter: isRating ? undefined : onShowAnswer },
   );
 
   return (
