@@ -29,9 +29,7 @@ export function TrackPicker({
     <div
       data-testid="track-picker"
       className="flex items-center gap-1 px-2 py-1 text-sm lg:py-1.5"
-      title={
-        disabled ? "Cannot change tracks while bookmarks exist" : undefined
-      }
+      title={disabled ? "Clear bookmarks to change tracks" : undefined}
     >
       <select
         className={`min-w-0 flex-1 rounded border bg-background px-1 py-0.5 text-sm ${selectDisabled ? "cursor-not-allowed opacity-50" : ""}`}
