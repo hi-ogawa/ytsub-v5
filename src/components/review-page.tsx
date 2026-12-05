@@ -113,8 +113,8 @@ export function ReviewPage({
   });
   const [textSize] = captionPanelPreferences.useValue("textSize");
 
-  const response = reviewed ?? queueQuery.data;
-  const card = response?.card;
+  const queue = reviewed ?? queueQuery.data;
+  const card = queue?.card;
 
   return (
     <div
@@ -123,16 +123,16 @@ export function ReviewPage({
     >
       {renderHeader({
         backLink: { href: decksHref, title: "Review", label: "Back to decks" },
-        status: response && (
+        status: queue && (
           <ReviewCountsView
-            counts={response.counts}
+            counts={queue.counts}
             current={card && getCountKey(card.state)}
           />
         ),
       })}
       {queueQuery.error ? (
         <ReviewMessage error>{String(queueQuery.error)}</ReviewMessage>
-      ) : !response ? (
+      ) : !queue ? (
         <ReviewMessage>Loading…</ReviewMessage>
       ) : card?.youtubeId ? (
         <ReviewSession
