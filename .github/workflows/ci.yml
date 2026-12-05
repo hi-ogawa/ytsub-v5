@@ -57,13 +57,20 @@ jobs:
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           ARTIFACT_URL: ${{ needs.build.outputs.artifact-url }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
         with:
           script: |
-            const { HEAD_SHA, ARTIFACT_URL } = process.env;
+            const { HEAD_SHA, ARTIFACT_URL, HEAD_REF } = process.env;
             const pull_number = context.payload.pull_request.number;
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}/attempts/${process.env.GITHUB_RUN_ATTEMPT}`;
             const commitUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/commit/${HEAD_SHA}`;
-            const line = `📦 **[Extension build](${ARTIFACT_URL})** · [run](${runUrl}) · [\`${HEAD_SHA.slice(0, 8)}\`](${commitUrl})`;
+            const extensionLine = `📦 **[Extension build](${ARTIFACT_URL})** · [run](${runUrl}) · [\`${HEAD_SHA.slice(0, 8)}\`](${commitUrl})`;
+            // Cloudflare Workers Builds deploys each branch to a preview alias
+            // named after it, with "/" turned into "-", and the alias follows
+            // the branch's latest deploy, so it can lag a push by a minute or two.
+            const previewAlias = HEAD_REF.toLowerCase().replace(/[^a-z0-9]/g, "-");
+            const previewLine = `👀 **[Web app preview](https://${previewAlias}-zamak.hiro18181.workers.dev/_preview)**`;
+            const line = `${previewLine}\n\n${extensionLine}`;
             // Read the description right before writing, because the E2E trace
             // report edits the same description and may have just written it.
             const { data: current } = await github.rest.pulls.get({
