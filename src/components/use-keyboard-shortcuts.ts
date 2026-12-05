@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent } from "react";
-import { matchKeyboardShortcut } from "../utils/keyboard-shortcut.ts";
+import { matchKeyboardEvent } from "../utils/keyboard-shortcut.ts";
 
-/** The page's actions, keyed by shortcut, such as `k` (`matchKeyboardShortcut`) */
+/** The page's actions, keyed by shortcut, such as `k` (`matchKeyboardEvent`) */
 type KeyboardShortcuts = Partial<Record<string, () => void>>;
 
 /**
@@ -22,7 +22,7 @@ export function useKeyboardShortcuts(shortcuts: KeyboardShortcuts) {
       return;
     }
     for (const [shortcut, action] of Object.entries(shortcuts)) {
-      if (action && matchKeyboardShortcut(event, shortcut)) {
+      if (action && matchKeyboardEvent(event, shortcut)) {
         event.preventDefault();
         action();
         return;

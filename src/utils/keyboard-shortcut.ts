@@ -18,7 +18,7 @@ type KeyboardLikeEvent = Pick<
  * Adapted from toy-midi's `matchKeyboardEvent`:
  * https://github.com/hi-ogawa/toy-midi/blob/5c3ffb818ff5a2f16eb6389b6daf7cfbb3ae944e/src/lib/keyboard.ts
  */
-export function matchKeyboardShortcut(
+export function matchKeyboardEvent(
   event: KeyboardLikeEvent,
   shortcut: string,
 ): boolean {
