@@ -112,7 +112,7 @@ test("review cards from two videos from the deck list", async ({
 
   // Enter rates Good, which keeps a new card learning, so it comes back
   await page.keyboard.press("Enter");
-  await expect(header.getByLabel("Learning 1")).toBeVisible();
+  await expectReviewCounts(header, { new: 0, learning: 1, review: 0 });
   await expect(
     page.getByText(otherBookmark.text, { exact: true }),
   ).toBeVisible();
