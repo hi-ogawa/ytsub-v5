@@ -104,9 +104,11 @@ export function ReviewPage({
   });
   const [reviewed, setReviewed] = useState<QueueResponse>();
   const [showBack, setShowBack] = useState(false);
+  const { ref: playerElementRef, player } = useYouTubePlayer();
   const reviewMutation = useMutation({
     mutationFn: (input: { id: string; rating: Grade }) =>
       source.reviewCard(input),
+    onMutate: () => player?.pauseVideo(),
     onSuccess: (next) => {
       setReviewed(next);
       setShowBack(false);
@@ -116,7 +118,6 @@ export function ReviewPage({
 
   const response = reviewed ?? queueQuery.data;
   const card = response?.card;
-  const { ref: playerElementRef, player } = useYouTubePlayer();
 
   return (
     <div
@@ -297,7 +298,6 @@ function ReviewSession({
         <ReviewCard
           card={card}
           runtime={runtime}
-          player={player}
           session={session}
           bookmark={bookmark}
           showBack={showBack}
@@ -315,7 +315,6 @@ function ReviewSession({
 function ReviewCard({
   card,
   runtime,
-  player,
   session,
   bookmark,
   showBack,
@@ -326,7 +325,6 @@ function ReviewCard({
 }: {
   card: QueueCard;
   runtime: CaptionPanelRuntime;
-  player?: YouTubeEmbedPlayer;
   session: CaptionSession;
   bookmark: ExtensionBookmark;
   showBack: boolean;
@@ -343,11 +341,6 @@ function ReviewCard({
     runtime.repeatRow(bookmark.captionIndex);
   }
 
-  function onRateCard(rating: Grade) {
-    player?.pauseVideo();
-    onRate(rating);
-  }
-
   useKeyboardShortcuts(
     showBack
       ? {
@@ -355,11 +348,11 @@ function ReviewCard({
           ...Object.fromEntries(
             RATINGS.map(({ rating, key }) => [
               key,
-              isRating ? undefined : () => onRateCard(rating),
+              isRating ? undefined : () => onRate(rating),
             ]),
           ),
           // Enter rates Good, the usual answer, with a key that is hard to miss
-          Enter: isRating ? undefined : () => onRateCard(Rating.Good),
+          Enter: isRating ? undefined : () => onRate(Rating.Good),
         }
       : { Enter: isRating ? undefined : onShowAnswer },
   );
@@ -393,7 +386,7 @@ function ReviewCard({
           <RatingBar
             intervals={card.intervals}
             disabled={isRating}
-            onRate={onRateCard}
+            onRate={onRate}
           />
         ) : (
           <button
