@@ -176,11 +176,19 @@ export async function expectReviewCounts(
   scope: Page | Locator,
   counts: ReviewCounts,
 ) {
-  await expect(scope.getByTestId("review-counts").locator("span")).toHaveText([
-    String(counts.new),
-    String(counts.learning),
-    String(counts.review),
-  ]);
+  await test.step(
+    `Expect review counts ${counts.new} ${counts.learning} ${counts.review}`,
+    async () => {
+      await expect(
+        scope.getByTestId("review-counts").locator("span"),
+      ).toHaveText([
+        String(counts.new),
+        String(counts.learning),
+        String(counts.review),
+      ]);
+    },
+    { box: true },
+  );
 }
 
 /** Log elapsed checkpoints while investigating E2E timing. */
