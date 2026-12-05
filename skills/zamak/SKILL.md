@@ -65,20 +65,68 @@ The app has screens for decks but none for creating cards, so the user asks an a
 
 Zamak is local-first. The user works on a copy of each video in their browser, and the server only syncs it. The user pushes a video to the server or pulls it back, and each replaces the whole video on the other side.
 
+A video's data has one shape, which **Export video data** writes, a prompt carries, and the server's `videos/importVideo` takes:
+
+```ts
+type VideoData = {
+  video: {
+    youtubeId: string;
+    title: string;
+    channelName: string;
+    channelId: string;
+    duration: number;
+    vssId1: string; // the tracks text1 and text2 were built from
+    vssId2: string;
+  };
+  captions: {
+    idx: number;
+    begin: number;
+    end: number;
+    text1: string;
+    text2: string;
+  }[];
+  bookmarks: {
+    id: string;
+    captionIdx: number; // the idx of the bookmark's row
+    text: string;
+    side: number; // 0 for text1, 1 for text2
+    offset: number; // where text starts in the row
+    context: string;
+    translation: string;
+    etymology: string;
+    notes: string;
+  }[];
+};
+```
+
+A change gives the lists that change. Each list it gives replaces the old one, and a list it leaves out stays. **Import video data** takes one, and each task returns one:
+
+```ts
+type VideoChange = {
+  video?: { youtubeId?: string; vssId1: string; vssId2: string }; // only with captions
+  captions?: { begin: number; end: number; text1: string; text2: string }[]; // replaces all the rows, in order
+  bookmarks?: {
+    id?: string; // changes only the fields given, so { id } keeps it as it is; without it, the bookmark is new
+    captionIdx?: number; // needed with text for a new bookmark
+    text?: string;
+    side?: number; // 0 when left out
+    offset?: number; // found from text when left out
+    translation?: string;
+    etymology?: string;
+    notes?: string;
+  }[]; // every bookmark to keep, so a bookmark left out is deleted
+};
+```
+
+A new bookmark at the place of an existing one is that bookmark, so repeating a pick keeps its `id`. The app checks each bookmark against its row and rejects the whole change when an existing bookmark isn't where its `text` and `offset` say, or when an `id` isn't the video's. New `captions` need `bookmarks`, to place each bookmark on the new rows. A whole exported video is a change that gives every list, so an agent with a shell can edit one with a script and return it whole, the same way as with `importVideo`. A file whose `youtubeId` belongs to another video is rejected.
+
 ### Through a Prompt
 
-The user copies a prompt from the caption panel's settings menu into a chat or an agent session. It carries one video as it is in the browser at that moment, with the same data whichever task it names. The video is one JSON object, and each other section has one JSON object per line:
-
-- **Video**: `youtubeId`, `title`, `vssId1`, and `vssId2`.
-- **Caption Tracks**: the video's YouTube tracks that the app sees, each with its `vssId`, `language`, and `source`, which is `manual`, `asr` for auto-generated, or `translated`.
-- **Bookmarks**: all of the user's bookmarks in the video, with the fields above, an `id`, and a `captionIndex`, which is the `idx` of the bookmark's row.
-- **Captions**: the current rows, with the fields above.
-
-Each task returns one JSON object, whose `type` names the task. The user pastes it into **Import AI result** in the same menu, and the app applies it to the video in the browser.
+The user copies a prompt from the caption panel's settings menu into a chat or an agent session, and pastes the change it returns back into **Import video data** in the same menu. The prompt carries the video's data as it is in the browser, with the same data whichever task it names. It also lists the video's YouTube tracks that the app sees, as `{ vssId, language, source }`, where `source` is `manual`, `asr` for auto-generated, or `translated`. In the prompt, `video` is one JSON object, and each other section has one JSON object per line.
 
 ### Through the Server
 
-With the user's login, an agent reads a video with `videos/getFullSession` and writes changes back, as [Use the Server API](references/server-api.md) describes. A bookmark there points at its row by `captionId`, the row's server id, and that row's `idx` is the bookmark's `captionIndex`.
+With the user's login, an agent reads a video with `videos/getFullSession` and writes changes back, as [Use the Server API](references/server-api.md) describes. A bookmark there points at its row by `captionId`, the row's server id, and that row's `idx` is the bookmark's `captionIdx`.
 
 The three tasks can run on the server's data when the user asks for one without a prompt. Each task's page then describes how to write its result back to the server, unless the user asks for the JSON to import instead.
 
