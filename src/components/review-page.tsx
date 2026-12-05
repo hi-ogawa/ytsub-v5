@@ -26,8 +26,8 @@ import {
 } from "../lib/extension-bookmarks.ts";
 import {
   getCountKey,
-  type QueueCard,
-  type QueueState,
+  type ReviewCard,
+  type ReviewQueueState,
   type RatingIntervals,
   type ReviewSource,
 } from "../lib/scheduling.ts";
@@ -108,7 +108,7 @@ export function ReviewPage({
     mutationFn: (input: { id: string; rating: Grade }) =>
       source.reviewCard(input),
     onSuccess: (next) => {
-      queryClient.setQueryData<QueueState>(queueQueryKey, next);
+      queryClient.setQueryData<ReviewQueueState>(queueQueryKey, next);
       setShowBack(false);
     },
   });
@@ -210,7 +210,7 @@ function ReviewSession({
   videoListHref,
   viewerHref,
 }: {
-  card: QueueCard;
+  card: ReviewCard;
   youtubeId: string;
   storage: CaptionStorage;
   showBack: boolean;
@@ -288,7 +288,7 @@ function ReviewSession({
           </span>
         </ReviewMessage>
       ) : (
-        <ReviewCard
+        <ReviewCardView
           card={card}
           runtime={runtime}
           player={player}
@@ -306,7 +306,7 @@ function ReviewSession({
 }
 
 /** The front or back of a card whose bookmark is on this device */
-function ReviewCard({
+function ReviewCardView({
   card,
   runtime,
   player,
@@ -318,7 +318,7 @@ function ReviewCard({
   onRate,
   viewerHref,
 }: {
-  card: QueueCard;
+  card: ReviewCard;
   runtime: CaptionPanelRuntime;
   player?: YouTubeEmbedPlayer;
   session: CaptionSession;

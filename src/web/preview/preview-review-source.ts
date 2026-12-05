@@ -5,14 +5,14 @@ import {
   type DeckOptions,
   type DeckSource,
   getCountKey,
-  type QueueCard,
-  type QueueState,
+  type ReviewCard,
+  type ReviewQueueState,
   type RatingIntervals,
   type ReviewCounts,
   type ReviewSource,
 } from "../../lib/scheduling.ts";
 
-type FixtureCard = Omit<QueueCard, "intervals"> & { step: number };
+type FixtureCard = Omit<ReviewCard, "intervals"> & { step: number };
 
 type FixtureDeck = DeckEdit & { queue: FixtureCard[] };
 
@@ -91,7 +91,7 @@ export async function createPreviewReviewSource(options: {
     return deck;
   }
 
-  function getQueueState(queue: FixtureCard[]): QueueState {
+  function getQueueState(queue: FixtureCard[]): ReviewQueueState {
     const counts: ReviewCounts = { new: 0, learning: 0, review: 0 };
     for (const card of queue) {
       counts[getCountKey(card.state)]++;
