@@ -77,14 +77,13 @@ test("review cards from two videos from the deck list", async ({
   await expect(page.locator("[data-index]", { has: viewerLink })).toContainText(
     bookmark.text,
   );
-  // A phone may block that play, which comes after the tap, so the cue waits at
-  // the card's line for the next play
+  // A phone may block that play, which comes after the tap, so the player waits
+  // at the card's line for the next play
   const lineStart = new URL(
     (await viewerLink.getAttribute("href"))!,
     page.url(),
   ).searchParams.get("t");
-  const firstCue = (await player.getLastCue())!;
-  expect(String(Math.floor(firstCue.startSeconds!))).toBe(lineStart);
+  expect(String(Math.floor(await player.getCurrentTime()))).toBe(lineStart);
 
   // Each rating says when the card comes back. Easy skips the deck's steps for
   // an interval in days, which fuzz varies between runs.
@@ -96,21 +95,20 @@ test("review cards from two videos from the deck list", async ({
   ]);
 
   // Easy graduates a new card past today. The next card is from another
-  // video, which loads into the same player and plays on the reveal.
+  // video, which gets its own player and plays on the reveal.
   await page.getByRole("button", { name: "Easy" }).click();
   // The rating stops the line that was playing
   await expect.poll(() => player.getIsPlaying()).toBe(false);
   await expect(
     page.getByText(otherBookmark.text, { exact: true }),
   ).toBeVisible();
-  await expect
-    .poll(async () => (await player.getLastCue())?.videoId)
-    .toBe(OTHER_YOUTUBE_ID);
+  await player.makeReady();
+  expect(await player.getVideoId()).toBe(OTHER_YOUTUBE_ID);
   // k does nothing on the front, and Enter shows the answer
   await page.keyboard.press("k");
   await page.keyboard.press("Enter");
   await expect(page.getByText(otherBookmark.translation)).toBeVisible();
-  expect(await player.getPlayCount()).toBe(3);
+  await expect.poll(() => player.getPlayCount()).toBe(3);
 
   // Enter rates Good, which keeps a new card learning, so it comes back
   await page.keyboard.press("Enter");

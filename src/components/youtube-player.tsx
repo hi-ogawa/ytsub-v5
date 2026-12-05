@@ -9,24 +9,18 @@ export interface YouTubeIframeApi {
     Player: new (
       element: HTMLElement,
       options: YouTubePlayerOptions,
-    ) => YouTubeEmbedPlayer;
+    ) => YouTubePlayer;
   };
   /** Defined by the page, and called by the script once `YT` is usable */
   onYouTubeIframeAPIReady: () => void;
 }
 
 export interface YouTubePlayerOptions {
-  /** Absent for an empty player, which shows nothing until a video is cued */
-  videoId?: string;
+  videoId: string;
   width?: string;
   height?: string;
   playerVars?: { start?: number; autoplay?: 0 | 1 };
   events?: { onReady?: () => void };
-}
-
-export interface YouTubeCueOptions {
-  videoId: string;
-  startSeconds?: number;
 }
 
 export interface YouTubePlayer {
@@ -36,12 +30,6 @@ export interface YouTubePlayer {
   getCurrentTime(): number;
   getPlayerState(): number;
   destroy(): void;
-}
-
-/** The IFrame API's player, which can also switch videos */
-export interface YouTubeEmbedPlayer extends YouTubePlayer {
-  /** Loads the video paused at `startSeconds`, replacing the current one */
-  cueVideoById(options: YouTubeCueOptions): void;
 }
 
 // --- YouTube IFrame API loader (singleton) ---
@@ -67,23 +55,22 @@ export function loadYoutubeIframeApi(): Promise<YouTubeIframeApi["YT"]> {
 
 /**
  * A player that lives as long as the element its ref is attached to. Only the
- * first render's options are used, so callers switch videos with
- * `cueVideoById` rather than getting a new player. Without options, the player
- * starts empty.
+ * first render's options are used, so a caller switches videos by rendering a
+ * new element, such as under a new `key`.
  */
-export function useYouTubePlayer(options?: {
+export function useYouTubePlayer(options: {
   youtubeId: string;
   playFrom?: number;
 }) {
-  const [player, setPlayer] = useState<YouTubeEmbedPlayer>();
+  const [player, setPlayer] = useState<YouTubePlayer>();
 
   const ref = useCallback((element: HTMLDivElement) => {
     const mounted = mountYouTubePlayer({
       element,
-      videoId: options?.youtubeId,
+      videoId: options.youtubeId,
       // `start` takes whole seconds
       playerVars:
-        options?.playFrom === undefined
+        options.playFrom === undefined
           ? undefined
           : { start: Math.floor(options.playFrom), autoplay: 1 },
       onReady: setPlayer,
@@ -105,12 +92,12 @@ function mountYouTubePlayer({
   onReady,
 }: {
   element: HTMLElement;
-  videoId?: string;
+  videoId: string;
   playerVars?: YouTubePlayerOptions["playerVars"];
-  onReady: (player: YouTubeEmbedPlayer) => void;
+  onReady: (player: YouTubePlayer) => void;
 }): { dispose(): void } {
   let disposed = false;
-  let player: YouTubeEmbedPlayer | undefined;
+  let player: YouTubePlayer | undefined;
 
   const initialize = async () => {
     const YT = await loadYoutubeIframeApi();
@@ -145,9 +132,9 @@ function createYouTubePlayer({
 }: {
   YT: YouTubeIframeApi["YT"];
   element: HTMLElement;
-  videoId?: string;
+  videoId: string;
   playerVars?: YouTubePlayerOptions["playerVars"];
-}): Promise<YouTubeEmbedPlayer> {
+}): Promise<YouTubePlayer> {
   return new Promise((resolve) => {
     const player = new YT.Player(element, {
       videoId,
