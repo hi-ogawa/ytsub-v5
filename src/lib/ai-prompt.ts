@@ -15,16 +15,9 @@ export const AI_TASKS = [
  * Every page of the skill, relative to `skills/zamak/`. Some chat apps fetch
  * only URLs written out in the prompt, so they can't follow the skill's own links.
  */
-const SKILL_PAGES = [
-  "SKILL.md",
-  "references/tasks/add-bookmarks.md",
-  "references/tasks/fill-bookmarks.md",
-  "references/tasks/fix-captions.md",
-  "references/tasks/create-video.md",
-  "references/vocab-fields.md",
-  "references/server-api.md",
-  "references/pair-captions.md",
-];
+const SKILL_PAGES = Object.keys(
+  import.meta.glob("/skills/zamak/**/*.md", { query: "?raw" }),
+).map((path) => path.slice("/skills/zamak/".length));
 
 const SKILL_URL =
   "https://raw.githubusercontent.com/hi-ogawa/ytsub-v5/main/skills/zamak";
