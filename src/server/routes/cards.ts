@@ -17,9 +17,9 @@ import {
   REVIEW_LOG_BATCH_SIZE,
 } from "../db.ts";
 import {
+  addIntervals,
   createScheduler,
   getQueue,
-  previewIntervals,
   replayReviews,
   revertReview,
   scheduleReview,
@@ -285,18 +285,14 @@ export const cardsRouter = authed.router({
         .where(eq(cards.id, card.id))
         .get();
       return {
-        card: undoneCard && {
-          ...undoneCard,
-          intervals: previewIntervals({
-            scheduler: createScheduler({
-              deck,
-              dayStart: input.dayRange.start,
-            }),
-            deck,
+        card:
+          undoneCard &&
+          addIntervals({
             card: undoneCard,
+            deck,
+            dayStart: input.dayRange.start,
             now,
           }),
-        },
         counts,
       };
     }),

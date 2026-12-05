@@ -65,9 +65,12 @@ const CARD_COLUMNS = {
 /** A card and the video its bookmark is on, which is null when the bookmark is gone */
 type CardWithVideo = SelectResultFields<typeof CARD_COLUMNS>;
 
+/** A card with how long each rating would put it off */
+type CardWithIntervals = CardWithVideo & { intervals: RatingIntervals };
+
 /** The next card, absent once today's queue is finished, with the cards left today */
 interface Queue {
-  card?: CardWithVideo & { intervals: RatingIntervals };
+  card?: CardWithIntervals;
   counts: ReviewCounts;
 }
 
@@ -190,16 +193,31 @@ export async function getQueue({
           : // With nothing else left, learn ahead
             learningCard;
   return {
-    card: card && {
-      ...card,
-      intervals: previewIntervals({
-        scheduler: createScheduler({ deck, dayStart: dayRange.start }),
-        deck,
-        card,
-        now,
-      }),
-    },
+    card: card && addIntervals({ card, deck, dayStart: dayRange.start, now }),
     counts,
+  };
+}
+
+/** Add how long each rating made at `now` would put the card off */
+export function addIntervals({
+  card,
+  deck,
+  dayStart,
+  now,
+}: {
+  card: CardWithVideo;
+  deck: DeckRow;
+  dayStart: Date;
+  now: Date;
+}): CardWithIntervals {
+  return {
+    ...card,
+    intervals: previewIntervals({
+      scheduler: createScheduler({ deck, dayStart }),
+      deck,
+      card,
+      now,
+    }),
   };
 }
 
@@ -417,7 +435,7 @@ export function revertReview({
 }
 
 /** Compute how long each rating made at `now` would put the card off */
-export function previewIntervals({
+function previewIntervals({
   scheduler,
   deck,
   card,
