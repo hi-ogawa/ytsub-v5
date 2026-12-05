@@ -26,6 +26,7 @@ import {
   type ExtensionBookmark,
   indexBookmarks,
 } from "../lib/extension-bookmarks.ts";
+import type { PreviewableOrpc } from "../lib/rpc-client.ts";
 import {
   getCountKey,
   getTodayRange,
@@ -38,7 +39,6 @@ import type { HeaderBackLink } from "./app-header.tsx";
 import { CaptionRow } from "./caption-list.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
 import { useKeyboardShortcuts } from "./use-keyboard-shortcuts.ts";
-import { useOrpc } from "./use-orpc.ts";
 import { useScrollOverflow } from "./use-scroll-overflow.ts";
 import {
   useYouTubePlayer,
@@ -73,6 +73,7 @@ const RATINGS: {
  * come from the local session.
  */
 export function ReviewPage({
+  orpc,
   storage,
   deckId,
   decksHref,
@@ -81,6 +82,7 @@ export function ReviewPage({
   viewerHref,
   renderHeader,
 }: {
+  orpc: PreviewableOrpc;
   storage: CaptionStorage;
   deckId: string;
   decksHref: string;
@@ -98,7 +100,6 @@ export function ReviewPage({
     status: React.ReactNode;
   }) => React.ReactNode;
 }) {
-  const orpc = useOrpc();
   const queryClient = useQueryClient();
   const dayRange = getTodayRange();
   const queueQueryOptions = orpc.cards.getQueue.queryOptions({

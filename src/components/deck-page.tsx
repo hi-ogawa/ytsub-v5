@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Pencil, Play } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
+import type { PreviewableOrpc } from "../lib/rpc-client.ts";
 import {
   type DeckOptions,
   formatRetentionPercent,
@@ -10,19 +11,19 @@ import {
 } from "../lib/scheduling.ts";
 import { DeckForm } from "./deck-form.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
-import { useOrpc } from "./use-orpc.ts";
 
 /** A deck's counts and options, with the form that edits or deletes the deck */
 export function DeckPage({
+  orpc,
   deckId,
   decksHref,
   reviewHref,
 }: {
+  orpc: PreviewableOrpc;
   deckId: string;
   decksHref: string;
   reviewHref: string;
 }) {
-  const orpc = useOrpc();
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
   const deckQuery = useQuery(

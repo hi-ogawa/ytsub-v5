@@ -1,8 +1,8 @@
 import { type InferRouterInputs, os } from "@orpc/server";
 import { type Grade, Rating, State } from "ts-fsrs";
 import z from "zod";
-import type { PreviewableRouter } from "../../components/use-orpc.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
+import type { PreviewableRouter } from "../../lib/rpc-client.ts";
 import {
   type DeckEdit,
   type DeckOptions,

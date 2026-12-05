@@ -2,20 +2,21 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Layers, Loader2, Plus, Settings } from "lucide-react";
 import { type SubmitEvent, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import type { PreviewableOrpc } from "../lib/rpc-client.ts";
 import { type DeckSummary, getTodayRange } from "../lib/scheduling.ts";
 import { DeckNameField } from "./deck-form.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog.tsx";
-import { useOrpc } from "./use-orpc.ts";
 
 export function DecksPage({
+  orpc,
   deckHref,
   reviewHref,
 }: {
+  orpc: PreviewableOrpc;
   deckHref: (deckId: string) => string;
   reviewHref: (deckId: string) => string;
 }) {
-  const orpc = useOrpc();
   const navigate = useNavigate();
   const [showNewDeck, setShowNewDeck] = useState(false);
   // Reviews and deck edits change the list, so coming back loads it again
@@ -60,6 +61,7 @@ export function DecksPage({
         ))}
       </div>
       <NewDeckDialog
+        orpc={orpc}
         open={showNewDeck}
         onOpenChange={setShowNewDeck}
         onCreated={(deckId) => navigate(deckHref(deckId))}
@@ -99,15 +101,16 @@ function DeckRow({
 }
 
 function NewDeckDialog({
+  orpc,
   open,
   onOpenChange,
   onCreated,
 }: {
+  orpc: PreviewableOrpc;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (deckId: string) => void;
 }) {
-  const orpc = useOrpc();
   const createMutation = useMutation(
     orpc.decks.createDeck.mutationOptions({
       onSuccess: (deck) => onCreated(deck.id),

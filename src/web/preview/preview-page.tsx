@@ -6,9 +6,9 @@ import { BookmarksPage } from "../../components/bookmarks-page.tsx";
 import { DeckPage } from "../../components/deck-page.tsx";
 import { DecksPage } from "../../components/decks-page.tsx";
 import { ReviewPage } from "../../components/review-page.tsx";
-import { OrpcContext, type OrpcUtils } from "../../components/use-orpc.ts";
 import type { VideoListSync } from "../../components/use-video-list-sync.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
+import type { PreviewableOrpc } from "../../lib/rpc-client.ts";
 import type { SyncStatus } from "../../lib/sync.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 import { getStartTime, VideoViewer } from "../routes/video-viewer.tsx";
@@ -31,7 +31,9 @@ export async function loader() {
     youtubeIds: PREVIEW_VIDEO_IDS,
     serverOnlyYoutubeId: PREVIEW_SERVER_ONLY_VIDEO_ID,
   });
-  const orpc: OrpcUtils = createTanstackQueryUtils(createRouterClient(router));
+  const orpc: PreviewableOrpc = createTanstackQueryUtils(
+    createRouterClient(router),
+  );
   return { storage, orpc };
 }
 
@@ -43,20 +45,12 @@ export function shouldRevalidate() {
 const PAGES = ["list", "watch", "decks", "deck", "review"] as const;
 
 export function Component() {
-  const { storage, orpc } = useLoaderData() as Awaited<
-    ReturnType<typeof loader>
-  >;
-  return (
-    <OrpcContext value={orpc}>
-      <PreviewPage storage={storage} />
-    </OrpcContext>
-  );
-}
-
-function PreviewPage({ storage }: { storage: CaptionStorage }) {
   const [searchParams] = useSearchParams();
   const page =
     PAGES.find((entry) => entry === searchParams.get("page")) ?? "list";
+  const { storage, orpc } = useLoaderData() as Awaited<
+    ReturnType<typeof loader>
+  >;
 
   function getPageHref(params: Record<string, string>) {
     return `/_preview?${new URLSearchParams(params)}`;
@@ -80,6 +74,7 @@ function PreviewPage({ storage }: { storage: CaptionStorage }) {
     return (
       <div className="h-dvh">
         <ReviewPage
+          orpc={orpc}
           storage={storage}
           deckId={deckId}
           decksHref={getPageHref({ page: "decks" })}
@@ -122,11 +117,13 @@ function PreviewPage({ storage }: { storage: CaptionStorage }) {
           <ListPreview videoHref={(youtubeId) => getWatchHref(youtubeId)} />
         ) : page === "decks" ? (
           <DecksPage
+            orpc={orpc}
             deckHref={(id) => getPageHref({ page: "deck", deck: id })}
             reviewHref={getReviewHref}
           />
         ) : page === "deck" ? (
           <DeckPage
+            orpc={orpc}
             deckId={deckId}
             decksHref={getPageHref({ page: "decks" })}
             reviewHref={getReviewHref(deckId)}

@@ -1,7 +1,10 @@
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { RouterClient } from "@orpc/server";
-import { createTanstackQueryUtils } from "@orpc/tanstack-query";
+import {
+  createTanstackQueryUtils,
+  type RouterUtils,
+} from "@orpc/tanstack-query";
 import type { Router } from "../server/rpc.ts";
 
 const rpcConfig = {
@@ -22,3 +25,17 @@ const link = new RPCLink({
 const client: RouterClient<Router> = createORPCClient(link);
 
 export const orpc = createTanstackQueryUtils(client);
+
+/**
+ * The routes components take through an `orpc` prop, which `/_preview` fakes
+ * in memory, so a route joins this list together with its fake
+ */
+export type PreviewableRouter = {
+  decks: Pick<
+    Router["decks"],
+    "listDecks" | "createDeck" | "getDeck" | "updateDeck" | "deleteDeck"
+  >;
+  cards: Pick<Router["cards"], "getQueue" | "reviewCard" | "undoReview">;
+};
+
+export type PreviewableOrpc = RouterUtils<RouterClient<PreviewableRouter>>;
