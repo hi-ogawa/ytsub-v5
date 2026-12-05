@@ -76,8 +76,6 @@ The user copies a prompt from the caption panel's settings menu into a chat or a
 
 Each task returns one JSON object, whose `type` names the task. The user pastes it into **Import AI result** in the same menu, and the app applies it to the video in the browser.
 
-One prompt serves several tasks, such as "fill my bookmarks too" after Add bookmarks. After Fix captions, the `captions` it returned are the rows the next task works on, and each `captionIndex` is a row's position in them. The app checks each pick against the rows it holds, so picks on those rows import once the Fix captions result is in the app too.
-
 ### Through the Server
 
 With the user's login, an agent reads a video with `videos/getFullSession` and writes changes back, as [Use the Server API](references/server-api.md) describes. The three tasks can take their data from there too when the user asks for one without a prompt.

@@ -33,6 +33,8 @@ Follow [Pair a Video's Captions](pair-captions.md). Run "Fetch and Assess" to ge
 
 When the user also asks for vocabulary, pick it from the new rows as [Add bookmarks](add-bookmarks.md) describes, and add each pick to `bookmarks` without an `id`. A new entry has `captionIndex`, `offset`, `text`, `side` (0 for Korean, the default), and the `translation`, `etymology`, and `notes` that [Vocab Fields](vocab-fields.md) describes. Check its offset the same way as for the existing bookmarks.
 
+When the user asks for Add bookmarks after this result, pick from its `captions`, because the rows in the prompt are out of date. Each `captionIndex` is then a position in those `captions`, and the user has to import this result before the new one.
+
 The app replaces all caption rows with the result's, moves each existing bookmark to its new position, and adds the new ones. It rejects the whole result if any existing bookmark is missing or any entry's `text` isn't at its `offset`.
 
 ## Write the Result to the Server
