@@ -30,7 +30,7 @@ One result covers about 150 captions at most, so a longer video takes several re
 ```json
 {
   "bookmarks": [
-    { "id": "abc-123" },
+    { "id": "c74a19e2-5b3d-4e8f-9a62-1f0d8b3e7c45" },
     {
       "captionIdx": 4,
       "text": "체중",

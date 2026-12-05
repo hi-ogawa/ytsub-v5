@@ -7,7 +7,7 @@ Read the lines around each bookmark before filling it, because the sense, the Ha
 ```json
 {
   "bookmarks": [
-    { "id": "def-456" },
+    { "id": "8b1e4d7a-2c95-4f3e-b6a1-d0f9e57c3a28" },
     {
       "id": "3f2a8c4e-91d7-4b6a-a5e0-7c18d2b94f63",
       "translation": "to be confused",
