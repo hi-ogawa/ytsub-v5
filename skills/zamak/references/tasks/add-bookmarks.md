@@ -25,7 +25,7 @@ Pick every word that passes this test, with no target count. Before adding a pic
 
 ## Return the Result
 
-One result covers about 150 captions at most, so a longer video takes several results. Each one says where it stopped, so the next one picks up from there.
+A reply holds one result for about 150 captions at most, so a longer video takes several replies. Each reply names the `captionIdx` the next result starts from.
 
 ```json
 {
@@ -67,4 +67,4 @@ The app creates a bookmark for each entry where `text` first appears in its row,
 
 ## Write the Result to the Server
 
-When the data came from the server, create the picks there with `bookmarks/createBookmarks`, as [Edit a Video's Captions and Bookmarks](../server-api.md#edit-a-videos-captions-and-bookmarks) describes. Each pick needs the `videoId` of the video and the `captionId` of its row, both from `getFullSession`, with `side` 0, `offset` where `text` starts in the row's `text1`, `context` set to that `text1`, and `timestamp` set to the row's `begin`. Then ask the user to pull the video.
+When the data came from the server, create the picks there with `bookmarks/createBookmarks`, as [Edit a Video's Captions and Bookmarks](../server-api.md#edit-a-videos-captions-and-bookmarks) describes. Each pick needs the `videoId` of the video and the `captionId` of its row, both from `getFullSession`, with `side` 0, `offset` where `text` starts in the row's `text1`, `context` set to that `text1`, and `timestamp` set to the row's `begin`. A longer video still goes about 150 captions at a time, and each batch is written as soon as it is picked, so no reply has to say where the next one starts. Then ask the user to pull the video.
