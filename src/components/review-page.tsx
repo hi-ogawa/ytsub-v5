@@ -182,6 +182,8 @@ export function ReviewPage({
           viewerHref={viewerHref}
         />
       ) : card ? (
+        // TODO: the card stays first in the queue with nothing to rate, so it
+        // blocks the rest of the review until it's deleted or skipped.
         <ReviewMessage>This card's bookmark has been deleted.</ReviewMessage>
       ) : (
         <ReviewFinished decksHref={decksHref} />
