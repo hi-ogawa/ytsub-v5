@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import {
   callApi,
+  expectReviewCounts,
   login,
   OTHER_YOUTUBE_ID,
   pullVideo,
@@ -49,14 +50,14 @@ test("review cards from two videos from the deck list", async ({
   await page.getByRole("menuitem", { name: "Decks" }).click();
   await expect(page).toHaveURL("/decks");
   const deckLink = page.getByRole("link", { name: /Korean/ });
-  await expect(deckLink.getByLabel("New 2")).toBeVisible();
+  await expectReviewCounts(deckLink, { new: 2, learning: 0, review: 0 });
   await deckLink.click();
 
   await expect(page).toHaveURL(`/decks/${deck.id}/review`);
   // Only the review page has counts in its header. The deck list, which can
   // still be on screen here, has the same counts in its rows.
   const header = page.getByRole("banner");
-  await expect(header.getByLabel("New 2")).toBeVisible();
+  await expectReviewCounts(header, { new: 2, learning: 0, review: 0 });
   await expect(page.getByText(bookmark.text, { exact: true })).toBeVisible();
 
   // A reveal before the player is ready, as on a phone right after the review
@@ -112,7 +113,7 @@ test("review cards from two videos from the deck list", async ({
 
   // Enter rates Good, which keeps a new card learning, so it comes back
   await page.keyboard.press("Enter");
-  await expect(header.getByLabel("Learning 1")).toBeVisible();
+  await expectReviewCounts(header, { new: 0, learning: 1, review: 0 });
   await expect(
     page.getByText(otherBookmark.text, { exact: true }),
   ).toBeVisible();
@@ -127,7 +128,7 @@ test("review cards from two videos from the deck list", async ({
   // The finished screen and the header each have a link back
   const finished = page.getByTestId("review-finished");
   await finished.getByRole("link", { name: "Back to decks" }).click();
-  await expect(deckLink.getByLabel("New 0")).toBeVisible();
+  await expectReviewCounts(deckLink, { new: 0, learning: 0, review: 0 });
   await deckLink.click();
   await header.getByRole("link", { name: "Back to decks" }).click();
   await expect(page).toHaveURL("/decks");

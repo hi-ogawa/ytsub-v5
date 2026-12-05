@@ -19,7 +19,10 @@ export function ReviewCountsView({
   current?: keyof ReviewCounts;
 }) {
   return (
-    <span className="flex items-center gap-2.5 font-medium tabular-nums">
+    <span
+      data-testid="review-counts"
+      className="flex items-center gap-2.5 font-medium tabular-nums"
+    >
       {QUEUES.map((queue) => (
         <span
           key={queue.key}

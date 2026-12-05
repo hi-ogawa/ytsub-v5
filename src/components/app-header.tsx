@@ -25,7 +25,7 @@ export function AppHeader({
 }: {
   /** Makes "Zamak" a link, which the extension has nowhere to point */
   homeHref?: string;
-  /** A label after Zamak, such as the extension's "ext" */
+  /** A label after Zamak or the back link, such as the extension's "ext" */
   badge?: string;
   /** The page under Zamak */
   breadcrumb?: React.ReactNode;
@@ -36,18 +36,27 @@ export function AppHeader({
   /** The ⋮ menu's items */
   menuItems: React.ReactNode;
 }) {
+  const badgeView = badge && (
+    <span className="rounded bg-blue-100 px-1.5 py-0.5 text-xs font-medium uppercase leading-none text-blue-700 dark:bg-blue-900 dark:text-blue-300">
+      {badge}
+    </span>
+  );
+
   return (
     <header className="flex h-8 flex-none items-center justify-between border-b px-3 lg:h-10">
       {backLink ? (
-        <Link
-          to={backLink.href}
-          title={backLink.label}
-          aria-label={backLink.label}
-          className="-ml-3 flex items-center gap-1.5 self-stretch pr-3 pl-2 text-sm font-semibold hover:bg-muted"
-        >
-          <ChevronLeft className="size-4 text-muted-foreground" />
-          {backLink.title}
-        </Link>
+        <div className="flex items-center self-stretch">
+          <Link
+            to={backLink.href}
+            title={backLink.label}
+            aria-label={backLink.label}
+            className="-ml-3 flex items-center gap-1.5 self-stretch pr-3 pl-2 text-sm font-semibold hover:bg-muted"
+          >
+            <ChevronLeft className="size-4 text-muted-foreground" />
+            {backLink.title}
+          </Link>
+          {badgeView}
+        </div>
       ) : (
         <div className="flex min-w-0 items-center gap-1.5 text-sm">
           {homeHref ? (
@@ -57,11 +66,7 @@ export function AppHeader({
           ) : (
             <span className="font-semibold">Zamak</span>
           )}
-          {badge && (
-            <span className="rounded bg-blue-100 px-1.5 py-0.5 text-xs font-medium uppercase leading-none text-blue-700 dark:bg-blue-900 dark:text-blue-300">
-              {badge}
-            </span>
-          )}
+          {badgeView}
           {breadcrumb && (
             <>
               {/* The margin cancels the icon's empty space beside the mark */}
