@@ -29,6 +29,7 @@
 - Function names start with a verb for the action the function performs, so a call site reads as what happens rather than what comes back. That includes class accessors, which are `get`-prefixed methods rather than getters. Components, hooks, and other constructs with their own ecosystem naming conventions follow those conventions.
 - Module-level constants with static values are UPPER_CASE.
 - The code has no compatibility paths or handling for edge cases that don't occur in practice.
+- A field lives as long as something reads it. Removing the last reader removes the field, along with the code that writes it, stores it, or fills it with a placeholder.
 - Code is organized so each chunk can be validated by one body of expertise. A reader meets files and diffs linearly and loads one such body at a time. A chunk is split where the needed expertise changes, even with one caller, and kept together when it shares one domain, regardless of length.
 - Functions are ordered by reading flow, with primary entry points and callers before their implementation helpers.
 - A `useEffect` has a comment only when it carries its own block of logic, and the comment describes the mechanism it maintains across renders. Effects that only set up and clean up have none.
