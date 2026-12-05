@@ -37,7 +37,7 @@ To change a video, read it with `getFullSession` first, as the next section desc
 
 ## Edit a Video's Captions and Bookmarks
 
-1. Read the video with `videos/getFullSession { youtubeId }`. It returns `{ video, captions, bookmarks }`, or `null` when the server doesn't have the video. A bookmark points at its row by `captionId`, the row's server id, and a row's position is its `idx`. The video's `vssId1` and `vssId2` name the tracks the rows were first built from, and a rewrite such as Fix captions keeps them.
+1. Read the video with `videos/getFullSession { youtubeId }`. It returns `{ video, captions, bookmarks }`, or `null` when the server doesn't have the video. `video.id` is the `videoId` that other calls take. A bookmark points at its row by `captionId`, which is the row's `id`, and a row's position is its `idx`. The video's `vssId1` and `vssId2` name the tracks the rows were first built from, and a rewrite such as Fix captions keeps them.
 2. Fix a row with `videos/updateCaption { videoId, idx, text1?, text2? }`.
 3. Change bookmarks by `id`:
    - `bookmarks/updateBookmark { id, text?, offset?, context?, translation?, etymology?, notes? }`
@@ -56,7 +56,7 @@ To replace all of a video's captions, such as after a Fix captions pass over the
 - To add one, send it with a new `id` from `crypto.randomUUID()`.
 - A bookmark left out is deleted.
 
-When the server doesn't have the video, `importVideo` creates it, so a new video doesn't need a push from the app first. [Create a New Video](#create-a-new-video) has the steps.
+When the server doesn't have the video, `importVideo` creates it, so a new video doesn't need a push from the app first. [Create a video](tasks/create-video.md) has the steps.
 
 Its `video` also needs `vssId1` and `vssId2`. For a video on the server, copy them from `getFullSession`. For a new video, take the ids of the tracks the rows were built from, as [Caption Track IDs](#caption-track-ids-vssid) describes. The app looks a track up by its exact id, so it can't match a guessed id to any of the video's tracks.
 
@@ -102,51 +102,6 @@ ko-orig	a.ko
 
 A yt-dlp code can stand for several tracks. Here `ko` covers the Korean ASR track and the translation of the English track into Korean, so take the id from this output rather than guessing it from the code.
 
-### Create a New Video
-
-Make the rows as [Pair a Video's Captions](pair-captions.md) describes. It leaves `yt.json` and `captions.json` in the scratch directory.
-
-Pick vocabulary from the rows as [Add bookmarks](add-bookmarks.md) describes, and save the picks as `bookmarks.json`, or save `[]` when the user wants none. Each pick needs a new `id` and its place in its row:
-
-```json
-[
-  {
-    "id": "0b9f6c1e-6f0c-4f5e-9a51-2f6f3c1d7a10",
-    "text": "헷갈리",
-    "translation": "to be confused (헷갈리다)",
-    "etymology": "",
-    "notes": "",
-    "captionIdx": 4,
-    "side": 0,
-    "offset": 5,
-    "context": "아직 좀 헷갈리기는 해"
-  }
-]
-```
-
-[Re-anchor Existing Bookmarks](pair-captions.md#re-anchor-existing-bookmarks) describes the fields for the place, and [Validate Offsets](pair-captions.md#validate-offsets) how to check them.
-
-Write the video's metadata with its track ids and their language codes, here for rows built from auto-generated Korean and manual English:
-
-```bash
-jq '{youtubeId: .id, title, channelName: .channel, channelId: .channel_id, duration,
-  vssId1: "a.ko", language1: "ko", vssId2: ".en", language2: "en"}' yt.json > video.json
-```
-
-Put the three files together:
-
-```bash
-jq -n --slurpfile c captions.json --slurpfile b bookmarks.json \
-  '{video: input, captions: $c[], bookmarks: $b[]}' video.json > payload.json
-```
-
-Send the result to the server:
-
-```bash
-jq '{json: .}' payload.json | curl -s -X POST https://zamak.hiro18181.workers.dev/api/videos/importVideo \
-  -H "authorization: Bearer $TOKEN" -H "content-type: application/json" -d @-
-```
-
 ## Manage Decks and Cards
 
 A deck holds spaced repetition cards, one per bookmark.
@@ -174,7 +129,7 @@ Cards:
 - `cards/listCards { deckId, limit? }` returns the deck's cards, oldest first and 100 by default, with their scheduling state and the `bookmarkId`, `videoId`, and `youtubeId` they point at. The video ids are `null` when the bookmark is gone, such as after a push that dropped it.
 - `cards/deleteCard { id }` deletes a card with its review history.
 
-## Share a Video With the App
+## Sync With the App
 
 The app syncs one whole video at a time, and push and pull each replace the other side's copy.
 

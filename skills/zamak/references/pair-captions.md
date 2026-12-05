@@ -227,7 +227,7 @@ The rows keep the transcript's lines and times, because those come from the pict
 
 Check that the text1/text2 pairs make sense together, and fix any misaligned rows.
 
-## Re-anchor Existing Bookmarks
+## Move Bookmarks to the New Rows
 
 When the video already has bookmarks, they have to move to the new rows. The new rows are split differently, so each bookmark's old caption index means nothing. Find the row that now holds the bookmark's word, and write the bookmark to `bookmarks.json` with its place in that row:
 

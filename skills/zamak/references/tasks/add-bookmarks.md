@@ -1,6 +1,6 @@
 # Add bookmarks
 
-Pick words from the captions and return each one as a filled-in bookmark. [Data in a Prompt](../SKILL.md#data-in-a-prompt) describes the captions and the existing bookmarks.
+Pick words from the captions and return each one as a filled-in bookmark. The captions and the existing bookmarks come from a prompt or from the server, as [Read and Write Data](../../SKILL.md#read-and-write-data) describes.
 
 ## Pick What Is Useful to the Learner
 
@@ -23,7 +23,7 @@ Skip:
 
 Pick every word that passes this test, with no target count. Before adding a pick, ask whether this learner already owns the word, because each pick they own is one more to delete, and many of them bury the words worth studying.
 
-## Return the Picks
+## Return the Result
 
 One result covers about 150 captions at most, so a longer video takes several results. Each one says where it stopped, so the next one picks up from there.
 
@@ -58,8 +58,12 @@ One result covers about 150 captions at most, so a longer video takes several re
 
 - `captionIndex`: the caption's `idx`
 - `text`: an exact substring of that caption's `text1`
-- `translation`, `etymology`, `notes`: as [Vocab Fields](vocab-fields.md) describes
+- `translation`, `etymology`, `notes`: as [Vocab Fields](../vocab-fields.md) describes
 
 Before returning the result, check that each `text` is in the Korean of its `captionIndex` row, because an index that is off by one is easy to make and nothing else catches it.
 
 The app creates a bookmark for each entry. It skips an entry whose `captionIndex` is out of range or whose `text` isn't in that row's Korean, and lists the skipped entries.
+
+## Write the Result to the Server
+
+When the data came from the server, create the picks there with `bookmarks/createBookmarks`, as [Edit a Video's Captions and Bookmarks](../server-api.md#edit-a-videos-captions-and-bookmarks) describes. Each pick needs the `videoId` of the video and the `captionId` of its row, both from `getFullSession`, with `side` 0, `offset` where `text` starts in the row's `text1`, `context` set to that `text1`, and `timestamp` set to the row's `begin`. Then ask the user to pull the video.
