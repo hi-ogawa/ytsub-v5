@@ -69,7 +69,7 @@ test("k plays and pauses the video", async ({ page, player }) => {
   await page.keyboard.press("k");
   await expect.poll(() => player.getIsPlaying()).toBe(false);
 
-  // An open menu has the keys to itself
+  // Menus jump to an item by its first letter, so k doesn't play or pause while one is open
   await page.getByTitle("Settings").click();
   await page.keyboard.press("k");
   await page.keyboard.press("Escape");
