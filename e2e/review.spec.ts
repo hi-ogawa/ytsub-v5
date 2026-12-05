@@ -140,6 +140,17 @@ test("review cards from two videos from the deck list", async ({
     page.getByText("You've finished this deck for now"),
   ).toBeVisible();
 
+  // Ctrl+Z undoes too, as the header's button does
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(
+    page.getByText(otherBookmark.text, { exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("4");
+  await expect(
+    page.getByText("You've finished this deck for now"),
+  ).toBeVisible();
+
   // The finished screen and the header each have a link back
   const finished = page.getByTestId("review-finished");
   await finished.getByRole("link", { name: "Back to decks" }).click();

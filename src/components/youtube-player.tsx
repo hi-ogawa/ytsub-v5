@@ -150,7 +150,9 @@ function createYouTubePlayer({
 }): Promise<YouTubeEmbedPlayer> {
   return new Promise((resolve) => {
     const player = new YT.Player(element, {
-      videoId,
+      // The API throws "Invalid video id" on the key set to undefined, but
+      // leaving it out gives an empty player
+      ...(videoId === undefined ? {} : { videoId }),
       width: "100%",
       height: "100%",
       playerVars,

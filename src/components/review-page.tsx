@@ -130,6 +130,11 @@ export function ReviewPage({
     },
   });
   const isPending = reviewMutation.isPending || undoMutation.isPending;
+  const undo =
+    undoableCardId && !isPending
+      ? () => undoMutation.mutate({ id: undoableCardId })
+      : undefined;
+  useKeyboardShortcuts({ "Ctrl+Z": undo });
   const [textSize] = captionPanelPreferences.useValue("textSize");
 
   const queue = queueQuery.data;
@@ -148,8 +153,8 @@ export function ReviewPage({
               <button
                 className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
                 title="Undo"
-                disabled={isPending}
-                onClick={() => undoMutation.mutate({ id: undoableCardId })}
+                disabled={!undo}
+                onClick={undo}
               >
                 <Undo2 className="size-4" />
               </button>
