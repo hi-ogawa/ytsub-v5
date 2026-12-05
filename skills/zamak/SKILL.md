@@ -7,7 +7,7 @@ description: How Zamak works, an app for learning Korean from YouTube subtitles,
 
 Zamak is an app for learning Korean from YouTube videos. It shows a video's Korean and English captions side by side, one row per line, and the user bookmarks words in the rows to study. Each bookmark can carry the word's meaning, its origin, and a note, and the user can review bookmarks as spaced repetition cards.
 
-The user works in the Chrome extension or the web viewer, and a server keeps a copy of the videos they push to it. An agent gets the data from a prompt that the user copies from the app, or from the server. Three tasks have their own pages, and a prompt names one of them: [Add bookmarks](references/add-bookmarks.md), [Fill bookmarks](references/fill-bookmarks.md), or [Fix captions](references/fix-captions.md).
+The user works in the Chrome extension or the web viewer, and a server keeps a copy of the videos they push to it. An agent gets the data from a prompt that the user copies from the app, or from the server. Tasks that run from start to finish have their own pages in `references/tasks/`, and a prompt names one of three of them: [Add bookmarks](references/tasks/add-bookmarks.md), [Fill bookmarks](references/tasks/fill-bookmarks.md), or [Fix captions](references/tasks/fix-captions.md).
 
 Links are relative to the file they appear in, so each one resolves against the URL that file was read from.
 
@@ -23,9 +23,9 @@ The video's `vssId1` and `vssId2` are the ids of the YouTube caption tracks that
 
 Work on videos and captions:
 
-- **[Fix captions](references/fix-captions.md)** corrects auto-generated Korean for a whole video and aligns it to an official track. It needs an agent with a shell and `yt-dlp`.
+- **[Fix captions](references/tasks/fix-captions.md)** corrects auto-generated Korean for a whole video and aligns it to an official track. It needs an agent with a shell and `yt-dlp`.
 - **Fix a row**, such as one misheard line: [Edit a Video's Captions and Bookmarks](references/server-api.md#edit-a-videos-captions-and-bookmarks) changes it on the server and leaves the other rows alone.
-- **Create a video** without the app: [Create a New Video](references/server-api.md#create-a-new-video) sends it to the server, with rows made from its YouTube subtitles as [Pair a Video's Captions](references/pair-captions.md) describes.
+- **[Create a video](references/tasks/create-video.md)** makes the rows from its YouTube subtitles, as [Pair a Video's Captions](references/pair-captions.md) describes, and sends it to the server without the app.
 - **Analyze many videos**: [Keep a Local Copy of Videos](references/server-api.md#keep-a-local-copy-of-videos) avoids fetching them again.
 
 ### Link to a Time in a Video
@@ -47,8 +47,8 @@ A bookmark is a word or phrase in a row:
 
 Work on bookmarks:
 
-- **[Add bookmarks](references/add-bookmarks.md)** picks words from the captions and fills them in.
-- **[Fill bookmarks](references/fill-bookmarks.md)** fills in the ones the user made.
+- **[Add bookmarks](references/tasks/add-bookmarks.md)** picks words from the captions and fills them in.
+- **[Fill bookmarks](references/tasks/fill-bookmarks.md)** fills in the ones the user made.
 - **Change or delete a bookmark**: [Edit a Video's Captions and Bookmarks](references/server-api.md#edit-a-videos-captions-and-bookmarks) does it on the server.
 
 ### Check Filled Bookmarks

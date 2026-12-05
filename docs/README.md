@@ -22,7 +22,8 @@
 
 - [Zamak skill](../skills/zamak/SKILL.md): Zamak's data, where it is kept, and the work an agent can do on it, including the AI tasks that the app's prompts name. It links these agent guides:
   - [Pair a video's captions](../skills/zamak/references/pair-captions.md): choose a YouTube video's best subtitle sources, fix them and pair them with their translation into rows, and move existing bookmarks to the new rows.
-  - [Use the server API](../skills/zamak/references/server-api.md): log in, read, edit, and create videos from a script or agent, and keep the server's copy current.
+  - [Create a video](../skills/zamak/references/tasks/create-video.md): make a video's rows from its YouTube subtitles and send it to the server without the app.
+  - [Use the server API](../skills/zamak/references/server-api.md): log in, read and edit videos, bookmarks, and decks from a script or agent, and keep the server's copy current.
 - [Burned-in captions skill](../skills/burned-in-captions/SKILL.md): read the captions burned into a video's picture and combine them with the ASR into a timed transcript.
 
 ## References

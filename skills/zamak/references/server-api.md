@@ -56,7 +56,7 @@ To replace all of a video's captions, such as after a Fix captions pass over the
 - To add one, send it with a new `id` from `crypto.randomUUID()`.
 - A bookmark left out is deleted.
 
-When the server doesn't have the video, `importVideo` creates it, so a new video doesn't need a push from the app first. [Create a New Video](#create-a-new-video) has the steps.
+When the server doesn't have the video, `importVideo` creates it, so a new video doesn't need a push from the app first. [Create a video](tasks/create-video.md) has the steps.
 
 Its `video` also needs `vssId1` and `vssId2`. For a video on the server, copy them from `getFullSession`. For a new video, take the ids of the tracks the rows were built from, as [Caption Track IDs](#caption-track-ids-vssid) describes. The app looks a track up by its exact id, so it can't match a guessed id to any of the video's tracks.
 
@@ -101,51 +101,6 @@ ko-orig	a.ko
 ```
 
 A yt-dlp code can stand for several tracks. Here `ko` covers the Korean ASR track and the translation of the English track into Korean, so take the id from this output rather than guessing it from the code.
-
-### Create a New Video
-
-Make the rows as [Pair a Video's Captions](pair-captions.md) describes. It leaves `yt.json` and `captions.json` in the scratch directory.
-
-Pick vocabulary from the rows as [Add bookmarks](add-bookmarks.md) describes, and save the picks as `bookmarks.json`, or save `[]` when the user wants none. Each pick needs a new `id` and its place in its row:
-
-```json
-[
-  {
-    "id": "0b9f6c1e-6f0c-4f5e-9a51-2f6f3c1d7a10",
-    "text": "헷갈리",
-    "translation": "to be confused (헷갈리다)",
-    "etymology": "",
-    "notes": "",
-    "captionIdx": 4,
-    "side": 0,
-    "offset": 5,
-    "context": "아직 좀 헷갈리기는 해"
-  }
-]
-```
-
-[Move Bookmarks to the New Rows](pair-captions.md#move-bookmarks-to-the-new-rows) describes the fields for the place, and [Validate Offsets](pair-captions.md#validate-offsets) how to check them.
-
-Write the video's metadata with its track ids and their language codes, here for rows built from auto-generated Korean and manual English:
-
-```bash
-jq '{youtubeId: .id, title, channelName: .channel, channelId: .channel_id, duration,
-  vssId1: "a.ko", language1: "ko", vssId2: ".en", language2: "en"}' yt.json > video.json
-```
-
-Put the three files together:
-
-```bash
-jq -n --slurpfile c captions.json --slurpfile b bookmarks.json \
-  '{video: input, captions: $c[], bookmarks: $b[]}' video.json > payload.json
-```
-
-Send the result to the server:
-
-```bash
-jq '{json: .}' payload.json | curl -s -X POST https://zamak.hiro18181.workers.dev/api/videos/importVideo \
-  -H "authorization: Bearer $TOKEN" -H "content-type: application/json" -d @-
-```
 
 ## Manage Decks and Cards
 
