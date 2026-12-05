@@ -32,6 +32,7 @@ export function DeckReviewPage({ storage }: { storage: CaptionStorage }) {
       deckId={deckId!}
       decksHref="/decks"
       videoListHref="/"
+      videoHref={(youtubeId) => `/videos/${youtubeId}`}
       viewerHref={(youtubeId, time) =>
         `/videos/${youtubeId}?t=${Math.floor(time)}`
       }
