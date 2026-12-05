@@ -241,8 +241,6 @@ test("export downloads the video data", async ({ context }) => {
       channelName: "Billlie",
       channelId: "UCyc9sUCxELTDK9vELO5Fzeg",
       duration: 210,
-      language1: "ko",
-      language2: "en",
     },
     bookmarks: [],
   });

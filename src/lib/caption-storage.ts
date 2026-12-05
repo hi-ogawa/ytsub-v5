@@ -11,8 +11,6 @@ export interface PersistedCaptionSession {
   duration: number;
   vssId1: string;
   vssId2: string;
-  language1: string;
-  language2: string;
   captions: MergedCaption[];
   bookmarks: ExtensionBookmark[];
 }
