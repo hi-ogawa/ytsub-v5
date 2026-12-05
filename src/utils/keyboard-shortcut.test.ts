@@ -1,52 +1,34 @@
 import { expect, test } from "vitest";
 import { matchKeyboardEvent } from "./keyboard-shortcut.ts";
 
-const NO_MODIFIERS = {
-  shiftKey: false,
-  altKey: false,
-  ctrlKey: false,
-  metaKey: false,
-};
-
-function press(
-  key: string,
-  code: string,
-  modifiers: Partial<typeof NO_MODIFIERS> = {},
-) {
-  return { key, code, ...NO_MODIFIERS, ...modifiers };
-}
-
 test(matchKeyboardEvent, () => {
-  // Letters match the physical key under any layout
-  expect(matchKeyboardEvent(press("k", "KeyK"), "k")).toBe(true);
-  expect(matchKeyboardEvent(press("ㅏ", "KeyK"), "k")).toBe(true);
-  expect(matchKeyboardEvent(press("j", "KeyJ"), "k")).toBe(false);
-  expect(matchKeyboardEvent(press("K", "KeyK", { shiftKey: true }), "k")).toBe(
-    false,
-  );
-  expect(matchKeyboardEvent(press("1", "Digit1"), "1")).toBe(true);
+  // oxfmt-ignore
+  const cases = [
+    // key | code | held modifier | shortcut => match
+    ["k",         "KeyK",        "",      "k",      true,  "letter"],
+    ["ㅏ",        "KeyK",        "",      "k",      true,  "letter under a Korean layout"],
+    ["j",         "KeyJ",        "",      "k",      false, "other letter"],
+    ["K",         "KeyK",        "Shift", "k",      false, "unlisted Shift"],
+    ["k",         "KeyK",        "Alt",   "k",      false, "unlisted Alt"],
+    ["1",         "Digit1",      "",      "1",      true,  "digit"],
+    ["z",         "KeyZ",        "Ctrl",  "Ctrl+Z", true,  "Ctrl"],
+    ["z",         "KeyZ",        "Meta",  "Ctrl+Z", true,  "Command for Ctrl"],
+    ["z",         "KeyZ",        "",      "Ctrl+Z", false, "missing Ctrl"],
+    ["{",         "BracketLeft", "Shift", "{",      true,  "character typed with Shift"],
+    ["[",         "BracketLeft", "",      "{",      false, "other character"],
+    [" ",         "Space",       "",      "Space",  true,  "name"],
+    ["ArrowLeft", "ArrowLeft",   "",      "Space",  false, "other name"],
+  ] as const;
 
-  // Unlisted modifiers must be released, and Ctrl matches Command
-  expect(matchKeyboardEvent(press("k", "KeyK", { altKey: true }), "k")).toBe(
-    false,
-  );
-  expect(
-    matchKeyboardEvent(press("z", "KeyZ", { ctrlKey: true }), "Ctrl+Z"),
-  ).toBe(true);
-  expect(
-    matchKeyboardEvent(press("z", "KeyZ", { metaKey: true }), "Ctrl+Z"),
-  ).toBe(true);
-  expect(matchKeyboardEvent(press("z", "KeyZ"), "Ctrl+Z")).toBe(false);
-
-  // Other characters match what is typed, with or without Shift
-  expect(
-    matchKeyboardEvent(press("{", "BracketLeft", { shiftKey: true }), "{"),
-  ).toBe(true);
-  expect(matchKeyboardEvent(press("[", "BracketLeft"), "{")).toBe(false);
-
-  // Names match the code
-  expect(matchKeyboardEvent(press(" ", "Space"), "Space")).toBe(true);
-  expect(matchKeyboardEvent(press("ArrowLeft", "ArrowLeft"), "Space")).toBe(
-    false,
-  );
+  for (const [key, code, modifier, shortcut, expected, note] of cases) {
+    const event = {
+      key,
+      code,
+      shiftKey: modifier === "Shift",
+      altKey: modifier === "Alt",
+      ctrlKey: modifier === "Ctrl",
+      metaKey: modifier === "Meta",
+    };
+    expect.soft(matchKeyboardEvent(event, shortcut), note).toBe(expected);
+  }
 });
