@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   callApi,
   expectReviewCounts,
@@ -8,6 +8,7 @@ import {
   SEED_YOUTUBE_ID,
   setupDb,
   test,
+  uid,
 } from "./helper.ts";
 
 test.beforeAll(async () => {
@@ -160,6 +161,60 @@ test("review cards from two videos from the deck list", async ({
   await expect(page).toHaveURL("/decks");
 });
 
+test("a card whose video isn't on this device pulls it from the review", async ({
+  page,
+}) => {
+  await login(page);
+  const video = await getServerVideo(page, SEED_YOUTUBE_ID);
+  const { items } = await callApi(page.request, "bookmarks/listBookmarks", {
+    videoId: video.id,
+    limit: 1,
+  });
+  const deck = await createDeckWithCard(page, items[0].id);
+
+  await page.goto(`/decks/${deck.id}/review`);
+  const syncStatus = page.getByRole("banner").getByTestId("sync-status");
+  await expect(syncStatus).toHaveAttribute("data-sync-state", "pull");
+  await expect(
+    page.getByText("This card's bookmark isn't on this device yet."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Download", exact: true }).click();
+  await expect(page.getByText(items[0].text, { exact: true })).toBeVisible();
+  await expect(syncStatus).toHaveAttribute("data-sync-state", "synced");
+});
+
+test("a card added on another device pulls this device's stale copy from the review", async ({
+  page,
+}) => {
+  await login(page);
+  await pullVideo(page, OTHER_YOUTUBE_ID);
+  const video = await getServerVideo(page, OTHER_YOUTUBE_ID);
+  const { items } = await callApi(page.request, "bookmarks/listBookmarks", {
+    videoId: video.id,
+    limit: 1,
+  });
+  // Another device adds a bookmark on a line that already has one
+  const text = `word-${uid()}`;
+  await callApi(page.request, "bookmarks/createBookmarks", {
+    bookmarks: [{ videoId: video.id, captionId: items[0].captionId, text }],
+  });
+  const { items: added } = await callApi(
+    page.request,
+    "bookmarks/listBookmarks",
+    { videoId: video.id, limit: 100 },
+  );
+  const bookmark = added.find((item: { text: string }) => item.text === text);
+  const deck = await createDeckWithCard(page, bookmark.id);
+
+  await page.goto(`/decks/${deck.id}/review`);
+  const syncStatus = page.getByRole("banner").getByTestId("sync-status");
+  await expect(syncStatus).toHaveAttribute("data-sync-state", "pull");
+  // The header's sync status pulls too, as it does for a card on screen
+  await syncStatus.click();
+  await expect(page.getByText(text, { exact: true })).toBeVisible();
+  await expect(syncStatus).toHaveAttribute("data-sync-state", "synced");
+});
+
 test("a deck that doesn't exist shows its error without retries", async ({
   page,
 }) => {
@@ -168,3 +223,21 @@ test("a deck that doesn't exist shows its error without retries", async ({
   await page.goto("/decks/unknown/review");
   await expect(page.getByText("Deck unknown not found")).toBeVisible();
 });
+
+async function getServerVideo(page: Page, youtubeId: string) {
+  const videos = await callApi(page.request, "videos/listVideos", {});
+  return videos.items.find(
+    (item: { youtubeId: string }) => item.youtubeId === youtubeId,
+  );
+}
+
+async function createDeckWithCard(page: Page, bookmarkId: number) {
+  const deck = await callApi(page.request, "decks/createDeck", {
+    name: `Deck ${uid()}`,
+  });
+  await callApi(page.request, "cards/createCards", {
+    deckId: deck.id,
+    bookmarkIds: [bookmarkId],
+  });
+  return deck;
+}

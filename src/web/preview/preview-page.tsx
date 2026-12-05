@@ -6,7 +6,7 @@ import { DecksPage } from "../../components/decks-page.tsx";
 import { ReviewPage } from "../../components/review-page.tsx";
 import type { VideoListSync } from "../../components/use-video-list-sync.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
-import type { SyncStatus } from "../../lib/sync.ts";
+import type { SyncState, SyncStatus } from "../../lib/sync.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 import { getStartTime, VideoViewer } from "../routes/video-viewer.tsx";
 import {
@@ -70,10 +70,14 @@ export function Component() {
         <ReviewPage
           source={reviewSource}
           storage={storage}
+          useSync={({ youtubeId }) =>
+            createPreviewSync(
+              youtubeId === PREVIEW_SERVER_ONLY_VIDEO_ID ? "pull" : "synced",
+            )
+          }
           deckId={deckId}
           decksHref={getPageHref({ page: "decks" })}
           videoListHref={getPageHref({ page: "list" })}
-          videoHref={(youtubeId) => getWatchHref(youtubeId)}
           viewerHref={getWatchHref}
           renderHeader={(parts) => (
             <WebAppHeader
@@ -171,12 +175,9 @@ function WatchPreview({
   startTime?: number;
   listHref: string;
 }) {
-  const sync: SyncStatus = {
-    state: youtubeId === PREVIEW_SERVER_ONLY_VIDEO_ID ? "pull" : "synced",
-    onCheck: () => {},
-    onPush: () => {},
-    onPull: () => {},
-  };
+  const sync = createPreviewSync(
+    youtubeId === PREVIEW_SERVER_ONLY_VIDEO_ID ? "pull" : "synced",
+  );
   return (
     <VideoViewer
       key={youtubeId}
@@ -187,4 +188,14 @@ function WatchPreview({
       bookmarksPageTarget={{ type: "link", href: listHref }}
     />
   );
+}
+
+/** A sync status whose actions do nothing, since the preview has no server */
+function createPreviewSync(state: SyncState): SyncStatus {
+  return {
+    state,
+    onCheck: () => {},
+    onPush: () => {},
+    onPull: () => {},
+  };
 }

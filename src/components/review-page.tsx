@@ -32,12 +32,14 @@ import {
   type RatingIntervals,
   type ReviewSource,
 } from "../lib/scheduling.ts";
+import type { SyncStatus, UseSync } from "../lib/sync.ts";
 import { getLangCodeFromVssId } from "../lib/youtube.ts";
 import { formatDuration } from "../utils/duration.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
 import type { HeaderBackLink } from "./app-header.tsx";
 import { CaptionRow } from "./caption-list.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
+import { SyncIndicator } from "./sync-indicator.tsx";
 import { useKeyboardShortcuts } from "./use-keyboard-shortcuts.ts";
 import { useScrollOverflow } from "./use-scroll-overflow.ts";
 import {
@@ -70,26 +72,26 @@ const RATINGS: {
  * Reviews a deck's queue one card at a time. The front shows the word, and the
  * back plays the word's caption line on repeat with the rows around it and the
  * bookmark's fields. Cards come from the source, while captions and bookmarks
- * come from the local session.
+ * come from the local session, which the header's sync status pulls when the
+ * server's copy is newer.
  */
 export function ReviewPage({
   source,
   storage,
+  useSync,
   deckId,
   decksHref,
   videoListHref,
-  videoHref,
   viewerHref,
   renderHeader,
 }: {
   source: ReviewSource;
   storage: CaptionStorage;
+  useSync: UseSync;
   deckId: string;
   decksHref: string;
-  /** Where a video missing from this device is pulled */
+  /** Where a video's sync is settled when the review can't, as in a conflict */
   videoListHref: string;
-  /** The watch page, which offers to pull a video missing from this device */
-  videoHref: (youtubeId: string) => string;
   viewerHref: (youtubeId: string, time: number) => string;
   /**
    * The host app's header, given the page's parts for the shared header's
@@ -140,57 +142,70 @@ export function ReviewPage({
   const queue = queueQuery.data;
   const card = queue?.card;
 
+  // The card's video has its own sync status, which only the session knows
+  function renderPageHeader(syncStatus?: React.ReactNode) {
+    return renderHeader({
+      backLink: { href: decksHref, title: "Review", label: "Back to decks" },
+      status: queue && (
+        <>
+          {undoableCardId && (
+            <button
+              className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
+              title="Undo"
+              disabled={!undo}
+              onClick={undo}
+            >
+              <Undo2 className="size-4" />
+            </button>
+          )}
+          {syncStatus}
+          <ReviewCountsView
+            counts={queue.counts}
+            current={card && getCountKey(card.state)}
+          />
+        </>
+      ),
+    });
+  }
+
   return (
     <div
       className="flex h-full flex-col"
       style={{ "--caption-text-size": `${textSize}px` } as React.CSSProperties}
     >
-      {renderHeader({
-        backLink: { href: decksHref, title: "Review", label: "Back to decks" },
-        status: queue && (
-          <>
-            {undoableCardId && (
-              <button
-                className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
-                title="Undo"
-                disabled={!undo}
-                onClick={undo}
-              >
-                <Undo2 className="size-4" />
-              </button>
-            )}
-            <ReviewCountsView
-              counts={queue.counts}
-              current={card && getCountKey(card.state)}
-            />
-          </>
-        ),
-      })}
-      {queueQuery.error ? (
-        <ReviewMessage error>{String(queueQuery.error)}</ReviewMessage>
-      ) : !queue ? (
-        <ReviewMessage>Loading…</ReviewMessage>
-      ) : card?.youtubeId ? (
+      {card?.youtubeId ? (
         <ReviewSession
           card={card}
           youtubeId={card.youtubeId}
           playerElementRef={playerElementRef}
           player={player}
           storage={storage}
+          useSync={useSync}
+          renderHeader={renderPageHeader}
           showBack={showBack}
           onShowBack={() => setShowBack(true)}
           isPending={isPending}
           onRate={(rating) => reviewMutation.mutate({ id: card.id, rating })}
           videoListHref={videoListHref}
-          videoHref={videoHref}
           viewerHref={viewerHref}
         />
-      ) : card ? (
-        // TODO: the card stays first in the queue with nothing to rate, so it
-        // blocks the rest of the review until it's deleted or skipped.
-        <ReviewMessage>This card's bookmark has been deleted.</ReviewMessage>
       ) : (
-        <ReviewFinished decksHref={decksHref} />
+        <>
+          {renderPageHeader()}
+          {queueQuery.error ? (
+            <ReviewMessage error>{String(queueQuery.error)}</ReviewMessage>
+          ) : !queue ? (
+            <ReviewMessage>Loading…</ReviewMessage>
+          ) : card ? (
+            // TODO: the card stays first in the queue with nothing to rate, so
+            // it blocks the rest of the review until it's deleted or skipped.
+            <ReviewMessage>
+              This card's bookmark has been deleted.
+            </ReviewMessage>
+          ) : (
+            <ReviewFinished decksHref={decksHref} />
+          )}
+        </>
       )}
     </div>
   );
@@ -245,12 +260,13 @@ function ReviewSession({
   playerElementRef,
   player,
   storage,
+  useSync,
+  renderHeader,
   showBack,
   onShowBack,
   isPending,
   onRate,
   videoListHref,
-  videoHref,
   viewerHref,
 }: {
   card: ReviewCard;
@@ -258,12 +274,13 @@ function ReviewSession({
   playerElementRef: RefCallback<HTMLDivElement>;
   player?: YouTubeEmbedPlayer;
   storage: CaptionStorage;
+  useSync: UseSync;
+  renderHeader: (syncStatus: React.ReactNode) => React.ReactNode;
   showBack: boolean;
   onShowBack: () => void;
   isPending: boolean;
   onRate: (rating: Grade) => void;
   videoListHref: string;
-  videoHref: (youtubeId: string) => string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
   const runtime = useMemo(
@@ -287,6 +304,7 @@ function ReviewSession({
   const bookmark = session?.bookmarks.find(
     (entry) => entry.id === card.bookmarkId,
   );
+  const sync = useSync({ youtubeId });
   // Cueing loads only the video's thumbnail, and the reveal's play fetches it.
   // The cue starts at the card's line when its session is already loaded, as
   // after a reveal tapped before the player was ready: the browser may block
@@ -302,63 +320,138 @@ function ReviewSession({
   }, [runtime, player]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col lg:flex-row lg:gap-2 lg:p-2">
-      {/* Off screen on the front, so the player stays loaded for the back */}
-      <div
-        className={
-          showBack
-            ? "flex-none lg:flex-1"
-            : "pointer-events-none fixed top-0 -left-[200vw] w-80"
-        }
-      >
-        <div className="relative pt-[56.2%]">
-          <div
-            className="absolute top-0 h-full w-full"
-            ref={playerElementRef}
-          />
+    <>
+      {renderHeader(
+        <SyncIndicator
+          sync={sync}
+          runtime={runtime}
+          bookmarksPageTarget={{ type: "link", href: videoListHref }}
+        />,
+      )}
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row lg:gap-2 lg:p-2">
+        {/* Off screen on the front, so the player stays loaded for the back */}
+        <div
+          className={
+            showBack
+              ? "flex-none lg:flex-1"
+              : "pointer-events-none fixed top-0 -left-[200vw] w-80"
+          }
+        >
+          <div className="relative pt-[56.2%]">
+            <div
+              className="absolute top-0 h-full w-full"
+              ref={playerElementRef}
+            />
+          </div>
         </div>
+        {restoreQuery.error ? (
+          <ReviewMessage error>{String(restoreQuery.error)}</ReviewMessage>
+        ) : restoring ? (
+          <ReviewMessage>Loading…</ReviewMessage>
+        ) : !session || !bookmark ? (
+          <ReviewMissingBookmark
+            sync={sync}
+            runtime={runtime}
+            videoListHref={videoListHref}
+          />
+        ) : (
+          <ReviewCardView
+            card={card}
+            runtime={runtime}
+            session={session}
+            bookmark={bookmark}
+            showBack={showBack}
+            onShowBack={onShowBack}
+            isPending={isPending}
+            onRate={onRate}
+            viewerHref={viewerHref}
+          />
+        )}
       </div>
-      {restoreQuery.error ? (
-        <ReviewMessage error>{String(restoreQuery.error)}</ReviewMessage>
-      ) : restoring ? (
-        <ReviewMessage>Loading…</ReviewMessage>
-      ) : !session ? (
+    </>
+  );
+}
+
+/**
+ * The way past a card whose bookmark isn't in this device's copy of its video
+ * depends on which copy changed since the last sync.
+ */
+function ReviewMissingBookmark({
+  sync,
+  runtime,
+  videoListHref,
+}: {
+  sync: SyncStatus;
+  runtime: CaptionPanelRuntime;
+  videoListHref: string;
+}) {
+  const videoListLink = (
+    <Link to={videoListHref} className="text-accent underline">
+      the video list
+    </Link>
+  );
+
+  switch (sync.state) {
+    case "checking": {
+      return <ReviewMessage>Loading…</ReviewMessage>;
+    }
+    case "pull":
+    case "syncing": {
+      return (
+        <ReviewMessage>
+          <div className="flex flex-col items-center gap-3">
+            <p>This card's bookmark isn't on this device yet.</p>
+            <button
+              type="button"
+              className="rounded bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
+              disabled={sync.state === "syncing"}
+              onClick={() => sync.onPull(runtime)}
+            >
+              {sync.state === "syncing" ? "Downloading…" : "Download"}
+            </button>
+            {sync.error && (
+              <p className="text-xs text-destructive" data-testid="sync-error">
+                {sync.error}
+              </p>
+            )}
+          </div>
+        </ReviewMessage>
+      );
+    }
+    case "conflict": {
+      return (
         <ReviewMessage>
           <span>
-            This card's video isn't on this device. Download it from{" "}
-            <Link to={videoHref(youtubeId)} className="text-accent underline">
-              its page
-            </Link>{" "}
-            to review it.
+            This card's bookmark isn't on this device, and both this device's
+            copy of its video and the server's have changed. Choose which copy
+            to keep from {videoListLink}.
           </span>
         </ReviewMessage>
-      ) : !bookmark ? (
-        // TODO: the device's copy is stale, edited here, or in conflict, and
-        // each needs its own sync action rather than a pull from the list.
+      );
+    }
+    case "push":
+    case "empty": {
+      return (
+        <ReviewMessage>
+          <span>
+            This card's bookmark isn't in this device's copy of its video, which
+            has edits that aren't uploaded yet. Upload them from {videoListLink}
+            .
+          </span>
+        </ReviewMessage>
+      );
+    }
+    default: {
+      return (
         <ReviewMessage>
           <span>
             This card's bookmark isn't on this device. Pull its video from{" "}
-            <Link to={videoListHref} className="text-accent underline">
-              the video list
-            </Link>{" "}
-            to review it.
+            {videoListLink} to review it.
           </span>
         </ReviewMessage>
-      ) : (
-        <ReviewCardView
-          card={card}
-          runtime={runtime}
-          session={session}
-          bookmark={bookmark}
-          showBack={showBack}
-          onShowBack={onShowBack}
-          isPending={isPending}
-          onRate={onRate}
-          viewerHref={viewerHref}
-        />
-      )}
-    </div>
-  );
+      );
+    }
+  }
 }
 
 /** The front or back of a card whose bookmark is on this device */
