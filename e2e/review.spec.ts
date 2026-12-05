@@ -99,6 +99,8 @@ test("review cards from two videos from the deck list", async ({
   // Easy graduates a new card past today. The next card is from another
   // video, which loads into the same player and plays on the reveal.
   await page.getByRole("button", { name: "Easy" }).click();
+  // The rating stops the line that was playing
+  await expect.poll(() => player.getIsPlaying()).toBe(false);
   await expect(
     page.getByText(otherBookmark.text, { exact: true }),
   ).toBeVisible();
@@ -121,6 +123,20 @@ test("review cards from two videos from the deck list", async ({
   // Easy, pressed as 4, graduates that last card too and finishes the deck
   await page.keyboard.press("Enter");
   await page.keyboard.press("4");
+  await expect(
+    page.getByText("You've finished this deck for now"),
+  ).toBeVisible();
+
+  // Undo brings it back on its front, and only the last rating can be undone
+  const undoButton = page.getByRole("button", { name: "Undo" });
+  await undoButton.click();
+  await expect(
+    page.getByText(otherBookmark.text, { exact: true }),
+  ).toBeVisible();
+  await expectReviewCounts(header, { new: 0, learning: 1, review: 0 });
+  await expect(undoButton).toBeHidden();
+  await page.getByRole("button", { name: "Show answer" }).click();
+  await page.getByRole("button", { name: "Easy" }).click();
   await expect(
     page.getByText("You've finished this deck for now"),
   ).toBeVisible();

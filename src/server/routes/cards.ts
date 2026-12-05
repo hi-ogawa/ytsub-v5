@@ -1,5 +1,5 @@
 import { ORPCError } from "@orpc/server";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { Grade } from "ts-fsrs";
 import z from "zod";
@@ -17,9 +17,11 @@ import {
   REVIEW_LOG_BATCH_SIZE,
 } from "../db.ts";
 import {
+  attachRatingIntervals,
   createScheduler,
   getQueue,
   replayReviews,
+  revertReview,
   scheduleReview,
   selectCards,
 } from "../scheduling.ts";
@@ -220,25 +222,18 @@ export const cardsRouter = authed.router({
       }),
     )
     .handler(async ({ input, context }): Promise<ReviewQueueState> => {
-      const row = await db
-        .select({ card: cards, deck: decks })
-        .from(cards)
-        .innerJoin(decks, eq(cards.deckId, decks.id))
-        .where(and(eq(cards.id, input.id), eq(decks.userId, context.userId)))
-        .get();
-      if (!row) {
-        throw new ORPCError("NOT_FOUND", {
-          message: `Card ${input.id} not found`,
-        });
-      }
+      const { card, deck } = await getOwnedCard({
+        cardId: input.id,
+        userId: context.userId,
+      });
       const now = new Date();
       const { update, log } = scheduleReview({
         scheduler: createScheduler({
-          deck: row.deck,
+          deck,
           dayStart: input.dayRange.start,
         }),
-        deck: row.deck,
-        card: row.card,
+        deck,
+        card,
         rating: input.rating as Grade,
         now,
       });
@@ -249,9 +244,79 @@ export const cardsRouter = authed.router({
           .where(eq(cards.id, input.id)),
         db.insert(reviewLogs).values(log),
       ]);
-      return getQueue({ deck: row.deck, dayRange: input.dayRange, now });
+      return getQueue({ deck, dayRange: input.dayRange, now });
+    }),
+
+  undoReview: authed
+    .input(z.object({ id: z.string(), dayRange: DAY_RANGE_SCHEMA }))
+    .handler(async ({ input, context }): Promise<ReviewQueueState> => {
+      const { card, deck } = await getOwnedCard({
+        cardId: input.id,
+        userId: context.userId,
+      });
+      const log = await db
+        .select()
+        .from(reviewLogs)
+        .where(eq(reviewLogs.cardId, card.id))
+        .orderBy(desc(reviewLogs.reviewedAt))
+        .limit(1)
+        .get();
+      if (!log) {
+        throw new ORPCError("NOT_FOUND", {
+          message: `Card ${card.id} has no review to undo`,
+        });
+      }
+      const now = new Date();
+      await db.batch([
+        db
+          .update(cards)
+          .set({ ...revertReview({ card, log }), updatedAt: now.toISOString() })
+          .where(eq(cards.id, card.id)),
+        db.delete(reviewLogs).where(eq(reviewLogs.id, log.id)),
+      ]);
+      const { counts } = await getQueue({
+        deck,
+        dayRange: input.dayRange,
+        now,
+      });
+      // The queue could pick another card, such as a learning card that has
+      // come due since
+      const undoneCard = await selectCards({ userId: context.userId })
+        .where(eq(cards.id, card.id))
+        .get();
+      return {
+        card:
+          undoneCard &&
+          attachRatingIntervals({
+            card: undoneCard,
+            deck,
+            dayStart: input.dayRange.start,
+            now,
+          }),
+        counts,
+      };
     }),
 });
+
+/** Get a card with its deck, verifying the deck belongs to the user */
+async function getOwnedCard({
+  cardId,
+  userId,
+}: {
+  cardId: string;
+  userId: number;
+}) {
+  const row = await db
+    .select({ card: cards, deck: decks })
+    .from(cards)
+    .innerJoin(decks, eq(cards.deckId, decks.id))
+    .where(and(eq(cards.id, cardId), eq(decks.userId, userId)))
+    .get();
+  if (!row) {
+    throw new ORPCError("NOT_FOUND", { message: `Card ${cardId} not found` });
+  }
+  return row;
+}
 
 /** Verify every bookmark belongs to the user (via its video) */
 async function assertBookmarksOwner({

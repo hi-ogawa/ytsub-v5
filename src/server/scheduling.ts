@@ -7,6 +7,7 @@ import {
   defineChrono,
   defineScheduler,
   type Grade,
+  Rating,
   State,
 } from "ts-fsrs";
 import {
@@ -35,6 +36,7 @@ type CardSchedule = Omit<
   "id" | "deckId" | "bookmarkId" | "createdAt" | "updatedAt"
 >;
 type ScheduledCard = Pick<CardRow, "id"> & CardSchedule;
+type ReviewLogRow = typeof reviewLogs.$inferSelect;
 type ReviewLogInsert = typeof reviewLogs.$inferInsert;
 
 /** Anki's default, which brings a card rated Again back in the same session */
@@ -63,9 +65,12 @@ const CARD_COLUMNS = {
 /** A card and the video its bookmark is on, which is null when the bookmark is gone */
 type CardWithVideo = SelectResultFields<typeof CARD_COLUMNS>;
 
+/** A card with how long each rating would put it off */
+type CardWithRatingIntervals = CardWithVideo & { intervals: RatingIntervals };
+
 /** The next card, absent once today's queue is finished, with the cards left today */
 interface Queue {
-  card?: CardWithVideo & { intervals: RatingIntervals };
+  card?: CardWithRatingIntervals;
   counts: ReviewCounts;
 }
 
@@ -188,16 +193,33 @@ export async function getQueue({
           : // With nothing else left, learn ahead
             learningCard;
   return {
-    card: card && {
-      ...card,
-      intervals: previewIntervals({
-        scheduler: createScheduler({ deck, dayStart: dayRange.start }),
-        deck,
-        card,
-        now,
-      }),
-    },
+    card:
+      card &&
+      attachRatingIntervals({ card, deck, dayStart: dayRange.start, now }),
     counts,
+  };
+}
+
+/** Add how long each rating made at `now` would put the card off */
+export function attachRatingIntervals({
+  card,
+  deck,
+  dayStart,
+  now,
+}: {
+  card: CardWithVideo;
+  deck: DeckRow;
+  dayStart: Date;
+  now: Date;
+}): CardWithRatingIntervals {
+  return {
+    ...card,
+    intervals: previewIntervals({
+      scheduler: createScheduler({ deck, dayStart }),
+      deck,
+      card,
+      now,
+    }),
   };
 }
 
@@ -388,6 +410,30 @@ export function scheduleReview({
     difficultyAfter: update.difficulty,
   };
   return { update, log };
+}
+
+/** The card's state before the review in `log`, which must be its latest */
+export function revertReview({
+  card,
+  log,
+}: {
+  card: CardRow;
+  log: ReviewLogRow;
+}): CardSchedule {
+  // The log doesn't store reps and lapses, so undo reverses what ts-fsrs did:
+  // every review adds a rep, and Again on a card in review adds a lapse
+  const isLapse = log.state === State.Review && log.rating === Rating.Again;
+  return {
+    state: log.state,
+    due: log.due,
+    stability: log.stability,
+    difficulty: log.difficulty,
+    scheduledDays: log.scheduledDays,
+    learningStep: log.learningStep,
+    reps: card.reps - 1,
+    lapses: card.lapses - (isLapse ? 1 : 0),
+    lastReview: log.lastReview,
+  };
 }
 
 /** Compute how long each rating made at `now` would put the card off */

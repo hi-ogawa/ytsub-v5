@@ -23,6 +23,11 @@ export function DeckReviewPage({ storage }: { storage: CaptionStorage }) {
             rating,
             dayRange: getTodayRange(),
           }),
+        undoReview: ({ id }) =>
+          orpc.cards.undoReview.call({
+            id,
+            dayRange: getTodayRange(),
+          }),
       }}
       storage={storage}
       useSync={({ youtubeId }) => useWebSync({ storage, youtubeId })}
