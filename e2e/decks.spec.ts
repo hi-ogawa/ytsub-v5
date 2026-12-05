@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { callApi, login, setupDb, test } from "./helper.ts";
+import { callApi, expectReviewCounts, login, setupDb, test } from "./helper.ts";
 
 test.beforeAll(async () => {
   await setupDb({ seed: true });
@@ -17,7 +17,7 @@ test("create, edit, and delete a deck", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Korean" })).toBeVisible();
   const options = page.getByRole("definition");
   await expect(options).toHaveText(["20", "200", "90%", "1m 10m", "10m"]);
-  await expect(page.getByLabel("New 0")).toBeVisible();
+  await expectReviewCounts(page, { new: 0, learning: 0, review: 0 });
 
   // Two new cards, so that a limit of one shows in the counts
   const deckId = new URL(page.url()).pathname.split("/").at(-1)!;
@@ -31,7 +31,7 @@ test("create, edit, and delete a deck", async ({ page }) => {
     bookmarkIds: bookmarks.items.map((item: { id: string }) => item.id),
   });
   await page.reload();
-  await expect(page.getByLabel("New 2")).toBeVisible();
+  await expectReviewCounts(page, { new: 2, learning: 0, review: 0 });
 
   await page.getByRole("button", { name: "Edit deck" }).click();
   await page.getByLabel("Name").fill("Songs");
@@ -43,7 +43,7 @@ test("create, edit, and delete a deck", async ({ page }) => {
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { name: "Songs" })).toBeVisible();
   await expect(options).toHaveText(["1", "50", "85%", "5m 1h 1d", "None"]);
-  await expect(page.getByLabel("New 1")).toBeVisible();
+  await expectReviewCounts(page, { new: 1, learning: 0, review: 0 });
   await expect(page.getByRole("link", { name: "Review" })).toHaveAttribute(
     "href",
     `/decks/${deckId}/review`,
@@ -52,7 +52,7 @@ test("create, edit, and delete a deck", async ({ page }) => {
   await page.getByRole("banner").getByRole("link", { name: "Decks" }).click();
   await expect(page).toHaveURL("/decks");
   const deckLink = page.getByRole("link", { name: /Songs/ });
-  await expect(deckLink.getByLabel("New 1")).toBeVisible();
+  await expectReviewCounts(deckLink, { new: 1, learning: 0, review: 0 });
 
   await page.getByRole("link", { name: "Manage deck" }).click();
   await expect(page).toHaveURL(`/decks/${deckId}`);
