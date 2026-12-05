@@ -109,8 +109,16 @@ test("review cards from two videos from the deck list", async ({
   await expect(page.getByText(otherBookmark.translation)).toBeVisible();
   expect(await player.getPlayCount()).toBe(3);
 
-  // That was the last card
-  await page.getByRole("button", { name: "Easy" }).click();
+  // Enter rates Good, which keeps a new card learning, so it comes back
+  await page.keyboard.press("Enter");
+  await expect(header.getByLabel("Learning 1")).toBeVisible();
+  await expect(
+    page.getByText(otherBookmark.text, { exact: true }),
+  ).toBeVisible();
+
+  // Easy, pressed as 4, graduates that last card too and finishes the deck
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("4");
   await expect(
     page.getByText("You've finished this deck for now"),
   ).toBeVisible();

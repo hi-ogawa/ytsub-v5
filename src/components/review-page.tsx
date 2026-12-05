@@ -46,11 +46,22 @@ import {
 /** Caption rows shown on each side of the word's row */
 const CONTEXT_ROWS = 5;
 
-const RATINGS: { rating: Grade; label: string; className: string }[] = [
-  { rating: Rating.Again, label: "Again", className: "text-destructive" },
-  { rating: Rating.Hard, label: "Hard", className: "" },
-  { rating: Rating.Good, label: "Good", className: "" },
-  { rating: Rating.Easy, label: "Easy", className: "text-accent" },
+const RATINGS: {
+  rating: Grade;
+  label: string;
+  /** The shortcut on a card's back, as in Anki */
+  key: string;
+  className: string;
+}[] = [
+  {
+    rating: Rating.Again,
+    label: "Again",
+    key: "1",
+    className: "text-destructive",
+  },
+  { rating: Rating.Hard, label: "Hard", key: "2", className: "" },
+  { rating: Rating.Good, label: "Good", key: "3", className: "" },
+  { rating: Rating.Easy, label: "Easy", key: "4", className: "text-accent" },
 ];
 
 /**
@@ -332,7 +343,17 @@ function ReviewCard({
 
   useKeyboardShortcuts(
     showBack
-      ? { k: () => runtime.togglePlay() }
+      ? {
+          k: () => runtime.togglePlay(),
+          ...Object.fromEntries(
+            RATINGS.map(({ rating, key }) => [
+              key,
+              isRating ? undefined : () => onRateCard(rating),
+            ]),
+          ),
+          // Enter rates Good, the usual answer, with a key that is hard to miss
+          Enter: isRating ? undefined : () => onRateCard(Rating.Good),
+        }
       : { Enter: isRating ? undefined : onShowAnswer },
   );
 
