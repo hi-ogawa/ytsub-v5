@@ -67,23 +67,62 @@ Zamak is local-first. The user works on a copy of each video in their browser, a
 
 ### Through a Prompt
 
-The user copies a prompt from the caption panel's settings menu into a chat or an agent session. It carries one video as it is in the browser at that moment, with the same data whichever task it names. The data is the video as **Export video data** writes it, in the shape of the server's `importVideo`. The video is one JSON object, and each other section has one JSON object per line:
+The user copies a prompt from the caption panel's settings menu into a chat or an agent session, and pastes the result back into **Import video data** in the same menu. The prompt carries the video as it is in the browser, as **Export video data** writes it, with the same data whichever task it names:
 
-- **Video**: `youtubeId`, `title`, the channel, the `duration`, and the tracks `vssId1` and `vssId2`.
-- **Caption Tracks**: the video's YouTube tracks that the app sees, each with its `vssId`, `language`, and `source`, which is `manual`, `asr` for auto-generated, or `translated`.
-- **Bookmarks**: all of the user's bookmarks in the video, with the fields above, an `id`, and a `captionIdx`, which is the `idx` of the bookmark's row.
-- **Captions**: the current rows, with the fields above.
+```ts
+type VideoData = {
+  video: {
+    youtubeId: string;
+    title: string;
+    channelName: string;
+    channelId: string;
+    duration: number;
+    vssId1: string; // the tracks text1 and text2 were built from
+    vssId2: string;
+  };
+  captions: {
+    idx: number;
+    begin: number;
+    end: number;
+    text1: string;
+    text2: string;
+  }[];
+  bookmarks: {
+    id: string;
+    captionIdx: number; // the idx of the bookmark's row
+    text: string;
+    side: number; // 0 for text1, 1 for text2
+    offset: number; // where text starts in the row
+    context: string;
+    translation: string;
+    etymology: string;
+    notes: string;
+  }[];
+};
+```
 
-Each task returns a change: one JSON object with `bookmarks`, and `captions` when the rows change, in the same shapes. It names only what changed:
+The prompt also lists the video's YouTube tracks that the app sees, as `{ vssId, language, source }`, where `source` is `manual`, `asr` for auto-generated, or `translated`. In the prompt, `video` is one JSON object, and each other section has one JSON object per line.
 
-- A bookmark with an `id` changes only the fields it gives.
-- A bookmark without an `id` is new. With its `captionIdx` and `text`, the app finds where it starts in the row.
-- `captions` replaces all the rows, in order. A `video` with `vssId1` and `vssId2` can come with it, naming the tracks the new rows were built from.
-- A bookmark left out stays as it is.
+Each task returns a change, which names only what changed:
 
-The user pastes it into **Import video data** in the same menu, and the app applies it to the video in the browser. The app checks each bookmark against its row first, and it rejects the whole change when an existing bookmark doesn't fit.
+```ts
+type VideoChange = {
+  video?: { youtubeId?: string; vssId1: string; vssId2: string }; // only with captions
+  captions?: { begin: number; end: number; text1: string; text2: string }[]; // replaces all the rows, in order
+  bookmarks: {
+    id?: string; // changes only the fields given; without it, the bookmark is new
+    captionIdx?: number; // needed with text for a new bookmark
+    text?: string;
+    side?: number; // 0 when left out
+    offset?: number; // found from text when left out
+    translation?: string;
+    etymology?: string;
+    notes?: string;
+  }[]; // a bookmark left out stays as it is
+};
+```
 
-A whole video, as **Export video data** writes it, is a change that names everything, so an agent with a shell can change an exported file with a script and return the whole file. The app ignores the fields a change doesn't use, and rejects the file when its `youtubeId` is another video's. Importing never deletes a bookmark. The same whole file also works as the input of `importVideo`, which does replace the server's bookmarks.
+The app checks each bookmark against its row and rejects the whole change when an existing bookmark doesn't fit. A whole exported file is a change that names everything, so an agent with a shell can edit one with a script and return it whole. Importing never deletes a bookmark, and a file whose `youtubeId` belongs to another video is rejected. The same file also works as input to `importVideo`, which does replace the server's bookmarks.
 
 ### Through the Server
 
