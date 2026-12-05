@@ -16,7 +16,7 @@ List procedures such as `videos/listVideos` return `{ items, total }` and take `
 
 ## Log In
 
-Call `auth/login` with `{ "username", "password" }`. The result carries a `token`, which later calls send as `Authorization: Bearer <token>`. A token lasts 30 days.
+Call `auth/login` with the user's username and password, here `$USERNAME` and `$PASSWORD`. The result carries a `token`, which later calls send as `Authorization: Bearer <token>`. A token lasts 30 days.
 
 ```bash
 TOKEN=$(curl -s -X POST https://zamak.hiro18181.workers.dev/api/auth/login \
@@ -47,6 +47,8 @@ To change a video, read it with `getFullSession` first, as the next section desc
 Use these for small fixes, such as one misheard line and the bookmark on its word, rather than rewriting the whole video with `importVideo`. They leave every other row and bookmark untouched.
 
 `updateCaption` doesn't move the row's bookmarks. When a fix changes a bookmarked word or shifts its position, follow it with `updateBookmark`, setting `text` and `offset` to where the word now sits and `context` to the new row text. The server rejects a `text` that isn't at `offset` in the row's `text1`, or `text2` for a side 1 bookmark, so fix the row first. It also rejects `text` and `offset` changes on a bookmark whose `captionId` is null, because its row was deleted.
+
+`createBookmarks` makes an `id` for an entry without one and returns `{ inserted }`. Unlike `updateBookmark`, it doesn't check `text` against `offset`, so check each entry first, as [Validate Offsets](pair-captions.md#validate-offsets) describes.
 
 ## Replace or Create a Video
 

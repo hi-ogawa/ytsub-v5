@@ -25,8 +25,6 @@ Pick every word that passes this test, with no target count. Before adding a pic
 
 ## Return the Result
 
-One result covers about 150 captions at most, so a longer video takes several results. Each one says where it stopped, so the next one picks up from there.
-
 ```json
 {
   "bookmarks": [
@@ -63,7 +61,7 @@ One result covers about 150 captions at most, so a longer video takes several re
 
 Before returning the result, check that each `text` is in the Korean of its `captionIdx` row, because an index that is off by one is easy to make and nothing else catches it.
 
-The app creates a bookmark for each entry where `text` first appears in its row, or updates the bookmark already there, so importing the same result twice adds nothing new. A result after the first repeats the picks of the earlier ones, because the user has imported them and the app would otherwise delete them. It skips an entry whose `captionIdx` is out of range or whose `text` isn't in that row's Korean, and lists the skipped entries.
+The app creates a bookmark for each entry where `text` first appears in its row, or updates the bookmark already there, so importing the same result twice adds nothing new. It skips an entry whose `captionIdx` is out of range or whose `text` isn't in that row's Korean, and lists the skipped entries.
 
 ## Write the Result to the Server
 
