@@ -16,6 +16,8 @@ export const AI_TASKS = [
  * only URLs written out in the prompt, so they can't follow the skill's own links.
  */
 const SKILL_PAGES = Object.keys(
+  // Vite compiles a glob passed straight to Object.keys into its paths alone,
+  // so no page is imported or bundled
   import.meta.glob("/skills/zamak/**/*.md", { query: "?raw" }),
 ).map((path) => path.slice("/skills/zamak/".length));
 
