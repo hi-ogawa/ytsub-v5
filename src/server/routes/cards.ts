@@ -9,13 +9,13 @@ import {
   type ReviewQueueState,
   TIMESTAMP_SCHEMA,
 } from "../../lib/scheduling.ts";
-import { authed } from "../auth.ts";
+import { authed } from "../lib/auth.ts";
 import {
   CARD_BATCH_SIZE,
   db,
   ID_BATCH_SIZE,
   REVIEW_LOG_BATCH_SIZE,
-} from "../db.ts";
+} from "../lib/db.ts";
 import {
   attachRatingIntervals,
   createScheduler,
@@ -24,8 +24,8 @@ import {
   revertReview,
   scheduleReview,
   selectCards,
-} from "../scheduling.ts";
-import { bookmarks, cards, decks, reviewLogs, videos } from "../schema.ts";
+} from "../lib/scheduling.ts";
+import { bookmarks, cards, decks, reviewLogs, videos } from "../lib/schema.ts";
 import { getOwnedDeck } from "./decks.ts";
 
 export const cardsRouter = authed.router({

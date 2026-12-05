@@ -8,9 +8,9 @@ import {
   pub,
   verifyPassword,
   verifySessionToken,
-} from "../auth.ts";
-import { db } from "../db.ts";
-import { users } from "../schema.ts";
+} from "../lib/auth.ts";
+import { db } from "../lib/db.ts";
+import { users } from "../lib/schema.ts";
 
 const SESSION_MAX_AGE = 30 * 86400;
 

@@ -1,9 +1,9 @@
 import { ORPCError } from "@orpc/server";
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import z from "zod";
-import { authed } from "../auth.ts";
-import { BOOKMARK_BATCH_SIZE, db, touchVideo } from "../db.ts";
-import { bookmarks, captions, videos } from "../schema.ts";
+import { authed } from "../lib/auth.ts";
+import { BOOKMARK_BATCH_SIZE, db, touchVideo } from "../lib/db.ts";
+import { bookmarks, captions, videos } from "../lib/schema.ts";
 
 /** Verify video belongs to the authenticated user */
 async function assertVideoOwner({

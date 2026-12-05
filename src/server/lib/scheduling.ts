@@ -24,7 +24,7 @@ import type {
   DayRange,
   RatingIntervals,
   ReviewCounts,
-} from "../lib/scheduling.ts";
+} from "../../lib/scheduling.ts";
 import { db } from "./db.ts";
 import { bookmarks, cards, decks, reviewLogs, videos } from "./schema.ts";
 
