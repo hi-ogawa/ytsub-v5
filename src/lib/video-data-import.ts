@@ -94,14 +94,16 @@ function applyChange({
     }
     return {
       update: change.captions
-        ? { ...pickTrackIds(change), rows: change.captions.map(makeRow) }
+        ? { ...pickVssIds(change), rows: change.captions.map(makeCaptionRow) }
         : {},
       summary: change.captions
         ? `Imported: replaced the captions with ${change.captions.length} rows`
         : "Nothing changed",
     };
   }
-  const rows = change.captions ? change.captions.map(makeRow) : session.rows;
+  const rows = change.captions
+    ? change.captions.map(makeCaptionRow)
+    : session.rows;
   const errors: string[] = [];
   const skipped: string[] = [];
   const existing = new Map(session.bookmarks.map((b) => [b.id, b]));
@@ -117,20 +119,20 @@ function applyChange({
         entry.captionIdx !== undefined ||
         entry.offset !== undefined ||
         entry.text !== undefined;
-      const location = moves
-        ? locateBookmark(rows, {
+      const place = moves
+        ? checkBookmarkPlace(rows, {
             captionIdx: entry.captionIdx ?? bookmark.captionIndex,
             offset: entry.offset ?? bookmark.offset,
             text: entry.text ?? bookmark.text,
             side: entry.side ?? bookmark.side,
           })
         : {};
-      if (typeof location === "string") {
-        errors.push(location);
+      if (typeof place === "string") {
+        errors.push(place);
         continue;
       }
-      const fields = pickVocabFields(entry);
-      results.set(bookmark.id, { ...bookmark, ...location, ...fields });
+      const fields = pickBookmarkVocabFields(entry);
+      results.set(bookmark.id, { ...bookmark, ...place, ...fields });
       if (moves || Object.keys(fields).length > 0) {
         updated++;
       }
@@ -149,14 +151,14 @@ function applyChange({
     const offset =
       entry.offset ??
       (side === 0 ? row?.text1 : row?.text2)?.indexOf(entry.text);
-    const location = locateBookmark(rows, {
+    const place = checkBookmarkPlace(rows, {
       captionIdx: entry.captionIdx,
       offset: offset ?? -1,
       text: entry.text,
       side,
     });
-    if (typeof location === "string") {
-      skipped.push(location);
+    if (typeof place === "string") {
+      skipped.push(place);
       continue;
     }
     // A new entry at an existing bookmark's place is that bookmark, which
@@ -167,24 +169,24 @@ function applyChange({
       : [...results.values(), ...session.bookmarks];
     const same = candidates.find(
       (b) =>
-        b.captionIndex === location.captionIndex &&
+        b.captionIndex === place.captionIndex &&
         b.side === side &&
-        b.offset === location.offset &&
-        b.text === location.text,
+        b.offset === place.offset &&
+        b.text === place.text,
     );
     if (same) {
       results.set(same.id, {
         ...(results.get(same.id) ?? same),
-        ...pickVocabFields(entry),
+        ...pickBookmarkVocabFields(entry),
       });
       updated++;
       continue;
     }
     const id = crypto.randomUUID();
     results.set(id, {
-      ...location,
+      ...place,
       id,
-      ...pickVocabFields(entry),
+      ...pickBookmarkVocabFields(entry),
       createdAt: new Date().toISOString(),
     });
     added++;
@@ -212,13 +214,13 @@ function applyChange({
       : "");
   return {
     update: change.captions
-      ? { ...pickTrackIds(change), rows, bookmarks }
+      ? { ...pickVssIds(change), rows, bookmarks }
       : { bookmarks },
     summary,
   };
 }
 
-function pickTrackIds(change: VideoChange) {
+function pickVssIds(change: VideoChange) {
   return (
     change.video && {
       vssId1: change.video.vssId1,
@@ -227,7 +229,7 @@ function pickTrackIds(change: VideoChange) {
   );
 }
 
-function makeRow(
+function makeCaptionRow(
   caption: { begin: number; end: number; text1: string; text2: string },
   idx: number,
 ): MergedCaption {
@@ -236,7 +238,7 @@ function makeRow(
 }
 
 /** Returns the bookmark's place in its row, or why it doesn't fit there */
-function locateBookmark(
+function checkBookmarkPlace(
   rows: MergedCaption[],
   bookmark: { captionIdx: number; offset: number; text: string; side: number },
 ):
@@ -267,7 +269,7 @@ function locateBookmark(
   };
 }
 
-function pickVocabFields(entry: ChangeBookmark) {
+function pickBookmarkVocabFields(entry: ChangeBookmark) {
   const fields: Pick<ExtensionBookmark, "translation" | "etymology" | "notes"> =
     {};
   if (entry.translation !== undefined) {
