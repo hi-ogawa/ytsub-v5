@@ -15,7 +15,7 @@ export const AI_TASKS = [
  * Every page of the skill, relative to `skills/zamak/`. Some chat apps fetch
  * only URLs written out in the prompt, so they can't follow the skill's own links.
  */
-export const SKILL_PAGES = [
+const SKILL_PAGES = [
   "SKILL.md",
   "references/tasks/add-bookmarks.md",
   "references/tasks/fill-bookmarks.md",
