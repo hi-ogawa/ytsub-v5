@@ -3,6 +3,7 @@ import { Layers, Loader2, Plus, Settings } from "lucide-react";
 import { type SubmitEvent, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { DeckSource, DeckSummary } from "../lib/scheduling.ts";
+import { createQueryUtils } from "../utils/query-utils.ts";
 import { DeckNameField } from "./deck-form.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog.tsx";
@@ -21,8 +22,7 @@ export function DecksPage({
   // Reviews and deck edits change the list, so coming back loads it again
   // rather than showing the old one first.
   const decksQuery = useQuery({
-    queryKey: ["decks"],
-    queryFn: () => source.listDecks(),
+    ...createQueryUtils(source).listDecks.queryOptions(),
     gcTime: 0,
   });
 
@@ -110,7 +110,7 @@ function NewDeckDialog({
   onCreated: (deckId: string) => void;
 }) {
   const createMutation = useMutation({
-    mutationFn: (input: { name: string }) => source.createDeck(input),
+    ...createQueryUtils(source).createDeck.mutationOptions(),
     onSuccess: (deck) => onCreated(deck.id),
   });
 
