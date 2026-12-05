@@ -3,12 +3,12 @@ import { Pencil, Play } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import {
-  type DeckEdit,
   type DeckOptions,
   type DeckSource,
   formatRetentionPercent,
   formatSteps,
 } from "../lib/scheduling.ts";
+import { createSourceQueries } from "../utils/source-queries.ts";
 import { DeckForm } from "./deck-form.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
 
@@ -26,20 +26,18 @@ export function DeckPage({
 }) {
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
-  const deckQuery = useQuery({
-    queryKey: ["decks", deckId],
-    queryFn: () => source.getDeck({ id: deckId }),
-  });
+  const queries = createSourceQueries(source);
+  const deckQuery = useQuery(queries.getDeck.queryOptions({ id: deckId }));
 
   const updateMutation = useMutation({
-    mutationFn: (deck: DeckEdit) => source.updateDeck(deck),
+    ...queries.updateDeck.mutationOptions(),
     onSuccess: async () => {
       await deckQuery.refetch();
       setIsEditing(false);
     },
   });
   const deleteMutation = useMutation({
-    mutationFn: () => source.deleteDeck({ id: deckId }),
+    ...queries.deleteDeck.mutationOptions(),
     onSuccess: async () => {
       // Replaced, so going back doesn't open the deleted deck
       await navigate(decksHref, { replace: true });
@@ -54,7 +52,7 @@ export function DeckPage({
         `Delete "${name}"?\n\nIts cards and their review history are deleted for good. The bookmarks stay.`,
       )
     ) {
-      deleteMutation.mutate();
+      deleteMutation.mutate({ id: deckId });
     }
   }
 
