@@ -13,6 +13,7 @@ export function WebAppHeader({
   homeHref,
   decksHref,
   authenticated,
+  badge,
   breadcrumb,
   backLink,
   status,
@@ -22,6 +23,7 @@ export function WebAppHeader({
   /** Where the menu's Decks item goes, absent when logged out */
   decksHref?: string;
   authenticated: boolean;
+  badge?: string;
   breadcrumb?: React.ReactNode;
   backLink?: HeaderBackLink;
   status?: React.ReactNode;
@@ -40,6 +42,7 @@ export function WebAppHeader({
   return (
     <AppHeader
       homeHref={homeHref}
+      badge={badge}
       breadcrumb={breadcrumb}
       backLink={backLink}
       status={status}
