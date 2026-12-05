@@ -46,11 +46,22 @@ import {
 /** Caption rows shown on each side of the word's row */
 const CONTEXT_ROWS = 5;
 
-const RATINGS: { rating: Grade; label: string; className: string }[] = [
-  { rating: Rating.Again, label: "Again", className: "text-destructive" },
-  { rating: Rating.Hard, label: "Hard", className: "" },
-  { rating: Rating.Good, label: "Good", className: "" },
-  { rating: Rating.Easy, label: "Easy", className: "text-accent" },
+const RATINGS: {
+  rating: Grade;
+  label: string;
+  /** The shortcut on a card's back, as in Anki */
+  key: string;
+  className: string;
+}[] = [
+  {
+    rating: Rating.Again,
+    label: "Again",
+    key: "1",
+    className: "text-destructive",
+  },
+  { rating: Rating.Hard, label: "Hard", key: "2", className: "" },
+  { rating: Rating.Good, label: "Good", key: "3", className: "" },
+  { rating: Rating.Easy, label: "Easy", key: "4", className: "text-accent" },
 ];
 
 /**
@@ -334,10 +345,9 @@ function ReviewCard({
     showBack
       ? {
           k: () => runtime.togglePlay(),
-          // 1 to 4 rate Again, Hard, Good, and Easy, as in Anki
           ...Object.fromEntries(
-            RATINGS.map(({ rating }) => [
-              String(rating),
+            RATINGS.map(({ rating, key }) => [
+              key,
               isRating ? undefined : () => onRateCard(rating),
             ]),
           ),
