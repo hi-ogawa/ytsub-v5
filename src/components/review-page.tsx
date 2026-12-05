@@ -40,7 +40,10 @@ import { CaptionRow } from "./caption-list.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
 import { useKeyboardShortcuts } from "./use-keyboard-shortcuts.ts";
 import { useScrollOverflow } from "./use-scroll-overflow.ts";
-import { useYouTubePlayer } from "./youtube-player.tsx";
+import {
+  useYouTubePlayer,
+  type YouTubeEmbedPlayer,
+} from "./youtube-player.tsx";
 
 /** Caption rows shown on each side of the word's row */
 const CONTEXT_ROWS = 10;
