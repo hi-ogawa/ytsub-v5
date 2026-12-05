@@ -101,7 +101,7 @@ export function SettingsDropdown({
         <DropdownMenuItem
           onClick={() => {
             downloadText({
-              filename: `import-${runtime.youtubeId}.json`,
+              filename: `zamak-video-${runtime.youtubeId}.json`,
               text: JSON.stringify(runtime.toImportVideoInput(), null, 2),
               type: "application/json",
             });

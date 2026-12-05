@@ -216,7 +216,7 @@ test("text size setting resizes captions and persists across reload", async ({
   ).toHaveCSS("font-size", "16px");
 });
 
-test("export downloads valid import.json", async ({ context }) => {
+test("export downloads the video data", async ({ context }) => {
   const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
 
   await host.getByTitle("Settings").click();
@@ -224,7 +224,9 @@ test("export downloads valid import.json", async ({ context }) => {
     ytPage.waitForEvent("download"),
     host.getByText("Export video data").click(),
   ]);
-  expect(download.suggestedFilename()).toBe(`import-${SEED_YOUTUBE_ID}.json`);
+  expect(download.suggestedFilename()).toBe(
+    `zamak-video-${SEED_YOUTUBE_ID}.json`,
+  );
 
   const content = await (
     await download.createReadStream()
