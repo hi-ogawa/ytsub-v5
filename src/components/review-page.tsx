@@ -36,6 +36,7 @@ import { formatDuration } from "../utils/duration.ts";
 import type { HeaderBackLink } from "./app-header.tsx";
 import { CaptionRow } from "./caption-list.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
+import { useKeyboardShortcuts } from "./use-keyboard-shortcuts.ts";
 import { useScrollOverflow } from "./use-scroll-overflow.ts";
 import {
   useYouTubePlayer,
@@ -328,6 +329,8 @@ function ReviewCard({
     player?.pauseVideo();
     onRate(rating);
   }
+
+  useKeyboardShortcuts(showBack ? { k: () => runtime.togglePlay() } : {});
 
   return (
     <div

@@ -12,7 +12,7 @@ import type {
  * plays, and the app gets no player until the test calls `makeReady`, as while
  * the embed loads.
  *
- * The player's box shows its video, position, and play count, so trace snapshots
+ * The player's box shows its video, position, state, and play count, so trace snapshots
  * show what the app asked of it between assertions.
  */
 export async function mockYouTubePlayer(page: Page) {
@@ -28,9 +28,15 @@ export async function mockYouTubePlayer(page: Page) {
   });
 
   return {
-    makeReady: () => page.evaluate(() => window.__e2e_youtubePlayer.ready!()),
+    makeReady: async () => {
+      // The app creates the player once the API script loads
+      await page.waitForFunction(() => window.__e2e_youtubePlayer?.ready);
+      await page.evaluate(() => window.__e2e_youtubePlayer.ready!());
+    },
     getPlayCount: () =>
       page.evaluate(() => window.__e2e_youtubePlayer.playCount),
+    getIsPlaying: () =>
+      page.evaluate(() => window.__e2e_youtubePlayer.isPlaying),
     getLastCue: () =>
       page.evaluate(() => window.__e2e_youtubePlayer.cues.at(-1)),
   };
@@ -38,6 +44,7 @@ export async function mockYouTubePlayer(page: Page) {
 
 interface YouTubePlayerRecord {
   playCount: number;
+  isPlaying: boolean;
   cues: YouTubeCueOptions[];
   /** Set once the app creates the player */
   ready?: () => void;
@@ -51,7 +58,11 @@ declare global {
 
 /** Runs in the page from its source text, so it can't use anything outside it */
 function installIframeApi() {
-  const record: YouTubePlayerRecord = { playCount: 0, cues: [] };
+  const record: YouTubePlayerRecord = {
+    playCount: 0,
+    isPlaying: false,
+    cues: [],
+  };
   window.__e2e_youtubePlayer = record;
   const youtubeWindow = window as typeof window & YouTubeIframeApi;
   youtubeWindow.YT = {
@@ -78,15 +89,20 @@ function installIframeApi() {
         this.element.textContent = [
           "Mock YouTube player (e2e/youtube-player-mock.ts)",
           this.isReady ? "ready" : "not ready",
+          record.isPlaying ? "playing" : "paused",
           `${this.videoId} at ${this.currentTime.toFixed(2)}s`,
           `playVideo calls: ${record.playCount}`,
         ].join("\n");
       }
       playVideo() {
         record.playCount++;
+        record.isPlaying = true;
         this.render();
       }
-      pauseVideo() {}
+      pauseVideo() {
+        record.isPlaying = false;
+        this.render();
+      }
       seekTo(seconds: number) {
         this.currentTime = seconds;
         this.render();
@@ -101,7 +117,8 @@ function installIframeApi() {
         return this.currentTime;
       }
       getPlayerState() {
-        return -1;
+        // YT.PlayerState: PLAYING 1, PAUSED 2, UNSTARTED -1
+        return record.isPlaying ? 1 : record.playCount > 0 ? 2 : -1;
       }
       destroy() {}
     },
