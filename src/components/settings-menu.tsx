@@ -9,6 +9,7 @@ import {
   Plus,
   Trash2,
   Type,
+  Upload,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
@@ -17,9 +18,11 @@ import type {
   CaptionPanelRuntime,
   CaptionSession,
 } from "../lib/caption-panel-runtime.ts";
+import { applyVideoData } from "../lib/video-data-import.ts";
 import type { YouTubeCaptionTrack } from "../lib/youtube.ts";
 import { downloadText } from "../utils/download-text.ts";
-import { AiPromptCopy, importAiResult } from "./ai-prompt-menu.tsx";
+import { openFilePicker } from "../utils/open-file-picker.ts";
+import { AiPromptCopy } from "./ai-prompt-menu.tsx";
 import type { BookmarksPageTarget } from "./caption-panel.tsx";
 import {
   DropdownMenu,
@@ -52,7 +55,11 @@ export function SettingsDropdown({
   // Feedback goes through alert, since the extension's query client has no
   // toaster.
   const importMutation = useMutation({
-    mutationFn: importAiResult,
+    mutationFn: async (raw: string) => {
+      const { update, summary } = applyVideoData({ raw, session });
+      await runtime.updateSession(update);
+      return summary;
+    },
     onSuccess: (summary) => alert(summary),
     onError: (error) => alert(error.message),
     meta: { toastOnError: false },
@@ -81,30 +88,54 @@ export function SettingsDropdown({
           Auto-scroll
         </DropdownMenuItem>
         <div className="my-1 h-px bg-border" />
-        <AiPromptCopy session={session} tracks={tracks} />
-        <DropdownMenuItem
-          onSelect={() => {
-            const raw = window.prompt("Paste AI result JSON");
-            if (raw) {
-              importMutation.mutate({ raw, runtime, session });
-            }
-          }}
-        >
-          <ClipboardPaste className="mr-2 size-4" />
-          Import AI result
-        </DropdownMenuItem>
+        <BookmarksPageItem bookmarksPageTarget={bookmarksPageTarget}>
+          <ExternalLink className="mr-2 size-4" />
+          Open bookmarks page
+        </BookmarksPageItem>
+        <div className="my-1 h-px bg-border" />
+        <AiPromptCopy runtime={runtime} tracks={tracks} />
+        <div className="flex items-center">
+          <DropdownMenuItem
+            className="flex-1"
+            onSelect={() => {
+              const raw = window.prompt("Paste video data");
+              if (raw) {
+                importMutation.mutate(raw);
+              }
+            }}
+          >
+            <ClipboardPaste className="mr-2 size-4" />
+            Import video data
+          </DropdownMenuItem>
+          <div className="flex shrink-0">
+            <DropdownMenuItem
+              className="px-1.5"
+              title="Import from file"
+              aria-label="Import from file"
+              onSelect={() => {
+                openFilePicker({
+                  onFile: async (file) =>
+                    importMutation.mutate(await file.text()),
+                });
+              }}
+            >
+              <Upload className="size-4" />
+            </DropdownMenuItem>
+          </div>
+        </div>
         <DropdownMenuItem
           onClick={() => {
             downloadText({
-              filename: `import-${runtime.youtubeId}.json`,
+              filename: `zamak-video-${runtime.youtubeId}.json`,
               text: JSON.stringify(runtime.toImportVideoInput(), null, 2),
               type: "application/json",
             });
           }}
         >
           <Download className="mr-2 size-4" />
-          Export import.json
+          Export video data
         </DropdownMenuItem>
+        <div className="my-1 h-px bg-border" />
         <DropdownMenuItem
           onClick={() => {
             if (confirm("Clear all bookmarks for this video?")) {
@@ -116,11 +147,6 @@ export function SettingsDropdown({
           <Trash2 className="mr-2 size-4" />
           Clear bookmarks
         </DropdownMenuItem>
-        <div className="my-1 h-px bg-border" />
-        <BookmarksPageItem bookmarksPageTarget={bookmarksPageTarget}>
-          <ExternalLink className="mr-2 size-4" />
-          Open bookmarks page
-        </BookmarksPageItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

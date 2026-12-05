@@ -1,6 +1,6 @@
 # Vocab Fields
 
-Pick & Fill and Fill Bookmarks both return these three fields for each word.
+Add bookmarks and Fill bookmarks both return these three fields for each word.
 
 ## translation
 

@@ -16,13 +16,6 @@ export interface MergedCaption {
   end: number;
   text1: string;
   text2: string;
-  /** Which cue1 indices were merged into this row */
-  cue1Indices: number[];
-  /** Which cue2 indices were assigned to this row */
-  cue2Indices: number[];
-  /** Individual text segments before joining (for rendering separators) */
-  text1Segments: string[];
-  text2Segments: string[];
 }
 
 // === Strategy 1: Strict ===
@@ -47,10 +40,6 @@ export function mergeStrict(
     end: cue1.end,
     text1: cue1.text,
     text2: cues2[i].text,
-    cue1Indices: [i],
-    cue2Indices: [i],
-    text1Segments: [cue1.text],
-    text2Segments: [cues2[i].text],
   }));
 }
 
@@ -99,19 +88,15 @@ export function mergePartition(
   }
 
   return drivers.map((drv, d) => {
-    const assigned = assignments.get(d) ?? [];
-    const followerSegments = assigned.map((f) => followers[f].text);
-    const followerText = followerSegments.join(" ");
+    const followerText = (assignments.get(d) ?? [])
+      .map((f) => followers[f].text)
+      .join(" ");
     return {
       idx: d,
       begin: drv.begin,
       end: drv.end,
       text1: cue1Drives ? drv.text : followerText,
       text2: cue1Drives ? followerText : drv.text,
-      cue1Indices: cue1Drives ? [d] : assigned,
-      cue2Indices: cue1Drives ? assigned : [d],
-      text1Segments: cue1Drives ? [drv.text] : followerSegments,
-      text2Segments: cue1Drives ? followerSegments : [drv.text],
     };
   });
 }
