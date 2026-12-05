@@ -13,7 +13,6 @@ const VIDEO_CHANGE_SCHEMA = z.object({
   // The tracks the new rows come from
   video: IMPORT_VIDEO_INPUT_SCHEMA.shape.video
     .pick({ vssId1: true, vssId2: true })
-    .partial()
     .optional(),
   // Rows replace the old ones in order, so `idx` can be left out.
   captions: z
