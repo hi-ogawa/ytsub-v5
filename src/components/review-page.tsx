@@ -7,6 +7,7 @@ import {
   Undo2,
 } from "lucide-react";
 import {
+  type RefCallback,
   useCallback,
   useEffect,
   useMemo,
@@ -125,6 +126,7 @@ export function ReviewPage({
 
   const response = latestResponse ?? queueQuery.data;
   const card = response?.card;
+  const { ref: playerElementRef, player } = useYouTubePlayer();
 
   return (
     <div
@@ -160,6 +162,8 @@ export function ReviewPage({
         <ReviewSession
           card={card}
           youtubeId={card.youtubeId}
+          playerElementRef={playerElementRef}
+          player={player}
           storage={storage}
           showBack={showBack}
           onShowBack={() => setShowBack(true)}
@@ -223,6 +227,8 @@ function ReviewFinished({ decksHref }: { decksHref: string }) {
 function ReviewSession({
   card,
   youtubeId,
+  playerElementRef,
+  player,
   storage,
   showBack,
   onShowBack,
@@ -233,6 +239,8 @@ function ReviewSession({
 }: {
   card: QueueCard;
   youtubeId: string;
+  playerElementRef: RefCallback<HTMLDivElement>;
+  player?: YouTubeEmbedPlayer;
   storage: CaptionStorage;
   showBack: boolean;
   onShowBack: () => void;
@@ -241,7 +249,6 @@ function ReviewSession({
   videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
-  const { ref: playerElementRef, player } = useYouTubePlayer(youtubeId);
   const runtime = useMemo(
     () => new CaptionPanelRuntime({ storage, youtubeId }),
     [storage, youtubeId],
