@@ -25,8 +25,6 @@ Pick every word that passes this test, with no target count. Before adding a pic
 
 ## Return the Result
 
-One result covers the whole video. It can come back as a file, which the user imports in place of pasting it.
-
 ```json
 {
   "bookmarks": [
