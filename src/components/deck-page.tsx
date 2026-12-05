@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Pencil, Play } from "lucide-react";
+import { ChartColumn, Pencil, Play } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import {
@@ -10,19 +10,20 @@ import {
 } from "../lib/scheduling.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
 import { DeckForm } from "./deck-form.tsx";
-import { ReviewCountsView } from "./review-counts.tsx";
 
-/** A deck's counts and options, with the form that edits or deletes the deck */
+/** A deck's options, with the form that edits or deletes the deck */
 export function DeckPage({
   source,
   deckId,
   decksHref,
   reviewHref,
+  statsHref,
 }: {
   source: Pick<DeckSource, "getDeck" | "updateDeck" | "deleteDeck">;
   deckId: string;
   decksHref: string;
   reviewHref: string;
+  statsHref: string;
 }) {
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
@@ -68,7 +69,13 @@ export function DeckPage({
             <h1 className="min-w-0 flex-1 text-2xl font-bold wrap-break-word">
               {deck.name}
             </h1>
-            <ReviewCountsView counts={deck.counts} />
+            <Link
+              to={statsHref}
+              className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted"
+            >
+              <ChartColumn className="size-3.5" />
+              Stats
+            </Link>
             <Link
               to={reviewHref}
               className="flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover"

@@ -61,6 +61,34 @@ export interface DeckDetails extends DeckSummary {
 /** A deck with the fields its form edits */
 export type DeckEdit = Omit<DeckDetails, "counts">;
 
+/** The days a deck's stats cover, counting today */
+export const STATS_DAYS = 30;
+
+export interface CardStats {
+  /** All of the deck's cards, where the daily limits don't apply */
+  counts: ReviewCounts;
+  /**
+   * Cards due on each of the next `STATS_DAYS` days, starting with today, which
+   * includes overdue cards
+   */
+  due: number[];
+}
+
+export interface ReviewStats {
+  /**
+   * Reviews on each of the last `STATS_DAYS` days, ending with today, by the
+   * card's state before the review
+   */
+  days: ReviewCounts[];
+  /** Reviews on cards in review, and how many of them weren't rated Again */
+  retention: { remembered: number; total: number };
+}
+
+export interface DeckStats {
+  cards: CardStats;
+  reviews: ReviewStats;
+}
+
 /**
  * A card with its scheduling state, for agents and card management. Its
  * video ids are null when the bookmark is gone from the server.
@@ -90,6 +118,12 @@ export interface DeckSource {
   updateDeck(input: DeckEdit): Promise<{ id: string }>;
   /** Deletes the deck's cards and their review history too */
   deleteDeck(input: { id: string }): Promise<{ id: string }>;
+}
+
+/** The calls the stats page makes */
+export interface StatsSource {
+  getDeck(input: { id: string }): Promise<DeckDetails>;
+  getStats(input: { id: string; dayRange: DayRangeInput }): Promise<DeckStats>;
 }
 
 /**
