@@ -6,6 +6,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import {
+  type RefCallback,
   useCallback,
   useEffect,
   useMemo,
@@ -115,6 +116,11 @@ export function ReviewPage({
 
   const response = reviewed ?? queueQuery.data;
   const card = response?.card;
+  // One player serves every card, so a card from another video loads into it
+  // instead of starting a new embed
+  const { ref: playerElementRef, player } = useYouTubePlayer({
+    youtubeId: card?.youtubeId ?? undefined,
+  });
 
   return (
     <div
@@ -138,6 +144,8 @@ export function ReviewPage({
         <ReviewSession
           card={card}
           youtubeId={card.youtubeId}
+          playerElementRef={playerElementRef}
+          player={player}
           storage={storage}
           showBack={showBack}
           onShowBack={() => setShowBack(true)}
@@ -194,13 +202,12 @@ function ReviewFinished({ decksHref }: { decksHref: string }) {
   );
 }
 
-/**
- * One player serves every card, so a card from another video loads into it
- * instead of starting a new embed.
- */
+/** The review of cards from one video, in the page's player */
 function ReviewSession({
   card,
   youtubeId,
+  playerElementRef,
+  player,
   storage,
   showBack,
   onShowBack,
@@ -211,6 +218,8 @@ function ReviewSession({
 }: {
   card: QueueCard;
   youtubeId: string;
+  playerElementRef: RefCallback<HTMLDivElement>;
+  player?: YouTubeEmbedPlayer;
   storage: CaptionStorage;
   showBack: boolean;
   onShowBack: () => void;
@@ -219,7 +228,6 @@ function ReviewSession({
   videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
-  const { ref: playerElementRef, player } = useYouTubePlayer(youtubeId);
   const runtime = useMemo(
     () => new CaptionPanelRuntime({ storage, youtubeId }),
     [storage, youtubeId],

@@ -56,7 +56,8 @@ export function VideoViewer({
 }) {
   // Where a browser blocks autoplay, as mobile browsers do on a page opened
   // from a link, the player waits paused there until the first tap.
-  const { ref: playerElRef, player } = useYouTubePlayer(youtubeId, {
+  const { ref: playerElRef, player } = useYouTubePlayer({
+    youtubeId,
     playFrom: startTime,
   });
 

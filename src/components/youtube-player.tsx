@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 // --- YouTube IFrame API types ---
 
@@ -65,25 +65,33 @@ export function loadYoutubeIframeApi(): Promise<YouTubeIframeApi["YT"]> {
 // --- Hook ---
 
 /**
- * A player that lives as long as the element its ref is attached to. Only the
- * first `youtubeId` and `options` are used, so callers switch videos with
- * `cueVideoById` rather than getting a new player.
+ * A player that lives as long as the element its ref is attached to. It is
+ * created from the options current when the element mounts, so callers switch
+ * videos with `cueVideoById` rather than getting a new player, and the hook can
+ * sit above an element that comes and goes.
  */
-export function useYouTubePlayer(
-  youtubeId: string,
-  options?: { playFrom?: number },
-) {
+export function useYouTubePlayer(options: {
+  youtubeId?: string;
+  playFrom?: number;
+}) {
   const [player, setPlayer] = useState<YouTubeEmbedPlayer>();
+  // Read by the ref callback, which stays stable so a re-render keeps the player
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
 
   const ref = useCallback((element: HTMLDivElement) => {
+    const { youtubeId, playFrom } = optionsRef.current;
+    if (!youtubeId) {
+      return;
+    }
     const mounted = mountYouTubePlayer({
       element,
       videoId: youtubeId,
       // `start` takes whole seconds
       playerVars:
-        options?.playFrom === undefined
+        playFrom === undefined
           ? undefined
-          : { start: Math.floor(options.playFrom), autoplay: 1 },
+          : { start: Math.floor(playFrom), autoplay: 1 },
       onReady: setPlayer,
     });
     return () => {
