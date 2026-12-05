@@ -108,9 +108,6 @@ export function ReviewPage({
   const [undoableCardId, setUndoableCardId] = useState<string>();
   const [showBack, setShowBack] = useState(false);
   const { ref: playerElementRef, player } = useYouTubePlayer();
-  // The line plays on repeat until it's paused, and the next card can be from
-  // the same video, which keeps the player going, so a rating or an undo pauses
-  // it at the tap
   const reviewMutation = useMutation({
     mutationFn: (input: { id: string; rating: Grade }) =>
       source.reviewCard(input),
