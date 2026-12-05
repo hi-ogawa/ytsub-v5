@@ -1,5 +1,4 @@
-import type { MergedCaption } from "./caption-merge.ts";
-import type { ExtensionBookmark } from "./extension-bookmarks.ts";
+import type { ImportVideoInput } from "./video-data.ts";
 import {
   type YouTubeCaptionTrack,
   getTrackSourceFromVssId,
@@ -14,252 +13,30 @@ export const AI_TASKS = [
 
 export type AiTask = (typeof AI_TASKS)[number]["task"];
 
-function extractJson(text: string): string {
-  const match = text.match(/```(?:json)?\s*\n([\s\S]*?)\n```/);
-  return match ? match[1].trim() : text.trim();
-}
-
-// --- AI result import (parse raw AI response → typed action) ---
-
-type AiImportAddBookmarksEntry = {
-  captionIndex: number;
-  text: string;
-  translation?: string;
-  etymology?: string;
-  notes?: string;
-};
-
-type AiImportFillBookmarksEntry = {
-  id: string;
-  translation?: string;
-  etymology?: string;
-  notes?: string;
-};
-
-type AiImportFixCaptionsCaption = {
-  begin: number;
-  end: number;
-  text1: string;
-  text2: string;
-};
-
 /**
- * An entry with an id moves an existing bookmark, and one without adds a new
- * bookmark.
+ * Every task's prompt carries the same data, the video as Export video data writes
+ * it, so only the task's name differs.
  */
-type AiImportFixCaptionsBookmark = {
-  id?: string;
-  captionIndex: number;
-  offset: number;
-  text: string;
-  side?: 0 | 1;
-  translation?: string;
-  etymology?: string;
-  notes?: string;
-};
-
-type AiImportResult =
-  | { type: "add-bookmarks"; entries: AiImportAddBookmarksEntry[] }
-  | { type: "fill-bookmarks"; entries: AiImportFillBookmarksEntry[] }
-  | {
-      type: "fix-captions";
-      captions: AiImportFixCaptionsCaption[];
-      bookmarks: AiImportFixCaptionsBookmark[];
-    };
-
-export function convertAddBookmarksResult(
-  entries: AiImportAddBookmarksEntry[],
-  rows: MergedCaption[],
-): {
-  bookmarks: Omit<ExtensionBookmark, "id" | "createdAt">[];
-  warnings: string[];
-} {
-  const warnings: string[] = [];
-  const bookmarks = entries.flatMap((entry) => {
-    const row = rows[entry.captionIndex];
-    if (!row) {
-      warnings.push(`captionIndex ${entry.captionIndex} out of range`);
-      return [];
-    }
-    const offset = row.text1.indexOf(entry.text);
-    if (offset === -1) {
-      warnings.push(
-        `"${entry.text}" not found in caption ${entry.captionIndex}: "${row.text1}"`,
-      );
-      return [];
-    }
-    return [
-      {
-        text: entry.text,
-        side: 0,
-        offset,
-        captionIndex: entry.captionIndex,
-        timestamp: row.begin,
-        context: row.text1,
-        translation: entry.translation,
-        etymology: entry.etymology,
-        notes: entry.notes,
-      },
-    ];
-  });
-  return { bookmarks, warnings };
-}
-
-export function applyFixCaptionsResult(
-  result: {
-    captions: AiImportFixCaptionsCaption[];
-    bookmarks: AiImportFixCaptionsBookmark[];
-  },
-  bookmarks: ExtensionBookmark[],
-): {
-  captions: MergedCaption[];
-  bookmarks: ExtensionBookmark[];
-  errors: string[];
-} {
-  const errors: string[] = [];
-  const captions: MergedCaption[] = result.captions.map((c, i) => ({
-    idx: i,
-    begin: c.begin,
-    end: c.end,
-    text1: c.text1,
-    text2: c.text2,
-    cue1Indices: [],
-    cue2Indices: [],
-    text1Segments: [c.text1],
-    text2Segments: [c.text2],
-  }));
-  function placeOnRow(anchor: AiImportFixCaptionsBookmark, side: number) {
-    const row = captions[anchor.captionIndex];
-    if (!row) {
-      errors.push(
-        `"${anchor.text}": captionIndex ${anchor.captionIndex} out of range`,
-      );
-      return;
-    }
-    const rowText = side === 0 ? row.text1 : row.text2;
-    if (
-      rowText.slice(anchor.offset, anchor.offset + anchor.text.length) !==
-      anchor.text
-    ) {
-      errors.push(
-        `"${anchor.text}" not at offset ${anchor.offset} in caption ${anchor.captionIndex}: "${rowText}"`,
-      );
-      return;
-    }
-    return {
-      captionIndex: anchor.captionIndex,
-      offset: anchor.offset,
-      text: anchor.text,
-      context: rowText,
-      timestamp: row.begin,
-    };
-  }
-
-  const anchors = new Map(
-    result.bookmarks.flatMap((a) => (a.id ? [[a.id, a] as const] : [])),
-  );
-  for (const id of anchors.keys()) {
-    if (!bookmarks.some((b) => b.id === id)) {
-      errors.push(`Unknown bookmark id ${id}`);
-    }
-  }
-  const moved = bookmarks.flatMap((bookmark) => {
-    const anchor = anchors.get(bookmark.id);
-    if (!anchor) {
-      errors.push(`"${bookmark.text}" (${bookmark.id}) is missing`);
-      return [];
-    }
-    const placed = placeOnRow(anchor, bookmark.side);
-    return placed ? [{ ...bookmark, ...placed }] : [];
-  });
-  const added = result.bookmarks.flatMap((anchor) => {
-    if (anchor.id) {
-      return [];
-    }
-    const side = anchor.side ?? 0;
-    const placed = placeOnRow(anchor, side);
-    if (!placed) {
-      return [];
-    }
-    return [
-      {
-        ...placed,
-        id: crypto.randomUUID(),
-        side,
-        translation: anchor.translation,
-        etymology: anchor.etymology,
-        notes: anchor.notes,
-        createdAt: new Date().toISOString(),
-      },
-    ];
-  });
-  return { captions, bookmarks: [...moved, ...added], errors };
-}
-
-export function parseAiResult(raw: string): AiImportResult {
-  const json = JSON.parse(extractJson(raw));
-  switch (json?.type) {
-    case "add-bookmarks":
-    case "fill-bookmarks": {
-      return { type: json.type, entries: json.entries };
-    }
-    case "fix-captions": {
-      return {
-        type: "fix-captions",
-        captions: json.captions,
-        bookmarks: json.bookmarks,
-      };
-    }
-    default: {
-      throw new Error(
-        `Expected a "type" field of ${AI_TASKS.map((t) => `"${t.task}"`).join(", ")}`,
-      );
-    }
-  }
-}
-
-export function makeAiPrompt(
-  task: AiTask,
-  session: {
-    youtubeId: string;
-    title: string;
-    rows: MergedCaption[];
-    bookmarks: ExtensionBookmark[];
-    tracks: YouTubeCaptionTrack[];
-    vssId1: string;
-    vssId2: string;
-  },
-): string {
+export function makeAiPrompt({
+  task,
+  data,
+  tracks,
+}: {
+  task: AiTask;
+  data: ImportVideoInput;
+  tracks: YouTubeCaptionTrack[];
+}): string {
   const label = AI_TASKS.find((t) => t.task === task)!.label;
-  const { youtubeId, title, vssId1, vssId2 } = session;
-  const video = { youtubeId, title, vssId1, vssId2 };
+  const { editedAt: _, ...video } = data.video;
   const vssIds = new Set([
-    vssId1,
-    vssId2,
-    ...session.tracks.map((t) => t.vssId),
+    video.vssId1,
+    video.vssId2,
+    ...tracks.map((t) => t.vssId),
   ]);
-  const tracks = [...vssIds].map((vssId) => ({
+  const trackSummaries = [...vssIds].map((vssId) => ({
     vssId,
     language: getLangCodeFromVssId(vssId),
     source: getTrackSourceFromVssId(vssId),
-  }));
-  const bookmarks = session.bookmarks.map((b) => ({
-    id: b.id,
-    text: b.text,
-    captionIndex: b.captionIndex,
-    side: b.side,
-    offset: b.offset,
-    context: b.context,
-    translation: b.translation,
-    etymology: b.etymology,
-    notes: b.notes,
-  }));
-  const captions = session.rows.map((r) => ({
-    idx: r.idx,
-    begin: r.begin,
-    end: r.end,
-    text1: r.text1,
-    text2: r.text2,
   }));
   return `\
 # Zamak Task: ${label}
@@ -277,19 +54,19 @@ ${JSON.stringify(video)}
 ## Caption Tracks
 
 \`\`\`jsonl
-${formatJsonLines(tracks)}
+${formatJsonLines(trackSummaries)}
 \`\`\`
 
 ## Bookmarks
 
 \`\`\`jsonl
-${formatJsonLines(bookmarks)}
+${formatJsonLines(data.bookmarks ?? [])}
 \`\`\`
 
 ## Captions
 
 \`\`\`jsonl
-${formatJsonLines(captions)}
+${formatJsonLines(data.captions)}
 \`\`\`
 `;
 }

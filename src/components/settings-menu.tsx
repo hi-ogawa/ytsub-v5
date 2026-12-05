@@ -17,9 +17,10 @@ import type {
   CaptionPanelRuntime,
   CaptionSession,
 } from "../lib/caption-panel-runtime.ts";
+import { applyVideoData } from "../lib/video-data-import.ts";
 import type { YouTubeCaptionTrack } from "../lib/youtube.ts";
 import { downloadText } from "../utils/download-text.ts";
-import { AiPromptCopy, importAiResult } from "./ai-prompt-menu.tsx";
+import { AiPromptCopy } from "./ai-prompt-menu.tsx";
 import type { BookmarksPageTarget } from "./caption-panel.tsx";
 import {
   DropdownMenu,
@@ -52,7 +53,11 @@ export function SettingsDropdown({
   // Feedback goes through alert, since the extension's query client has no
   // toaster.
   const importMutation = useMutation({
-    mutationFn: importAiResult,
+    mutationFn: async (raw: string) => {
+      const { update, summary } = applyVideoData({ raw, session });
+      await runtime.updateSession(update);
+      return summary;
+    },
     onSuccess: (summary) => alert(summary),
     onError: (error) => alert(error.message),
     meta: { toastOnError: false },
@@ -81,29 +86,29 @@ export function SettingsDropdown({
           Auto-scroll
         </DropdownMenuItem>
         <div className="my-1 h-px bg-border" />
-        <AiPromptCopy session={session} tracks={tracks} />
+        <AiPromptCopy runtime={runtime} tracks={tracks} />
         <DropdownMenuItem
           onSelect={() => {
-            const raw = window.prompt("Paste AI result JSON");
+            const raw = window.prompt("Paste video data");
             if (raw) {
-              importMutation.mutate({ raw, runtime, session });
+              importMutation.mutate(raw);
             }
           }}
         >
           <ClipboardPaste className="mr-2 size-4" />
-          Import AI result
+          Import video data
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => {
             downloadText({
-              filename: `import-${runtime.youtubeId}.json`,
+              filename: `zamak-video-${runtime.youtubeId}.json`,
               text: JSON.stringify(runtime.toImportVideoInput(), null, 2),
               type: "application/json",
             });
           }}
         >
           <Download className="mr-2 size-4" />
-          Export import.json
+          Export video data
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => {

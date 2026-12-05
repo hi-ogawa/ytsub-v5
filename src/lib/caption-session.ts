@@ -111,10 +111,6 @@ export async function saveImportVideoInput(
       end: c.end,
       text1: c.text1 ?? "",
       text2: c.text2 ?? "",
-      cue1Indices: [] as number[],
-      cue2Indices: [] as number[],
-      text1Segments: [c.text1 ?? ""],
-      text2Segments: [c.text2 ?? ""],
     })),
     bookmarks: (data.bookmarks ?? []).map((b) => ({
       id: crypto.randomUUID(),
@@ -150,10 +146,6 @@ export function serverSessionToLocal(
       end: c.end,
       text1: c.text1,
       text2: c.text2,
-      cue1Indices: [] as number[],
-      cue2Indices: [] as number[],
-      text1Segments: [c.text1],
-      text2Segments: [c.text2],
     })),
     bookmarks: data.bookmarks.map((b) => ({
       id: b.id,
