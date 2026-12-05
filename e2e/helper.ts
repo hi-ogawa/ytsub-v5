@@ -9,6 +9,7 @@ import {
   test as baseTest,
 } from "@playwright/test";
 import type { State } from "ts-fsrs";
+import type { ReviewCounts } from "../src/lib/scheduling.ts";
 import { mockYouTubePlayer } from "./youtube-player-mock.ts";
 
 export const execAsync = promisify(exec);
@@ -179,6 +180,26 @@ export function getOffsetFromListCenter(row: Locator): Promise<number> {
     const rect = element.getBoundingClientRect();
     return Math.abs(rect.top + rect.height / 2 - (list.top + list.height / 2));
   });
+}
+
+/** Assert the New, Learning, and Review counts shown within `scope`. */
+export async function expectReviewCounts(
+  scope: Page | Locator,
+  counts: ReviewCounts,
+) {
+  await test.step(
+    `Expect review counts ${counts.new} ${counts.learning} ${counts.review}`,
+    async () => {
+      await expect(
+        scope.getByTestId("review-counts").locator("span"),
+      ).toHaveText([
+        String(counts.new),
+        String(counts.learning),
+        String(counts.review),
+      ]);
+    },
+    { box: true },
+  );
 }
 
 /** Log elapsed checkpoints while investigating E2E timing. */

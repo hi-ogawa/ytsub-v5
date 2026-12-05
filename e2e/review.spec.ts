@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import {
   callApi,
+  expectReviewCounts,
   login,
   OTHER_YOUTUBE_ID,
   pullVideo,
@@ -48,14 +49,14 @@ test("review cards from two videos from the deck list", async ({
   await page.getByRole("menuitem", { name: "Decks" }).click();
   await expect(page).toHaveURL("/decks");
   const deckLink = page.getByRole("link", { name: /Korean/ });
-  await expect(deckLink.getByLabel("New 2")).toBeVisible();
+  await expectReviewCounts(deckLink, { new: 2, learning: 0, review: 0 });
   await deckLink.click();
 
   await expect(page).toHaveURL(`/decks/${deck.id}/review`);
   // Only the review page has counts in its header. The deck list, which can
   // still be on screen here, has the same counts in its rows.
   const header = page.getByRole("banner");
-  await expect(header.getByLabel("New 2")).toBeVisible();
+  await expectReviewCounts(header, { new: 2, learning: 0, review: 0 });
   await expect(page.getByText(bookmark.text, { exact: true })).toBeVisible();
 
   // A reveal before the player is ready, as on a phone right after the review
@@ -65,6 +66,11 @@ test("review cards from two videos from the deck list", async ({
   expect(await player.getPlayCount()).toBe(0);
   await player.makeReady();
   await expect.poll(() => player.getPlayCount()).toBe(1);
+  // k pauses and resumes on the back
+  await page.keyboard.press("k");
+  await expect.poll(() => player.getIsPlaying()).toBe(false);
+  await page.keyboard.press("k");
+  await expect.poll(() => player.getIsPlaying()).toBe(true);
   // Only the card's row links to the watch page
   const viewerLink = page.getByTitle("Open in viewer");
   await expect(viewerLink).toHaveCount(1);
@@ -98,12 +104,22 @@ test("review cards from two videos from the deck list", async ({
   await expect
     .poll(async () => (await player.getLastCue())?.videoId)
     .toBe(OTHER_YOUTUBE_ID);
-  await page.getByRole("button", { name: "Show answer" }).click();
+  // k does nothing on the front, and Enter shows the answer
+  await page.keyboard.press("k");
+  await page.keyboard.press("Enter");
   await expect(page.getByText(otherBookmark.translation)).toBeVisible();
-  expect(await player.getPlayCount()).toBe(2);
+  expect(await player.getPlayCount()).toBe(3);
 
-  // That was the last card
-  await page.getByRole("button", { name: "Easy" }).click();
+  // Enter rates Good, which keeps a new card learning, so it comes back
+  await page.keyboard.press("Enter");
+  await expectReviewCounts(header, { new: 0, learning: 1, review: 0 });
+  await expect(
+    page.getByText(otherBookmark.text, { exact: true }),
+  ).toBeVisible();
+
+  // Easy, pressed as 4, graduates that last card too and finishes the deck
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("4");
   await expect(
     page.getByText("You've finished this deck for now"),
   ).toBeVisible();
@@ -111,7 +127,7 @@ test("review cards from two videos from the deck list", async ({
   // The finished screen and the header each have a link back
   const finished = page.getByTestId("review-finished");
   await finished.getByRole("link", { name: "Back to decks" }).click();
-  await expect(deckLink.getByLabel("New 0")).toBeVisible();
+  await expectReviewCounts(deckLink, { new: 0, learning: 0, review: 0 });
   await deckLink.click();
   await header.getByRole("link", { name: "Back to decks" }).click();
   await expect(page).toHaveURL("/decks");

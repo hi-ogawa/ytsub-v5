@@ -1,7 +1,14 @@
 import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import { getTodayRange } from "../src/lib/scheduling.ts";
-import { callApi, login, setServerCardState, setupDb, test } from "./helper.ts";
+import {
+  callApi,
+  expectReviewCounts,
+  login,
+  setServerCardState,
+  setupDb,
+  test,
+} from "./helper.ts";
 
 const OVERDUE = "2026-01-01T00:00:00.000Z";
 
@@ -52,7 +59,7 @@ test("create, edit, and delete a deck", async ({ page }) => {
   await page.getByRole("banner").getByRole("link", { name: "Decks" }).click();
   await expect(page).toHaveURL("/decks");
   const deckLink = page.getByRole("link", { name: /Songs/ });
-  await expect(deckLink.getByLabel("New 1")).toBeVisible();
+  await expectReviewCounts(deckLink, { new: 1, learning: 0, review: 0 });
 
   await page.getByRole("link", { name: "Manage deck" }).click();
   await expect(page).toHaveURL(`/decks/${deckId}`);

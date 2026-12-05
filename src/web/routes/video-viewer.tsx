@@ -4,6 +4,7 @@ import {
   type BookmarksPageTarget,
   CaptionPanel,
 } from "../../components/caption-panel.tsx";
+import { useKeyboardShortcuts } from "../../components/use-keyboard-shortcuts.ts";
 import {
   type YouTubePlayer,
   useYouTubePlayer,
@@ -115,6 +116,7 @@ function ViewerCaptionPanel({
   const [runtime] = useState(
     () => new CaptionPanelRuntime({ storage, youtubeId, startTime }),
   );
+  useKeyboardShortcuts({ k: () => runtime.togglePlay() });
   return (
     <CaptionPanel
       runtime={runtime}
