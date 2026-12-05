@@ -14,6 +14,9 @@ type KeyboardLikeEvent = Pick<
  * matches the character typed, with or without Shift, since some layouts need
  * Shift to type it. A longer name, such as `Space` or `ArrowLeft`, matches
  * `KeyboardEvent.code`.
+ *
+ * Adapted from toy-midi's `matchKeyboardEvent`:
+ * https://github.com/hi-ogawa/toy-midi/blob/5c3ffb818ff5a2f16eb6389b6daf7cfbb3ae944e/src/lib/keyboard.ts
  */
 export function matchKeyboardShortcut(
   event: KeyboardLikeEvent,
