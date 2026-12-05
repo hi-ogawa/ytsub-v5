@@ -88,6 +88,11 @@ export function SettingsDropdown({
           Auto-scroll
         </DropdownMenuItem>
         <div className="my-1 h-px bg-border" />
+        <BookmarksPageItem bookmarksPageTarget={bookmarksPageTarget}>
+          <ExternalLink className="mr-2 size-4" />
+          Open bookmarks page
+        </BookmarksPageItem>
+        <div className="my-1 h-px bg-border" />
         <AiPromptCopy runtime={runtime} tracks={tracks} />
         <div className="flex items-center">
           <DropdownMenuItem
@@ -130,6 +135,7 @@ export function SettingsDropdown({
           <Download className="mr-2 size-4" />
           Export video data
         </DropdownMenuItem>
+        <div className="my-1 h-px bg-border" />
         <DropdownMenuItem
           onClick={() => {
             if (confirm("Clear all bookmarks for this video?")) {
@@ -141,11 +147,6 @@ export function SettingsDropdown({
           <Trash2 className="mr-2 size-4" />
           Clear bookmarks
         </DropdownMenuItem>
-        <div className="my-1 h-px bg-border" />
-        <BookmarksPageItem bookmarksPageTarget={bookmarksPageTarget}>
-          <ExternalLink className="mr-2 size-4" />
-          Open bookmarks page
-        </BookmarksPageItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
