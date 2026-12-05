@@ -37,7 +37,7 @@ To change a video, read it with `getFullSession` first, as the next section desc
 
 ## Edit a Video's Captions and Bookmarks
 
-1. Read the video with `videos/getFullSession { youtubeId }`. It returns `{ video, captions, bookmarks }`, or `null` when the server doesn't have the video. A bookmark points at its row by `captionId`, the row's server id, and a row's position is its `idx`. The video's `vssId1` and `vssId2` name the tracks the rows were first built from, and a rewrite such as Fix captions keeps them.
+1. Read the video with `videos/getFullSession { youtubeId }`. It returns `{ video, captions, bookmarks }`, or `null` when the server doesn't have the video. `video.id` is the `videoId` that other calls take. A bookmark points at its row by `captionId`, which is the row's `id`, and a row's position is its `idx`. The video's `vssId1` and `vssId2` name the tracks the rows were first built from, and a rewrite such as Fix captions keeps them.
 2. Fix a row with `videos/updateCaption { videoId, idx, text1?, text2? }`.
 3. Change bookmarks by `id`:
    - `bookmarks/updateBookmark { id, text?, offset?, context?, translation?, etymology?, notes? }`

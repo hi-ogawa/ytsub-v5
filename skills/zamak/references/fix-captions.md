@@ -2,9 +2,9 @@
 
 This task needs an agent with a shell and `yt-dlp`. The video has no manual Korean track, so its Korean captions are auto-generated (ASR) or machine-translated from another track. Fix the Korean and align it to an official track, so each row pairs one Korean line with its English line.
 
-[Through a Prompt](../SKILL.md#through-a-prompt) describes what the prompt carries. For this task:
+The video and its bookmarks come from a prompt or from the server, as [Read and Write Data](../SKILL.md#read-and-write-data) describes. For this task:
 
-- The caption tracks can miss official tracks, so check the track list from "Fetch and Assess" too.
+- The tracks come from "Fetch and Assess". A prompt also lists the tracks the app sees, but that list can miss official tracks.
 - The captions are the rows to replace. Build the new rows from the fetched tracks, not from these.
 - Each bookmark's `captionIndex` and `offset` point into those old rows, and its `context` shows where the word was before the fix.
 
@@ -39,10 +39,10 @@ The app replaces all caption rows with the result's, moves each existing bookmar
 
 ## Write the Result to the Server
 
-The user can ask for the result to go straight to the server instead of being returned. Then write the whole video with `videos/importVideo`, as [Use the Server API](server-api.md#replace-or-create-a-video) describes. Send `captions.json` and `bookmarks.json`, with any new picks added, rather than the result, whose fields differ.
+When the data came from the server, or the user asks for the result to go straight there, write the whole video with `videos/importVideo`, as [Use the Server API](server-api.md#replace-or-create-a-video) describes. Send `captions.json` and `bookmarks.json`, with any new picks added, rather than the result, whose fields differ.
 
-- Take each existing bookmark's `translation`, `etymology`, and `notes` from the prompt, because it has the user's latest copy from the app. The server's copy is from their last push, as [Sync With the App](server-api.md#sync-with-the-app) describes.
-- When the server has the video, take its `vssId1` and `vssId2` from `getFullSession`, and compare its bookmarks with the prompt's. A bookmark or a filled field that only the server has may be an API edit that the user hasn't pulled, or something they removed in the app. `importVideo` would delete it, so ask the user whether to keep it.
+- With a prompt, take each existing bookmark's `translation`, `etymology`, and `notes` from it, because it has the user's latest copy from the app. The server's copy is from their last push, as [Sync With the App](server-api.md#sync-with-the-app) describes.
+- When the server has the video, take its `vssId1` and `vssId2` from `getFullSession`. With a prompt, also compare the server's bookmarks with the prompt's. A bookmark or a filled field that only the server has may be an API edit that the user hasn't pulled, or something they removed in the app. `importVideo` would delete it, so ask the user whether to keep it.
 - When it doesn't, `importVideo` creates it, with the metadata and track ids that [Create a New Video](server-api.md#create-a-new-video) describes.
 
 The new rows reach the app when the user pulls.

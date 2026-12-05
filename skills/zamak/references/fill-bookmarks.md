@@ -1,6 +1,6 @@
 # Fill bookmarks
 
-Fill in the bookmarks that have no `translation`, and leave the others out of the result. When every bookmark has one, the user wants them filled again, so return all of them. [Through a Prompt](../SKILL.md#through-a-prompt) describes how a prompt carries the bookmarks and the captions.
+Fill in the bookmarks the user names. Otherwise, fill in the ones whose `translation` is missing or empty, and leave the others out of the result. When every bookmark has one, the user wants them filled again, so return all of them. The bookmarks and the captions come from a prompt or from the server, as [Read and Write Data](../SKILL.md#read-and-write-data) describes.
 
 Read the lines around each bookmark before filling it, because the sense, the Hanja, and any joke often depend on the scene rather than on that one line.
 
@@ -18,7 +18,11 @@ Read the lines around each bookmark before filling it, because the sense, the Ha
 }
 ```
 
-- `id`: the bookmark's `id` from the prompt
+- `id`: the bookmark's `id`
 - `translation`, `etymology`, `notes`: as [Vocab Fields](vocab-fields.md) describes
 
 The app replaces these three fields of each bookmark in the result.
+
+## Write the Result to the Server
+
+When the data came from the server, write each entry there with `bookmarks/updateBookmark { id, translation, etymology, notes }`, as [Edit a Video's Captions and Bookmarks](server-api.md#edit-a-videos-captions-and-bookmarks) describes. Then ask the user to pull the video.

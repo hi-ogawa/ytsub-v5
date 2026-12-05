@@ -7,7 +7,7 @@ description: How Zamak works, an app for learning Korean from YouTube subtitles,
 
 Zamak is an app for learning Korean from YouTube videos. It shows a video's Korean and English captions side by side, one row per line, and the user bookmarks words in the rows to study. Each bookmark can carry the word's meaning, its origin, and a note, and the user can review bookmarks as spaced repetition cards.
 
-The user works in the Chrome extension or the web viewer, and a server keeps a copy of the videos they push to it. An agent gets the data from a prompt that the user copies from the app, or from the server. A prompt that starts with "Zamak Task" names one of three tasks: [Add bookmarks](references/add-bookmarks.md), [Fill bookmarks](references/fill-bookmarks.md), or [Fix captions](references/fix-captions.md).
+The user works in the Chrome extension or the web viewer, and a server keeps a copy of the videos they push to it. An agent gets the data from a prompt that the user copies from the app, or from the server. Three tasks have their own pages, and a prompt names one of them: [Add bookmarks](references/add-bookmarks.md), [Fill bookmarks](references/fill-bookmarks.md), or [Fix captions](references/fix-captions.md).
 
 Links are relative to the file they appear in, so each one resolves against the URL that file was read from.
 
@@ -78,6 +78,8 @@ Each task returns one JSON object, whose `type` names the task. The user pastes 
 
 ### Through the Server
 
-With the user's login, an agent reads a video with `videos/getFullSession` and writes changes back, as [Use the Server API](references/server-api.md) describes. The three tasks can take their data from there too when the user asks for one without a prompt.
+With the user's login, an agent reads a video with `videos/getFullSession` and writes changes back, as [Use the Server API](references/server-api.md) describes. A bookmark there points at its row by `captionId`, the row's server id, and that row's `idx` is the bookmark's `captionIndex`.
 
-The server has the video as the user last pushed it, plus any edits made through the API since then. It lacks newer changes in the browser, such as a Fix captions result they imported but haven't pushed, so ask the user to push first when those matter. After an edit on the server, ask them to pull, because a push would replace it. [Sync With the App](references/server-api.md#sync-with-the-app) describes how to tell whether they have pushed since.
+The three tasks can run on the server's data when the user asks for one without a prompt. Each task's page then describes how to write its result back to the server, unless the user asks for the JSON to import instead.
+
+The server has the video as the user last pushed it, plus any edits made through the API since then. It lacks newer changes in the browser, such as bookmarks the user just made or a Fix captions result they imported, and the server can't tell whether such changes exist. So before working on a video, ask the user to push it unless they say the server is current. After an edit on the server, ask them to pull, because a push would replace it. [Sync With the App](references/server-api.md#sync-with-the-app) has the details.
