@@ -222,7 +222,7 @@ test("export downloads valid import.json", async ({ context }) => {
   await host.getByTitle("Settings").click();
   const [download] = await Promise.all([
     ytPage.waitForEvent("download"),
-    host.getByText("Export JSON").click(),
+    host.getByText("Export video data").click(),
   ]);
   expect(download.suggestedFilename()).toBe(`import-${SEED_YOUTUBE_ID}.json`);
 
@@ -261,13 +261,15 @@ test("export downloads valid import.json", async ({ context }) => {
   });
 });
 
-test("importing exported JSON replaces the video", async ({ context }) => {
+test("importing exported video data replaces the video", async ({
+  context,
+}) => {
   const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
 
   await host.getByTitle("Settings").click();
   const [download] = await Promise.all([
     ytPage.waitForEvent("download"),
-    host.getByText("Export JSON").click(),
+    host.getByText("Export video data").click(),
   ]);
   const data = JSON.parse(
     await (
@@ -297,7 +299,7 @@ test("importing exported JSON replaces the video", async ({ context }) => {
     }
   });
   await host.getByTitle("Settings").click();
-  await host.getByText("Import JSON").click();
+  await host.getByText("Import video data").click();
   await expect.poll(() => dialogs.at(-1)).toContain("added 1 bookmarks");
   await expect(host.locator("[data-index='0']")).toContainText("바뀐 첫 줄");
   await expect(

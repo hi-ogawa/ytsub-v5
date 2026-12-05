@@ -67,7 +67,7 @@ Zamak is local-first. The user works on a copy of each video in their browser, a
 
 ### Through a Prompt
 
-The user copies a prompt from the caption panel's settings menu into a chat or an agent session. It carries one video as it is in the browser at that moment, with the same data whichever task it names. The data is the video as **Export JSON** writes it, in the shape of the server's `importVideo`. The video is one JSON object, and each other section has one JSON object per line:
+The user copies a prompt from the caption panel's settings menu into a chat or an agent session. It carries one video as it is in the browser at that moment, with the same data whichever task it names. The data is the video as **Export video data** writes it, in the shape of the server's `importVideo`. The video is one JSON object, and each other section has one JSON object per line:
 
 - **Video**: `youtubeId`, `title`, the channel, the `duration`, and the tracks `vssId1` and `vssId2` with their language codes.
 - **Caption Tracks**: the video's YouTube tracks that the app sees, each with its `vssId`, `language`, and `source`, which is `manual`, `asr` for auto-generated, or `translated`.
@@ -81,9 +81,9 @@ Each task returns a change: one JSON object with `bookmarks`, and `captions` whe
 - `captions` replaces all the rows, in order.
 - A bookmark left out stays as it is.
 
-The user pastes it into **Import JSON** in the same menu, and the app applies it to the video in the browser. The app checks each bookmark against its row first, and it rejects the whole change when an existing bookmark doesn't fit.
+The user pastes it into **Import video data** in the same menu, and the app applies it to the video in the browser. The app checks each bookmark against its row first, and it rejects the whole change when an existing bookmark doesn't fit.
 
-**Import JSON** also reads a whole video, which has a `video` object, as **Export JSON** writes it. A whole video replaces the rows and bookmarks the way a pull does, so a bookmark left out is deleted. An agent with a shell can change an exported file with a script and return the whole file, which also works as the input of `importVideo`.
+**Import video data** also reads a whole video, which has a `video` object, as **Export video data** writes it. A whole video replaces the rows and bookmarks the way a pull does, so a bookmark left out is deleted. An agent with a shell can change an exported file with a script and return the whole file, which also works as the input of `importVideo`.
 
 ### Through the Server
 

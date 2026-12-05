@@ -33,7 +33,7 @@ test("AI add bookmarks prompt: copy and import with markdown fence", async ({
       dialog.accept();
     }
   });
-  await host.getByText("Import JSON").click();
+  await host.getByText("Import video data").click();
 
   // Verify bookmarks created
   const panel = host.getByTestId("resizable-panel");
@@ -91,7 +91,7 @@ test("AI fill bookmarks prompt: copy and import updates existing bookmark", asyn
       dialog.accept();
     }
   });
-  await host.getByText("Import JSON").click();
+  await host.getByText("Import video data").click();
 
   // Verify translation appears and unfilled badge is gone
   await expect(host.getByText("to pinch")).toBeVisible();
@@ -159,7 +159,7 @@ test("AI fix captions prompt: copy and import replaces rows, moves bookmarks, an
     captions,
     bookmarks: [{ id: bookmarkId, captionIdx: 1, offset: 0, text: "꼬집어" }],
   });
-  await host.getByText("Import JSON").click();
+  await host.getByText("Import video data").click();
   await expect.poll(() => dialogs.at(-1)).toContain("Nothing imported");
   await expect(host.locator("[data-index='0']")).toContainText("꼬집어 봐");
 
@@ -171,7 +171,7 @@ test("AI fix captions prompt: copy and import replaces rows, moves bookmarks, an
     ],
   });
   await host.getByTitle("Settings").click();
-  await host.getByText("Import JSON").click();
+  await host.getByText("Import video data").click();
   await expect
     .poll(() => dialogs.at(-1))
     .toContain("replaced the captions with 2 rows");

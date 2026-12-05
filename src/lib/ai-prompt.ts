@@ -14,7 +14,7 @@ export const AI_TASKS = [
 export type AiTask = (typeof AI_TASKS)[number]["task"];
 
 /**
- * Every task's prompt carries the same data, the video as Export JSON writes
+ * Every task's prompt carries the same data, the video as Export video data writes
  * it, so only the task's name differs.
  */
 export function makeAiPrompt({

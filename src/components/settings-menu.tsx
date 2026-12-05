@@ -89,14 +89,14 @@ export function SettingsDropdown({
         <AiPromptCopy runtime={runtime} tracks={tracks} />
         <DropdownMenuItem
           onSelect={() => {
-            const raw = window.prompt("Paste video JSON");
+            const raw = window.prompt("Paste video data");
             if (raw) {
               importMutation.mutate(raw);
             }
           }}
         >
           <ClipboardPaste className="mr-2 size-4" />
-          Import JSON
+          Import video data
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => {
@@ -108,7 +108,7 @@ export function SettingsDropdown({
           }}
         >
           <Download className="mr-2 size-4" />
-          Export JSON
+          Export video data
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => {

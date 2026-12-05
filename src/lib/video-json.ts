@@ -40,7 +40,7 @@ type VideoChange = z.output<typeof VIDEO_CHANGE_SCHEMA>;
 type ChangeBookmark = VideoChange["bookmarks"][number];
 
 /**
- * Applies pasted video JSON to the session. A file with a `video` object is a
+ * Applies pasted video data to the session. A file with a `video` object is a
  * whole video and replaces the session's rows and bookmarks, the way a pull
  * does. A file without one is a change. Throws when nothing can be imported.
  */
