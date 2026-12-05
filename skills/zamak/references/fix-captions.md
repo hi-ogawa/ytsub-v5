@@ -2,7 +2,7 @@
 
 This task needs an agent with a shell and `yt-dlp`. The video has no manual Korean track, so its Korean captions are auto-generated (ASR) or machine-translated from another track. Fix the Korean and align it to an official track, so each row pairs one Korean line with its English line.
 
-[Data in a Prompt](../SKILL.md#data-in-a-prompt) describes what the prompt carries. For this task:
+[Through a Prompt](../SKILL.md#through-a-prompt) describes what the prompt carries. For this task:
 
 - The caption tracks can miss official tracks, so check the track list from "Fetch and Assess" too.
 - The captions are the rows to replace. Build the new rows from the fetched tracks, not from these.
