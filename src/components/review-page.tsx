@@ -342,7 +342,7 @@ function ReviewCard({
             ]),
           ),
         }
-      : { Space: isRating ? undefined : onShowAnswer },
+      : { Enter: isRating ? undefined : onShowAnswer },
   );
 
   return (
