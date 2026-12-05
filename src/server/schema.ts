@@ -40,6 +40,14 @@ export const videos = sqliteTable(
     channelName: text("channel_name").notNull().default(""),
     channelId: text("channel_id").notNull().default(""),
     duration: int().notNull().default(0),
+    // The app no longer reads these. They stay until a migration drops them,
+    // and are filled here because the columns have no database default.
+    language1: text()
+      .notNull()
+      .$defaultFn(() => ""),
+    language2: text()
+      .notNull()
+      .$defaultFn(() => ""),
     vssId1: text("vss_id1").notNull(),
     vssId2: text("vss_id2").notNull(),
     createdAt: utcDatetime("created_at")
