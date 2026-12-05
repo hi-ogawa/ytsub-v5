@@ -116,11 +116,9 @@ export function ReviewPage({
 
   const response = reviewed ?? queueQuery.data;
   const card = response?.card;
-  // One player serves every card, so a card from another video loads into it
-  // instead of starting a new embed
-  const { ref: playerElementRef, player } = useYouTubePlayer({
-    youtubeId: card?.youtubeId ?? undefined,
-  });
+  // One player serves every card, and each card's video is cued into it, so a
+  // card from another video doesn't start a new embed
+  const { ref: playerElementRef, player } = useYouTubePlayer();
 
   return (
     <div

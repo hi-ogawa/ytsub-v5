@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 
 // --- YouTube IFrame API types ---
 
@@ -16,7 +16,8 @@ export interface YouTubeIframeApi {
 }
 
 export interface YouTubePlayerOptions {
-  videoId: string;
+  /** Absent for an empty player, which shows nothing until a video is cued */
+  videoId?: string;
   width?: string;
   height?: string;
   playerVars?: { start?: number; autoplay?: 0 | 1 };
@@ -65,33 +66,26 @@ export function loadYoutubeIframeApi(): Promise<YouTubeIframeApi["YT"]> {
 // --- Hook ---
 
 /**
- * A player that lives as long as the element its ref is attached to. It is
- * created from the options current when the element mounts, so callers switch
- * videos with `cueVideoById` rather than getting a new player, and the hook can
- * sit above an element that comes and goes.
+ * A player that lives as long as the element its ref is attached to. Only the
+ * first render's options are used, so callers switch videos with
+ * `cueVideoById` rather than getting a new player. Without options, the player
+ * starts empty.
  */
-export function useYouTubePlayer(options: {
-  youtubeId?: string;
+export function useYouTubePlayer(options?: {
+  youtubeId: string;
   playFrom?: number;
 }) {
   const [player, setPlayer] = useState<YouTubeEmbedPlayer>();
-  // Read by the ref callback, which stays stable so a re-render keeps the player
-  const optionsRef = useRef(options);
-  optionsRef.current = options;
 
   const ref = useCallback((element: HTMLDivElement) => {
-    const { youtubeId, playFrom } = optionsRef.current;
-    if (!youtubeId) {
-      return;
-    }
     const mounted = mountYouTubePlayer({
       element,
-      videoId: youtubeId,
+      videoId: options?.youtubeId,
       // `start` takes whole seconds
       playerVars:
-        playFrom === undefined
+        options?.playFrom === undefined
           ? undefined
-          : { start: Math.floor(playFrom), autoplay: 1 },
+          : { start: Math.floor(options.playFrom), autoplay: 1 },
       onReady: setPlayer,
     });
     return () => {
@@ -111,7 +105,7 @@ function mountYouTubePlayer({
   onReady,
 }: {
   element: HTMLElement;
-  videoId: string;
+  videoId?: string;
   playerVars?: YouTubePlayerOptions["playerVars"];
   onReady: (player: YouTubeEmbedPlayer) => void;
 }): { dispose(): void } {
@@ -151,7 +145,7 @@ function createYouTubePlayer({
 }: {
   YT: YouTubeIframeApi["YT"];
   element: HTMLElement;
-  videoId: string;
+  videoId?: string;
   playerVars?: YouTubePlayerOptions["playerVars"];
 }): Promise<YouTubeEmbedPlayer> {
   return new Promise((resolve) => {
