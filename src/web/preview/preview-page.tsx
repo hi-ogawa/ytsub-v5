@@ -171,7 +171,7 @@ function WatchPreview({
   listHref: string;
 }) {
   const sync: SyncStatus = {
-    state: "synced",
+    state: youtubeId === PREVIEW_SERVER_ONLY_VIDEO_ID ? "pull" : "synced",
     onCheck: () => {},
     onPush: () => {},
     onPull: () => {},
