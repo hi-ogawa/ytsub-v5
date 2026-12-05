@@ -107,9 +107,14 @@ export function ReviewPage({
   const [latestResponse, setLatestResponse] = useState<QueueResponse>();
   const [undoableCardId, setUndoableCardId] = useState<string>();
   const [showBack, setShowBack] = useState(false);
+  const { ref: playerElementRef, player } = useYouTubePlayer();
+  // The line plays on repeat until it's paused, and the next card can be from
+  // the same video, which keeps the player going, so a rating or an undo pauses
+  // it at the tap
   const reviewMutation = useMutation({
     mutationFn: (input: { id: string; rating: Grade }) =>
       source.reviewCard(input),
+    onMutate: () => player?.pauseVideo(),
     onSuccess: (next, { id }) => {
       setLatestResponse(next);
       setUndoableCardId(id);
@@ -118,6 +123,7 @@ export function ReviewPage({
   });
   const undoMutation = useMutation({
     mutationFn: (input: { id: string }) => source.undoReview(input),
+    onMutate: () => player?.pauseVideo(),
     onSuccess: (next) => {
       setLatestResponse(next);
       setUndoableCardId(undefined);
@@ -129,7 +135,6 @@ export function ReviewPage({
 
   const response = latestResponse ?? queueQuery.data;
   const card = response?.card;
-  const { ref: playerElementRef, player } = useYouTubePlayer();
 
   return (
     <div
@@ -286,16 +291,6 @@ function ReviewSession({
       return runtime.attachPlayer(player);
     }
   }, [runtime, player]);
-
-  // The line plays on repeat until it's paused, and the next card can be from the
-  // same video, which keeps the player going. Pausing as soon as a rating or an
-  // undo is pending stops the line at the tap.
-  const canPlay = showBack && !isPending;
-  useEffect(() => {
-    if (!canPlay) {
-      player?.pauseVideo();
-    }
-  }, [canPlay]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row lg:gap-2 lg:p-2">
