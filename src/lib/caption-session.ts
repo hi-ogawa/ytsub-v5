@@ -123,7 +123,6 @@ export async function saveImportVideoInput(
       translation: b.translation,
       etymology: b.etymology,
       notes: b.notes,
-      createdAt: new Date().toISOString(),
     })),
   };
   await storage.saveSession(session);
@@ -158,7 +157,6 @@ export function serverSessionToLocal(
       translation: b.translation,
       etymology: b.etymology,
       notes: b.notes,
-      createdAt: b.createdAt,
     })),
   };
 }

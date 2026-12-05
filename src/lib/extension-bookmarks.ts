@@ -12,7 +12,6 @@ export type ExtensionBookmark = BookmarkSelection & {
   translation?: string;
   etymology?: string;
   notes?: string;
-  createdAt: string;
 };
 
 /**

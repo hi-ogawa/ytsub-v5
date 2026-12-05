@@ -81,6 +81,5 @@ export interface ServerSession {
     timestamp: number;
     etymology: string;
     notes: string;
-    createdAt: string;
   }[];
 }

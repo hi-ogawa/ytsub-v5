@@ -71,7 +71,7 @@ export function convertAddBookmarksResult(
   entries: AiImportAddBookmarksEntry[],
   rows: MergedCaption[],
 ): {
-  bookmarks: Omit<ExtensionBookmark, "id" | "createdAt">[];
+  bookmarks: Omit<ExtensionBookmark, "id">[];
   warnings: string[];
 } {
   const warnings: string[] = [];
@@ -185,7 +185,6 @@ export function applyFixCaptionsResult(
         translation: anchor.translation,
         etymology: anchor.etymology,
         notes: anchor.notes,
-        createdAt: new Date().toISOString(),
       },
     ];
   });

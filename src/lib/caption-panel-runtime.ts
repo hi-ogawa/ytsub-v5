@@ -229,11 +229,10 @@ export class CaptionPanelRuntime {
   // --- Editing the session ---
 
   async createBookmarks(
-    selections: Omit<ExtensionBookmark, "id" | "createdAt">[],
+    selections: Omit<ExtensionBookmark, "id">[],
   ): Promise<void> {
     const newBookmarks: ExtensionBookmark[] = selections.map((selection) => ({
       id: crypto.randomUUID(),
-      createdAt: new Date().toISOString(),
       ...selection,
     }));
     const session = this.getSession();
