@@ -50,7 +50,7 @@ Use these for small fixes, such as one misheard line and the bookmark on its wor
 
 ## Replace or Create a Video
 
-To replace all of a video's captions, such as after a Fix captions pass over the whole video, call `videos/importVideo` with the whole video, as `{ video, captions, bookmarks }`. The video ends up with exactly the captions and bookmarks in the call:
+To replace all of a video's captions, such as after a Fix captions pass over the whole video, call `videos/importVideo` with the whole video, in the `VideoData` shape that [Read and Write Data](../SKILL.md#read-and-write-data) shows. The video ends up with exactly the captions and bookmarks in the call:
 
 - To keep a bookmark, send it with its current `id`.
 - To add one, send it with a new `id` from `crypto.randomUUID()`.

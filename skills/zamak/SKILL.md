@@ -65,9 +65,7 @@ The app has screens for decks but none for creating cards, so the user asks an a
 
 Zamak is local-first. The user works on a copy of each video in their browser, and the server only syncs it. The user pushes a video to the server or pulls it back, and each replaces the whole video on the other side.
 
-### Through a Prompt
-
-The user copies a prompt from the caption panel's settings menu into a chat or an agent session, and pastes the result back into **Import video data** in the same menu. The prompt carries the video as it is in the browser, as **Export video data** writes it, with the same data whichever task it names:
+A video's data has one shape, which **Export video data** writes, a prompt carries, and the server's `videos/importVideo` takes:
 
 ```ts
 type VideoData = {
@@ -101,9 +99,7 @@ type VideoData = {
 };
 ```
 
-The prompt also lists the video's YouTube tracks that the app sees, as `{ vssId, language, source }`, where `source` is `manual`, `asr` for auto-generated, or `translated`. In the prompt, `video` is one JSON object, and each other section has one JSON object per line.
-
-Each task returns a change, which names only what changed:
+A change names only what changed. **Import video data** takes one, and each task returns one:
 
 ```ts
 type VideoChange = {
@@ -122,7 +118,11 @@ type VideoChange = {
 };
 ```
 
-The app checks each bookmark against its row and rejects the whole change when an existing bookmark doesn't fit. A whole exported file is a change that names everything, so an agent with a shell can edit one with a script and return it whole. Importing never deletes a bookmark, and a file whose `youtubeId` belongs to another video is rejected. The same file also works as input to `importVideo`, which does replace the server's bookmarks.
+The app checks each bookmark against its row and rejects the whole change when an existing bookmark doesn't fit. A whole exported video is a change that names everything, so an agent with a shell can edit one with a script and return it whole. A file whose `youtubeId` belongs to another video is rejected. Importing never deletes a bookmark, unlike `importVideo`, which replaces the server's bookmarks with the ones it's given.
+
+### Through a Prompt
+
+The user copies a prompt from the caption panel's settings menu into a chat or an agent session, and pastes the change it returns back into **Import video data** in the same menu. The prompt carries the video's data as it is in the browser, with the same data whichever task it names. It also lists the video's YouTube tracks that the app sees, as `{ vssId, language, source }`, where `source` is `manual`, `asr` for auto-generated, or `translated`. In the prompt, `video` is one JSON object, and each other section has one JSON object per line.
 
 ### Through the Server
 
