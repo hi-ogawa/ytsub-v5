@@ -1,14 +1,10 @@
-import { existsSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { expect, test } from "vitest";
-import { AI_TASKS } from "./ai-prompt.ts";
+import { SKILL_PAGES } from "./ai-prompt.ts";
 
-test.each(AI_TASKS)(
-  "$label prompt links skill pages that exist",
-  ({ pages }) => {
-    for (const page of pages) {
-      expect(
-        existsSync(new URL(`../../skills/zamak/${page}`, import.meta.url)),
-      ).toBe(true);
-    }
-  },
-);
+test("the prompt lists every page of the skill", () => {
+  const pages = readdirSync(new URL("../../skills/zamak", import.meta.url), {
+    recursive: true,
+  }).filter((path) => String(path).endsWith(".md"));
+  expect([...SKILL_PAGES].sort()).toEqual(pages.map(String).sort());
+});

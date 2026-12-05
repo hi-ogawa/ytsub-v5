@@ -5,36 +5,26 @@ import {
   getLangCodeFromVssId,
 } from "./youtube.ts";
 
-/**
- * `pages` are the skill pages a task reads in a chat, relative to `skills/zamak/`.
- * Some chat apps fetch only URLs written out in the prompt, so they can't follow
- * the skill's own links.
- */
 export const AI_TASKS = [
-  {
-    label: "Add bookmarks",
-    task: "add-bookmarks",
-    pages: [
-      "SKILL.md",
-      "references/tasks/add-bookmarks.md",
-      "references/vocab-fields.md",
-    ],
-  },
-  {
-    label: "Fill bookmarks",
-    task: "fill-bookmarks",
-    pages: [
-      "SKILL.md",
-      "references/tasks/fill-bookmarks.md",
-      "references/vocab-fields.md",
-    ],
-  },
-  {
-    label: "Fix captions",
-    task: "fix-captions",
-    pages: ["SKILL.md", "references/tasks/fix-captions.md"],
-  },
+  { label: "Add bookmarks", task: "add-bookmarks" },
+  { label: "Fill bookmarks", task: "fill-bookmarks" },
+  { label: "Fix captions", task: "fix-captions" },
 ] as const;
+
+/**
+ * Every page of the skill, relative to `skills/zamak/`. Some chat apps fetch
+ * only URLs written out in the prompt, so they can't follow the skill's own links.
+ */
+export const SKILL_PAGES = [
+  "SKILL.md",
+  "references/tasks/add-bookmarks.md",
+  "references/tasks/fill-bookmarks.md",
+  "references/tasks/fix-captions.md",
+  "references/tasks/create-video.md",
+  "references/vocab-fields.md",
+  "references/server-api.md",
+  "references/pair-captions.md",
+];
 
 const SKILL_URL =
   "https://raw.githubusercontent.com/hi-ogawa/ytsub-v5/main/skills/zamak";
@@ -54,7 +44,7 @@ export function makeAiPrompt({
   data: ImportVideoInput;
   tracks: YouTubeCaptionTrack[];
 }): string {
-  const { label, pages } = AI_TASKS.find((t) => t.task === task)!;
+  const label = AI_TASKS.find((t) => t.task === task)!.label;
   const { editedAt: _, ...video } = data.video;
   const vssIds = new Set([
     video.vssId1,
@@ -69,9 +59,9 @@ export function makeAiPrompt({
   return `\
 # Zamak Task: ${label}
 
-Read the Zamak skill and run its "${label}" task on the data below. The task reads these pages of the skill:
+Read the Zamak skill and run its "${label}" task on the data below. The skill has these pages:
 
-${pages.map((page) => `- ${SKILL_URL}/${page}`).join("\n")}
+${SKILL_PAGES.map((page) => `- ${SKILL_URL}/${page}`).join("\n")}
 
 ## Video
 
