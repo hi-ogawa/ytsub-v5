@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, type Locator } from "@playwright/test";
 import { OTHER_YOUTUBE_ID, SEED_YOUTUBE_ID } from "../helper";
 import {
@@ -228,11 +229,7 @@ test("export downloads the video data", async ({ context }) => {
     `zamak-video-${SEED_YOUTUBE_ID}.json`,
   );
 
-  const content = await (
-    await download.createReadStream()
-  )
-    .toArray()
-    .then((chunks) => Buffer.concat(chunks).toString());
+  const content = await readFile(await download.path(), "utf8");
   const data = JSON.parse(content);
   expect(data).toMatchObject({
     video: {
@@ -271,13 +268,7 @@ test("importing edited exported video data applies the edits", async ({
     ytPage.waitForEvent("download"),
     host.getByText("Export video data").click(),
   ]);
-  const data = JSON.parse(
-    await (
-      await download.createReadStream()
-    )
-      .toArray()
-      .then((chunks) => Buffer.concat(chunks).toString()),
-  );
+  const data = JSON.parse(await readFile(await download.path(), "utf8"));
   data.captions[0].text1 = "바뀐 첫 줄";
   data.bookmarks.push({ text: "바뀐", captionIdx: 0, translation: "changed" });
 
