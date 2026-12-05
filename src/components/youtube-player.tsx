@@ -16,8 +16,7 @@ export interface YouTubeIframeApi {
 }
 
 export interface YouTubePlayerOptions {
-  /** Absent for an empty player, which shows nothing until a video is cued */
-  videoId?: string;
+  videoId: string;
   width?: string;
   height?: string;
   playerVars?: { start?: number; autoplay?: 0 | 1 };
@@ -68,10 +67,9 @@ export function loadYoutubeIframeApi(): Promise<YouTubeIframeApi["YT"]> {
 /**
  * A player that lives as long as the element its ref is attached to. Only the
  * first render's options are used, so callers switch videos with
- * `cueVideoById` rather than getting a new player. Without options, the player
- * starts empty.
+ * `cueVideoById` rather than getting a new player.
  */
-export function useYouTubePlayer(options?: {
+export function useYouTubePlayer(options: {
   youtubeId: string;
   playFrom?: number;
 }) {
@@ -80,10 +78,10 @@ export function useYouTubePlayer(options?: {
   const ref = useCallback((element: HTMLDivElement) => {
     const mounted = mountYouTubePlayer({
       element,
-      videoId: options?.youtubeId,
+      videoId: options.youtubeId,
       // `start` takes whole seconds
       playerVars:
-        options?.playFrom === undefined
+        options.playFrom === undefined
           ? undefined
           : { start: Math.floor(options.playFrom), autoplay: 1 },
       onReady: setPlayer,
@@ -105,7 +103,7 @@ function mountYouTubePlayer({
   onReady,
 }: {
   element: HTMLElement;
-  videoId?: string;
+  videoId: string;
   playerVars?: YouTubePlayerOptions["playerVars"];
   onReady: (player: YouTubeEmbedPlayer) => void;
 }): { dispose(): void } {
@@ -145,7 +143,7 @@ function createYouTubePlayer({
 }: {
   YT: YouTubeIframeApi["YT"];
   element: HTMLElement;
-  videoId?: string;
+  videoId: string;
   playerVars?: YouTubePlayerOptions["playerVars"];
 }): Promise<YouTubeEmbedPlayer> {
   return new Promise((resolve) => {

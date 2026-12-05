@@ -7,10 +7,11 @@ import {
   Undo2,
 } from "lucide-react";
 import {
-  type RefCallback,
   useCallback,
   useEffect,
+  useImperativeHandle,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -40,10 +41,7 @@ import { CaptionRow } from "./caption-list.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
 import { useKeyboardShortcuts } from "./use-keyboard-shortcuts.ts";
 import { useScrollOverflow } from "./use-scroll-overflow.ts";
-import {
-  useYouTubePlayer,
-  type YouTubeEmbedPlayer,
-} from "./youtube-player.tsx";
+import { useYouTubePlayer } from "./youtube-player.tsx";
 
 /** Caption rows shown on each side of the word's row */
 const CONTEXT_ROWS = 10;
@@ -110,10 +108,10 @@ export function ReviewPage({
   });
   const [undoableCardId, setUndoableCardId] = useState<string>();
   const [showBack, setShowBack] = useState(false);
-  const { ref: playerElementRef, player } = useYouTubePlayer();
+  const sessionRef = useRef<ReviewSessionHandle>(null);
   const reviewMutation = useMutation({
     ...queries.reviewCard.mutationOptions(),
-    onMutate: () => player?.pauseVideo(),
+    onMutate: () => sessionRef.current?.pausePlayer(),
     onSuccess: (next, { id }) => {
       queryClient.setQueryData(queueQueryKey, next);
       setUndoableCardId(id);
@@ -122,7 +120,7 @@ export function ReviewPage({
   });
   const undoMutation = useMutation({
     ...queries.undoReview.mutationOptions(),
-    onMutate: () => player?.pauseVideo(),
+    onMutate: () => sessionRef.current?.pausePlayer(),
     onSuccess: (next) => {
       queryClient.setQueryData(queueQueryKey, next);
       setUndoableCardId(undefined);
@@ -167,10 +165,9 @@ export function ReviewPage({
         <ReviewMessage>Loading…</ReviewMessage>
       ) : card?.youtubeId ? (
         <ReviewSession
+          ref={sessionRef}
           card={card}
           youtubeId={card.youtubeId}
-          playerElementRef={playerElementRef}
-          player={player}
           storage={storage}
           showBack={showBack}
           onShowBack={() => setShowBack(true)}
@@ -230,15 +227,19 @@ function ReviewFinished({ decksHref }: { decksHref: string }) {
   );
 }
 
+type ReviewSessionHandle = {
+  /** Stops the line playing on the back, as a rating or undo starts */
+  pausePlayer: () => void;
+};
+
 /**
  * One player serves every card, so a card from another video loads into it
  * instead of starting a new embed.
  */
 function ReviewSession({
+  ref,
   card,
   youtubeId,
-  playerElementRef,
-  player,
   storage,
   showBack,
   onShowBack,
@@ -248,10 +249,9 @@ function ReviewSession({
   videoHref,
   viewerHref,
 }: {
+  ref: React.Ref<ReviewSessionHandle>;
   card: ReviewCard;
   youtubeId: string;
-  playerElementRef: RefCallback<HTMLDivElement>;
-  player?: YouTubeEmbedPlayer;
   storage: CaptionStorage;
   showBack: boolean;
   onShowBack: () => void;
@@ -261,6 +261,10 @@ function ReviewSession({
   videoHref: (youtubeId: string) => string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
+  const { ref: playerElementRef, player } = useYouTubePlayer({ youtubeId });
+  useImperativeHandle(ref, () => ({
+    pausePlayer: () => player?.pauseVideo(),
+  }));
   const runtime = useMemo(
     () => new CaptionPanelRuntime({ storage, youtubeId }),
     [storage, youtubeId],
