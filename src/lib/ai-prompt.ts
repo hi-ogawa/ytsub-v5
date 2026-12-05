@@ -123,10 +123,6 @@ export function applyFixCaptionsResult(
     end: c.end,
     text1: c.text1,
     text2: c.text2,
-    cue1Indices: [],
-    cue2Indices: [],
-    text1Segments: [c.text1],
-    text2Segments: [c.text2],
   }));
   function placeOnRow(anchor: AiImportFixCaptionsBookmark, side: number) {
     const row = captions[anchor.captionIndex];
