@@ -98,6 +98,8 @@ test("review cards from two videos from the deck list", async ({
   // Easy graduates a new card past today. The next card is from another
   // video, which loads into the same player and plays on the reveal.
   await page.getByRole("button", { name: "Easy" }).click();
+  // The rating stops the line that was playing
+  await expect.poll(() => player.getIsPlaying()).toBe(false);
   await expect(
     page.getByText(otherBookmark.text, { exact: true }),
   ).toBeVisible();

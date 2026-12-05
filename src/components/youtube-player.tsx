@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefCallback } from "react";
+import { useCallback, useState } from "react";
 
 // --- YouTube IFrame API types ---
 
@@ -15,10 +15,9 @@ export interface YouTubeIframeApi {
   onYouTubeIframeAPIReady: () => void;
 }
 
-declare const YT: YouTubeIframeApi["YT"];
-
 export interface YouTubePlayerOptions {
-  videoId: string;
+  /** Absent for an empty player, which shows nothing until a video is cued */
+  videoId?: string;
   width?: string;
   height?: string;
   playerVars?: { start?: number; autoplay?: 0 | 1 };
@@ -47,62 +46,115 @@ export interface YouTubeEmbedPlayer extends YouTubePlayer {
 
 // --- YouTube IFrame API loader (singleton) ---
 
-let iframeApiPromise: Promise<void> | undefined;
+let iframeApiPromise: Promise<YouTubeIframeApi["YT"]> | undefined;
 
 /** Starts loading the API once, so a page can begin before it shows a player */
-export function loadYoutubeIframeApi(): Promise<void> {
+export function loadYoutubeIframeApi(): Promise<YouTubeIframeApi["YT"]> {
   if (iframeApiPromise) {
     return iframeApiPromise;
   }
-  iframeApiPromise = new Promise<void>((resolve) => {
+  iframeApiPromise = new Promise((resolve) => {
     const script = document.createElement("script");
     script.src = "https://www.youtube.com/iframe_api";
     document.head.appendChild(script);
-    (window as typeof window & YouTubeIframeApi).onYouTubeIframeAPIReady = () =>
-      resolve();
+    const youtubeWindow = window as typeof window & YouTubeIframeApi;
+    youtubeWindow.onYouTubeIframeAPIReady = () => resolve(youtubeWindow.YT);
   });
   return iframeApiPromise;
 }
 
 // --- Hook ---
 
-export function useYouTubePlayer(
-  youtubeId?: string,
-  options?: { playFrom?: number },
-) {
+/**
+ * A player that lives as long as the element its ref is attached to. Only the
+ * first render's options are used, so callers switch videos with
+ * `cueVideoById` rather than getting a new player. Without options, the player
+ * starts empty.
+ */
+export function useYouTubePlayer(options?: {
+  youtubeId: string;
+  playFrom?: number;
+}) {
   const [player, setPlayer] = useState<YouTubeEmbedPlayer>();
-  const playerRef = useRef<YouTubeEmbedPlayer>(undefined);
 
-  const ref: RefCallback<HTMLDivElement> = (element) => {
-    if (!element || !youtubeId || playerRef.current) {
-      return;
-    }
-    loadYoutubeIframeApi().then(() => {
-      const p = new YT.Player(element, {
-        videoId: youtubeId,
-        width: "100%",
-        height: "100%",
-        // `start` takes whole seconds
-        playerVars:
-          options?.playFrom === undefined
-            ? undefined
-            : { start: Math.floor(options.playFrom), autoplay: 1 },
-        events: {
-          onReady: () => {
-            playerRef.current = p;
-            setPlayer(p);
-          },
-        },
-      });
+  const ref = useCallback((element: HTMLDivElement) => {
+    const mounted = mountYouTubePlayer({
+      element,
+      videoId: options?.youtubeId,
+      // `start` takes whole seconds
+      playerVars:
+        options?.playFrom === undefined
+          ? undefined
+          : { start: Math.floor(options.playFrom), autoplay: 1 },
+      onReady: setPlayer,
     });
-  };
-
-  useEffect(() => {
     return () => {
-      playerRef.current?.destroy();
-      playerRef.current = undefined;
+      mounted.dispose();
+      setPlayer(undefined);
     };
   }, []);
 
   return { ref, player };
+}
+
+/** Create a player in `element` once the API loads, and destroy it on `dispose` */
+function mountYouTubePlayer({
+  element,
+  videoId,
+  playerVars,
+  onReady,
+}: {
+  element: HTMLElement;
+  videoId?: string;
+  playerVars?: YouTubePlayerOptions["playerVars"];
+  onReady: (player: YouTubeEmbedPlayer) => void;
+}): { dispose(): void } {
+  let disposed = false;
+  let player: YouTubeEmbedPlayer | undefined;
+
+  const initialize = async () => {
+    const YT = await loadYoutubeIframeApi();
+    if (disposed) {
+      return;
+    }
+    player = await createYouTubePlayer({ YT, element, videoId, playerVars });
+    if (disposed) {
+      player.destroy();
+      player = undefined;
+      return;
+    }
+    onReady(player);
+  };
+  void initialize();
+
+  return {
+    dispose() {
+      disposed = true;
+      player?.destroy();
+      player = undefined;
+    },
+  };
+}
+
+/** Create a player, resolving once it's ready */
+function createYouTubePlayer({
+  YT,
+  element,
+  videoId,
+  playerVars,
+}: {
+  YT: YouTubeIframeApi["YT"];
+  element: HTMLElement;
+  videoId?: string;
+  playerVars?: YouTubePlayerOptions["playerVars"];
+}): Promise<YouTubeEmbedPlayer> {
+  return new Promise((resolve) => {
+    const player = new YT.Player(element, {
+      videoId,
+      width: "100%",
+      height: "100%",
+      playerVars,
+      events: { onReady: () => resolve(player) },
+    });
+  });
 }

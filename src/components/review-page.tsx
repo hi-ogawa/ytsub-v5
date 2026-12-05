@@ -6,6 +6,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import {
+  type RefCallback,
   useCallback,
   useEffect,
   useMemo,
@@ -104,9 +105,11 @@ export function ReviewPage({
     gcTime: 0,
   });
   const [showBack, setShowBack] = useState(false);
+  const { ref: playerElementRef, player } = useYouTubePlayer();
   const reviewMutation = useMutation({
     mutationFn: (input: { id: string; rating: Grade }) =>
       source.reviewCard(input),
+    onMutate: () => player?.pauseVideo(),
     onSuccess: (next) => {
       queryClient.setQueryData<ReviewQueueState>(queueQueryKey, next);
       setShowBack(false);
@@ -139,6 +142,8 @@ export function ReviewPage({
         <ReviewSession
           card={card}
           youtubeId={card.youtubeId}
+          playerElementRef={playerElementRef}
+          player={player}
           storage={storage}
           showBack={showBack}
           onShowBack={() => setShowBack(true)}
@@ -202,6 +207,8 @@ function ReviewFinished({ decksHref }: { decksHref: string }) {
 function ReviewSession({
   card,
   youtubeId,
+  playerElementRef,
+  player,
   storage,
   showBack,
   onShowBack,
@@ -212,6 +219,8 @@ function ReviewSession({
 }: {
   card: ReviewCard;
   youtubeId: string;
+  playerElementRef: RefCallback<HTMLDivElement>;
+  player?: YouTubeEmbedPlayer;
   storage: CaptionStorage;
   showBack: boolean;
   onShowBack: () => void;
@@ -220,7 +229,6 @@ function ReviewSession({
   videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
-  const { ref: playerElementRef, player } = useYouTubePlayer(youtubeId);
   const runtime = useMemo(
     () => new CaptionPanelRuntime({ storage, youtubeId }),
     [storage, youtubeId],
@@ -291,7 +299,6 @@ function ReviewSession({
         <ReviewCardView
           card={card}
           runtime={runtime}
-          player={player}
           session={session}
           bookmark={bookmark}
           showBack={showBack}
@@ -309,7 +316,6 @@ function ReviewSession({
 function ReviewCardView({
   card,
   runtime,
-  player,
   session,
   bookmark,
   showBack,
@@ -320,7 +326,6 @@ function ReviewCardView({
 }: {
   card: ReviewCard;
   runtime: CaptionPanelRuntime;
-  player?: YouTubeEmbedPlayer;
   session: CaptionSession;
   bookmark: ExtensionBookmark;
   showBack: boolean;
@@ -337,11 +342,6 @@ function ReviewCardView({
     runtime.repeatRow(bookmark.captionIndex);
   }
 
-  function onRateCard(rating: Grade) {
-    player?.pauseVideo();
-    onRate(rating);
-  }
-
   useKeyboardShortcuts(
     showBack
       ? {
@@ -349,11 +349,11 @@ function ReviewCardView({
           ...Object.fromEntries(
             RATINGS.map(({ rating, key }) => [
               key,
-              isRating ? undefined : () => onRateCard(rating),
+              isRating ? undefined : () => onRate(rating),
             ]),
           ),
           // Enter rates Good, the usual answer, with a key that is hard to miss
-          Enter: isRating ? undefined : () => onRateCard(Rating.Good),
+          Enter: isRating ? undefined : () => onRate(Rating.Good),
         }
       : { Enter: isRating ? undefined : onShowAnswer },
   );
@@ -387,7 +387,7 @@ function ReviewCardView({
           <RatingBar
             intervals={card.intervals}
             disabled={isRating}
-            onRate={onRateCard}
+            onRate={onRate}
           />
         ) : (
           <button
