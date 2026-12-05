@@ -44,7 +44,7 @@ import {
 } from "./youtube-player.tsx";
 
 /** Caption rows shown on each side of the word's row */
-const CONTEXT_ROWS = 5;
+const CONTEXT_ROWS = 10;
 
 const RATINGS: {
   rating: Grade;
