@@ -69,7 +69,7 @@ jobs:
             // named after it, with "/" turned into "-", and the alias follows
             // the branch's latest deploy, so it can lag a push by a minute or two.
             const previewAlias = HEAD_REF.toLowerCase().replace(/[^a-z0-9]/g, "-");
-            const previewLine = `👀 **[Web app preview](https://${previewAlias}-zamak.hiro18181.workers.dev/_preview)** · sample data, no sign-in`;
+            const previewLine = `👀 **[Web app preview](https://${previewAlias}-zamak.hiro18181.workers.dev/_preview)**`;
             const line = `${extensionLine}\n${previewLine}`;
             // Read the description right before writing, because the E2E trace
             // report edits the same description and may have just written it.
