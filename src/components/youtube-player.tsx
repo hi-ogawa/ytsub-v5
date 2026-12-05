@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefCallback } from "react";
+import { useCallback, useState } from "react";
 
 // --- YouTube IFrame API types ---
 
@@ -66,19 +66,27 @@ export function loadYoutubeIframeApi(): Promise<void> {
 
 // --- Hook ---
 
+/**
+ * A player that lives as long as the element its ref is attached to. Only the
+ * first `youtubeId` and `options` are used, so callers switch videos with
+ * `cueVideoById` rather than getting a new player.
+ */
 export function useYouTubePlayer(
-  youtubeId?: string,
+  youtubeId: string,
   options?: { playFrom?: number },
 ) {
   const [player, setPlayer] = useState<YouTubeEmbedPlayer>();
-  const playerRef = useRef<YouTubeEmbedPlayer>(undefined);
 
-  const ref: RefCallback<HTMLDivElement> = (element) => {
-    if (!element || !youtubeId || playerRef.current) {
-      return;
-    }
+  // Stable, because React detaches and reattaches a new ref callback on every
+  // render, which would replace the player each time
+  const ref = useCallback((element: HTMLDivElement) => {
+    let created: YouTubeEmbedPlayer | undefined;
+    let detached = false;
     loadYoutubeIframeApi().then(() => {
-      const p = new YT.Player(element, {
+      if (detached) {
+        return;
+      }
+      created = new YT.Player(element, {
         videoId: youtubeId,
         width: "100%",
         height: "100%",
@@ -89,18 +97,17 @@ export function useYouTubePlayer(
             : { start: Math.floor(options.playFrom), autoplay: 1 },
         events: {
           onReady: () => {
-            playerRef.current = p;
-            setPlayer(p);
+            if (!detached) {
+              setPlayer(created);
+            }
           },
         },
       });
     });
-  };
-
-  useEffect(() => {
     return () => {
-      playerRef.current?.destroy();
-      playerRef.current = undefined;
+      detached = true;
+      created?.destroy();
+      setPlayer(undefined);
     };
   }, []);
 
