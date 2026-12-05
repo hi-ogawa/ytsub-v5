@@ -1,11 +1,11 @@
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { LoginForm } from "../../components/login-form.tsx";
-import { orpc } from "../../lib/rpc-client.ts";
+import type { Orpc } from "../../lib/rpc-client.ts";
 import { MarketingPanel } from "../components/marketing-panel.tsx";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 
-export function LoginPage() {
+export function LoginPage({ orpc }: { orpc: Orpc }) {
   const mutation = useMutation(
     orpc.auth.login.mutationOptions({
       onSuccess: () => {
@@ -17,7 +17,7 @@ export function LoginPage() {
 
   return (
     <>
-      <WebAppHeader homeHref="/" authenticated={false} />
+      <WebAppHeader orpc={orpc} homeHref="/" authenticated={false} />
       <main className="flex flex-1 overflow-auto">
         <MarketingPanel />
         <div className="flex flex-1 items-center justify-center px-6">

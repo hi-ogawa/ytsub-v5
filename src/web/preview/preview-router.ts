@@ -115,6 +115,9 @@ export async function createPreviewRouter(options: {
   let lastReview: { card: FixtureCard; queue: FixtureCard[] } | undefined;
 
   return os.router({
+    auth: {
+      logout: os.handler(async () => ({ ok: true })),
+    },
     decks: {
       listDecks: os
         .input(input<Inputs["decks"]["listDecks"]>())

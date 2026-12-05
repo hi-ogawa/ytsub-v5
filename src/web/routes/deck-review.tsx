@@ -1,10 +1,16 @@
 import { useParams } from "react-router";
 import { ReviewPage } from "../../components/review-page.tsx";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
-import { orpc } from "../../lib/rpc-client.ts";
+import type { Orpc } from "../../lib/rpc-client.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 
-export function DeckReviewPage({ storage }: { storage: CaptionStorage }) {
+export function DeckReviewPage({
+  orpc,
+  storage,
+}: {
+  orpc: Orpc;
+  storage: CaptionStorage;
+}) {
   const { deckId } = useParams<"deckId">();
 
   return (
@@ -19,7 +25,7 @@ export function DeckReviewPage({ storage }: { storage: CaptionStorage }) {
         `/videos/${youtubeId}?t=${Math.floor(time)}`
       }
       renderHeader={(parts) => (
-        <WebAppHeader decksHref="/decks" authenticated {...parts} />
+        <WebAppHeader orpc={orpc} decksHref="/decks" authenticated {...parts} />
       )}
     />
   );

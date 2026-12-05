@@ -11,24 +11,33 @@ import {
 } from "../../components/youtube-player.tsx";
 import { CaptionPanelRuntime } from "../../lib/caption-panel-runtime.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
+import type { Orpc } from "../../lib/rpc-client.ts";
 import type { UseSync } from "../../lib/sync.ts";
 import { useWebSync } from "../components/use-web-sync.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 
-export function VideoViewerPage({ storage }: { storage: CaptionStorage }) {
+export function VideoViewerPage({
+  orpc,
+  storage,
+}: {
+  orpc: Orpc;
+  storage: CaptionStorage;
+}) {
   const { youtubeId } = useParams<"youtubeId">();
   const [searchParams] = useSearchParams();
 
   return (
     <>
-      <WebAppHeader homeHref="/" decksHref="/decks" authenticated />
+      <WebAppHeader orpc={orpc} homeHref="/" decksHref="/decks" authenticated />
       <main className="flex-1 overflow-auto">
         {youtubeId ? (
           <VideoViewer
             storage={storage}
             youtubeId={youtubeId}
             startTime={getStartTime(searchParams)}
-            useSync={({ youtubeId }) => useWebSync({ storage, youtubeId })}
+            useSync={({ youtubeId }) =>
+              useWebSync({ orpc, storage, youtubeId })
+            }
             bookmarksPageTarget={{ type: "link", href: "/" }}
           />
         ) : (

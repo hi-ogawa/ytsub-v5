@@ -10,7 +10,7 @@ import {
   type VideoIndexEntry,
   videoIndexStore,
 } from "../lib/caption-storage.ts";
-import { orpc } from "../lib/rpc-client.ts";
+import type { Orpc } from "../lib/rpc-client.ts";
 import { type ComputedSyncState, computeSyncState } from "../lib/sync.ts";
 import type { ServerVideo } from "../lib/video-data.ts";
 
@@ -36,7 +36,13 @@ export type VideoListEntry = {
  * and the extension share it because both list pages run on their app's own
  * origin, where they read storage and call the server directly.
  */
-export function useVideoListSync(storage: CaptionStorage) {
+export function useVideoListSync({
+  orpc,
+  storage,
+}: {
+  orpc: Orpc;
+  storage: CaptionStorage;
+}) {
   const [videoIndex] = videoIndexStore.useValue("entries");
 
   const authQuery = useQuery(orpc.auth.check.queryOptions());

@@ -1,14 +1,15 @@
 import { Link, useParams } from "react-router";
 import { DeckPage } from "../../components/deck-page.tsx";
-import { orpc } from "../../lib/rpc-client.ts";
+import type { Orpc } from "../../lib/rpc-client.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 
-export function DeckDetailsPage() {
+export function DeckDetailsPage({ orpc }: { orpc: Orpc }) {
   const { deckId } = useParams<"deckId">();
 
   return (
     <>
       <WebAppHeader
+        orpc={orpc}
         homeHref="/"
         decksHref="/decks"
         authenticated

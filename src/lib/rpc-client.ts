@@ -26,11 +26,14 @@ const client: RouterClient<Router> = createORPCClient(link);
 
 export const orpc = createTanstackQueryUtils(client);
 
+export type Orpc = typeof orpc;
+
 /**
- * The routes components take through an `orpc` prop, which `/_preview` fakes
- * in memory, so a route joins this list together with its fake
+ * The routes the pages on `/_preview` call, which it fakes in memory, so a
+ * route joins this list together with its fake
  */
 export type PreviewableRouter = {
+  auth: Pick<Router["auth"], "logout">;
   decks: Pick<
     Router["decks"],
     "listDecks" | "createDeck" | "getDeck" | "updateDeck" | "deleteDeck"

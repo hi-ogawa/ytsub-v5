@@ -15,15 +15,17 @@ import {
   type CaptionStorage,
   videoIndexStore,
 } from "../../lib/caption-storage.ts";
-import { orpc } from "../../lib/rpc-client.ts";
+import type { Orpc } from "../../lib/rpc-client.ts";
 import { useTheme } from "../../lib/theme.ts";
 import { chromeStorage } from "../lib/chrome-storage.ts";
 
 export function ExtensionBookmarksPage({
+  orpc,
   storage,
   serverUrl,
   isDevelopment,
 }: {
+  orpc: Orpc;
   storage: CaptionStorage;
   serverUrl: string;
   isDevelopment: boolean;
@@ -33,7 +35,7 @@ export function ExtensionBookmarksPage({
     chromeStorage.queryOptions<string>("username"),
   );
   const { theme, cycle, Icon } = useTheme();
-  const sync = useVideoListSync(storage);
+  const sync = useVideoListSync({ orpc, storage });
   const [showLogin, setShowLogin] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const handleLogout = async () => {

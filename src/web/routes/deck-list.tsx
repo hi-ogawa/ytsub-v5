@@ -1,11 +1,11 @@
 import { DecksPage } from "../../components/decks-page.tsx";
-import { orpc } from "../../lib/rpc-client.ts";
+import type { Orpc } from "../../lib/rpc-client.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 
-export function DeckListPage() {
+export function DeckListPage({ orpc }: { orpc: Orpc }) {
   return (
     <>
-      <WebAppHeader homeHref="/" decksHref="/decks" authenticated />
+      <WebAppHeader orpc={orpc} homeHref="/" decksHref="/decks" authenticated />
       <main className="flex-1 overflow-auto">
         <DecksPage
           orpc={orpc}

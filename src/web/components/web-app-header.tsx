@@ -6,10 +6,11 @@ import {
   type HeaderBackLink,
 } from "../../components/app-header.tsx";
 import { DropdownMenuItem } from "../../components/ui/dropdown-menu.tsx";
-import { orpc } from "../../lib/rpc-client.ts";
+import type { PreviewableOrpc } from "../../lib/rpc-client.ts";
 import { useTheme } from "../../lib/theme.ts";
 
 export function WebAppHeader({
+  orpc,
   homeHref,
   decksHref,
   authenticated,
@@ -18,6 +19,7 @@ export function WebAppHeader({
   backLink,
   status,
 }: {
+  orpc: PreviewableOrpc;
   /** Absent on a page whose header has a back link instead of Zamak */
   homeHref?: string;
   /** Where the menu's Decks item goes, absent when logged out */

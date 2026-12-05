@@ -83,6 +83,7 @@ export function Component() {
           viewerHref={getWatchHref}
           renderHeader={(parts) => (
             <WebAppHeader
+              orpc={orpc}
               decksHref={getPageHref({ page: "decks" })}
               authenticated={false}
               badge="preview"
@@ -97,6 +98,7 @@ export function Component() {
   return (
     <div className="flex h-dvh flex-col">
       <WebAppHeader
+        orpc={orpc}
         homeHref="/_preview"
         decksHref={getPageHref({ page: "decks" })}
         authenticated={false}

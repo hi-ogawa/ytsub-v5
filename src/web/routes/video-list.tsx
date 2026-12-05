@@ -5,17 +5,24 @@ import {
   type CaptionStorage,
   videoIndexStore,
 } from "../../lib/caption-storage.ts";
+import type { Orpc } from "../../lib/rpc-client.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 
 const CHROME_STORE_URL =
   "https://chromewebstore.google.com/detail/zamak/gkonhebhbkfoeggebiipfbblfecdbabn";
 
-export function VideoListPage({ storage }: { storage: CaptionStorage }) {
+export function VideoListPage({
+  orpc,
+  storage,
+}: {
+  orpc: Orpc;
+  storage: CaptionStorage;
+}) {
   const [entries] = videoIndexStore.useValue("entries");
-  const sync = useVideoListSync(storage);
+  const sync = useVideoListSync({ orpc, storage });
   return (
     <>
-      <WebAppHeader homeHref="/" decksHref="/decks" authenticated />
+      <WebAppHeader orpc={orpc} homeHref="/" decksHref="/decks" authenticated />
       <main className="flex-1 overflow-auto">
         <BookmarksPage
           entries={entries}
