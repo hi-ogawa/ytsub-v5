@@ -3,10 +3,10 @@ import { useState } from "react";
 import {
   type AiTask,
   AI_TASKS,
-  alignResultToSession,
+  applyFixCaptionsResult,
   makeAiPrompt,
   parseAiResult,
-  pickFillToBookmarks,
+  convertAddBookmarksResult,
 } from "../lib/ai-prompt.ts";
 import type {
   CaptionPanelRuntime,
@@ -45,13 +45,9 @@ export function AiPromptCopy({
   }
 
   function downloadPrompt() {
-    const text = getPrompt();
-    if (!text) {
-      return;
-    }
     downloadText({
       filename: `zamak-${youtubeId}-prompt-${selected}.txt`,
-      text,
+      text: getPrompt(),
       type: "text/plain",
     });
   }
@@ -122,8 +118,8 @@ export async function importAiResult({
 }): Promise<string> {
   const result = parseAiResult(raw);
   switch (result.type) {
-    case "pick-fill": {
-      const { bookmarks, warnings } = pickFillToBookmarks(
+    case "add-bookmarks": {
+      const { bookmarks, warnings } = convertAddBookmarksResult(
         result.entries,
         session.rows,
       );
@@ -137,12 +133,12 @@ export async function importAiResult({
           : "")
       );
     }
-    case "fill": {
+    case "fill-bookmarks": {
       await runtime.updateBookmarks(result.entries);
       return `Filled ${result.entries.length} bookmarks`;
     }
-    case "fix-asr": {
-      const { captions, bookmarks, errors } = alignResultToSession(
+    case "fix-captions": {
+      const { captions, bookmarks, errors } = applyFixCaptionsResult(
         result,
         session.bookmarks,
       );

@@ -1,6 +1,6 @@
 ---
 name: zamak
-description: Work on Zamak, an app for learning Korean from YouTube subtitles. Use when a Zamak AI prompt arrives, when the user asks for one of its tasks (Pick & Fill, Fill Bookmarks, or Fix & Align ASR), or to read or change their Zamak videos, bookmarks, and review decks.
+description: Work on Zamak, an app for learning Korean from YouTube subtitles. Use when a Zamak AI prompt arrives, when the user asks for one of its tasks (Add bookmarks, Fill bookmarks, or Fix captions), or to read or change their Zamak videos, bookmarks, and review decks.
 ---
 
 # Zamak
@@ -11,17 +11,26 @@ The app hands a task to the AI through a prompt that the user copies from the ca
 
 ## Tasks
 
-Each task's reference has the steps, the data the prompt carries, and the result shape.
+Each task's reference has the steps and the result shape.
 
-| Task                                           | What it does                                                   | Needs                              | Result `type` |
-| ---------------------------------------------- | -------------------------------------------------------------- | ---------------------------------- | ------------- |
-| [Pick & Fill](references/pick-fill.md)         | Picks vocabulary from the captions and fills it in             | Any AI chat                        | `pick-fill`   |
-| [Fill Bookmarks](references/fill-bookmarks.md) | Fills in the bookmarks the user made                           | Any AI chat                        | `fill`        |
-| [Fix & Align ASR](references/fix-asr.md)       | Fixes auto-generated Korean and aligns it to an official track | An agent with a shell and `yt-dlp` | `fix-asr`     |
+| Task                                           | What it does                                                                 | Needs                              | Result `type`    |
+| ---------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------- | ---------------- |
+| [Add bookmarks](references/add-bookmarks.md)   | Picks words from the captions and adds them as filled-in bookmarks           | Any AI chat                        | `add-bookmarks`  |
+| [Fill bookmarks](references/fill-bookmarks.md) | Fills in the bookmarks the user made                                         | Any AI chat                        | `fill-bookmarks` |
+| [Fix captions](references/fix-captions.md)     | Corrects auto-generated Korean captions and aligns them to an official track | An agent with a shell and `yt-dlp` | `fix-captions`   |
 
 Each task returns one JSON object. The user pastes it into **Import AI result** in the same settings menu, and the app reads its `type` to tell which task it belongs to.
 
-A task can also come without its prompt, such as "pick fill next" after a fix-asr. Its data then comes from the conversation or from the server. After a fix-asr, the `captions` it returned are the rows the next task works on, and each `captionIndex` is a row's position in them. The app checks each pick against the rows it holds, so picks on those rows import once the fix-asr result is in the app too.
+A task can also come without its own prompt, such as "fill my bookmarks too" after Add bookmarks. Every prompt carries the same data, so one prompt serves all the tasks. Without any prompt, the data comes from the server. After Fix captions, the `captions` it returned are the rows the next task works on, and each `captionIndex` is a row's position in them. The app checks each pick against the rows it holds, so picks on those rows import once the Fix captions result is in the app too.
+
+## Data in a Prompt
+
+Every prompt carries the video as the app had it when the user copied the prompt, whichever task it names. The video is one JSON object, and each other section has one JSON object per line:
+
+- **Video**: the `youtubeId`, the `title`, and the ids of the tracks the rows were first built from, `vssId1` for `text1` and `vssId2` for `text2`.
+- **Caption Tracks**: the tracks the app sees, each with its `vssId`, `language`, and `source`, which is `manual`, `asr` for auto-generated, or `translated`.
+- **Bookmarks**: all of the user's bookmarks in the video. `captionIndex` is the `idx` of the bookmark's row, `side` is 0 for a word in `text1` and 1 for one in `text2`, `offset` is where `text` starts in the row's text on that side, and `context` is that text. `translation`, `etymology`, and `notes` are missing or empty when they aren't filled in.
+- **Captions**: the current rows, each with its `idx`, `begin` and `end` in seconds, the Korean in `text1`, and the English in `text2`.
 
 ## Second Look at Fills
 
@@ -29,7 +38,7 @@ The user may ask a fresh session for a second look at fills that another session
 
 ## Read the Current Rows
 
-The server has every video the user has pushed, and `videos/getFullSession` reads one, as [Use the Server API](references/server-api.md) describes. Each caption's `idx` is its `captionIndex`. The server's copy is the one from the user's last push, so it lacks anything the user changed in the app since then, such as a fix-asr result they imported but haven't pushed. [Share a Video With the App](references/server-api.md#share-a-video-with-the-app) describes how the two copies relate and how a push shows on the server.
+The server has every video the user has pushed, and `videos/getFullSession` reads one, as [Use the Server API](references/server-api.md) describes. Each caption's `idx` is its `captionIndex`. The server's copy is the one from the user's last push, so it lacks anything the user changed in the app since then, such as a Fix captions result they imported but haven't pushed. [Share a Video With the App](references/server-api.md#share-a-video-with-the-app) describes how the two copies relate and how a push shows on the server.
 
 ## Review Decks
 

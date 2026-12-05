@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { alignResultToSession } from "./ai-prompt.ts";
+import { applyFixCaptionsResult } from "./ai-prompt.ts";
 import type { ExtensionBookmark } from "./extension-bookmarks.ts";
 
 const BOOKMARK: ExtensionBookmark = {
@@ -26,7 +26,7 @@ const CAPTIONS = [
 ];
 
 test("moves a bookmark to its new row and keeps its other fields", () => {
-  const result = alignResultToSession(
+  const result = applyFixCaptionsResult(
     {
       captions: CAPTIONS,
       bookmarks: [{ id: "b1", captionIndex: 1, offset: 4, text: "쌍꺼풀" }],
@@ -48,14 +48,14 @@ test("moves a bookmark to its new row and keeps its other fields", () => {
 });
 
 test("reports a missing bookmark", () => {
-  const result = alignResultToSession({ captions: CAPTIONS, bookmarks: [] }, [
+  const result = applyFixCaptionsResult({ captions: CAPTIONS, bookmarks: [] }, [
     BOOKMARK,
   ]);
   expect(result.errors).toEqual(['"쌍거풀" (b1) is missing']);
 });
 
 test("reports a bookmark whose text isn't at its offset", () => {
-  const result = alignResultToSession(
+  const result = applyFixCaptionsResult(
     {
       captions: CAPTIONS,
       bookmarks: [{ id: "b1", captionIndex: 1, offset: 0, text: "쌍꺼풀" }],
@@ -68,7 +68,7 @@ test("reports a bookmark whose text isn't at its offset", () => {
 });
 
 test("checks an English-side bookmark against text2", () => {
-  const result = alignResultToSession(
+  const result = applyFixCaptionsResult(
     {
       captions: CAPTIONS,
       bookmarks: [{ id: "b1", captionIndex: 1, offset: 7, text: "eyelids" }],
@@ -80,7 +80,7 @@ test("checks an English-side bookmark against text2", () => {
 });
 
 test("adds a bookmark from an entry without an id", () => {
-  const result = alignResultToSession(
+  const result = applyFixCaptionsResult(
     {
       captions: CAPTIONS,
       bookmarks: [
@@ -108,7 +108,7 @@ test("adds a bookmark from an entry without an id", () => {
 });
 
 test("reports a new bookmark whose text isn't at its offset", () => {
-  const result = alignResultToSession(
+  const result = applyFixCaptionsResult(
     {
       captions: CAPTIONS,
       bookmarks: [

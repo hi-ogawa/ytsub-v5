@@ -1,4 +1,3 @@
-import promptMd from "./ai-prompt.md?raw";
 import type { MergedCaption } from "./caption-merge.ts";
 import type { ExtensionBookmark } from "./extension-bookmarks.ts";
 import {
@@ -8,92 +7,12 @@ import {
 } from "./youtube.ts";
 
 export const AI_TASKS = [
-  { label: "Pick & Fill", task: "pick-fill" },
-  { label: "Fill Bookmarks", task: "fill" },
-  { label: "Fix & Align ASR", task: "fix-asr" },
+  { label: "Add bookmarks", task: "add-bookmarks" },
+  { label: "Fill bookmarks", task: "fill-bookmarks" },
+  { label: "Fix captions", task: "fix-captions" },
 ] as const;
 
 export type AiTask = (typeof AI_TASKS)[number]["task"];
-
-// Split "# --- task-name ---" sections
-const SECTIONS: Record<string, string> = {};
-for (const chunk of (promptMd as string).split(/^# --- /m).slice(1)) {
-  const nl = chunk.indexOf("\n");
-  const key = chunk.slice(0, nl).replace(/ ---$/, "").trim();
-  SECTIONS[key] = chunk.slice(nl + 1).trim();
-}
-
-function formatCaptions(rows: MergedCaption[]): string {
-  return rows
-    .map((r) => {
-      const m = Math.floor(r.begin / 60);
-      const s = String(Math.floor(r.begin % 60)).padStart(2, "0");
-      return `[${r.idx}] ${m}:${s} | ${r.text1} | ${r.text2}`;
-    })
-    .join("\n");
-}
-
-function formatBookmarks(
-  rows: MergedCaption[],
-  bookmarks: ExtensionBookmark[],
-): string {
-  const unfilled = bookmarks.filter((b) => !b.translation);
-  const summaries = (unfilled.length > 0 ? unfilled : bookmarks).map(
-    (bookmark) => {
-      const caption = rows[bookmark.captionIndex];
-      return {
-        id: bookmark.id,
-        text: bookmark.text,
-        captionIndex: bookmark.captionIndex,
-        context: bookmark.context,
-        caption: caption
-          ? { text1: caption.text1, text2: caption.text2 }
-          : null,
-      };
-    },
-  );
-  return JSON.stringify(summaries, null, 2);
-}
-
-/**
- * Only what the agent needs to re-anchor each bookmark, so translations and
- * notes never pass through it.
- */
-function formatAnchorBookmarks(bookmarks: ExtensionBookmark[]): string {
-  const summaries = bookmarks.map((b) => ({
-    id: b.id,
-    text: b.text,
-    captionIndex: b.captionIndex,
-    side: b.side,
-    context: b.context,
-  }));
-  return JSON.stringify(summaries, null, 2);
-}
-
-function formatTracks({
-  tracks,
-  vssId1,
-  vssId2,
-}: {
-  tracks: YouTubeCaptionTrack[];
-  vssId1: string;
-  vssId2: string;
-}): string {
-  const vssIds = [...new Set([vssId1, vssId2, ...tracks.map((t) => t.vssId)])];
-  return vssIds
-    .map((vssId) => {
-      const lang = getLangCodeFromVssId(vssId);
-      const source = getTrackSourceFromVssId(vssId);
-      const use =
-        vssId === vssId1
-          ? ", current text1"
-          : vssId === vssId2
-            ? ", current text2"
-            : "";
-      return `- \`${vssId}\`: ${lang}, ${source}${use}`;
-    })
-    .join("\n");
-}
 
 function extractJson(text: string): string {
   const match = text.match(/```(?:json)?\s*\n([\s\S]*?)\n```/);
@@ -102,7 +21,7 @@ function extractJson(text: string): string {
 
 // --- AI result import (parse raw AI response → typed action) ---
 
-type AiImportPickFillEntry = {
+type AiImportAddBookmarksEntry = {
   captionIndex: number;
   text: string;
   translation?: string;
@@ -110,14 +29,14 @@ type AiImportPickFillEntry = {
   notes?: string;
 };
 
-type AiImportFillEntry = {
+type AiImportFillBookmarksEntry = {
   id: string;
   translation?: string;
   etymology?: string;
   notes?: string;
 };
 
-type AiImportAlignCaption = {
+type AiImportFixCaptionsCaption = {
   begin: number;
   end: number;
   text1: string;
@@ -128,7 +47,7 @@ type AiImportAlignCaption = {
  * An entry with an id moves an existing bookmark, and one without adds a new
  * bookmark.
  */
-type AiImportAlignBookmark = {
+type AiImportFixCaptionsBookmark = {
   id?: string;
   captionIndex: number;
   offset: number;
@@ -140,16 +59,16 @@ type AiImportAlignBookmark = {
 };
 
 type AiImportResult =
-  | { type: "pick-fill"; entries: AiImportPickFillEntry[] }
-  | { type: "fill"; entries: AiImportFillEntry[] }
+  | { type: "add-bookmarks"; entries: AiImportAddBookmarksEntry[] }
+  | { type: "fill-bookmarks"; entries: AiImportFillBookmarksEntry[] }
   | {
-      type: "fix-asr";
-      captions: AiImportAlignCaption[];
-      bookmarks: AiImportAlignBookmark[];
+      type: "fix-captions";
+      captions: AiImportFixCaptionsCaption[];
+      bookmarks: AiImportFixCaptionsBookmark[];
     };
 
-export function pickFillToBookmarks(
-  entries: AiImportPickFillEntry[],
+export function convertAddBookmarksResult(
+  entries: AiImportAddBookmarksEntry[],
   rows: MergedCaption[],
 ): {
   bookmarks: Omit<ExtensionBookmark, "id" | "createdAt">[];
@@ -186,10 +105,10 @@ export function pickFillToBookmarks(
   return { bookmarks, warnings };
 }
 
-export function alignResultToSession(
+export function applyFixCaptionsResult(
   result: {
-    captions: AiImportAlignCaption[];
-    bookmarks: AiImportAlignBookmark[];
+    captions: AiImportFixCaptionsCaption[];
+    bookmarks: AiImportFixCaptionsBookmark[];
   },
   bookmarks: ExtensionBookmark[],
 ): {
@@ -209,7 +128,7 @@ export function alignResultToSession(
     text1Segments: [c.text1],
     text2Segments: [c.text2],
   }));
-  function placeOnRow(anchor: AiImportAlignBookmark, side: number) {
+  function placeOnRow(anchor: AiImportFixCaptionsBookmark, side: number) {
     const row = captions[anchor.captionIndex];
     if (!row) {
       errors.push(
@@ -280,13 +199,13 @@ export function alignResultToSession(
 export function parseAiResult(raw: string): AiImportResult {
   const json = JSON.parse(extractJson(raw));
   switch (json?.type) {
-    case "pick-fill":
-    case "fill": {
+    case "add-bookmarks":
+    case "fill-bookmarks": {
       return { type: json.type, entries: json.entries };
     }
-    case "fix-asr": {
+    case "fix-captions": {
       return {
-        type: "fix-asr",
+        type: "fix-captions",
         captions: json.captions,
         bookmarks: json.bookmarks,
       };
@@ -311,23 +230,70 @@ export function makeAiPrompt(
     vssId2: string;
   },
 ): string {
-  const template = SECTIONS[task];
-  if (!template) {
-    return "";
-  }
   const label = AI_TASKS.find((t) => t.task === task)!.label;
-  return `${SECTIONS.header}\n\n${template}`
-    .replace(/\{\{TASK\}\}/g, label)
-    .replace(/\{\{VIDEO_ID\}\}/g, session.youtubeId)
-    .replace(/\{\{TITLE\}\}/g, session.title)
-    .replace(/\{\{TRACKS\}\}/g, formatTracks(session))
-    .replace(/\{\{CAPTIONS\}\}/g, formatCaptions(session.rows))
-    .replace(
-      /\{\{BOOKMARKS\}\}/g,
-      formatBookmarks(session.rows, session.bookmarks),
-    )
-    .replace(
-      /\{\{ANCHOR_BOOKMARKS\}\}/g,
-      formatAnchorBookmarks(session.bookmarks),
-    );
+  const { youtubeId, title, vssId1, vssId2 } = session;
+  const video = { youtubeId, title, vssId1, vssId2 };
+  const vssIds = new Set([
+    vssId1,
+    vssId2,
+    ...session.tracks.map((t) => t.vssId),
+  ]);
+  const tracks = [...vssIds].map((vssId) => ({
+    vssId,
+    language: getLangCodeFromVssId(vssId),
+    source: getTrackSourceFromVssId(vssId),
+  }));
+  const bookmarks = session.bookmarks.map((b) => ({
+    id: b.id,
+    text: b.text,
+    captionIndex: b.captionIndex,
+    side: b.side,
+    offset: b.offset,
+    context: b.context,
+    translation: b.translation,
+    etymology: b.etymology,
+    notes: b.notes,
+  }));
+  const captions = session.rows.map((r) => ({
+    idx: r.idx,
+    begin: r.begin,
+    end: r.end,
+    text1: r.text1,
+    text2: r.text2,
+  }));
+  return `\
+# Zamak Task: ${label}
+
+Read the Zamak skill and run its "${label}" task on the data below:
+
+https://raw.githubusercontent.com/hi-ogawa/ytsub-v5/main/skills/zamak/SKILL.md
+
+## Video
+
+\`\`\`json
+${JSON.stringify(video)}
+\`\`\`
+
+## Caption Tracks
+
+\`\`\`jsonl
+${formatJsonLines(tracks)}
+\`\`\`
+
+## Bookmarks
+
+\`\`\`jsonl
+${formatJsonLines(bookmarks)}
+\`\`\`
+
+## Captions
+
+\`\`\`jsonl
+${formatJsonLines(captions)}
+\`\`\`
+`;
+}
+
+function formatJsonLines(items: object[]): string {
+  return items.map((item) => JSON.stringify(item)).join("\n");
 }
