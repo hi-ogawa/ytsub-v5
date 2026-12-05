@@ -94,9 +94,9 @@ test("review cards from two videos from the deck list", async ({
     /^Easy \d+d$/,
   ]);
 
-  // Easy graduates a new card past today. The next card is from another
-  // video, which loads into the same player and plays on the reveal.
-  await page.getByRole("button", { name: "Easy" }).click();
+  // Easy, here pressed as 4, graduates a new card past today. The next card is
+  // from another video, which loads into the same player and plays on the reveal.
+  await page.keyboard.press("4");
   await expect(
     page.getByText(otherBookmark.text, { exact: true }),
   ).toBeVisible();
@@ -109,7 +109,15 @@ test("review cards from two videos from the deck list", async ({
   await expect(page.getByText(otherBookmark.translation)).toBeVisible();
   expect(await player.getPlayCount()).toBe(3);
 
-  // That was the last card, rated Easy with its key
+  // Enter rates Good, which keeps a new card learning, so it comes back
+  await page.keyboard.press("Enter");
+  await expect(header.getByLabel("Learning 1")).toBeVisible();
+  await expect(
+    page.getByText(otherBookmark.text, { exact: true }),
+  ).toBeVisible();
+
+  // Easy on that last card finishes the deck
+  await page.keyboard.press("Enter");
   await page.keyboard.press("4");
   await expect(
     page.getByText("You've finished this deck for now"),

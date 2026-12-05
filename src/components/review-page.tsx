@@ -341,6 +341,8 @@ function ReviewCard({
               isRating ? undefined : () => onRateCard(rating),
             ]),
           ),
+          // Enter rates Good, the usual answer, with a key that is hard to miss
+          Enter: isRating ? undefined : () => onRateCard(Rating.Good),
         }
       : { Enter: isRating ? undefined : onShowAnswer },
   );
