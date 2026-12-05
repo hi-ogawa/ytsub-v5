@@ -78,6 +78,7 @@ export function ReviewPage({
   deckId,
   decksHref,
   videoListHref,
+  videoHref,
   viewerHref,
   renderHeader,
 }: {
@@ -87,6 +88,8 @@ export function ReviewPage({
   decksHref: string;
   /** Where a video missing from this device is pulled */
   videoListHref: string;
+  /** The watch page, which offers to pull a video missing from this device */
+  videoHref: (youtubeId: string) => string;
   viewerHref: (youtubeId: string, time: number) => string;
   /**
    * The host app's header, given the page's parts for the shared header's
@@ -175,9 +178,12 @@ export function ReviewPage({
           isPending={isPending}
           onRate={(rating) => reviewMutation.mutate({ id: card.id, rating })}
           videoListHref={videoListHref}
+          videoHref={videoHref}
           viewerHref={viewerHref}
         />
       ) : card ? (
+        // TODO: the card stays first in the queue with nothing to rate, so it
+        // blocks the rest of the review until it's deleted or skipped.
         <ReviewMessage>This card's bookmark has been deleted.</ReviewMessage>
       ) : (
         <ReviewFinished decksHref={decksHref} />
@@ -240,6 +246,7 @@ function ReviewSession({
   isPending,
   onRate,
   videoListHref,
+  videoHref,
   viewerHref,
 }: {
   card: ReviewCard;
@@ -252,6 +259,7 @@ function ReviewSession({
   isPending: boolean;
   onRate: (rating: Grade) => void;
   videoListHref: string;
+  videoHref: (youtubeId: string) => string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
   const runtime = useMemo(
@@ -310,7 +318,19 @@ function ReviewSession({
         <ReviewMessage error>{String(restoreQuery.error)}</ReviewMessage>
       ) : restoring ? (
         <ReviewMessage>Loading…</ReviewMessage>
-      ) : !session || !bookmark ? (
+      ) : !session ? (
+        <ReviewMessage>
+          <span>
+            This card's video isn't on this device. Download it from{" "}
+            <Link to={videoHref(youtubeId)} className="text-accent underline">
+              its page
+            </Link>{" "}
+            to review it.
+          </span>
+        </ReviewMessage>
+      ) : !bookmark ? (
+        // TODO: the device's copy is stale, edited here, or in conflict, and
+        // each needs its own sync action rather than a pull from the list.
         <ReviewMessage>
           <span>
             This card's bookmark isn't on this device. Pull its video from{" "}

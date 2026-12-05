@@ -75,6 +75,7 @@ export function Component() {
           deckId={deckId}
           decksHref={getPageHref({ page: "decks" })}
           videoListHref={getPageHref({ page: "list" })}
+          videoHref={(youtubeId) => getWatchHref(youtubeId)}
           viewerHref={getWatchHref}
           renderHeader={(parts) => (
             <WebAppHeader
@@ -185,7 +186,7 @@ function WatchPreview({
   listHref: string;
 }) {
   const sync: SyncStatus = {
-    state: "synced",
+    state: youtubeId === PREVIEW_SERVER_ONLY_VIDEO_ID ? "pull" : "synced",
     onCheck: () => {},
     onPush: () => {},
     onPull: () => {},
