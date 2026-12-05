@@ -11,6 +11,19 @@ export const AI_TASKS = [
   { label: "Fix captions", task: "fix-captions" },
 ] as const;
 
+/**
+ * Every page of the skill, relative to `skills/zamak/`. Some chat apps fetch
+ * only URLs written out in the prompt, so they can't follow the skill's own links.
+ */
+const SKILL_PAGES = Object.keys(
+  // Vite compiles a glob passed straight to Object.keys into its paths alone,
+  // so no page is imported or bundled
+  import.meta.glob("/skills/zamak/**/*.md", { query: "?raw" }),
+).map((path) => path.slice("/skills/zamak/".length));
+
+const SKILL_URL =
+  "https://raw.githubusercontent.com/hi-ogawa/ytsub-v5/main/skills/zamak";
+
 export type AiTask = (typeof AI_TASKS)[number]["task"];
 
 /**
@@ -41,9 +54,9 @@ export function makeAiPrompt({
   return `\
 # Zamak Task: ${label}
 
-Read the Zamak skill and run its "${label}" task on the data below:
+Read the Zamak skill and run its "${label}" task on the data below. The skill has these pages:
 
-https://raw.githubusercontent.com/hi-ogawa/ytsub-v5/main/skills/zamak/SKILL.md
+${SKILL_PAGES.map((page) => `- ${SKILL_URL}/${page}`).join("\n")}
 
 ## Video
 
