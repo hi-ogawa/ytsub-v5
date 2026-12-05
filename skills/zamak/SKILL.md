@@ -28,9 +28,9 @@ Work on videos and captions:
 - **Create a video** without the app: [Create a New Video](references/server-api.md#create-a-new-video) sends it to the server, with rows made from its YouTube subtitles as [Pair a Video's Captions](references/pair-captions.md) describes.
 - **Analyze many videos**: [Keep a Local Copy of Videos](references/server-api.md#keep-a-local-copy-of-videos) avoids fetching them again.
 
-### Link to a Moment
+### Link to a Time in a Video
 
-Two links open a video at a moment:
+Two links open a video at a given time:
 
 - The web viewer, `https://zamak.hiro18181.workers.dev/videos/<youtubeId>?t=<seconds>`, such as [8:50](https://zamak.hiro18181.workers.dev/videos/88Ige2xSrkA?t=530), opens it there with its rows. It shows only videos already pulled to that device.
 - YouTube, `https://www.youtube.com/watch?v=<youtubeId>&t=<seconds>s`, works for any video. On a desktop with the Zamak extension, the caption panel comes up next to it.
@@ -51,9 +51,9 @@ Work on bookmarks:
 - **[Fill bookmarks](references/fill-bookmarks.md)** fills in the ones the user made.
 - **Change or delete a bookmark**: [Edit a Video's Captions and Bookmarks](references/server-api.md#edit-a-videos-captions-and-bookmarks) does it on the server.
 
-### Second Look at Fills
+### Check Filled Bookmarks
 
-The user may ask a fresh session for a second look at fills that another session wrote. A fill can read fluently and still be wrong, so look up each claim in `etymology` and `notes` in a dictionary such as 표준국어대사전, even one that sounds right. Typical mistakes are the Hanja of a homophone, a made-up origin, a wrong statement about which form is standard, and an ending read the wrong way. Report each fill that needs a fix with its evidence, and leave the choice of words alone.
+The user may ask a fresh session to check bookmarks that another session filled in. A filled-in bookmark can read fluently and still be wrong, so look up each claim in `etymology` and `notes` in a dictionary such as 표준국어대사전, even one that sounds right. Typical mistakes are the Hanja of a homophone, a made-up origin, a wrong statement about which form is standard, and an ending read the wrong way. Report each bookmark that needs a fix with its evidence, and leave the choice of words alone.
 
 ## Review Decks
 
