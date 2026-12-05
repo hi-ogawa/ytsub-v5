@@ -11,7 +11,7 @@ import {
   Type,
   Upload,
 } from "lucide-react";
-import { type ReactNode, useRef } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { TEXT_SIZE } from "../lib/caption-panel-preferences.ts";
 import type {
@@ -21,6 +21,7 @@ import type {
 import { applyVideoData } from "../lib/video-data-import.ts";
 import type { YouTubeCaptionTrack } from "../lib/youtube.ts";
 import { downloadText } from "../utils/download-text.ts";
+import { openFilePicker } from "../utils/open-file-picker.ts";
 import { AiPromptCopy } from "./ai-prompt-menu.tsx";
 import type { BookmarksPageTarget } from "./caption-panel.tsx";
 import {
@@ -50,7 +51,6 @@ export function SettingsDropdown({
   bookmarksPageTarget: BookmarksPageTarget;
 }) {
   const hasBookmarks = session.bookmarks.length > 0;
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Feedback goes through alert, since the extension's query client has no
   // toaster.
@@ -67,20 +67,6 @@ export function SettingsDropdown({
 
   return (
     <DropdownMenu>
-      {/* Outside the menu content, which unmounts when the menu closes */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        className="hidden"
-        onChange={async (event) => {
-          const file = event.currentTarget.files?.[0];
-          // Cleared so choosing the same file again still fires a change
-          event.currentTarget.value = "";
-          if (file) {
-            importMutation.mutate(await file.text());
-          }
-        }}
-      />
       <DropdownMenuTrigger
         className="mr-1 shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted"
         title="Settings"
@@ -121,7 +107,12 @@ export function SettingsDropdown({
               className="px-1.5"
               title="Import from file"
               aria-label="Import from file"
-              onSelect={() => fileInputRef.current?.click()}
+              onSelect={() => {
+                openFilePicker({
+                  onFile: async (file) =>
+                    importMutation.mutate(await file.text()),
+                });
+              }}
             >
               <Upload className="size-4" />
             </DropdownMenuItem>
