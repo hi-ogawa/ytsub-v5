@@ -177,8 +177,6 @@ test("reads an exported video as a change that names everything", () => {
     video: {
       youtubeId: "abc",
       title: "Title",
-      language1: "ko",
-      language2: "en",
       vssId1: ".ko",
       vssId2: ".en",
     },

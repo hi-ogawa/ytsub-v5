@@ -69,7 +69,7 @@ Zamak is local-first. The user works on a copy of each video in their browser, a
 
 The user copies a prompt from the caption panel's settings menu into a chat or an agent session. It carries one video as it is in the browser at that moment, with the same data whichever task it names. The data is the video as **Export video data** writes it, in the shape of the server's `importVideo`. The video is one JSON object, and each other section has one JSON object per line:
 
-- **Video**: `youtubeId`, `title`, the channel, the `duration`, and the tracks `vssId1` and `vssId2` with their language codes.
+- **Video**: `youtubeId`, `title`, the channel, the `duration`, and the tracks `vssId1` and `vssId2`.
 - **Caption Tracks**: the video's YouTube tracks that the app sees, each with its `vssId`, `language`, and `source`, which is `manual`, `asr` for auto-generated, or `translated`.
 - **Bookmarks**: all of the user's bookmarks in the video, with the fields above, an `id`, and a `captionIdx`, which is the `idx` of the bookmark's row.
 - **Captions**: the current rows, with the fields above.
