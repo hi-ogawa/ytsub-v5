@@ -77,6 +77,7 @@ export function ReviewPage({
   storage,
   deckId,
   decksHref,
+  videoListHref,
   videoHref,
   viewerHref,
   renderHeader,
@@ -85,6 +86,8 @@ export function ReviewPage({
   storage: CaptionStorage;
   deckId: string;
   decksHref: string;
+  /** Where a video missing from this device is pulled */
+  videoListHref: string;
   /** The watch page, which offers to pull a video missing from this device */
   videoHref: (youtubeId: string) => string;
   viewerHref: (youtubeId: string, time: number) => string;
@@ -174,6 +177,7 @@ export function ReviewPage({
           onShowBack={() => setShowBack(true)}
           isPending={isPending}
           onRate={(rating) => reviewMutation.mutate({ id: card.id, rating })}
+          videoListHref={videoListHref}
           videoHref={videoHref}
           viewerHref={viewerHref}
         />
@@ -239,6 +243,7 @@ function ReviewSession({
   onShowBack,
   isPending,
   onRate,
+  videoListHref,
   videoHref,
   viewerHref,
 }: {
@@ -251,6 +256,7 @@ function ReviewSession({
   onShowBack: () => void;
   isPending: boolean;
   onRate: (rating: Grade) => void;
+  videoListHref: string;
   videoHref: (youtubeId: string) => string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
@@ -321,8 +327,16 @@ function ReviewSession({
           </span>
         </ReviewMessage>
       ) : !bookmark ? (
+        // TODO: the device's copy is stale, edited here, or in conflict, and
+        // each needs its own sync action rather than a pull from the list.
         <ReviewMessage>
-          This device's copy of the video doesn't have this card's bookmark.
+          <span>
+            This card's bookmark isn't on this device. Pull its video from{" "}
+            <Link to={videoListHref} className="text-accent underline">
+              the video list
+            </Link>{" "}
+            to review it.
+          </span>
         </ReviewMessage>
       ) : (
         <ReviewCardView

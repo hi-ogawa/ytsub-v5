@@ -72,6 +72,7 @@ export function Component() {
           storage={storage}
           deckId={deckId}
           decksHref={getPageHref({ page: "decks" })}
+          videoListHref={getPageHref({ page: "list" })}
           videoHref={(youtubeId) => getWatchHref(youtubeId)}
           viewerHref={getWatchHref}
           renderHeader={(parts) => (
