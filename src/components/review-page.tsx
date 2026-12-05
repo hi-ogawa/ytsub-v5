@@ -310,17 +310,19 @@ function ReviewSession({
         <ReviewMessage error>{String(restoreQuery.error)}</ReviewMessage>
       ) : restoring ? (
         <ReviewMessage>Loading…</ReviewMessage>
-      ) : !session || !bookmark ? (
+      ) : !session ? (
         <ReviewMessage>
           <span>
-            {session
-              ? "This device's copy of the video doesn't have this card's bookmark. Sync the video from "
-              : "This card's video isn't on this device. Download it from "}
+            This card's video isn't on this device. Download it from{" "}
             <Link to={videoHref(youtubeId)} className="text-accent underline">
               its page
             </Link>{" "}
             to review it.
           </span>
+        </ReviewMessage>
+      ) : !bookmark ? (
+        <ReviewMessage>
+          This device's copy of the video doesn't have this card's bookmark.
         </ReviewMessage>
       ) : (
         <ReviewCardView
