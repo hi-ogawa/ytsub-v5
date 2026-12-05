@@ -313,9 +313,11 @@ function ReviewSession({
       ) : !session || !bookmark ? (
         <ReviewMessage>
           <span>
-            This card's bookmark isn't on this device. Pull it from{" "}
+            {session
+              ? "This device's copy of the video doesn't have this card's bookmark. Sync the video from "
+              : "This card's video isn't on this device. Download it from "}
             <Link to={videoHref(youtubeId)} className="text-accent underline">
-              its video's page
+              its page
             </Link>{" "}
             to review it.
           </span>
