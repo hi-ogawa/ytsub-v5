@@ -21,9 +21,8 @@ test("create, edit, and delete a deck", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Korean" })).toBeVisible();
   const options = page.getByRole("definition");
   await expect(options).toHaveText(["20", "200", "90%", "1m 10m", "10m"]);
-  await expect(page.getByLabel("New 0")).toBeVisible();
 
-  // Two new cards, so that a limit of one shows in the counts
+  // Two new cards, so that a limit of one shows in the deck list's counts
   const deckId = new URL(page.url()).pathname.split("/").at(-1)!;
   const videos = await callApi(page.request, "videos/listVideos", {});
   const bookmarks = await callApi(page.request, "bookmarks/listBookmarks", {
@@ -34,8 +33,6 @@ test("create, edit, and delete a deck", async ({ page }) => {
     deckId,
     bookmarkIds: bookmarks.items.map((item: { id: string }) => item.id),
   });
-  await page.reload();
-  await expect(page.getByLabel("New 2")).toBeVisible();
 
   await page.getByRole("button", { name: "Edit deck" }).click();
   await page.getByLabel("Name").fill("Songs");
@@ -47,7 +44,6 @@ test("create, edit, and delete a deck", async ({ page }) => {
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { name: "Songs" })).toBeVisible();
   await expect(options).toHaveText(["1", "50", "85%", "5m 1h 1d", "None"]);
-  await expect(page.getByLabel("New 1")).toBeVisible();
   await expect(page.getByRole("link", { name: "Review" })).toHaveAttribute(
     "href",
     `/decks/${deckId}/review`,

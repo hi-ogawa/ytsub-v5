@@ -10,10 +10,9 @@ import {
   formatSteps,
 } from "../lib/scheduling.ts";
 import { DeckForm } from "./deck-form.tsx";
-import { ReviewCountsView } from "./review-counts.tsx";
 import { useDeckQuery } from "./use-deck-query.ts";
 
-/** A deck's counts and options, with the form that edits or deletes the deck */
+/** A deck's options, with the form that edits or deletes the deck */
 export function DeckPage({
   source,
   deckId,
@@ -70,7 +69,13 @@ export function DeckPage({
             <h1 className="min-w-0 flex-1 text-2xl font-bold wrap-break-word">
               {deck.name}
             </h1>
-            <ReviewCountsView counts={deck.counts} />
+            <Link
+              to={statsHref}
+              className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted"
+            >
+              <ChartColumn className="size-3.5" />
+              Stats
+            </Link>
             <Link
               to={reviewHref}
               className="flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
@@ -101,13 +106,6 @@ export function DeckPage({
               </div>
             )}
           </div>
-          <Link
-            to={statsHref}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted"
-          >
-            <ChartColumn className="size-4" />
-            Stats
-          </Link>
         </>
       )}
     </div>
