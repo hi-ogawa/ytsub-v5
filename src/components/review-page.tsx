@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
   ChevronUp,
@@ -28,8 +28,8 @@ import {
 } from "../lib/extension-bookmarks.ts";
 import {
   getCountKey,
-  type QueueCard,
-  type QueueResponse,
+  type ReviewCard,
+  type ReviewQueueState,
   type RatingIntervals,
   type ReviewSource,
 } from "../lib/scheduling.ts";
@@ -97,14 +97,14 @@ export function ReviewPage({
     status: React.ReactNode;
   }) => React.ReactNode;
 }) {
+  const queryClient = useQueryClient();
+  const queueQueryKey = ["review", "queue", deckId];
   const queueQuery = useQuery({
-    queryKey: ["review", "queue", deckId],
+    queryKey: queueQueryKey,
     queryFn: () => source.getQueue({ deckId }),
     staleTime: Infinity,
     gcTime: 0,
   });
-  // The response to the last rating or undo, which replaces the query's
-  const [latestResponse, setLatestResponse] = useState<QueueResponse>();
   const [undoableCardId, setUndoableCardId] = useState<string>();
   const [showBack, setShowBack] = useState(false);
   const { ref: playerElementRef, player } = useYouTubePlayer();
@@ -113,7 +113,7 @@ export function ReviewPage({
       source.reviewCard(input),
     onMutate: () => player?.pauseVideo(),
     onSuccess: (next, { id }) => {
-      setLatestResponse(next);
+      queryClient.setQueryData<ReviewQueueState>(queueQueryKey, next);
       setUndoableCardId(id);
       setShowBack(false);
     },
@@ -122,7 +122,7 @@ export function ReviewPage({
     mutationFn: (input: { id: string }) => source.undoReview(input),
     onMutate: () => player?.pauseVideo(),
     onSuccess: (next) => {
-      setLatestResponse(next);
+      queryClient.setQueryData<ReviewQueueState>(queueQueryKey, next);
       setUndoableCardId(undefined);
       setShowBack(false);
     },
@@ -130,8 +130,8 @@ export function ReviewPage({
   const isPending = reviewMutation.isPending || undoMutation.isPending;
   const [textSize] = captionPanelPreferences.useValue("textSize");
 
-  const response = latestResponse ?? queueQuery.data;
-  const card = response?.card;
+  const queue = queueQuery.data;
+  const card = queue?.card;
 
   return (
     <div
@@ -140,7 +140,7 @@ export function ReviewPage({
     >
       {renderHeader({
         backLink: { href: decksHref, title: "Review", label: "Back to decks" },
-        status: response && (
+        status: queue && (
           <>
             {undoableCardId && (
               <button
@@ -153,7 +153,7 @@ export function ReviewPage({
               </button>
             )}
             <ReviewCountsView
-              counts={response.counts}
+              counts={queue.counts}
               current={card && getCountKey(card.state)}
             />
           </>
@@ -161,7 +161,7 @@ export function ReviewPage({
       })}
       {queueQuery.error ? (
         <ReviewMessage error>{String(queueQuery.error)}</ReviewMessage>
-      ) : !response ? (
+      ) : !queue ? (
         <ReviewMessage>Loading…</ReviewMessage>
       ) : card?.youtubeId ? (
         <ReviewSession
@@ -242,7 +242,7 @@ function ReviewSession({
   videoListHref,
   viewerHref,
 }: {
-  card: QueueCard;
+  card: ReviewCard;
   youtubeId: string;
   playerElementRef: RefCallback<HTMLDivElement>;
   player?: YouTubeEmbedPlayer;
@@ -321,7 +321,7 @@ function ReviewSession({
           </span>
         </ReviewMessage>
       ) : (
-        <ReviewCard
+        <ReviewCardView
           card={card}
           runtime={runtime}
           session={session}
@@ -338,7 +338,7 @@ function ReviewSession({
 }
 
 /** The front or back of a card whose bookmark is on this device */
-function ReviewCard({
+function ReviewCardView({
   card,
   runtime,
   session,
@@ -349,7 +349,7 @@ function ReviewCard({
   onRate,
   viewerHref,
 }: {
-  card: QueueCard;
+  card: ReviewCard;
   runtime: CaptionPanelRuntime;
   session: CaptionSession;
   bookmark: ExtensionBookmark;
