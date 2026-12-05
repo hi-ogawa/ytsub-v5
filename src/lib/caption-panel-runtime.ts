@@ -388,7 +388,7 @@ export class CaptionPanelRuntime {
     this.playbackStore.update({ repeatIndex: index, currentIndex: index });
   }
 
-  private togglePlay(): void {
+  togglePlay(): void {
     if (this.player?.getPlayerState() === 1) {
       this.player.pauseVideo();
     } else {
