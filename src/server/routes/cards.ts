@@ -6,7 +6,7 @@ import z from "zod";
 import {
   type CardListItem,
   DAY_RANGE_SCHEMA,
-  type QueueResponse,
+  type QueueState,
   TIMESTAMP_SCHEMA,
 } from "../../lib/scheduling.ts";
 import { authed } from "../auth.ts";
@@ -182,7 +182,7 @@ export const cardsRouter = authed.router({
 
   getQueue: authed
     .input(z.object({ deckId: z.string(), dayRange: DAY_RANGE_SCHEMA }))
-    .handler(async ({ input, context }): Promise<QueueResponse> => {
+    .handler(async ({ input, context }): Promise<QueueState> => {
       const deck = await getOwnedDeck({
         deckId: input.deckId,
         userId: context.userId,
@@ -219,7 +219,7 @@ export const cardsRouter = authed.router({
         dayRange: DAY_RANGE_SCHEMA,
       }),
     )
-    .handler(async ({ input, context }): Promise<QueueResponse> => {
+    .handler(async ({ input, context }): Promise<QueueState> => {
       const row = await db
         .select({ card: cards, deck: decks })
         .from(cards)

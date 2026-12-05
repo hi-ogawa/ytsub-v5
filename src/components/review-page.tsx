@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
   ChevronUp,
@@ -27,7 +27,7 @@ import {
 import {
   getCountKey,
   type QueueCard,
-  type QueueResponse,
+  type QueueState,
   type RatingIntervals,
   type ReviewSource,
 } from "../lib/scheduling.ts";
@@ -95,25 +95,26 @@ export function ReviewPage({
     status: React.ReactNode;
   }) => React.ReactNode;
 }) {
+  const queryClient = useQueryClient();
+  const queueQueryKey = ["review", "queue", deckId];
   const queueQuery = useQuery({
-    queryKey: ["review", "queue", deckId],
+    queryKey: queueQueryKey,
     queryFn: () => source.getQueue({ deckId }),
     staleTime: Infinity,
     gcTime: 0,
   });
-  const [reviewed, setReviewed] = useState<QueueResponse>();
   const [showBack, setShowBack] = useState(false);
   const reviewMutation = useMutation({
     mutationFn: (input: { id: string; rating: Grade }) =>
       source.reviewCard(input),
     onSuccess: (next) => {
-      setReviewed(next);
+      queryClient.setQueryData<QueueState>(queueQueryKey, next);
       setShowBack(false);
     },
   });
   const [textSize] = captionPanelPreferences.useValue("textSize");
 
-  const queue = reviewed ?? queueQuery.data;
+  const queue = queueQuery.data;
   const card = queue?.card;
 
   return (

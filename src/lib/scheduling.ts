@@ -39,7 +39,7 @@ export type QueueCard = {
 };
 
 /** The next card, absent once today's queue is finished, with today's counts */
-export type QueueResponse = { card?: QueueCard; counts: ReviewCounts };
+export type QueueState = { card?: QueueCard; counts: ReviewCounts };
 
 export type DeckSummary = { id: string; name: string; counts: ReviewCounts };
 
@@ -97,8 +97,8 @@ export interface DeckSource {
  * anything.
  */
 export interface ReviewSource {
-  getQueue(input: { deckId: string }): Promise<QueueResponse>;
-  reviewCard(input: { id: string; rating: Grade }): Promise<QueueResponse>;
+  getQueue(input: { deckId: string }): Promise<QueueState>;
+  reviewCard(input: { id: string; rating: Grade }): Promise<QueueState>;
 }
 
 /** The count a card in this state belongs to, where relearning counts as learning */
