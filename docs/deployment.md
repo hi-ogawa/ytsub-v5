@@ -43,7 +43,7 @@ This changes once a version with sign-in is published. From then on, every deplo
 ## Adding a New Migration
 
 1. Create `src/server/migrations/NNNN_description.sql` (next sequential number)
-2. Update `src/server/schema.ts` to match the new schema
+2. Update `src/server/lib/schema.ts` to match the new schema
 3. Test locally — `pnpm db:migrate` runs automatically during `pnpm dev`
 4. Commit the migration + schema changes. The PR's Preview applies it to `zamak-staging`, and the merge applies it to `zamak`
 

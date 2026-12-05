@@ -7,10 +7,10 @@ import {
   type DeckDetails,
   type DeckSummary,
 } from "../../lib/scheduling.ts";
-import { authed } from "../auth.ts";
-import { db, ISO_NOW } from "../db.ts";
-import { getQueue } from "../scheduling.ts";
-import { decks } from "../schema.ts";
+import { db, ISO_NOW } from "../lib/db.ts";
+import { authed } from "../lib/procedures.ts";
+import { getQueue } from "../lib/scheduling.ts";
+import { decks } from "../lib/schema.ts";
 
 /** A learning step as ts-fsrs takes it, such as `1m`, `10m`, or `1d` */
 const STEP_SCHEMA = z
