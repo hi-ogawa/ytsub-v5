@@ -130,7 +130,7 @@ test("review cards from two videos from the deck list", async ({
   await expect(
     page.getByText(otherBookmark.text, { exact: true }),
   ).toBeVisible();
-  await expect(header.getByLabel("Learning 1")).toBeVisible();
+  await expectReviewCounts(header, { new: 0, learning: 1, review: 0 });
   await expect(undoButton).toBeHidden();
   await page.getByRole("button", { name: "Show answer" }).click();
   await page.getByRole("button", { name: "Easy" }).click();
