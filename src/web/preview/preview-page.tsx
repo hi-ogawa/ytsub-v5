@@ -175,7 +175,9 @@ function WatchPreview({
   startTime?: number;
   listHref: string;
 }) {
-  const sync = createPreviewSync("synced");
+  const sync = createPreviewSync(
+    youtubeId === PREVIEW_SERVER_ONLY_VIDEO_ID ? "pull" : "synced",
+  );
   return (
     <VideoViewer
       key={youtubeId}
