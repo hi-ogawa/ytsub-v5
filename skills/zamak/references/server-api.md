@@ -16,9 +16,7 @@ List procedures such as `videos/listVideos` return `{ items, total }` and take `
 
 ## Log In
 
-Call `auth/login` with `{ "username", "password" }`. The result carries a `token`, which later calls send as `Authorization: Bearer <token>`. A token lasts 30 days.
-
-Ask the user for the username and password.
+Call `auth/login` with the user's username and password, here `$USERNAME` and `$PASSWORD`. The result carries a `token`, which later calls send as `Authorization: Bearer <token>`. A token lasts 30 days.
 
 ```bash
 TOKEN=$(curl -s -X POST https://zamak.hiro18181.workers.dev/api/auth/login \
