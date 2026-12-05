@@ -8,7 +8,7 @@ import {
   formatRetentionPercent,
   formatSteps,
 } from "../lib/scheduling.ts";
-import { createSourceQueries } from "../utils/source-queries.ts";
+import { createQueryUtils } from "../utils/query-utils.ts";
 import { DeckForm } from "./deck-form.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
 
@@ -26,7 +26,7 @@ export function DeckPage({
 }) {
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
-  const queries = createSourceQueries(source);
+  const queries = createQueryUtils(source);
   const deckQuery = useQuery(queries.getDeck.queryOptions({ id: deckId }));
 
   const updateMutation = useMutation({

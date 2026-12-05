@@ -1,8 +1,8 @@
 import { QueryClient } from "@tanstack/react-query";
 import { expect, expectTypeOf, test } from "vitest";
-import { createSourceQueries } from "./source-queries.ts";
+import { createQueryUtils } from "./query-utils.ts";
 
-class CounterSource {
+class Counter {
   count = 0;
   async getCount() {
     return { count: this.count };
@@ -13,9 +13,9 @@ class CounterSource {
   }
 }
 
-test(createSourceQueries, async () => {
-  const source = new CounterSource();
-  const queries = createSourceQueries(source);
+test(createQueryUtils, async () => {
+  const counter = new Counter();
+  const queries = createQueryUtils(counter);
   const queryClient = new QueryClient();
 
   expect(queries.add.key({ amount: 1 })).toEqual(["add", { amount: 1 }]);

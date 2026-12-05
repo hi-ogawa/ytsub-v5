@@ -5,7 +5,7 @@ import type { DataTag } from "@tanstack/react-query";
  * name and its arguments, so components sharing a query share its key without
  * writing it out
  */
-export type SourceQueries<T> = {
+export type QueryUtils<T> = {
   [K in keyof T & string]: T[K] extends (
     ...args: infer Args extends [] | [unknown]
   ) => Promise<infer Output>
@@ -37,14 +37,12 @@ type MethodQueryKey<Name, Args extends unknown[], Output> = DataTag<
   Error
 >;
 
-/** Builds each method's options on access, calling the method on `source` */
-export function createSourceQueries<T extends object>(
-  source: T,
-): SourceQueries<T> {
-  return new Proxy({} as SourceQueries<T>, {
+/** Builds each method's options when it is first read */
+export function createQueryUtils<T extends object>(methods: T): QueryUtils<T> {
+  return new Proxy({} as QueryUtils<T>, {
     get: (_target, name: string) => {
       const call = (...args: unknown[]) =>
-        (source as Record<string, (...args: unknown[]) => Promise<unknown>>)[
+        (methods as Record<string, (...args: unknown[]) => Promise<unknown>>)[
           name
         ](...args);
       const key = (...args: unknown[]) => [name, ...args];

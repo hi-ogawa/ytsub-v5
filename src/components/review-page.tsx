@@ -34,7 +34,7 @@ import {
 } from "../lib/scheduling.ts";
 import { getLangCodeFromVssId } from "../lib/youtube.ts";
 import { formatDuration } from "../utils/duration.ts";
-import { createSourceQueries } from "../utils/source-queries.ts";
+import { createQueryUtils } from "../utils/query-utils.ts";
 import type { HeaderBackLink } from "./app-header.tsx";
 import { CaptionRow } from "./caption-list.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
@@ -101,7 +101,7 @@ export function ReviewPage({
   }) => React.ReactNode;
 }) {
   const queryClient = useQueryClient();
-  const queries = createSourceQueries(source);
+  const queries = createQueryUtils(source);
   const queueQueryKey = queries.getQueue.key({ deckId });
   const queueQuery = useQuery({
     ...queries.getQueue.queryOptions({ deckId }),
