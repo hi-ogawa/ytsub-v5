@@ -77,7 +77,7 @@ export function ReviewPage({
   storage,
   deckId,
   decksHref,
-  videoListHref,
+  videoHref,
   viewerHref,
   renderHeader,
 }: {
@@ -85,8 +85,8 @@ export function ReviewPage({
   storage: CaptionStorage;
   deckId: string;
   decksHref: string;
-  /** Where a video missing from this device is pulled */
-  videoListHref: string;
+  /** The watch page, which offers to pull a video missing from this device */
+  videoHref: (youtubeId: string) => string;
   viewerHref: (youtubeId: string, time: number) => string;
   /**
    * The host app's header, given the page's parts for the shared header's
@@ -174,7 +174,7 @@ export function ReviewPage({
           onShowBack={() => setShowBack(true)}
           isPending={isPending}
           onRate={(rating) => reviewMutation.mutate({ id: card.id, rating })}
-          videoListHref={videoListHref}
+          videoHref={videoHref}
           viewerHref={viewerHref}
         />
       ) : card ? (
@@ -239,7 +239,7 @@ function ReviewSession({
   onShowBack,
   isPending,
   onRate,
-  videoListHref,
+  videoHref,
   viewerHref,
 }: {
   card: ReviewCard;
@@ -251,7 +251,7 @@ function ReviewSession({
   onShowBack: () => void;
   isPending: boolean;
   onRate: (rating: Grade) => void;
-  videoListHref: string;
+  videoHref: (youtubeId: string) => string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
   const runtime = useMemo(
@@ -313,9 +313,9 @@ function ReviewSession({
       ) : !session || !bookmark ? (
         <ReviewMessage>
           <span>
-            This card's bookmark isn't on this device. Pull its video from{" "}
-            <Link to={videoListHref} className="text-accent underline">
-              the video list
+            This card's bookmark isn't on this device. Pull it from{" "}
+            <Link to={videoHref(youtubeId)} className="text-accent underline">
+              its video's page
             </Link>{" "}
             to review it.
           </span>
