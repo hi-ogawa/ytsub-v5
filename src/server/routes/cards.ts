@@ -17,7 +17,7 @@ import {
   REVIEW_LOG_BATCH_SIZE,
 } from "../db.ts";
 import {
-  addIntervals,
+  attachRatingIntervals,
   createScheduler,
   getQueue,
   replayReviews,
@@ -287,7 +287,7 @@ export const cardsRouter = authed.router({
       return {
         card:
           undoneCard &&
-          addIntervals({
+          attachRatingIntervals({
             card: undoneCard,
             deck,
             dayStart: input.dayRange.start,

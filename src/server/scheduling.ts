@@ -66,11 +66,11 @@ const CARD_COLUMNS = {
 type CardWithVideo = SelectResultFields<typeof CARD_COLUMNS>;
 
 /** A card with how long each rating would put it off */
-type CardWithIntervals = CardWithVideo & { intervals: RatingIntervals };
+type CardWithRatingIntervals = CardWithVideo & { intervals: RatingIntervals };
 
 /** The next card, absent once today's queue is finished, with the cards left today */
 interface Queue {
-  card?: CardWithIntervals;
+  card?: CardWithRatingIntervals;
   counts: ReviewCounts;
 }
 
@@ -193,13 +193,15 @@ export async function getQueue({
           : // With nothing else left, learn ahead
             learningCard;
   return {
-    card: card && addIntervals({ card, deck, dayStart: dayRange.start, now }),
+    card:
+      card &&
+      attachRatingIntervals({ card, deck, dayStart: dayRange.start, now }),
     counts,
   };
 }
 
 /** Add how long each rating made at `now` would put the card off */
-export function addIntervals({
+export function attachRatingIntervals({
   card,
   deck,
   dayStart,
@@ -209,7 +211,7 @@ export function addIntervals({
   deck: DeckRow;
   dayStart: Date;
   now: Date;
-}): CardWithIntervals {
+}): CardWithRatingIntervals {
   return {
     ...card,
     intervals: previewIntervals({
