@@ -7,9 +7,9 @@ import {
   type ReviewCounts,
   type ReviewStats,
   STATS_DAYS,
-} from "../lib/scheduling.ts";
-import { db } from "./db.ts";
-import { cards, reviewLogs } from "./schema.ts";
+} from "../../lib/scheduling.ts";
+import { db } from "../db.ts";
+import { cards, reviewLogs } from "../schema.ts";
 
 const DAY_SECONDS = 24 * 60 * 60;
 

@@ -10,7 +10,7 @@ import {
 } from "../../lib/scheduling.ts";
 import { authed } from "../auth.ts";
 import { db, ISO_NOW } from "../db.ts";
-import { getCardStats, getReviewStats } from "../deck-stats.ts";
+import { getCardStats, getReviewStats } from "../lib/deck-stats.ts";
 import { getQueue } from "../scheduling.ts";
 import { decks } from "../schema.ts";
 
