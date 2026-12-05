@@ -63,18 +63,18 @@ The app has screens for decks but none for creating cards, so the user asks an a
 
 ## Read and Write Data
 
-A video has two copies. The app's copy is in the user's browser, and it is the one they work on. The server's copy is from their last push, plus any edits made through the API since then. A push or a pull replaces the other side's whole video.
+Zamak is local-first. The user works on a copy of each video in their browser, and the server only syncs it. The user pushes a video to the server or pulls it back, and each replaces the whole video on the other side.
 
 ### Through a Prompt
 
-The user copies a prompt from the caption panel's settings menu into a chat or an agent session. It carries the app's copy of one video as it was at that moment, with the same data whichever task it names. The video is one JSON object, and each other section has one JSON object per line:
+The user copies a prompt from the caption panel's settings menu into a chat or an agent session. It carries one video as it is in the browser at that moment, with the same data whichever task it names. The video is one JSON object, and each other section has one JSON object per line:
 
 - **Video**: `youtubeId`, `title`, `vssId1`, and `vssId2`.
 - **Caption Tracks**: the video's YouTube tracks that the app sees, each with its `vssId`, `language`, and `source`, which is `manual`, `asr` for auto-generated, or `translated`.
 - **Bookmarks**: all of the user's bookmarks in the video, with the fields above, an `id`, and a `captionIndex`, which is the `idx` of the bookmark's row.
 - **Captions**: the current rows, with the fields above.
 
-Each task returns one JSON object, whose `type` names the task. The user pastes it into **Import AI result** in the same menu, and the app applies it to its copy.
+Each task returns one JSON object, whose `type` names the task. The user pastes it into **Import AI result** in the same menu, and the app applies it to the video in the browser.
 
 One prompt serves several tasks, such as "fill my bookmarks too" after Add bookmarks. After Fix captions, the `captions` it returned are the rows the next task works on, and each `captionIndex` is a row's position in them. The app checks each pick against the rows it holds, so picks on those rows import once the Fix captions result is in the app too.
 
@@ -82,4 +82,4 @@ One prompt serves several tasks, such as "fill my bookmarks too" after Add bookm
 
 With the user's login, an agent reads a video with `videos/getFullSession` and writes changes back, as [Use the Server API](references/server-api.md) describes. The three tasks can take their data from there too when the user asks for one without a prompt.
 
-The server lacks anything the user changed in the app since their last push, such as a Fix captions result they imported but haven't pushed. An edit on the server reaches the app only when the user pulls. [Sync With the App](references/server-api.md#sync-with-the-app) describes how to tell whether the user has pushed since.
+The server has the video as the user last pushed it, plus any edits made through the API since then. It lacks newer changes in the browser, such as a Fix captions result they imported but haven't pushed, so ask the user to push first when those matter. After an edit on the server, ask them to pull, because a push would replace it. [Sync With the App](references/server-api.md#sync-with-the-app) describes how to tell whether they have pushed since.
