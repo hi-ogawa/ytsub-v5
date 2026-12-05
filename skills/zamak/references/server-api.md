@@ -18,7 +18,7 @@ List procedures such as `videos/listVideos` return `{ items, total }` and take `
 
 Call `auth/login` with `{ "username", "password" }`. The result carries a `token`, which later calls send as `Authorization: Bearer <token>`. A token lasts 30 days.
 
-Ask the user for the username and password, and keep the token in the shell for the session rather than saving it to a file.
+Ask the user for the username and password.
 
 ```bash
 TOKEN=$(curl -s -X POST https://zamak.hiro18181.workers.dev/api/auth/login \
@@ -50,7 +50,7 @@ Use these for small fixes, such as one misheard line and the bookmark on its wor
 
 `updateCaption` doesn't move the row's bookmarks. When a fix changes a bookmarked word or shifts its position, follow it with `updateBookmark`, setting `text` and `offset` to where the word now sits and `context` to the new row text. The server rejects a `text` that isn't at `offset` in the row's `text1`, or `text2` for a side 1 bookmark, so fix the row first. It also rejects `text` and `offset` changes on a bookmark whose `captionId` is null, because its row was deleted.
 
-`createBookmarks` makes an `id` for an entry without one and returns `{ inserted }`. Unlike `updateBookmark`, it doesn't check `text` against `offset`, so it saves an entry with a wrong offset as it is. Check each entry first, as [Validate Offsets](pair-captions.md#validate-offsets) describes.
+`createBookmarks` makes an `id` for an entry without one and returns `{ inserted }`. Unlike `updateBookmark`, it doesn't check `text` against `offset`, so check each entry first, as [Validate Offsets](pair-captions.md#validate-offsets) describes.
 
 ## Replace or Create a Video
 
