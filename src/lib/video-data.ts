@@ -8,8 +8,6 @@ export const IMPORT_VIDEO_INPUT_SCHEMA = z.object({
     channelName: z.string().optional().default(""),
     channelId: z.string().optional().default(""),
     duration: z.number().int().optional().default(0),
-    language1: z.string(),
-    language2: z.string(),
     vssId1: z.string(),
     vssId2: z.string(),
     // The pushing client's edit time. An import without one counts as
@@ -56,8 +54,6 @@ export interface ServerVideo {
   channelName: string;
   channelId: string;
   duration: number;
-  language1: string;
-  language2: string;
   vssId1: string;
   vssId2: string;
   editedAt: string;

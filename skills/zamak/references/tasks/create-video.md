@@ -24,11 +24,11 @@ Pick vocabulary from the rows as [Add bookmarks](add-bookmarks.md) describes, an
 
 [Move Bookmarks to the New Rows](../pair-captions.md#move-bookmarks-to-the-new-rows) describes the fields for the place, and [Validate Offsets](../pair-captions.md#validate-offsets) how to check them.
 
-Write the video's metadata with its track ids and their language codes, as [Replace or Create a Video](../server-api.md#replace-or-create-a-video) describes, here for rows built from auto-generated Korean and manual English:
+Write the video's metadata with its track ids, as [Replace or Create a Video](../server-api.md#replace-or-create-a-video) describes, here for rows built from auto-generated Korean and manual English:
 
 ```bash
 jq '{youtubeId: .id, title, channelName: .channel, channelId: .channel_id, duration,
-  vssId1: "a.ko", language1: "ko", vssId2: ".en", language2: "en"}' yt.json > video.json
+  vssId1: "a.ko", vssId2: ".en"}' yt.json > video.json
 ```
 
 Put the three files together:
