@@ -52,8 +52,6 @@ export function sessionToImportVideoInput(
     channelName: string;
     channelId: string;
     duration: number;
-    language1: string;
-    language2: string;
     vssId1: string;
     vssId2: string;
     captions: MergedCaption[];
@@ -68,8 +66,6 @@ export function sessionToImportVideoInput(
       channelName: session.channelName,
       channelId: session.channelId,
       duration: session.duration,
-      language1: session.language1,
-      language2: session.language2,
       vssId1: session.vssId1,
       vssId2: session.vssId2,
       editedAt: options?.editedAt,
@@ -109,18 +105,12 @@ export async function saveImportVideoInput(
     duration: data.video.duration ?? 0,
     vssId1: data.video.vssId1 ?? "",
     vssId2: data.video.vssId2 ?? "",
-    language1: data.video.language1 ?? "",
-    language2: data.video.language2 ?? "",
     captions: data.captions.map((c) => ({
       idx: c.idx,
       begin: c.begin,
       end: c.end,
       text1: c.text1 ?? "",
       text2: c.text2 ?? "",
-      cue1Indices: [] as number[],
-      cue2Indices: [] as number[],
-      text1Segments: [c.text1 ?? ""],
-      text2Segments: [c.text2 ?? ""],
     })),
     bookmarks: (data.bookmarks ?? []).map((b) => ({
       id: crypto.randomUUID(),
@@ -150,18 +140,12 @@ export function serverSessionToLocal(
     duration: data.video.duration,
     vssId1: data.video.vssId1,
     vssId2: data.video.vssId2,
-    language1: data.video.language1,
-    language2: data.video.language2,
     captions: data.captions.map((c) => ({
       idx: c.idx,
       begin: c.begin,
       end: c.end,
       text1: c.text1,
       text2: c.text2,
-      cue1Indices: [] as number[],
-      cue2Indices: [] as number[],
-      text1Segments: [c.text1],
-      text2Segments: [c.text2],
     })),
     bookmarks: data.bookmarks.map((b) => ({
       id: b.id,

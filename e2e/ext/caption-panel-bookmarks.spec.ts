@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect } from "@playwright/test";
 import { getOffsetFromListCenter, SEED_YOUTUBE_ID } from "../helper";
 import {
@@ -260,13 +261,9 @@ test("manual bookmark: cancel selection, create, highlight, and export", async (
   await host.getByTitle("Settings").click();
   const [download] = await Promise.all([
     ytPage.waitForEvent("download"),
-    host.getByText("Export import.json").click(),
+    host.getByText("Export video data").click(),
   ]);
-  const content = await (
-    await download.createReadStream()
-  )
-    .toArray()
-    .then((chunks) => Buffer.concat(chunks).toString());
+  const content = await readFile(await download.path(), "utf8");
   const data = JSON.parse(content);
   expect(data.bookmarks).toHaveLength(1);
   expect(data.bookmarks[0]).toMatchObject({
