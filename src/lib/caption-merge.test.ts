@@ -41,8 +41,6 @@ describe("mergeStrict", () => {
       end: 2,
       text1: "안녕",
       text2: "hello",
-      cue1Indices: [0],
-      cue2Indices: [0],
     });
     expect(result![1]).toMatchObject({
       idx: 1,
@@ -50,8 +48,6 @@ describe("mergeStrict", () => {
       end: 5,
       text1: "세상",
       text2: "world",
-      cue1Indices: [1],
-      cue2Indices: [1],
     });
   });
 
@@ -159,31 +155,20 @@ function mergeStats(merged: MergedCaption[], enCues: CaptionCue[]) {
   const withText1 = merged.filter((m) => m.text1.length > 0).length;
   const emptyText2 = rows - withText2;
 
-  // Shared cue2s: how many cue2 indices are claimed by multiple rows
-  const cue2Claimants = new Map<number, number>();
-  for (const m of merged) {
-    for (const j of m.cue2Indices) {
-      cue2Claimants.set(j, (cue2Claimants.get(j) ?? 0) + 1);
-    }
-  }
-  const sharedCue2s = [...cue2Claimants.values()].filter((c) => c > 1).length;
-
-  // Dropped cue2s: not assigned to any row
-  const assignedCue2s = new Set<number>();
-  for (const m of merged) {
-    for (const j of m.cue2Indices) {
-      assignedCue2s.add(j);
-    }
-  }
-  const droppedCue2s = enCues.length - assignedCue2s.size;
+  // Each cue2 lands in exactly one row, in order, so none is dropped or
+  // duplicated.
+  const keepsEveryCue2 =
+    merged
+      .map((m) => m.text2)
+      .filter(Boolean)
+      .join(" ") === enCues.map((c) => c.text).join(" ");
 
   return {
     rows,
     withText1,
     withText2,
     emptyText2,
-    sharedCue2s,
-    droppedCue2s,
+    keepsEveryCue2,
   };
 }
 
@@ -211,10 +196,9 @@ describe("strategy mapping stats", () => {
       expect(mergeStats(mergePartition(v1.ko, v1.en), v1.en))
         .toMatchInlineSnapshot(`
         {
-          "droppedCue2s": 0,
           "emptyText2": 0,
+          "keepsEveryCue2": true,
           "rows": 56,
-          "sharedCue2s": 0,
           "withText1": 56,
           "withText2": 56,
         }
@@ -238,10 +222,9 @@ describe("strategy mapping stats", () => {
     it("partition", () => {
       expect(mergeStats(mergePartition(ko, en), en)).toMatchInlineSnapshot(`
         {
-          "droppedCue2s": 0,
           "emptyText2": 0,
+          "keepsEveryCue2": true,
           "rows": 182,
-          "sharedCue2s": 0,
           "withText1": 182,
           "withText2": 182,
         }
@@ -271,10 +254,9 @@ describe("strategy mapping stats", () => {
       expect(mergeStats(mergePartition(v2.ko, v2.en), v2.en))
         .toMatchInlineSnapshot(`
           {
-            "droppedCue2s": 0,
             "emptyText2": 0,
+            "keepsEveryCue2": true,
             "rows": 40,
-            "sharedCue2s": 0,
             "withText1": 39,
             "withText2": 40,
           }

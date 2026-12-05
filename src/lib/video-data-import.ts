@@ -228,22 +228,11 @@ function pickTracks(change: VideoChange) {
 }
 
 function toRow(
-  caption: { begin: number; end: number; text1?: string; text2?: string },
+  caption: { begin: number; end: number; text1: string; text2: string },
   idx: number,
 ): MergedCaption {
-  const text1 = caption.text1 ?? "";
-  const text2 = caption.text2 ?? "";
-  return {
-    idx,
-    begin: caption.begin,
-    end: caption.end,
-    text1,
-    text2,
-    cue1Indices: [],
-    cue2Indices: [],
-    text1Segments: [text1],
-    text2Segments: [text2],
-  };
+  const { begin, end, text1, text2 } = caption;
+  return { idx, begin, end, text1, text2 };
 }
 
 /** Returns the bookmark's place in its row, or why it doesn't fit there */
