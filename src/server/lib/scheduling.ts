@@ -86,7 +86,7 @@ interface Queue {
  * show. Bookmark ids are global, so a deleted bookmark's id can come back as
  * another user's bookmark, and only the user's own videos join.
  */
-function joinVideoSql<TQuery extends SQLiteSelect>({
+function joinCardVideoSql<TQuery extends SQLiteSelect>({
   query,
   userId,
 }: {
@@ -106,7 +106,7 @@ function joinVideoSql<TQuery extends SQLiteSelect>({
 
 /** Select cards with their video, for `CARD_COLUMNS` */
 export function selectCardsSql({ userId }: { userId: number }) {
-  return joinVideoSql({
+  return joinCardVideoSql({
     query: db.select(CARD_COLUMNS).from(cardsTable).$dynamic(),
     userId,
   });
@@ -158,7 +158,7 @@ export async function getQueue({
   // The new and review counts stop at today's limits, so they read at most that many rows
   const countUpToSql = (whereSql: typeof newWhereSql, limit: number) =>
     db.select({ count: count() }).from(
-      joinVideoSql({
+      joinCardVideoSql({
         query: db.select({ id: cardsTable.id }).from(cardsTable).$dynamic(),
         userId: deck.userId,
       })
@@ -175,7 +175,7 @@ export async function getQueue({
     [reviewCard],
     [newCard],
   ] = await db.batch([
-    joinVideoSql({
+    joinCardVideoSql({
       query: db.select({ count: count() }).from(cardsTable).$dynamic(),
       userId: deck.userId,
     }).where(learningWhereSql),
