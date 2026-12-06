@@ -11,9 +11,10 @@ import {
   type Page,
   test as baseTest,
 } from "@playwright/test";
-import type { State } from "ts-fsrs";
-import type { StudyCounts } from "../src/lib/scheduling.ts";
+import type { Grade, State } from "ts-fsrs";
+import type { DayRangeInput, StudyCounts } from "../src/lib/scheduling.ts";
 import type { Router } from "../src/server/rpc.ts";
+import { HOUR_MS } from "../src/utils/date.ts";
 import { mockYouTubePlayer } from "./youtube-player-mock.ts";
 
 export const execAsync = promisify(exec);
@@ -181,6 +182,123 @@ function wrapInSteps<T extends object>(client: T, path: string[]): T {
         { box: true },
       ),
   });
+}
+
+/** The first `limit` bookmarks of the user's video with `youtubeId` */
+export async function getVideoBookmarks(
+  rpc: TestRpcClient,
+  { youtubeId, limit }: { youtubeId: string; limit: number },
+) {
+  return await test.step(
+    `Get the bookmarks of video ${youtubeId}`,
+    async () => {
+      const videos = await rpc.videos.listVideos({});
+      const video = videos.items.find((item) => item.youtubeId === youtubeId)!;
+      const { items } = await rpc.bookmarks.listBookmarks({
+        videoId: video.id,
+        limit,
+      });
+      return items;
+    },
+    { box: true },
+  );
+}
+
+/**
+ * A card to create, on `bookmarkId` or else a made-up bookmark. Its `ratings`
+ * are made now, in order, and then it's put in `state`, due `due` milliseconds
+ * from now unless it's new.
+ */
+type CardSetup = { bookmarkId?: string; ratings?: Grade[] } & (
+  | { state: typeof State.New }
+  | { state: Exclude<State, typeof State.New>; due: number }
+);
+
+/** Add a card to the deck for each of `cards`, in order */
+export async function addCards(
+  rpc: TestRpcClient,
+  { deckId, cards }: { deckId: string; cards: CardSetup[] },
+) {
+  return await test.step(
+    `Add ${cards.length} cards`,
+    async () => {
+      const missingCount = cards.filter((card) => !card.bookmarkId).length;
+      const madeUpIds =
+        missingCount > 0 ? await addBookmarks(rpc, missingCount) : [];
+      const bookmarkIds = cards.map(
+        (card) => card.bookmarkId ?? madeUpIds.shift()!,
+      );
+      const { created } = await rpc.cards.createCards({
+        deckId,
+        bookmarkIds,
+      });
+      const cardIds = created.map((card) => card.id);
+      for (const [i, card] of cards.entries()) {
+        for (const rating of card.ratings ?? []) {
+          await rpc.cards.rateCard({
+            id: cardIds[i],
+            rating,
+            dayRange: createRangeFromNow(),
+          });
+        }
+        if ("due" in card) {
+          await setServerCardState(cardIds[i], {
+            state: card.state,
+            due: new Date(Date.now() + card.due).toISOString(),
+          });
+        }
+      }
+      return { bookmarkIds, cardIds };
+    },
+    { box: true },
+  );
+}
+
+/** Add `count` bookmarks on a new video and return their ids */
+async function addBookmarks(
+  rpc: TestRpcClient,
+  count: number,
+): Promise<string[]> {
+  return await test.step(
+    `Add ${count} bookmarks`,
+    async () => {
+      const ids = Array.from({ length: count }, () => crypto.randomUUID());
+      await rpc.videos.importVideo({
+        video: {
+          youtubeId: `cards-${uid()}`,
+          title: "V",
+          ...DEFAULT_TRACK_FIELDS,
+        },
+        captions: ids.map((_, i) => ({
+          idx: i,
+          begin: i,
+          end: i + 1,
+          text1: `단어${i}`,
+          text2: `word${i}`,
+        })),
+        bookmarks: ids.map((id, i) => ({
+          id,
+          text: `단어${i}`,
+          captionIdx: i,
+        })),
+      });
+      return ids;
+    },
+    { box: true },
+  );
+}
+
+/** A range between two times relative to now, in hours, by default a day that started an hour ago */
+function createRangeFromNow({
+  startHours = -1,
+  endHours = 23,
+}: {
+  startHours?: number;
+  endHours?: number;
+} = {}): DayRangeInput {
+  const toTime = (hours: number) =>
+    new Date(Date.now() + hours * HOUR_MS).toISOString();
+  return { start: toTime(startHours), end: toTime(endHours) };
 }
 
 /** Log in as a seed user (requires setupDb({ seed: true }) beforehand). */
