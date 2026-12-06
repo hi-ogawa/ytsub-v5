@@ -121,6 +121,7 @@ Decks:
 | `learningSteps`    | `["1m", "10m"]` | The waits before a new card comes back, in minutes (`m`), hours (`h`), or days (`d`)                |
 | `relearningSteps`  | `["10m"]`       | The same for a card the user forgot                                                                 |
 | `desiredRetention` | `0.9`           | The chance of remembering a card when it comes due, from 0.7 to 0.99. Higher means more reviews     |
+| `reviewCardOrder`  | `"due"`         | `"due"` keeps the reviews in due order, and `"dueDayRandom"` shuffles the ones due on the same day  |
 | `newCardOrder`     | `"added"`       | `"added"` introduces new cards in the order they were added, and `"random"` in a fixed random order |
 
 Cards:

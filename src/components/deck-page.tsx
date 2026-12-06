@@ -7,6 +7,7 @@ import {
   type DeckSource,
   formatRetentionPercent,
   formatLearningSteps,
+  REVIEW_CARD_ORDER_LABELS,
   NEW_CARD_ORDER_LABELS,
 } from "../lib/scheduling.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
@@ -128,6 +129,10 @@ function DeckOptionsView({ options }: { options: DeckOptions }) {
     {
       label: "Relearning steps",
       value: formatLearningSteps(options.relearningSteps) || "None",
+    },
+    {
+      label: "Review order",
+      value: REVIEW_CARD_ORDER_LABELS[options.reviewCardOrder],
     },
     {
       label: "New card order",

@@ -32,6 +32,7 @@ test("create, edit, and delete a deck", async ({ page }) => {
     "90%",
     "1m 10m",
     "10m",
+    "Due date",
     "Order added",
   ]);
 
@@ -49,6 +50,7 @@ test("create, edit, and delete a deck", async ({ page }) => {
   await page.getByLabel("Learning steps", { exact: true }).fill("5m 1h 1d");
   await page.getByLabel("Relearning steps").fill("");
   await page.getByLabel("Desired retention").fill("85");
+  await page.getByLabel("Review order").selectOption("Due date, then random");
   await page.getByLabel("New card order").selectOption("Random");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { name: "Songs" })).toBeVisible();
@@ -58,6 +60,7 @@ test("create, edit, and delete a deck", async ({ page }) => {
     "85%",
     "5m 1h 1d",
     "None",
+    "Due date, then random",
     "Random",
   ]);
   await expect(page.getByRole("link", { name: "Study" })).toHaveAttribute(

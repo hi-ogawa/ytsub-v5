@@ -143,10 +143,14 @@ test("cards whose bookmark is deleted leave the queue", async ({ rpc }) => {
   expect(queue.counts).toEqual({ new: 0, learning: 0, review: 1 });
 });
 
-test("reviews due today come shuffled, after overdue ones, in an order that holds through the day", async ({
+test("a deck with the random order shuffles reviews due today, after overdue ones, in an order that holds through the day", async ({
   rpc,
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Shuffle" });
+  await rpc.decks.updateDeck({
+    id: deck.id,
+    options: { reviewCardOrder: "dueDayRandom" },
+  });
   const study = createStudyHelper(rpc, { deckId: deck.id });
   // Today's cards are due a minute apart in the order they were learned, and
   // the last card learned is due yesterday
@@ -177,6 +181,28 @@ test("reviews due today come shuffled, after overdue ones, in an order that hold
   expect(order[0]).toBe(overdue);
   expect(order.slice(1).toSorted()).toEqual(today.toSorted());
   expect(order.slice(1)).not.toEqual(today);
+});
+
+test("reviews come by their exact due time by default", async ({ rpc }) => {
+  const deck = await rpc.decks.createDeck({ name: "Due" });
+  const study = createStudyHelper(rpc, { deckId: deck.id });
+  // The cards are due a minute apart in the order they were learned
+  const { cardIds } = await addCards(rpc, {
+    deckId: deck.id,
+    cards: Array.from({ length: 10 }, (_, i) => ({
+      ratings: [Rating.Good, Rating.Good],
+      state: State.Review,
+      due: -(10 - i) * MINUTE_MS,
+    })),
+  });
+
+  let queue = await study.getQueue();
+  const order: string[] = [];
+  while (queue.card) {
+    order.push(queue.card.id);
+    queue = await study.rate(queue.card.id, Rating.Good);
+  }
+  expect(order).toEqual(cardIds);
 });
 
 test("the random order introduces new cards by card id, and the deck can switch back to the order added", async ({
