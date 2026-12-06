@@ -52,9 +52,8 @@ const DEFAULT_OPTIONS: DeckOptions = {
 /**
  * A fake of the server's deck and card routes over the fixture sessions, for
  * the preview. Besides the default deck, which rotates through the fixture
- * bookmarks, a finished deck, a deck whose card is on a video that isn't on
- * this device, and a deck whose card's bookmark was deleted show those states
- * without reviewing to them. It rotates cards rather than scheduling them: a
+ * bookmarks, a finished deck and a deck whose card is on a video that isn't
+ * on this device show those states without reviewing to them. It rotates cards rather than scheduling them: a
  * card still in its learning steps comes back three cards later, standing in
  * for the server's learn-ahead. Deck options are kept but
  * don't change the queue. The default deck's stats are made up, for a larger
@@ -87,20 +86,6 @@ export async function createPreviewReviewSource(options: {
           id: "card-not-on-device",
           bookmarkId: "bookmark-not-on-device",
           youtubeId: options.serverOnlyYoutubeId,
-          state: State.Review,
-          step: 0,
-        },
-      ],
-    },
-    {
-      id: "deleted-bookmark",
-      name: "Deleted bookmark",
-      options: DEFAULT_OPTIONS,
-      queue: [
-        {
-          id: "card-deleted-bookmark",
-          bookmarkId: "bookmark-deleted",
-          youtubeId: null,
           state: State.Review,
           step: 0,
         },

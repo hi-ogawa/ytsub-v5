@@ -567,6 +567,39 @@ test("undo returns the undone card, not the queue's next one", async ({
   expect(undone.counts).toEqual(queue.counts);
 });
 
+test("cards whose bookmark is deleted leave the queue", async ({ request }) => {
+  const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
+  const deck = await callApi(request, "decks/createDeck", { name: "Deleted" });
+  const bookmarkIds = await importBookmarks(request, 5);
+  const { created } = await callApi(request, "cards/createCards", {
+    deckId: deck.id,
+    bookmarkIds,
+  });
+  const [learning, relearning, review, , kept] = created.map(
+    (card: { id: string }) => card.id,
+  );
+  // The cards to delete are due before the kept one, so each would come first
+  const hourAgo = new Date(Date.now() - 3600_000).toISOString();
+  const minuteAgo = new Date(Date.now() - 60_000).toISOString();
+  await setServerCardState(learning, { state: State.Learning, due: hourAgo });
+  await setServerCardState(relearning, {
+    state: State.Relearning,
+    due: hourAgo,
+  });
+  await setServerCardState(review, { state: State.Review, due: hourAgo });
+  await setServerCardState(kept, { state: State.Review, due: minuteAgo });
+  for (const bookmarkId of bookmarkIds.slice(0, 4)) {
+    await callApi(request, "bookmarks/deleteBookmark", { id: bookmarkId });
+  }
+
+  const queue = await callApi(request, "cards/getQueue", {
+    deckId: deck.id,
+    dayRange,
+  });
+  expect(queue.card.id).toBe(kept);
+  expect(queue.counts).toEqual({ new: 0, learning: 0, review: 1 });
+});
+
 test("undo of a card without reviews isn't found", async ({ request }) => {
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   const deck = await callApi(request, "decks/createDeck", { name: "Undo" });
@@ -762,7 +795,7 @@ test("review stats count reviews by day and state, with retention", async ({
   expect(stats.reviews.retention).toEqual({ remembered: 3, total: 4 });
 });
 
-test("a card doesn't show another user's video when its bookmark id comes back", async ({
+test("a card isn't listed with another user's video when its bookmark id comes back", async ({
   request,
   playwright,
 }) => {
@@ -795,8 +828,7 @@ test("a card doesn't show another user's video when its bookmark id comes back",
   const { items } = await callApi(request, "cards/listCards", {
     deckId: deck.id,
   });
-  expect(items[0].videoId).toBeNull();
-  expect(items[0].youtubeId).toBeNull();
+  expect(items).toEqual([]);
 });
 
 test("Again keeps a card learning after the deck's steps get shorter", async ({

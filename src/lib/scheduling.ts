@@ -34,13 +34,12 @@ export type RatingIntervals = Record<Grade, number>;
 
 /**
  * The card under review, pointing at its bookmark in the local session, with
- * the interval each rating would schedule. Its video is null when the bookmark
- * is gone from the server.
+ * the interval each rating would schedule
  */
 export type ReviewCard = {
   id: string;
   bookmarkId: string;
-  youtubeId: string | null;
+  youtubeId: string;
   state: State;
   intervals: RatingIntervals;
 };
@@ -96,15 +95,15 @@ export interface DeckStats {
 }
 
 /**
- * A card with its scheduling state, for agents and card management. Its
- * video ids are null when the bookmark is gone from the server.
+ * A card with its scheduling state, for agents and card management. Cards
+ * whose bookmark is gone from the server aren't listed.
  */
 export interface CardListItem {
   id: string;
   deckId: string;
   bookmarkId: string;
-  videoId: number | null;
-  youtubeId: string | null;
+  videoId: number;
+  youtubeId: string;
   state: State;
   due: string;
   stability: number;
