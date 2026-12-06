@@ -109,9 +109,9 @@ export function StudyPage({
 }) {
   const queryClient = useQueryClient();
   const queries = createQueryUtils(source);
-  const queueQueryKey = queries.getQueue.key({ deckId });
+  const queueQueryKey = queries.getStudyQueue.key({ deckId });
   const queueQuery = useQuery({
-    ...queries.getQueue.queryOptions({ deckId }),
+    ...queries.getStudyQueue.queryOptions({ deckId }),
     staleTime: Infinity,
     gcTime: 0,
   });

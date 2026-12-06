@@ -102,7 +102,7 @@ export async function createPreviewStudySource(options: {
     return deck;
   }
 
-  function getQueueState(queue: FixtureCard[]): StudyQueueState {
+  function getStudyQueueState(queue: FixtureCard[]): StudyQueueState {
     const counts: StudyCounts = { new: 0, learning: 0, review: 0 };
     for (const card of queue) {
       counts[mapToStudyGroup(card.state)]++;
@@ -122,7 +122,7 @@ export async function createPreviewStudySource(options: {
       items: decks.map(({ id, name, queue }) => ({
         id,
         name,
-        counts: getQueueState(queue).counts,
+        counts: getStudyQueueState(queue).counts,
       })),
     }),
     createDeck: async ({ name }) => {
@@ -133,7 +133,7 @@ export async function createPreviewStudySource(options: {
     },
     getDeck: async ({ id }) => {
       const { name, options, queue } = findDeck(id);
-      return { id, name, options, counts: getQueueState(queue).counts };
+      return { id, name, options, counts: getStudyQueueState(queue).counts };
     },
     updateDeck: async ({ id, name, options }) => {
       await delay();
@@ -145,9 +145,9 @@ export async function createPreviewStudySource(options: {
       decks.splice(decks.indexOf(findDeck(id)), 1);
       return { id };
     },
-    getQueue: async ({ deckId }) => {
+    getStudyQueue: async ({ deckId }) => {
       await delay();
-      return getQueueState(findDeck(deckId).queue);
+      return getStudyQueueState(findDeck(deckId).queue);
     },
     rateCard: async ({ id, rating }) => {
       await delay();
@@ -161,7 +161,7 @@ export async function createPreviewStudySource(options: {
       if (next) {
         queue.splice(Math.min(3, queue.length), 0, next);
       }
-      return getQueueState(queue);
+      return getStudyQueueState(queue);
     },
     undoRating: async ({ id }) => {
       await delay();
@@ -171,13 +171,13 @@ export async function createPreviewStudySource(options: {
         queue.splice(index, 1);
       }
       queue.unshift(card);
-      return getQueueState(queue);
+      return getStudyQueueState(queue);
     },
     getStats: async ({ id }) => {
       if (id === "default") {
         return DEFAULT_STATS;
       }
-      const { counts } = getQueueState(findDeck(id).queue);
+      const { counts } = getStudyQueueState(findDeck(id).queue);
       const due = Array.from({ length: STATS_DAYS }, () => 0);
       due[0] = counts.learning + counts.review;
       return {

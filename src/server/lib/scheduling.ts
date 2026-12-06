@@ -77,7 +77,7 @@ type CardWithVideo = SelectResultFields<typeof CARD_COLUMNS>;
 type CardWithRatingIntervals = CardWithVideo & { intervals: RatingIntervals };
 
 /** The next card, absent once today's queue is finished, with the cards left today */
-interface Queue {
+interface StudyQueue {
   card?: CardWithRatingIntervals;
   counts: StudyCounts;
 }
@@ -120,7 +120,7 @@ function joinCardVideoSql<TQuery extends SQLiteSelect>({
  * first once due, then new cards and reviews up to what the day's limits
  * leave, and last the learning cards due within the learn-ahead limit.
  */
-export async function getQueue({
+export async function getStudyQueue({
   deck,
   dayRange,
   now,
@@ -128,7 +128,7 @@ export async function getQueue({
   deck: DeckRow;
   dayRange: DayRange;
   now: Date;
-}): Promise<Queue> {
+}): Promise<StudyQueue> {
   const reviewed = await countReviews({ deckId: deck.id, dayRange });
   const newLeft = Math.max(0, deck.newPerDay - reviewed.new);
   const reviewLeft = Math.max(0, deck.reviewsPerDay - reviewed.review);

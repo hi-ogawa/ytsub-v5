@@ -11,8 +11,8 @@ export function DeckStudyPage({ storage }: { storage: CaptionStorage }) {
   return (
     <StudyPage
       source={{
-        getQueue: ({ deckId }) =>
-          orpc.cards.getQueue.call({
+        getStudyQueue: ({ deckId }) =>
+          orpc.cards.getStudyQueue.call({
             deckId,
             dayRange: getTodayRange(),
           }),

@@ -137,7 +137,7 @@ export interface StatsSource {
  * anything.
  */
 export interface StudySource {
-  getQueue(input: { deckId: string }): Promise<StudyQueueState>;
+  getStudyQueue(input: { deckId: string }): Promise<StudyQueueState>;
   rateCard(input: { id: string; rating: Grade }): Promise<StudyQueueState>;
   /** Takes back the card's latest rating and returns that card as the next one */
   undoRating(input: { id: string }): Promise<StudyQueueState>;
