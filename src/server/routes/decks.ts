@@ -10,7 +10,7 @@ import {
 } from "../../lib/scheduling.ts";
 import { authed } from "../lib/auth.ts";
 import { db } from "../lib/db.ts";
-import { getCardStats, getReviewStats } from "../lib/deck-stats.ts";
+import { getDeckStats } from "../lib/deck-stats.ts";
 import { getQueue } from "../lib/scheduling.ts";
 import { decksTable, ISO_NOW } from "../lib/schema.ts";
 
@@ -158,11 +158,7 @@ export const decksRouter = authed.router({
         deckId: input.id,
         userId: context.userId,
       });
-      const [cards, reviews] = await Promise.all([
-        getCardStats({ deckId: deck.id, dayRange: input.dayRange }),
-        getReviewStats({ deckId: deck.id, dayRange: input.dayRange }),
-      ]);
-      return { cards, reviews };
+      return getDeckStats({ deckId: deck.id, dayRange: input.dayRange });
     }),
 });
 
