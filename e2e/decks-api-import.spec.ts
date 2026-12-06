@@ -28,26 +28,26 @@ test("import cards with their review history", async ({ rpc }) => {
     bookmarkIds: [existing],
   });
 
-  const start = createTimeHelper("2026-01-10T04:00:00+09:00");
+  const time = createTimeHelper("2026-01-10T04:00:00+09:00");
   const result = await rpc.cards.importCards({
     deckId: deck.id,
-    dayStart: start.add(),
+    dayStart: time.add(),
     items: [
       { bookmarkId: first, reviews: [] },
       {
         bookmarkId: reviewed,
         // Out of order, replayed by time
         reviews: [
-          { rating: Rating.Good, reviewedAt: start.add({ minutes: 11 }) },
-          { rating: Rating.Again, reviewedAt: start.add() },
-          { rating: Rating.Again, reviewedAt: start.add({ days: 2 }) },
-          { rating: Rating.Good, reviewedAt: start.add({ minutes: 1 }) },
+          { rating: Rating.Good, reviewedAt: time.add({ minutes: 11 }) },
+          { rating: Rating.Again, reviewedAt: time.add() },
+          { rating: Rating.Again, reviewedAt: time.add({ days: 2 }) },
+          { rating: Rating.Good, reviewedAt: time.add({ minutes: 1 }) },
         ],
       },
       { bookmarkId: second, reviews: [] },
       {
         bookmarkId: existing,
-        reviews: [{ rating: Rating.Good, reviewedAt: start.add() }],
+        reviews: [{ rating: Rating.Good, reviewedAt: time.add() }],
       },
     ],
   });
@@ -80,44 +80,44 @@ test("import cards with their review history", async ({ rpc }) => {
   // review starts the 10 minute relearning step
   const card = items[2];
   expect(card).toMatchObject({
-    due: start.add({ days: 2, minutes: 10 }),
+    due: time.add({ days: 2, minutes: 10 }),
     reps: 4,
     lapses: 1,
-    lastReview: start.add({ days: 2 }),
+    lastReview: time.add({ days: 2 }),
   });
   expect(await getServerReviewLogs(card.id)).toEqual([
     {
       rating: Rating.Again,
-      reviewed_at: start.add(),
+      reviewed_at: time.add(),
       state: State.New,
       // The import time
       due: expect.any(String),
       state_after: State.Learning,
-      due_after: start.add({ minutes: 1 }),
+      due_after: time.add({ minutes: 1 }),
     },
     {
       rating: Rating.Good,
-      reviewed_at: start.add({ minutes: 1 }),
+      reviewed_at: time.add({ minutes: 1 }),
       state: State.Learning,
-      due: start.add({ minutes: 1 }),
+      due: time.add({ minutes: 1 }),
       state_after: State.Learning,
-      due_after: start.add({ minutes: 11 }),
+      due_after: time.add({ minutes: 11 }),
     },
     {
       rating: Rating.Good,
-      reviewed_at: start.add({ minutes: 11 }),
+      reviewed_at: time.add({ minutes: 11 }),
       state: State.Learning,
-      due: start.add({ minutes: 11 }),
+      due: time.add({ minutes: 11 }),
       state_after: State.Review,
-      due_after: start.add({ days: 1, minutes: 11 }),
+      due_after: time.add({ days: 1, minutes: 11 }),
     },
     {
       rating: Rating.Again,
-      reviewed_at: start.add({ days: 2 }),
+      reviewed_at: time.add({ days: 2 }),
       state: State.Review,
-      due: start.add({ days: 1, minutes: 11 }),
+      due: time.add({ days: 1, minutes: 11 }),
       state_after: State.Relearning,
-      due_after: start.add({ days: 2, minutes: 10 }),
+      due_after: time.add({ days: 2, minutes: 10 }),
     },
   ]);
   // The skipped card keeps its state without logs
@@ -130,15 +130,15 @@ test("import more cards and reviews than one statement's variables hold", async 
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Large" });
   const bookmarkIds = await addBookmarks(rpc, 30);
-  const start = createTimeHelper("2026-01-10T04:00:00+09:00");
+  const time = createTimeHelper("2026-01-10T04:00:00+09:00");
   const result = await rpc.cards.importCards({
     deckId: deck.id,
-    dayStart: start.add(),
+    dayStart: time.add(),
     items: bookmarkIds.map((bookmarkId) => ({
       bookmarkId,
       reviews: Array.from({ length: 10 }, (_, i) => ({
         rating: Rating.Good,
-        reviewedAt: start.add({ minutes: i }),
+        reviewedAt: time.add({ minutes: i }),
       })),
     })),
   });
