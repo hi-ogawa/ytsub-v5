@@ -81,13 +81,21 @@ interface Queue {
   counts: ReviewCounts;
 }
 
+/** Select cards with their video, for `CARD_COLUMNS` */
+export function selectCardsSql({ userId }: { userId: number }) {
+  return joinCardVideoSql({
+    query: db.select(CARD_COLUMNS).from(cardsTable).$dynamic(),
+    userId,
+  });
+}
+
 /**
  * Join each card's bookmark and its video, keeping only the cards whose
  * bookmark is on one of the user's videos, which are the cards a review can
  * show. Bookmark ids are global, so a deleted bookmark's id can come back as
  * another user's bookmark, and only the user's own videos join.
  */
-function joinVideoSql<TQuery extends SQLiteSelect>({
+function joinCardVideoSql<TQuery extends SQLiteSelect>({
   query,
   userId,
 }: {
@@ -97,36 +105,6 @@ function joinVideoSql<TQuery extends SQLiteSelect>({
   return query
     .innerJoin(bookmarksTable, eq(cardsTable.bookmarkId, bookmarksTable.id))
     .innerJoin(
-      videosTable,
-      and(
-        eq(bookmarksTable.videoId, videosTable.id),
-        eq(videosTable.userId, userId),
-      ),
-    );
-}
-
-/** Select the cards a review can show, for `CARD_COLUMNS` */
-export function selectReviewCardsSql({ userId }: { userId: number }) {
-  return joinVideoSql({
-    query: db.select(CARD_COLUMNS).from(cardsTable).$dynamic(),
-    userId,
-  });
-}
-
-/**
- * Select every card with its bookmark's video, which is null when the bookmark
- * is gone, joining the video as `joinVideoSql` does
- */
-export function selectCardsSql({ userId }: { userId: number }) {
-  return db
-    .select({
-      ...CARD_COLUMNS,
-      videoId: sql<number | null>`${videosTable.id}`.as("video_id"),
-      youtubeId: sql<string | null>`${videosTable.youtubeId}`.as("youtube_id"),
-    })
-    .from(cardsTable)
-    .leftJoin(bookmarksTable, eq(cardsTable.bookmarkId, bookmarksTable.id))
-    .leftJoin(
       videosTable,
       and(
         eq(bookmarksTable.videoId, videosTable.id),
@@ -186,13 +164,13 @@ export async function getQueue({
     reviewCards,
     [newCard],
   ] = await db.batch([
-    joinVideoSql({
+    joinCardVideoSql({
       query: db.select({ count: count() }).from(cardsTable).$dynamic(),
       userId: deck.userId,
     }).where(learningWhereSql),
     // The new count stops at today's limit, so it reads at most that many rows
     db.select({ count: count() }).from(
-      joinVideoSql({
+      joinCardVideoSql({
         query: db.select({ id: cardsTable.id }).from(cardsTable).$dynamic(),
         userId: deck.userId,
       })
@@ -200,22 +178,22 @@ export async function getQueue({
         .limit(newLeft)
         .as("limited"),
     ),
-    selectReviewCardsSql({ userId: deck.userId })
+    selectCardsSql({ userId: deck.userId })
       .where(learningStateWhereSql(State.Learning))
       .orderBy(asc(cardsTable.due))
       .limit(1),
-    selectReviewCardsSql({ userId: deck.userId })
+    selectCardsSql({ userId: deck.userId })
       .where(learningStateWhereSql(State.Relearning))
       .orderBy(asc(cardsTable.due))
       .limit(1),
     // Every review card today's limit leaves, which gives both the review count
     // and the next review. Past the limit, the most overdue cards stay.
-    selectReviewCardsSql({ userId: deck.userId })
+    selectCardsSql({ userId: deck.userId })
       .where(reviewWhereSql)
       .orderBy(asc(cardsTable.due))
       .limit(reviewLeft),
     // New cards keep the order they were created in
-    selectReviewCardsSql({ userId: deck.userId })
+    selectCardsSql({ userId: deck.userId })
       .where(newWhereSql)
       .orderBy(asc(cardsTable.due), sql`${cardsTable}.rowid`)
       .limit(1),
