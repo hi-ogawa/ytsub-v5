@@ -1,6 +1,9 @@
 import { exec } from "node:child_process";
 import { globSync, statSync } from "node:fs";
 import { promisify } from "node:util";
+import { createORPCClient } from "@orpc/client";
+import { RPCLink } from "@orpc/client/fetch";
+import type { RouterClient } from "@orpc/server";
 import {
   type APIRequestContext,
   expect,
@@ -10,6 +13,7 @@ import {
 } from "@playwright/test";
 import type { State } from "ts-fsrs";
 import type { StudyCounts } from "../src/lib/scheduling.ts";
+import type { Router } from "../src/server/rpc.ts";
 import { mockYouTubePlayer } from "./youtube-player-mock.ts";
 
 export const execAsync = promisify(exec);
@@ -27,6 +31,20 @@ export const test = baseTest.extend<{
     },
     { auto: true },
   ],
+});
+
+/** A typed client for the server's routes, from `createRpcClient` */
+export type TestRpcClient = RouterClient<Router>;
+
+/**
+ * The `test` for specs that only call the server. Its `rpc` calls through the
+ * `request` fixture, which doesn't share a page's login, so specs that open
+ * pages use `createRpcClient(page.request)` instead.
+ */
+export const rpcTest = baseTest.extend<{ rpc: TestRpcClient }>({
+  rpc: async ({ request }, use) => {
+    await use(createRpcClient(request));
+  },
 });
 
 /**
@@ -109,36 +127,60 @@ function findDbPath() {
 }
 
 /**
- * Call a server route, such as `videos/listVideos`, and return its result. An
- * error response throws with its status in the message. The request context
- * keeps the session cookie from `auth/register` or `auth/login`, and
- * `page.request` shares the page's login.
+ * Create a typed client for the server's routes, such as
+ * `rpc.decks.createDeck({ name })`. The request context keeps the session
+ * cookie from `auth.register` or `auth.login`, and `page.request` shares the
+ * page's login. A failed call throws `ORPCError` with the route's error code.
  */
-export async function callApi(
+export function createRpcClient(
   request: APIRequestContext,
-  path: string,
-  input: object = {},
   options: { token?: string } = {},
-): Promise<any> {
-  // Without `await`, the stack loses the caller, which is all a boxed step reports
-  return await test.step(
-    `Call ${path}`,
-    async () => {
-      const response = await request.post(`/api/${path}`, {
-        headers: options.token
-          ? { Authorization: `Bearer ${options.token}` }
-          : {},
-        data: { json: input },
-      });
-      if (!response.ok()) {
-        throw new Error(
-          `${path}: ${response.status()} ${await response.text()}`,
-        );
+): TestRpcClient {
+  const link = new RPCLink({
+    // Only the path reaches `request.fetch`, which resolves it against the `baseURL`
+    url: "http://localhost/api",
+    fetch: async (fetchRequest) => {
+      const url = new URL(fetchRequest.url);
+      const headers = Object.fromEntries(fetchRequest.headers);
+      if (options.token) {
+        headers.authorization = `Bearer ${options.token}`;
       }
-      return (await response.json()).json;
+      const response = await request.fetch(url.pathname + url.search, {
+        method: fetchRequest.method,
+        headers,
+        data: Buffer.from(await fetchRequest.arrayBuffer()),
+      });
+      return new Response(await response.text(), {
+        status: response.status(),
+        headers: response.headers(),
+      });
     },
-    { box: true },
-  );
+  });
+  return wrapInSteps(createORPCClient(link), []);
+}
+
+/**
+ * Wrap each procedure call in a boxed `test.step` named by its path, so traces
+ * show one step per call. A boxed step reports its caller from the async stack,
+ * which an `RPCLink` interceptor no longer has, because oRPC's calls in between
+ * don't `await`.
+ */
+function wrapInSteps<T extends object>(client: T, path: string[]): T {
+  return new Proxy(client, {
+    get: (target, key) => {
+      const value = Reflect.get(target, key);
+      return typeof key === "string" && typeof value === "function"
+        ? wrapInSteps(value, [...path, key])
+        : value;
+    },
+    // Without `await`, the stack loses the caller
+    apply: async (target, thisArg, args) =>
+      await test.step(
+        `Call ${path.join("/")}`,
+        () => Reflect.apply(target as Function, thisArg, args),
+        { box: true },
+      ),
+  });
 }
 
 /** Log in as a seed user (requires setupDb({ seed: true }) beforehand). */

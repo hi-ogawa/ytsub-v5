@@ -1,8 +1,10 @@
-import { type APIRequestContext, expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { type Grade, Rating, State } from "ts-fsrs";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
-  callApi,
+  rpcTest as test,
+  type TestRpcClient,
+  createRpcClient,
   DEFAULT_TRACK_FIELDS,
   getServerReviewLogs,
   setServerCardState,
@@ -14,8 +16,8 @@ test.beforeAll(async () => {
   await setupDb();
 });
 
-test.beforeEach(async ({ request }) => {
-  await callApi(request, "auth/register", {
+test.beforeEach(async ({ rpc }) => {
+  await rpc.auth.register({
     username: `decks-${uid()}`,
     password: "testpassword",
   });
@@ -23,11 +25,11 @@ test.beforeEach(async ({ request }) => {
 
 /** Import a video with one bookmark per caption row and return the bookmark ids */
 async function importBookmarks(
-  request: APIRequestContext,
+  rpc: TestRpcClient,
   count: number,
 ): Promise<string[]> {
   const ids = Array.from({ length: count }, () => crypto.randomUUID());
-  await callApi(request, "videos/importVideo", {
+  await rpc.videos.importVideo({
     video: { youtubeId: `cards-${uid()}`, title: "V", ...DEFAULT_TRACK_FIELDS },
     captions: ids.map((_, i) => ({
       idx: i,
@@ -43,16 +45,16 @@ async function importBookmarks(
 
 /** Import one card per history of ratings, made a day apart from 10 days ago, and return the card ids */
 async function importCards(
-  request: APIRequestContext,
+  rpc: TestRpcClient,
   {
     deckId,
     dayStart,
     histories,
   }: { deckId: string; dayStart: string; histories: Grade[][] },
 ): Promise<string[]> {
-  const bookmarkIds = await importBookmarks(request, histories.length);
+  const bookmarkIds = await importBookmarks(rpc, histories.length);
   const start = Date.now() - 10 * DAY_MS;
-  const { created } = await callApi(request, "cards/importCards", {
+  const { created } = await rpc.cards.importCards({
     deckId,
     dayStart,
     items: histories.map((ratings, i) => ({
@@ -63,14 +65,14 @@ async function importCards(
       })),
     })),
   });
-  return created.map((card: { id: string }) => card.id);
+  return created.map((card) => card.id);
 }
 
 const SEOUL_DAY_START = new Date("2026-01-15T04:00:00+09:00").toISOString();
 
 /** The days from a card's last review to its due time */
-const getIntervalDays = (card: { due: string; lastReview: string }) =>
-  (Date.parse(card.due) - Date.parse(card.lastReview)) / DAY_MS;
+const getIntervalDays = (card: { due: string; lastReview: string | null }) =>
+  (Date.parse(card.due) - Date.parse(card.lastReview!)) / DAY_MS;
 
 /** A range between two times relative to now, in hours */
 const createRangeFromNow = ({
@@ -85,47 +87,47 @@ const createRangeFromNow = ({
   return { start: toTime(startHours), end: toTime(endHours) };
 };
 
-test("create, list, and delete decks and cards", async ({ request }) => {
+test("create, list, and delete decks and cards", async ({ rpc }) => {
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
-  const deck = await callApi(request, "decks/createDeck", { name: "Korean" });
+  const deck = await rpc.decks.createDeck({ name: "Korean" });
   expect(deck.id).toMatch(/^[0-9a-f-]{36}$/);
-  const other = await callApi(request, "decks/createDeck", { name: "Other" });
+  const other = await rpc.decks.createDeck({ name: "Other" });
 
-  const bookmarkIds = await importBookmarks(request, 3);
-  const created = await callApi(request, "cards/createCards", {
+  const bookmarkIds = await importBookmarks(rpc, 3);
+  const created = await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds: bookmarkIds.slice(0, 2),
   });
-  expect(created.created.map((c: any) => c.bookmarkId)).toEqual(
+  expect(created.created.map((c) => c.bookmarkId)).toEqual(
     bookmarkIds.slice(0, 2),
   );
   expect(created.skipped).toEqual([]);
 
   // A bookmark that already has a card in the deck is skipped
-  const again = await callApi(request, "cards/createCards", {
+  const again = await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds: bookmarkIds.slice(1),
   });
-  expect(again.created.map((c: any) => c.bookmarkId)).toEqual([bookmarkIds[2]]);
+  expect(again.created.map((c) => c.bookmarkId)).toEqual([bookmarkIds[2]]);
   expect(again.skipped).toEqual([bookmarkIds[1]]);
 
   // Bookmarks must belong to the user
   await expect(
-    callApi(request, "cards/createCards", {
+    rpc.cards.createCards({
       deckId: deck.id,
       bookmarkIds: [crypto.randomUUID()],
     }),
-  ).rejects.toThrow("404");
+  ).rejects.toMatchObject({ code: "NOT_FOUND" });
 
-  const { items } = await callApi(request, "cards/listCards", {
+  const { items } = await rpc.cards.listCards({
     deckId: deck.id,
   });
-  expect(items.map((c: any) => c.bookmarkId)).toEqual(bookmarkIds);
+  expect(items.map((c) => c.bookmarkId)).toEqual(bookmarkIds);
   expect(items[0].videoId).toBeGreaterThan(0);
   expect(items[0].youtubeId).toMatch(/^cards-/);
   expect(items[0].state).toBe(State.New);
 
-  const decks = await callApi(request, "decks/listDecks", { dayRange });
+  const decks = await rpc.decks.listDecks({ dayRange });
   expect(decks.items).toEqual([
     {
       id: deck.id,
@@ -139,34 +141,32 @@ test("create, list, and delete decks and cards", async ({ request }) => {
     },
   ]);
 
-  await callApi(request, "cards/deleteCard", {
+  await rpc.cards.deleteCard({
     id: items[0].id,
   });
-  const afterDelete = await callApi(request, "cards/listCards", {
+  const afterDelete = await rpc.cards.listCards({
     deckId: deck.id,
   });
   expect(afterDelete.items).toHaveLength(2);
 
   // Deleting a deck deletes its cards and their review logs
-  await callApi(request, "cards/rateCard", {
+  await rpc.cards.rateCard({
     id: afterDelete.items[0].id,
     rating: Rating.Good,
     dayRange,
   });
-  await callApi(request, "decks/deleteDeck", { id: deck.id });
-  await callApi(request, "decks/deleteDeck", { id: other.id });
-  expect(
-    (await callApi(request, "decks/listDecks", { dayRange })).items,
-  ).toEqual([]);
-  await expect(
-    callApi(request, "cards/listCards", { deckId: deck.id }),
-  ).rejects.toThrow("404");
+  await rpc.decks.deleteDeck({ id: deck.id });
+  await rpc.decks.deleteDeck({ id: other.id });
+  expect((await rpc.decks.listDecks({ dayRange })).items).toEqual([]);
+  await expect(rpc.cards.listCards({ deckId: deck.id })).rejects.toMatchObject({
+    code: "NOT_FOUND",
+  });
 });
 
-test("import cards with their review history", async ({ request }) => {
-  const deck = await callApi(request, "decks/createDeck", { name: "Import" });
-  const [reviewed, first, second, existing] = await importBookmarks(request, 4);
-  await callApi(request, "cards/createCards", {
+test("import cards with their review history", async ({ rpc }) => {
+  const deck = await rpc.decks.createDeck({ name: "Import" });
+  const [reviewed, first, second, existing] = await importBookmarks(rpc, 4);
+  await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds: [existing],
   });
@@ -175,7 +175,7 @@ test("import cards with their review history", async ({ request }) => {
   const at = (minutes: number) =>
     new Date(start + minutes * MINUTE_MS).toISOString();
   const day = 24 * 60;
-  const result = await callApi(request, "cards/importCards", {
+  const result = await rpc.cards.importCards({
     deckId: deck.id,
     dayStart: SEOUL_DAY_START,
     items: [
@@ -197,7 +197,7 @@ test("import cards with their review history", async ({ request }) => {
       },
     ],
   });
-  expect(result.created.map((c: any) => c.bookmarkId)).toEqual([
+  expect(result.created.map((c) => c.bookmarkId)).toEqual([
     first,
     reviewed,
     second,
@@ -205,16 +205,16 @@ test("import cards with their review history", async ({ request }) => {
   expect(result.skipped).toEqual([existing]);
 
   // New cards keep the input order
-  const { items } = await callApi(request, "cards/listCards", {
+  const { items } = await rpc.cards.listCards({
     deckId: deck.id,
   });
-  expect(items.map((c: any) => c.bookmarkId)).toEqual([
+  expect(items.map((c) => c.bookmarkId)).toEqual([
     existing,
     first,
     reviewed,
     second,
   ]);
-  expect(items.map((c: any) => c.state)).toEqual([
+  expect(items.map((c) => c.state)).toEqual([
     State.New,
     State.New,
     State.Relearning,
@@ -272,39 +272,39 @@ test("import cards with their review history", async ({ request }) => {
 });
 
 test("import more cards and reviews than one statement's variables hold", async ({
-  request,
+  rpc,
 }) => {
-  const deck = await callApi(request, "decks/createDeck", { name: "Large" });
-  const bookmarkIds = await importBookmarks(request, 30);
+  const deck = await rpc.decks.createDeck({ name: "Large" });
+  const bookmarkIds = await importBookmarks(rpc, 30);
   const start = Date.parse("2026-11-17T10:00:00.000Z");
   const reviews = Array.from({ length: 10 }, (_, i) => ({
     rating: Rating.Good,
     reviewedAt: new Date(start + i * MINUTE_MS).toISOString(),
   }));
-  const result = await callApi(request, "cards/importCards", {
+  const result = await rpc.cards.importCards({
     deckId: deck.id,
     dayStart: SEOUL_DAY_START,
     items: bookmarkIds.map((bookmarkId) => ({ bookmarkId, reviews })),
   });
   expect(result.created).toHaveLength(30);
-  const { items } = await callApi(request, "cards/listCards", {
+  const { items } = await rpc.cards.listCards({
     deckId: deck.id,
   });
   expect(items).toHaveLength(30);
-  expect(items.every((c: any) => c.reps === 10)).toBe(true);
+  expect(items.every((c) => c.reps === 10)).toBe(true);
 });
 
 test("imported reviews count days from the user's day start", async ({
-  request,
+  rpc,
 }) => {
-  const deck = await callApi(request, "decks/createDeck", { name: "Seoul" });
-  const [sameDay, nextDay] = await importBookmarks(request, 2);
+  const deck = await rpc.decks.createDeck({ name: "Seoul" });
+  const [sameDay, nextDay] = await importBookmarks(rpc, 2);
   const toReviews = (times: string[]) =>
     times.map((reviewedAt) => ({
       rating: Rating.Good,
       reviewedAt: new Date(reviewedAt).toISOString(),
     }));
-  await callApi(request, "cards/importCards", {
+  await rpc.cards.importCards({
     deckId: deck.id,
     dayStart: SEOUL_DAY_START,
     items: [
@@ -326,7 +326,7 @@ test("imported reviews count days from the user's day start", async ({
       },
     ],
   });
-  const { items } = await callApi(request, "cards/listCards", {
+  const { items } = await rpc.cards.listCards({
     deckId: deck.id,
   });
   expect(getIntervalDays(items[0])).toBe(2);
@@ -334,12 +334,12 @@ test("imported reviews count days from the user's day start", async ({
   expect(getIntervalDays(items[1])).toBeGreaterThanOrEqual(5);
 });
 
-test("a review counts days from the user's day start", async ({ request }) => {
-  const deck = await callApi(request, "decks/createDeck", { name: "Today" });
-  const bookmarkIds = await importBookmarks(request, 2);
+test("a review counts days from the user's day start", async ({ rpc }) => {
+  const deck = await rpc.decks.createDeck({ name: "Today" });
+  const bookmarkIds = await importBookmarks(rpc, 2);
   // Both cards were rated Good half an hour ago, and only the day differs
   const reviewedAt = new Date(Date.now() - 30 * MINUTE_MS).toISOString();
-  const { created } = await callApi(request, "cards/importCards", {
+  const { created } = await rpc.cards.importCards({
     deckId: deck.id,
     dayStart: createRangeFromNow({ startHours: -1, endHours: 23 }).start,
     items: bookmarkIds.map((bookmarkId) => ({
@@ -347,18 +347,18 @@ test("a review counts days from the user's day start", async ({ request }) => {
       reviews: [{ rating: Rating.Good, reviewedAt }],
     })),
   });
-  await callApi(request, "cards/rateCard", {
+  await rpc.cards.rateCard({
     id: created[0].id,
     rating: Rating.Good,
     dayRange: createRangeFromNow({ startHours: -1, endHours: 23 }),
   });
   // A day that started a quarter of an hour ago, after the first review
-  await callApi(request, "cards/rateCard", {
+  await rpc.cards.rateCard({
     id: created[1].id,
     rating: Rating.Good,
     dayRange: createRangeFromNow({ startHours: -0.25, endHours: 23.75 }),
   });
-  const { items } = await callApi(request, "cards/listCards", {
+  const { items } = await rpc.cards.listCards({
     deckId: deck.id,
   });
   expect(getIntervalDays(items[0])).toBe(2);
@@ -366,12 +366,10 @@ test("a review counts days from the user's day start", async ({ request }) => {
   expect(getIntervalDays(items[1])).toBeGreaterThanOrEqual(5);
 });
 
-test("get and update deck options", async ({ request }) => {
+test("get and update deck options", async ({ rpc }) => {
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
-  const deck = await callApi(request, "decks/createDeck", { name: "Korean" });
-  expect(
-    await callApi(request, "decks/getDeck", { id: deck.id, dayRange }),
-  ).toEqual({
+  const deck = await rpc.decks.createDeck({ name: "Korean" });
+  expect(await rpc.decks.getDeck({ id: deck.id, dayRange })).toEqual({
     id: deck.id,
     name: "Korean",
     counts: { new: 0, learning: 0, review: 0 },
@@ -385,14 +383,12 @@ test("get and update deck options", async ({ request }) => {
   });
 
   // Each field is optional, and the others keep their values
-  await callApi(request, "decks/updateDeck", { id: deck.id, name: "한국어" });
-  await callApi(request, "decks/updateDeck", {
+  await rpc.decks.updateDeck({ id: deck.id, name: "한국어" });
+  await rpc.decks.updateDeck({
     id: deck.id,
     options: { newPerDay: 1, learningSteps: ["5m"] },
   });
-  expect(
-    await callApi(request, "decks/getDeck", { id: deck.id, dayRange }),
-  ).toEqual({
+  expect(await rpc.decks.getDeck({ id: deck.id, dayRange })).toEqual({
     id: deck.id,
     name: "한국어",
     counts: { new: 0, learning: 0, review: 0 },
@@ -406,19 +402,19 @@ test("get and update deck options", async ({ request }) => {
   });
 
   await expect(
-    callApi(request, "decks/updateDeck", {
+    rpc.decks.updateDeck({
       id: deck.id,
       options: { learningSteps: ["5 minutes"] },
     }),
-  ).rejects.toThrow("400");
+  ).rejects.toMatchObject({ code: "BAD_REQUEST" });
 
   // The new card limit applies to the queue
-  const bookmarkIds = await importBookmarks(request, 2);
-  await callApi(request, "cards/createCards", {
+  const bookmarkIds = await importBookmarks(rpc, 2);
+  await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds,
   });
-  const queue = await callApi(request, "cards/getStudyQueue", {
+  const queue = await rpc.cards.getStudyQueue({
     deckId: deck.id,
     dayRange: createRangeFromNow({ startHours: -1, endHours: 23 }),
   });
@@ -426,44 +422,44 @@ test("get and update deck options", async ({ request }) => {
 });
 
 test("a card rated Again comes back within the learn-ahead limit", async ({
-  request,
+  rpc,
 }) => {
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
-  const deck = await callApi(request, "decks/createDeck", { name: "Again" });
-  const [bookmarkId] = await importBookmarks(request, 1);
+  const deck = await rpc.decks.createDeck({ name: "Again" });
+  const [bookmarkId] = await importBookmarks(rpc, 1);
   const {
     created: [{ id: cardId }],
-  } = await callApi(request, "cards/createCards", {
+  } = await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds: [bookmarkId],
   });
 
-  const queue = await callApi(request, "cards/getStudyQueue", {
+  const queue = await rpc.cards.getStudyQueue({
     deckId: deck.id,
     dayRange,
   });
-  expect(queue.card.id).toBe(cardId);
-  expect(queue.card.bookmarkId).toBe(bookmarkId);
+  expect(queue.card!.id).toBe(cardId);
+  expect(queue.card!.bookmarkId).toBe(bookmarkId);
   expect(queue.counts).toEqual({ new: 1, learning: 0, review: 0 });
 
   const review = (rating: Grade) =>
-    callApi(request, "cards/rateCard", { id: cardId, rating, dayRange });
+    rpc.cards.rateCard({ id: cardId, rating, dayRange });
 
   // Again schedules the 1 minute step, and Good the 10 minute step, both
   // within the 20 minute learn-ahead limit, so the card comes back.
   const afterAgain = await review(Rating.Again);
-  expect(afterAgain.card.id).toBe(cardId);
-  expect(afterAgain.card.state).toBe(State.Learning);
+  expect(afterAgain.card!.id).toBe(cardId);
+  expect(afterAgain.card!.state).toBe(State.Learning);
   expect(afterAgain.counts).toEqual({ new: 0, learning: 1, review: 0 });
   const afterGood = await review(Rating.Good);
-  expect(afterGood.card.id).toBe(cardId);
+  expect(afterGood.card!.id).toBe(cardId);
   expect(afterGood.counts).toEqual({ new: 0, learning: 1, review: 0 });
 
   // Good on the last step graduates the card to a review due in a day
   const graduated = await review(Rating.Good);
   expect(graduated.card).toBeUndefined();
   expect(graduated.counts).toEqual({ new: 0, learning: 0, review: 0 });
-  const { items } = await callApi(request, "cards/listCards", {
+  const { items } = await rpc.cards.listCards({
     deckId: deck.id,
   });
   expect(items[0].state).toBe(State.Review);
@@ -499,32 +495,31 @@ const UNDO_CASES = [
 ];
 
 for (const { name, history, state, rating } of UNDO_CASES) {
-  test(`undo restores ${name}`, async ({ request }) => {
+  test(`undo restores ${name}`, async ({ rpc }) => {
     const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
-    const deck = await callApi(request, "decks/createDeck", { name: "Undo" });
-    const [cardId] = await importCards(request, {
+    const deck = await rpc.decks.createDeck({ name: "Undo" });
+    const [cardId] = await importCards(rpc, {
       deckId: deck.id,
       dayStart: dayRange.start,
       histories: [history],
     });
     const getState = async () => ({
-      cards: (await callApi(request, "cards/listCards", { deckId: deck.id }))
-        .items,
+      cards: (await rpc.cards.listCards({ deckId: deck.id })).items,
       logs: await getServerReviewLogs(cardId),
     });
     const before = await getState();
     expect(before.cards[0].state).toBe(state);
-    const queue = await callApi(request, "cards/getStudyQueue", {
+    const queue = await rpc.cards.getStudyQueue({
       deckId: deck.id,
       dayRange,
     });
 
-    await callApi(request, "cards/rateCard", {
+    await rpc.cards.rateCard({
       id: cardId,
       rating,
       dayRange,
     });
-    const undone = await callApi(request, "cards/undoRating", {
+    const undone = await rpc.cards.undoRating({
       id: cardId,
       dayRange,
     });
@@ -538,47 +533,45 @@ for (const { name, history, state, rating } of UNDO_CASES) {
 }
 
 test("undo returns the undone card, not the queue's next one", async ({
-  request,
+  rpc,
 }) => {
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
-  const deck = await callApi(request, "decks/createDeck", { name: "Undo" });
-  const [reviewCardId, newCardId] = await importCards(request, {
+  const deck = await rpc.decks.createDeck({ name: "Undo" });
+  const [reviewCardId, newCardId] = await importCards(rpc, {
     deckId: deck.id,
     dayStart: dayRange.start,
     histories: [[Rating.Good, Rating.Good], []],
   });
 
-  await callApi(request, "cards/rateCard", {
+  await rpc.cards.rateCard({
     id: reviewCardId,
     rating: Rating.Good,
     dayRange,
   });
-  const undone = await callApi(request, "cards/undoRating", {
+  const undone = await rpc.cards.undoRating({
     id: reviewCardId,
     dayRange,
   });
-  const queue = await callApi(request, "cards/getStudyQueue", {
+  const queue = await rpc.cards.getStudyQueue({
     deckId: deck.id,
     dayRange,
   });
 
   // New cards come before reviews
-  expect(queue.card.id).toBe(newCardId);
-  expect(undone.card.id).toBe(reviewCardId);
+  expect(queue.card!.id).toBe(newCardId);
+  expect(undone.card!.id).toBe(reviewCardId);
   expect(undone.counts).toEqual(queue.counts);
 });
 
-test("cards whose bookmark is deleted leave the queue", async ({ request }) => {
+test("cards whose bookmark is deleted leave the queue", async ({ rpc }) => {
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
-  const deck = await callApi(request, "decks/createDeck", { name: "Deleted" });
-  const bookmarkIds = await importBookmarks(request, 5);
-  const { created } = await callApi(request, "cards/createCards", {
+  const deck = await rpc.decks.createDeck({ name: "Deleted" });
+  const bookmarkIds = await importBookmarks(rpc, 5);
+  const { created } = await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds,
   });
-  const [learning, relearning, review, , kept] = created.map(
-    (card: { id: string }) => card.id,
-  );
+  const [learning, relearning, review, , kept] = created.map((card) => card.id);
   // The cards to delete are due before the kept one, so each would come first
   const hourAgo = new Date(Date.now() - HOUR_MS).toISOString();
   const minuteAgo = new Date(Date.now() - MINUTE_MS).toISOString();
@@ -590,23 +583,23 @@ test("cards whose bookmark is deleted leave the queue", async ({ request }) => {
   await setServerCardState(review, { state: State.Review, due: hourAgo });
   await setServerCardState(kept, { state: State.Review, due: minuteAgo });
   for (const bookmarkId of bookmarkIds.slice(0, 4)) {
-    await callApi(request, "bookmarks/deleteBookmark", { id: bookmarkId });
+    await rpc.bookmarks.deleteBookmark({ id: bookmarkId });
   }
 
-  const queue = await callApi(request, "cards/getStudyQueue", {
+  const queue = await rpc.cards.getStudyQueue({
     deckId: deck.id,
     dayRange,
   });
-  expect(queue.card.id).toBe(kept);
+  expect(queue.card!.id).toBe(kept);
   expect(queue.counts).toEqual({ new: 0, learning: 0, review: 1 });
 });
 
 test("reviews due today come shuffled, after overdue ones, in an order that holds through the day", async ({
-  request,
+  rpc,
 }) => {
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
-  const deck = await callApi(request, "decks/createDeck", { name: "Shuffle" });
-  const cardIds = await importCards(request, {
+  const deck = await rpc.decks.createDeck({ name: "Shuffle" });
+  const cardIds = await importCards(rpc, {
     deckId: deck.id,
     dayStart: dayRange.start,
     histories: Array.from({ length: 11 }, () => [Rating.Good, Rating.Good]),
@@ -626,16 +619,16 @@ test("reviews due today come shuffled, after overdue ones, in an order that hold
     due: new Date(Date.now() - 30 * HOUR_MS).toISOString(),
   });
   const getStudyQueue = () =>
-    callApi(request, "cards/getStudyQueue", { deckId: deck.id, dayRange });
+    rpc.cards.getStudyQueue({ deckId: deck.id, dayRange });
 
   let queue = await getStudyQueue();
   expect(queue.counts).toEqual({ new: 0, learning: 0, review: 11 });
   const order: string[] = [];
   while (queue.card) {
-    expect((await getStudyQueue()).card.id).toBe(queue.card.id);
+    expect((await getStudyQueue()).card!.id).toBe(queue.card.id);
     order.push(queue.card.id);
     // Good puts the card off past today
-    queue = await callApi(request, "cards/rateCard", {
+    queue = await rpc.cards.rateCard({
       id: queue.card.id,
       rating: Rating.Good,
       dayRange,
@@ -646,60 +639,58 @@ test("reviews due today come shuffled, after overdue ones, in an order that hold
   expect(order.slice(1)).not.toEqual(today);
 });
 
-test("undo of a card without reviews isn't found", async ({ request }) => {
+test("undo of a card without reviews isn't found", async ({ rpc }) => {
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
-  const deck = await callApi(request, "decks/createDeck", { name: "Undo" });
-  const [cardId] = await importCards(request, {
+  const deck = await rpc.decks.createDeck({ name: "Undo" });
+  const [cardId] = await importCards(rpc, {
     deckId: deck.id,
     dayStart: dayRange.start,
     histories: [[]],
   });
   await expect(
-    callApi(request, "cards/undoRating", { id: cardId, dayRange }),
-  ).rejects.toThrow("404");
+    rpc.cards.undoRating({ id: cardId, dayRange }),
+  ).rejects.toMatchObject({ code: "NOT_FOUND" });
 });
 
-test("the queue's intervals are what each rating applies", async ({
-  request,
-}) => {
+test("the queue's intervals are what each rating applies", async ({ rpc }) => {
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   // On a new card, Easy gives an interval that fuzz moves, and the others
   // follow the deck's steps
   for (const rating of [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy]) {
-    const deck = await callApi(request, "decks/createDeck", {
+    const deck = await rpc.decks.createDeck({
       name: `Rating ${rating}`,
     });
-    await callApi(request, "cards/createCards", {
+    await rpc.cards.createCards({
       deckId: deck.id,
-      bookmarkIds: await importBookmarks(request, 1),
+      bookmarkIds: await importBookmarks(rpc, 1),
     });
-    const { card } = await callApi(request, "cards/getStudyQueue", {
+    const { card } = await rpc.cards.getStudyQueue({
       deckId: deck.id,
       dayRange,
     });
-    await callApi(request, "cards/rateCard", {
-      id: card.id,
+    await rpc.cards.rateCard({
+      id: card!.id,
       rating,
       dayRange,
     });
-    const { items } = await callApi(request, "cards/listCards", {
+    const { items } = await rpc.cards.listCards({
       deckId: deck.id,
     });
-    expect(card.intervals[rating]).toBe(
-      Date.parse(items[0].due) - Date.parse(items[0].lastReview),
+    expect(card!.intervals[rating]).toBe(
+      Date.parse(items[0].due) - Date.parse(items[0].lastReview!),
     );
   }
 });
 
-test("counts follow the client's day", async ({ request }) => {
-  const deck = await callApi(request, "decks/createDeck", { name: "Day" });
-  const bookmarkIds = await importBookmarks(request, 25);
-  const { created } = await callApi(request, "cards/createCards", {
+test("counts follow the client's day", async ({ rpc }) => {
+  const deck = await rpc.decks.createDeck({ name: "Day" });
+  const bookmarkIds = await importBookmarks(rpc, 25);
+  const { created } = await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds,
   });
   const getCounts = async (dayRange: { start: string; end: string }) => {
-    const queue = await callApi(request, "cards/getStudyQueue", {
+    const queue = await rpc.cards.getStudyQueue({
       deckId: deck.id,
       dayRange,
     });
@@ -712,7 +703,7 @@ test("counts follow the client's day", async ({ request }) => {
 
   // Start one card and graduate it to a review due in a day
   for (const rating of [Rating.Again, Rating.Good, Rating.Good]) {
-    await callApi(request, "cards/rateCard", {
+    await rpc.cards.rateCard({
       id: created[0].id,
       rating,
       dayRange: today,
@@ -723,13 +714,13 @@ test("counts follow the client's day", async ({ request }) => {
   // In a day that starts after these reviews, the started card no longer
   // counts against the new card limit, and its review falls due before the
   // day ends
-  const tomorrow = await callApi(request, "cards/getStudyQueue", {
+  const tomorrow = await rpc.cards.getStudyQueue({
     deckId: deck.id,
     dayRange: createRangeFromNow({ startHours: 1, endHours: 25 }),
   });
   expect(tomorrow.counts).toEqual({ new: 20, learning: 0, review: 1 });
   // New cards come before reviews
-  expect(tomorrow.card.state).toBe(State.New);
+  expect(tomorrow.card!.state).toBe(State.New);
   // A day the client ends earlier, such as one shortened by daylight saving,
   // ends before the review is due
   expect(
@@ -741,10 +732,10 @@ test("counts follow the client's day", async ({ request }) => {
   });
 });
 
-test("card stats count cards by state and due day", async ({ request }) => {
-  const deck = await callApi(request, "decks/createDeck", { name: "Stats" });
-  const ids = await importBookmarks(request, 8);
-  const cards = await callApi(request, "cards/createCards", {
+test("card stats count cards by state and due day", async ({ rpc }) => {
+  const deck = await rpc.decks.createDeck({ name: "Stats" });
+  const ids = await importBookmarks(rpc, 8);
+  const cards = await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds: ids,
   });
@@ -767,7 +758,7 @@ test("card stats count cards by state and due day", async ({ request }) => {
     });
   }
 
-  const stats = await callApi(request, "decks/getStats", {
+  const stats = await rpc.decks.getStats({
     id: deck.id,
     dayRange,
   });
@@ -778,10 +769,10 @@ test("card stats count cards by state and due day", async ({ request }) => {
 });
 
 test("review stats count reviews by day and state, with retention", async ({
-  request,
+  rpc,
 }) => {
-  const deck = await callApi(request, "decks/createDeck", { name: "Stats" });
-  const [bookmarkId] = await importBookmarks(request, 1);
+  const deck = await rpc.decks.createDeck({ name: "Stats" });
+  const [bookmarkId] = await importBookmarks(rpc, 1);
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   const start = Date.parse(dayRange.start);
   // One card, whose state before each review follows from the ones before it
@@ -795,7 +786,7 @@ test("review stats count reviews by day and state, with retention", async ({
     { rating: Rating.Hard, time: start - MINUTE_MS },
     { rating: Rating.Good, time: start + MINUTE_MS },
   ];
-  await callApi(request, "cards/importCards", {
+  await rpc.cards.importCards({
     deckId: deck.id,
     dayStart: dayRange.start,
     items: [
@@ -809,18 +800,18 @@ test("review stats count reviews by day and state, with retention", async ({
     ],
   });
   // A new card started today
-  const [newBookmarkId] = await importBookmarks(request, 1);
-  const { created } = await callApi(request, "cards/createCards", {
+  const [newBookmarkId] = await importBookmarks(rpc, 1);
+  const { created } = await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds: [newBookmarkId],
   });
-  await callApi(request, "cards/rateCard", {
+  await rpc.cards.rateCard({
     id: created[0].id,
     rating: Rating.Again,
     dayRange,
   });
 
-  const stats = await callApi(request, "decks/getStats", {
+  const stats = await rpc.decks.getStats({
     id: deck.id,
     dayRange,
   });
@@ -839,72 +830,73 @@ test("review stats count reviews by day and state, with retention", async ({
 });
 
 test("a card isn't listed with another user's video when its bookmark id comes back", async ({
-  request,
+  rpc,
   playwright,
 }) => {
-  const deck = await callApi(request, "decks/createDeck", { name: "Mine" });
-  const [bookmarkId] = await importBookmarks(request, 1);
-  await callApi(request, "cards/createCards", {
+  const deck = await rpc.decks.createDeck({ name: "Mine" });
+  const [bookmarkId] = await importBookmarks(rpc, 1);
+  await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds: [bookmarkId],
   });
-  await callApi(request, "bookmarks/deleteBookmark", { id: bookmarkId });
+  await rpc.bookmarks.deleteBookmark({ id: bookmarkId });
 
   // Bookmark ids are global, so another user can create one with the same id
   const otherRequest = await playwright.request.newContext({
     baseURL: test.info().project.use.baseURL,
   });
-  await callApi(otherRequest, "auth/register", {
+  const otherRpc = createRpcClient(otherRequest);
+  await otherRpc.auth.register({
     username: `decks-other-${uid()}`,
     password: "testpassword",
   });
-  const otherVideo = await callApi(otherRequest, "videos/createVideo", {
+  const otherVideo = await otherRpc.videos.createVideo({
     youtubeId: `other-${uid()}`,
     title: "Theirs",
     ...DEFAULT_TRACK_FIELDS,
   });
-  await callApi(otherRequest, "bookmarks/createBookmarks", {
+  await otherRpc.bookmarks.createBookmarks({
     bookmarks: [{ id: bookmarkId, videoId: otherVideo.id, text: "단어" }],
   });
   await otherRequest.dispose();
 
-  const { items } = await callApi(request, "cards/listCards", {
+  const { items } = await rpc.cards.listCards({
     deckId: deck.id,
   });
   expect(items).toEqual([]);
 });
 
 test("Again keeps a card learning after the deck's steps get shorter", async ({
-  request,
+  rpc,
 }) => {
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
-  const deck = await callApi(request, "decks/createDeck", { name: "Steps" });
-  const [bookmarkId] = await importBookmarks(request, 1);
+  const deck = await rpc.decks.createDeck({ name: "Steps" });
+  const [bookmarkId] = await importBookmarks(rpc, 1);
   const {
     created: [{ id: cardId }],
-  } = await callApi(request, "cards/createCards", {
+  } = await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds: [bookmarkId],
   });
   // Again then Good leaves the card on the second of the default two steps
   for (const rating of [Rating.Again, Rating.Good]) {
-    await callApi(request, "cards/rateCard", {
+    await rpc.cards.rateCard({
       id: cardId,
       rating,
       dayRange,
     });
   }
-  await callApi(request, "decks/updateDeck", {
+  await rpc.decks.updateDeck({
     id: deck.id,
     options: { learningSteps: ["1m"] },
   });
 
-  await callApi(request, "cards/rateCard", {
+  await rpc.cards.rateCard({
     id: cardId,
     rating: Rating.Again,
     dayRange,
   });
-  const { items } = await callApi(request, "cards/listCards", {
+  const { items } = await rpc.cards.listCards({
     deckId: deck.id,
   });
   expect(items[0].state).toBe(State.Learning);

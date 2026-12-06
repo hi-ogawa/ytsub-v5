@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import { getTodayRange } from "../src/lib/scheduling.ts";
 import {
-  callApi,
+  createRpcClient,
   expectStudyCounts,
   login,
   setServerCardState,
@@ -17,6 +17,7 @@ test.beforeAll(async () => {
 });
 
 test("create, edit, and delete a deck", async ({ page }) => {
+  const rpc = createRpcClient(page.request);
   await login(page);
   await page.goto("/decks");
   await expect(page.getByText("No decks yet")).toBeVisible();
@@ -31,14 +32,14 @@ test("create, edit, and delete a deck", async ({ page }) => {
 
   // Two new cards, so that a limit of one shows in the deck list's counts
   const deckId = new URL(page.url()).pathname.split("/").at(-1)!;
-  const videos = await callApi(page.request, "videos/listVideos", {});
-  const bookmarks = await callApi(page.request, "bookmarks/listBookmarks", {
+  const videos = await rpc.videos.listVideos({});
+  const bookmarks = await rpc.bookmarks.listBookmarks({
     videoId: videos.items[0].id,
     limit: 2,
   });
-  await callApi(page.request, "cards/createCards", {
+  await rpc.cards.createCards({
     deckId,
-    bookmarkIds: bookmarks.items.map((item: { id: string }) => item.id),
+    bookmarkIds: bookmarks.items.map((item) => item.id),
   });
 
   await page.getByRole("button", { name: "Edit deck" }).click();
@@ -76,18 +77,19 @@ test("create, edit, and delete a deck", async ({ page }) => {
 });
 
 test("open a deck's stats", async ({ page }) => {
+  const rpc = createRpcClient(page.request);
   await login(page);
-  const deck = await callApi(page.request, "decks/createDeck", {
+  const deck = await rpc.decks.createDeck({
     name: "Korean",
   });
-  const videos = await callApi(page.request, "videos/listVideos", {});
-  const bookmarks = await callApi(page.request, "bookmarks/listBookmarks", {
+  const videos = await rpc.videos.listVideos({});
+  const bookmarks = await rpc.bookmarks.listBookmarks({
     videoId: videos.items[0].id,
     limit: 3,
   });
-  const cards = await callApi(page.request, "cards/createCards", {
+  const cards = await rpc.cards.createCards({
     deckId: deck.id,
-    bookmarkIds: bookmarks.items.map((item: { id: string }) => item.id),
+    bookmarkIds: bookmarks.items.map((item) => item.id),
   });
   // Reviews of the first card while it's new and then twice in review, which
   // leave it overdue, so it counts as today
@@ -97,7 +99,7 @@ test("open a deck's stats", async ({ page }) => {
     { rating: Rating.Again, state: State.Review },
   ]) {
     await setServerCardState(cards.created[0].id, { state, due: OVERDUE });
-    await callApi(page.request, "cards/rateCard", {
+    await rpc.cards.rateCard({
       id: cards.created[0].id,
       rating,
       dayRange: getTodayRange(),
