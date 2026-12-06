@@ -24,6 +24,7 @@ import { FSRS6_DEFAULT_WEIGHTS, FSRS6Model } from "ts-fsrs/models/fsrs-6";
 import type {
   DayRange,
   RatingIntervals,
+  ReviewCardOrder,
   StudyCounts,
 } from "../../lib/scheduling.ts";
 import { count24HourDays, MINUTE_MS } from "../../utils/date.ts";
@@ -218,7 +219,11 @@ export async function getStudyQueue({
       : counts.new > 0
         ? newCard
         : counts.review > 0
-          ? pickReviewCard({ cards: reviewCards, dayStart: dayRange.start })
+          ? pickReviewCard({
+              cards: reviewCards,
+              order: deck.reviewCardOrder,
+              dayStart: dayRange.start,
+            })
           : // With nothing else left, learn ahead
             learningCard;
   return {
@@ -229,26 +234,33 @@ export async function getStudyQueue({
   };
 }
 
-/**
- * The first of the review cards by due day, then by a hash of the day and the
- * card, which shuffles the cards due on the same day as Anki's default review
- * order does. Cards learned together otherwise come back together in the order
- * they were learned. The hash keeps the order the same through the day, and a
- * reviewed card moves to a later day without disturbing the others.
- */
+/** The first of the review cards, which come sorted by due time, in the deck's review order */
 function pickReviewCard({
   cards,
+  order,
   dayStart,
 }: {
   cards: CardWithVideo[];
+  order: ReviewCardOrder;
   dayStart: Date;
 }) {
-  const sortable = cards.map((card) => ({
-    card,
-    day: count24HourDays({ from: dayStart, to: new Date(card.due) }),
-    hash: hashString(`${dayStart.toISOString()}:${card.id}`),
-  }));
-  return sortable.sort((a, b) => a.day - b.day || a.hash - b.hash)[0]?.card;
+  switch (order) {
+    case "due": {
+      return cards[0];
+    }
+    case "dueDayRandom": {
+      // By due day, then by a hash of the day and the card, which shuffles the
+      // cards due on the same day as Anki's default review order does. The
+      // hash keeps the order the same through the day, and a reviewed card
+      // moves to a later day without disturbing the others.
+      const sortable = cards.map((card) => ({
+        card,
+        day: count24HourDays({ from: dayStart, to: new Date(card.due) }),
+        hash: hashString(`${dayStart.toISOString()}:${card.id}`),
+      }));
+      return sortable.sort((a, b) => a.day - b.day || a.hash - b.hash)[0]?.card;
+    }
+  }
 }
 
 /** Add how long each rating made at `now` would put the card off */

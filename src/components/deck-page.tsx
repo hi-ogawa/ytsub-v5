@@ -7,6 +7,7 @@ import {
   type DeckSource,
   formatRetentionPercent,
   formatLearningSteps,
+  REVIEW_CARD_ORDER_LABELS,
 } from "../lib/scheduling.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
 import { DeckForm } from "./deck-form.tsx";
@@ -128,9 +129,13 @@ function DeckOptionsView({ options }: { options: DeckOptions }) {
       label: "Relearning steps",
       value: formatLearningSteps(options.relearningSteps) || "None",
     },
+    {
+      label: "Review order",
+      value: REVIEW_CARD_ORDER_LABELS[options.reviewCardOrder],
+    },
   ];
   return (
-    <dl className="grid flex-1 grid-cols-3 gap-x-3 gap-y-2 text-sm sm:grid-cols-5">
+    <dl className="grid flex-1 grid-cols-3 gap-x-3 gap-y-2 text-sm">
       {items.map((item) => (
         <div key={item.label}>
           <dt className="text-xs text-muted-foreground">{item.label}</dt>
