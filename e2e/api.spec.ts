@@ -1,6 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
-  createApiClient,
+  apiTest as test,
   DEFAULT_TRACK_FIELDS,
   setupDb,
   uid,
@@ -10,8 +10,7 @@ test.beforeAll(async () => {
   await setupDb();
 });
 
-test.beforeEach(async ({ request }) => {
-  const api = createApiClient(request);
+test.beforeEach(async ({ api }) => {
   await api.auth.register({
     username: `api-${uid()}`,
     password: "testpassword",
@@ -19,8 +18,7 @@ test.beforeEach(async ({ request }) => {
 });
 
 test.describe("videos API", () => {
-  test("create, list, and get video", async ({ request }) => {
-    const api = createApiClient(request);
+  test("create, list, and get video", async ({ api }) => {
     const youtubeId = `test-${uid()}`;
     const video = await api.videos.createVideo({
       youtubeId,
@@ -46,8 +44,7 @@ test.describe("videos API", () => {
     expect(got.captionCount).toBe(0);
   });
 
-  test("upsert video on youtube_id conflict", async ({ request }) => {
-    const api = createApiClient(request);
+  test("upsert video on youtube_id conflict", async ({ api }) => {
     const youtubeId = `upsert-${uid()}`;
     await api.videos.createVideo({
       youtubeId,
@@ -64,8 +61,7 @@ test.describe("videos API", () => {
     expect(video.title).toBe("Updated");
   });
 
-  test("delete video cascades captions", async ({ request }) => {
-    const api = createApiClient(request);
+  test("delete video cascades captions", async ({ api }) => {
     const youtubeId = `delete-${uid()}`;
     const video = await api.videos.createVideo({
       youtubeId,
@@ -92,8 +88,7 @@ test.describe("videos API", () => {
     });
   });
 
-  test("create captions for a video", async ({ request }) => {
-    const api = createApiClient(request);
+  test("create captions for a video", async ({ api }) => {
     const youtubeId = `caption-${uid()}`;
     const video = await api.videos.createVideo({
       youtubeId,
@@ -116,8 +111,7 @@ test.describe("videos API", () => {
     expect(got.captionCount).toBe(2);
   });
 
-  test("update one caption row", async ({ request }) => {
-    const api = createApiClient(request);
+  test("update one caption row", async ({ api }) => {
     const { videoId } = await api.videos.importVideo({
       video: {
         youtubeId: `update-cap-${uid()}`,
@@ -154,9 +148,8 @@ test.describe("videos API", () => {
 
 test.describe("importVideo API", () => {
   test("imports video, captions, and bookmarks in one call", async ({
-    request,
+    api,
   }) => {
-    const api = createApiClient(request);
     const youtubeId = `import-${uid()}`;
     const result = await api.videos.importVideo({
       video: {
@@ -204,9 +197,8 @@ test.describe("importVideo API", () => {
   });
 
   test("imports large caption set (300+) without hitting SQL variable limit", async ({
-    request,
+    api,
   }) => {
-    const api = createApiClient(request);
     const youtubeId = `large-${uid()}`;
     const captionCount = 350;
     const captions = Array.from({ length: captionCount }, (_, i) => ({
@@ -229,9 +221,8 @@ test.describe("importVideo API", () => {
   });
 
   test("imports large bookmark set (50+) without hitting SQL variable limit", async ({
-    request,
+    api,
   }) => {
-    const api = createApiClient(request);
     const youtubeId = `large-bm-${uid()}`;
     const bookmarkCount = 50;
     const captions = Array.from({ length: bookmarkCount }, (_, i) => ({
@@ -269,8 +260,7 @@ test.describe("importVideo API", () => {
     expect(bookmarkList.total).toBe(bookmarkCount);
   });
 
-  test("re-import replaces captions and bookmarks", async ({ request }) => {
-    const api = createApiClient(request);
+  test("re-import replaces captions and bookmarks", async ({ api }) => {
     const youtubeId = `reimport-${uid()}`;
     // First import
     const firstImport = await api.videos.importVideo({
@@ -307,9 +297,8 @@ test.describe("importVideo API", () => {
   });
 
   test("re-import keeps unchanged caption rows and rewrites changed ones", async ({
-    request,
+    api,
   }) => {
-    const api = createApiClient(request);
     const youtubeId = `keep-captions-${uid()}`;
     const video = { youtubeId, title: "V", ...DEFAULT_TRACK_FIELDS };
     const captions = [
@@ -373,9 +362,8 @@ test.describe("importVideo API", () => {
   });
 
   test("bookmark ids stay the same across push, pull, and push", async ({
-    request,
+    api,
   }) => {
-    const api = createApiClient(request);
     const youtubeId = `bookmark-ids-${uid()}`;
     const video = { youtubeId, title: "V", ...DEFAULT_TRACK_FIELDS };
     const captions = [
@@ -415,8 +403,7 @@ test.describe("importVideo API", () => {
     expect(await pull()).toEqual(pulled);
   });
 
-  test("rejects bookmarks without ids", async ({ request }) => {
-    const api = createApiClient(request);
+  test("rejects bookmarks without ids", async ({ api }) => {
     const video = {
       youtubeId: `bookmark-no-id-${uid()}`,
       title: "V",
@@ -447,9 +434,8 @@ test.describe("importVideo API", () => {
   });
 
   test("re-import with no bookmarks deletes stored bookmarks", async ({
-    request,
+    api,
   }) => {
-    const api = createApiClient(request);
     const youtubeId = `reimport-empty-${uid()}`;
     const video = { youtubeId, title: "V", ...DEFAULT_TRACK_FIELDS };
     const captions = [
@@ -475,8 +461,7 @@ test.describe("importVideo API", () => {
 });
 
 test.describe("bookmarks API", () => {
-  test("create, list, and update bookmarks", async ({ request }) => {
-    const api = createApiClient(request);
+  test("create, list, and update bookmarks", async ({ api }) => {
     const youtubeId = `bookmark-${uid()}`;
     const video = await api.videos.createVideo({
       youtubeId,
@@ -520,8 +505,7 @@ test.describe("bookmarks API", () => {
     expect(updated.notes).toBe("Common greeting");
   });
 
-  test("delete bookmark", async ({ request }) => {
-    const api = createApiClient(request);
+  test("delete bookmark", async ({ api }) => {
     const youtubeId = `del-bm-${uid()}`;
     const video = await api.videos.createVideo({
       youtubeId,
@@ -545,9 +529,8 @@ test.describe("bookmarks API", () => {
   });
 
   test("update bookmark text and offset within its caption", async ({
-    request,
+    api,
   }) => {
-    const api = createApiClient(request);
     const { videoId } = await api.videos.importVideo({
       video: {
         youtubeId: `bm-text-${uid()}`,
@@ -620,9 +603,8 @@ test.describe("bookmarks API", () => {
   });
 
   test("reject text changes on a bookmark without a caption", async ({
-    request,
+    api,
   }) => {
-    const api = createApiClient(request);
     const video = await api.videos.createVideo({
       youtubeId: `bm-nocap-${uid()}`,
       title: "V",

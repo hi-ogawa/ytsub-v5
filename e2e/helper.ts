@@ -33,6 +33,20 @@ export const test = baseTest.extend<{
   ],
 });
 
+/** A typed client for the server's routes, from `createApiClient` */
+export type ApiClient = RouterClient<Router>;
+
+/**
+ * The `test` for specs that only call the server. Its `api` calls through the
+ * `request` fixture, which doesn't share a page's login, so specs that open
+ * pages use `createApiClient(page.request)` instead.
+ */
+export const apiTest = baseTest.extend<{ api: ApiClient }>({
+  api: async ({ request }, use) => {
+    await use(createApiClient(request));
+  },
+});
+
 /**
  * Billlie's "cloud palace", which has manual ko and en subtitles. It is in both
  * the YouTube fixtures (`scripts/youtube-json`) and the server seed
@@ -121,7 +135,7 @@ function findDbPath() {
 export function createApiClient(
   request: APIRequestContext,
   options: { token?: string } = {},
-): RouterClient<Router> {
+): ApiClient {
   const link = new RPCLink({
     // Only the path reaches `request.fetch`, which resolves it against the `baseURL`
     url: "http://localhost/api",

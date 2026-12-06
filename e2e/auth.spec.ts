@@ -1,13 +1,12 @@
-import { expect, test } from "@playwright/test";
-import { createApiClient, setupDb } from "./helper.ts";
+import { expect } from "@playwright/test";
+import { apiTest as test, createApiClient, setupDb } from "./helper.ts";
 
 test.beforeAll(async () => {
   await setupDb();
 });
 
 test.describe("auth endpoints", () => {
-  test("unauthenticated API calls return 401", async ({ request }) => {
-    const api = createApiClient(request);
+  test("unauthenticated API calls return 401", async ({ api }) => {
     await expect(api.videos.listVideos({})).rejects.toMatchObject({
       code: "UNAUTHORIZED",
     });
@@ -25,8 +24,7 @@ test.describe("auth endpoints", () => {
     expect(setCookie).toContain("HttpOnly");
   });
 
-  test("register duplicate username returns conflict", async ({ request }) => {
-    const api = createApiClient(request);
+  test("register duplicate username returns conflict", async ({ api }) => {
     // Register first
     await api.auth.register({
       username: "dupuser",
@@ -41,8 +39,7 @@ test.describe("auth endpoints", () => {
     ).rejects.toMatchObject({ code: "CONFLICT" });
   });
 
-  test("login with wrong password returns 401", async ({ request }) => {
-    const api = createApiClient(request);
+  test("login with wrong password returns 401", async ({ api }) => {
     // Register first
     await api.auth.register({
       username: "wrongpw",
@@ -57,9 +54,9 @@ test.describe("auth endpoints", () => {
   });
 
   test("login with correct password sets session cookie", async ({
+    api,
     request,
   }) => {
-    const api = createApiClient(request);
     // Register first
     await api.auth.register({
       username: "loginuser",
@@ -74,8 +71,7 @@ test.describe("auth endpoints", () => {
     expect(setCookie).toContain("HttpOnly");
   });
 
-  test("authenticated API calls succeed with cookie", async ({ request }) => {
-    const api = createApiClient(request);
+  test("authenticated API calls succeed with cookie", async ({ api }) => {
     await api.auth.register({
       username: "autheduser",
       password: "testpassword",
@@ -85,8 +81,7 @@ test.describe("auth endpoints", () => {
     await api.videos.listVideos({});
   });
 
-  test("auth check returns status", async ({ request }) => {
-    const api = createApiClient(request);
+  test("auth check returns status", async ({ api }) => {
     // Before login
     const before = await api.auth.check();
     expect(before.authenticated).toBe(false);
@@ -102,8 +97,7 @@ test.describe("auth endpoints", () => {
     expect(after.authenticated).toBe(true);
   });
 
-  test("login returns token in body", async ({ request }) => {
-    const api = createApiClient(request);
+  test("login returns token in body", async ({ api }) => {
     await api.auth.register({
       username: "tokenuser",
       password: "testpassword",
@@ -119,8 +113,7 @@ test.describe("auth endpoints", () => {
     expect(typeof body.token).toBe("string");
   });
 
-  test("bearer token auth works for API calls", async ({ request }) => {
-    const api = createApiClient(request);
+  test("bearer token auth works for API calls", async ({ api, request }) => {
     await api.auth.register({
       username: "beareruser",
       password: "testpassword",
@@ -137,8 +130,7 @@ test.describe("auth endpoints", () => {
     await createApiClient(request, { token }).videos.listVideos({});
   });
 
-  test("bearer token auth check works", async ({ request }) => {
-    const api = createApiClient(request);
+  test("bearer token auth check works", async ({ api, request }) => {
     await api.auth.register({
       username: "bearercheck",
       password: "testpassword",
@@ -153,8 +145,7 @@ test.describe("auth endpoints", () => {
     expect(body.authenticated).toBe(true);
   });
 
-  test("logout clears session", async ({ request }) => {
-    const api = createApiClient(request);
+  test("logout clears session", async ({ api, request }) => {
     await api.auth.register({
       username: "logoutuser",
       password: "testpassword",

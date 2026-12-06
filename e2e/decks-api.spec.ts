@@ -1,7 +1,9 @@
-import { type APIRequestContext, expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { type Grade, Rating, State } from "ts-fsrs";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
+  type ApiClient,
+  apiTest as test,
   createApiClient,
   DEFAULT_TRACK_FIELDS,
   getServerReviewLogs,
@@ -14,8 +16,7 @@ test.beforeAll(async () => {
   await setupDb();
 });
 
-test.beforeEach(async ({ request }) => {
-  const api = createApiClient(request);
+test.beforeEach(async ({ api }) => {
   await api.auth.register({
     username: `decks-${uid()}`,
     password: "testpassword",
@@ -24,11 +25,11 @@ test.beforeEach(async ({ request }) => {
 
 /** Import a video with one bookmark per caption row and return the bookmark ids */
 async function importBookmarks(
-  request: APIRequestContext,
+  api: ApiClient,
   count: number,
 ): Promise<string[]> {
   const ids = Array.from({ length: count }, () => crypto.randomUUID());
-  await createApiClient(request).videos.importVideo({
+  await api.videos.importVideo({
     video: { youtubeId: `cards-${uid()}`, title: "V", ...DEFAULT_TRACK_FIELDS },
     captions: ids.map((_, i) => ({
       idx: i,
@@ -44,16 +45,16 @@ async function importBookmarks(
 
 /** Import one card per history of ratings, made a day apart from 10 days ago, and return the card ids */
 async function importCards(
-  request: APIRequestContext,
+  api: ApiClient,
   {
     deckId,
     dayStart,
     histories,
   }: { deckId: string; dayStart: string; histories: Grade[][] },
 ): Promise<string[]> {
-  const bookmarkIds = await importBookmarks(request, histories.length);
+  const bookmarkIds = await importBookmarks(api, histories.length);
   const start = Date.now() - 10 * DAY_MS;
-  const { created } = await createApiClient(request).cards.importCards({
+  const { created } = await api.cards.importCards({
     deckId,
     dayStart,
     items: histories.map((ratings, i) => ({
@@ -86,14 +87,13 @@ const createRangeFromNow = ({
   return { start: toTime(startHours), end: toTime(endHours) };
 };
 
-test("create, list, and delete decks and cards", async ({ request }) => {
-  const api = createApiClient(request);
+test("create, list, and delete decks and cards", async ({ api }) => {
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   const deck = await api.decks.createDeck({ name: "Korean" });
   expect(deck.id).toMatch(/^[0-9a-f-]{36}$/);
   const other = await api.decks.createDeck({ name: "Other" });
 
-  const bookmarkIds = await importBookmarks(request, 3);
+  const bookmarkIds = await importBookmarks(api, 3);
   const created = await api.cards.createCards({
     deckId: deck.id,
     bookmarkIds: bookmarkIds.slice(0, 2),
@@ -163,10 +163,9 @@ test("create, list, and delete decks and cards", async ({ request }) => {
   });
 });
 
-test("import cards with their review history", async ({ request }) => {
-  const api = createApiClient(request);
+test("import cards with their review history", async ({ api }) => {
   const deck = await api.decks.createDeck({ name: "Import" });
-  const [reviewed, first, second, existing] = await importBookmarks(request, 4);
+  const [reviewed, first, second, existing] = await importBookmarks(api, 4);
   await api.cards.createCards({
     deckId: deck.id,
     bookmarkIds: [existing],
@@ -273,11 +272,10 @@ test("import cards with their review history", async ({ request }) => {
 });
 
 test("import more cards and reviews than one statement's variables hold", async ({
-  request,
+  api,
 }) => {
-  const api = createApiClient(request);
   const deck = await api.decks.createDeck({ name: "Large" });
-  const bookmarkIds = await importBookmarks(request, 30);
+  const bookmarkIds = await importBookmarks(api, 30);
   const start = Date.parse("2026-11-17T10:00:00.000Z");
   const reviews = Array.from({ length: 10 }, (_, i) => ({
     rating: Rating.Good,
@@ -297,11 +295,10 @@ test("import more cards and reviews than one statement's variables hold", async 
 });
 
 test("imported reviews count days from the user's day start", async ({
-  request,
+  api,
 }) => {
-  const api = createApiClient(request);
   const deck = await api.decks.createDeck({ name: "Seoul" });
-  const [sameDay, nextDay] = await importBookmarks(request, 2);
+  const [sameDay, nextDay] = await importBookmarks(api, 2);
   const toReviews = (times: string[]) =>
     times.map((reviewedAt) => ({
       rating: Rating.Good,
@@ -337,13 +334,12 @@ test("imported reviews count days from the user's day start", async ({
   expect(getIntervalDays(items[1])).toBeGreaterThanOrEqual(5);
 });
 
-test("a review counts days from the user's day start", async ({ request }) => {
-  const api = createApiClient(request);
+test("a review counts days from the user's day start", async ({ api }) => {
   const deck = await api.decks.createDeck({ name: "Today" });
-  const bookmarkIds = await importBookmarks(request, 2);
+  const bookmarkIds = await importBookmarks(api, 2);
   // Both cards were rated Good half an hour ago, and only the day differs
   const reviewedAt = new Date(Date.now() - 30 * MINUTE_MS).toISOString();
-  const { created } = await createApiClient(request).cards.importCards({
+  const { created } = await api.cards.importCards({
     deckId: deck.id,
     dayStart: createRangeFromNow({ startHours: -1, endHours: 23 }).start,
     items: bookmarkIds.map((bookmarkId) => ({
@@ -370,8 +366,7 @@ test("a review counts days from the user's day start", async ({ request }) => {
   expect(getIntervalDays(items[1])).toBeGreaterThanOrEqual(5);
 });
 
-test("get and update deck options", async ({ request }) => {
-  const api = createApiClient(request);
+test("get and update deck options", async ({ api }) => {
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   const deck = await api.decks.createDeck({ name: "Korean" });
   expect(await api.decks.getDeck({ id: deck.id, dayRange })).toEqual({
@@ -414,7 +409,7 @@ test("get and update deck options", async ({ request }) => {
   ).rejects.toMatchObject({ code: "BAD_REQUEST" });
 
   // The new card limit applies to the queue
-  const bookmarkIds = await importBookmarks(request, 2);
+  const bookmarkIds = await importBookmarks(api, 2);
   await api.cards.createCards({
     deckId: deck.id,
     bookmarkIds,
@@ -427,12 +422,11 @@ test("get and update deck options", async ({ request }) => {
 });
 
 test("a card rated Again comes back within the learn-ahead limit", async ({
-  request,
+  api,
 }) => {
-  const api = createApiClient(request);
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   const deck = await api.decks.createDeck({ name: "Again" });
-  const [bookmarkId] = await importBookmarks(request, 1);
+  const [bookmarkId] = await importBookmarks(api, 1);
   const {
     created: [{ id: cardId }],
   } = await api.cards.createCards({
@@ -501,11 +495,10 @@ const UNDO_CASES = [
 ];
 
 for (const { name, history, state, rating } of UNDO_CASES) {
-  test(`undo restores ${name}`, async ({ request }) => {
-    const api = createApiClient(request);
+  test(`undo restores ${name}`, async ({ api }) => {
     const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
     const deck = await api.decks.createDeck({ name: "Undo" });
-    const [cardId] = await importCards(request, {
+    const [cardId] = await importCards(api, {
       deckId: deck.id,
       dayStart: dayRange.start,
       histories: [history],
@@ -540,12 +533,11 @@ for (const { name, history, state, rating } of UNDO_CASES) {
 }
 
 test("undo returns the undone card, not the queue's next one", async ({
-  request,
+  api,
 }) => {
-  const api = createApiClient(request);
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   const deck = await api.decks.createDeck({ name: "Undo" });
-  const [reviewCardId, newCardId] = await importCards(request, {
+  const [reviewCardId, newCardId] = await importCards(api, {
     deckId: deck.id,
     dayStart: dayRange.start,
     histories: [[Rating.Good, Rating.Good], []],
@@ -571,11 +563,10 @@ test("undo returns the undone card, not the queue's next one", async ({
   expect(undone.counts).toEqual(queue.counts);
 });
 
-test("cards whose bookmark is deleted leave the queue", async ({ request }) => {
-  const api = createApiClient(request);
+test("cards whose bookmark is deleted leave the queue", async ({ api }) => {
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   const deck = await api.decks.createDeck({ name: "Deleted" });
-  const bookmarkIds = await importBookmarks(request, 5);
+  const bookmarkIds = await importBookmarks(api, 5);
   const { created } = await api.cards.createCards({
     deckId: deck.id,
     bookmarkIds,
@@ -604,12 +595,11 @@ test("cards whose bookmark is deleted leave the queue", async ({ request }) => {
 });
 
 test("reviews due today come shuffled, after overdue ones, in an order that holds through the day", async ({
-  request,
+  api,
 }) => {
-  const api = createApiClient(request);
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   const deck = await api.decks.createDeck({ name: "Shuffle" });
-  const cardIds = await importCards(request, {
+  const cardIds = await importCards(api, {
     deckId: deck.id,
     dayStart: dayRange.start,
     histories: Array.from({ length: 11 }, () => [Rating.Good, Rating.Good]),
@@ -648,11 +638,10 @@ test("reviews due today come shuffled, after overdue ones, in an order that hold
   expect(order.slice(1)).not.toEqual(today);
 });
 
-test("undo of a card without reviews isn't found", async ({ request }) => {
-  const api = createApiClient(request);
+test("undo of a card without reviews isn't found", async ({ api }) => {
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   const deck = await api.decks.createDeck({ name: "Undo" });
-  const [cardId] = await importCards(request, {
+  const [cardId] = await importCards(api, {
     deckId: deck.id,
     dayStart: dayRange.start,
     histories: [[]],
@@ -662,10 +651,7 @@ test("undo of a card without reviews isn't found", async ({ request }) => {
   ).rejects.toMatchObject({ code: "NOT_FOUND" });
 });
 
-test("the queue's intervals are what each rating applies", async ({
-  request,
-}) => {
-  const api = createApiClient(request);
+test("the queue's intervals are what each rating applies", async ({ api }) => {
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   // On a new card, Easy gives an interval that fuzz moves, and the others
   // follow the deck's steps
@@ -675,7 +661,7 @@ test("the queue's intervals are what each rating applies", async ({
     });
     await api.cards.createCards({
       deckId: deck.id,
-      bookmarkIds: await importBookmarks(request, 1),
+      bookmarkIds: await importBookmarks(api, 1),
     });
     const { card } = await api.cards.getQueue({
       deckId: deck.id,
@@ -695,10 +681,9 @@ test("the queue's intervals are what each rating applies", async ({
   }
 });
 
-test("counts follow the client's day", async ({ request }) => {
-  const api = createApiClient(request);
+test("counts follow the client's day", async ({ api }) => {
   const deck = await api.decks.createDeck({ name: "Day" });
-  const bookmarkIds = await importBookmarks(request, 25);
+  const bookmarkIds = await importBookmarks(api, 25);
   const { created } = await api.cards.createCards({
     deckId: deck.id,
     bookmarkIds,
@@ -746,10 +731,9 @@ test("counts follow the client's day", async ({ request }) => {
   });
 });
 
-test("card stats count cards by state and due day", async ({ request }) => {
-  const api = createApiClient(request);
+test("card stats count cards by state and due day", async ({ api }) => {
   const deck = await api.decks.createDeck({ name: "Stats" });
-  const ids = await importBookmarks(request, 8);
+  const ids = await importBookmarks(api, 8);
   const cards = await api.cards.createCards({
     deckId: deck.id,
     bookmarkIds: ids,
@@ -784,11 +768,10 @@ test("card stats count cards by state and due day", async ({ request }) => {
 });
 
 test("review stats count reviews by day and state, with retention", async ({
-  request,
+  api,
 }) => {
-  const api = createApiClient(request);
   const deck = await api.decks.createDeck({ name: "Stats" });
-  const [bookmarkId] = await importBookmarks(request, 1);
+  const [bookmarkId] = await importBookmarks(api, 1);
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   const start = Date.parse(dayRange.start);
   // One card, whose state before each review follows from the ones before it
@@ -816,7 +799,7 @@ test("review stats count reviews by day and state, with retention", async ({
     ],
   });
   // A new card started today
-  const [newBookmarkId] = await importBookmarks(request, 1);
+  const [newBookmarkId] = await importBookmarks(api, 1);
   const { created } = await api.cards.createCards({
     deckId: deck.id,
     bookmarkIds: [newBookmarkId],
@@ -846,12 +829,11 @@ test("review stats count reviews by day and state, with retention", async ({
 });
 
 test("a card isn't listed with another user's video when its bookmark id comes back", async ({
-  request,
+  api,
   playwright,
 }) => {
-  const api = createApiClient(request);
   const deck = await api.decks.createDeck({ name: "Mine" });
-  const [bookmarkId] = await importBookmarks(request, 1);
+  const [bookmarkId] = await importBookmarks(api, 1);
   await api.cards.createCards({
     deckId: deck.id,
     bookmarkIds: [bookmarkId],
@@ -884,12 +866,11 @@ test("a card isn't listed with another user's video when its bookmark id comes b
 });
 
 test("Again keeps a card learning after the deck's steps get shorter", async ({
-  request,
+  api,
 }) => {
-  const api = createApiClient(request);
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   const deck = await api.decks.createDeck({ name: "Steps" });
-  const [bookmarkId] = await importBookmarks(request, 1);
+  const [bookmarkId] = await importBookmarks(api, 1);
   const {
     created: [{ id: cardId }],
   } = await api.cards.createCards({
