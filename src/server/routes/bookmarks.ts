@@ -3,7 +3,7 @@ import { and, count, desc, eq, sql } from "drizzle-orm";
 import z from "zod";
 import { authed } from "../lib/auth.ts";
 import { BOOKMARK_BATCH_SIZE, db } from "../lib/db.ts";
-import { bookmarks, captions, videos } from "../lib/schema.ts";
+import { bookmarksTable, captionsTable, videosTable } from "../lib/schema.ts";
 import { touchVideo } from "./videos.ts";
 
 export const bookmarksRouter = authed.router({
@@ -53,7 +53,10 @@ export const bookmarksRouter = authed.router({
       let inserted = 0;
       for (let i = 0; i < rows.length; i += BOOKMARK_BATCH_SIZE) {
         const batch = rows.slice(i, i + BOOKMARK_BATCH_SIZE);
-        const result = await db.insert(bookmarks).values(batch).returning();
+        const result = await db
+          .insert(bookmarksTable)
+          .values(batch)
+          .returning();
         inserted += result.length;
       }
       for (const videoId of videoIds) {
@@ -73,35 +76,35 @@ export const bookmarksRouter = authed.router({
     .handler(async ({ input, context }) => {
       const conditions = [];
       // Always scope to user's videos
-      conditions.push(eq(videos.userId, context.userId));
+      conditions.push(eq(videosTable.userId, context.userId));
       if (input.videoId !== undefined) {
-        conditions.push(eq(bookmarks.videoId, input.videoId));
+        conditions.push(eq(bookmarksTable.videoId, input.videoId));
       }
       const where = and(...conditions);
       const [total] = await db
         .select({ count: count() })
-        .from(bookmarks)
-        .innerJoin(videos, eq(bookmarks.videoId, videos.id))
+        .from(bookmarksTable)
+        .innerJoin(videosTable, eq(bookmarksTable.videoId, videosTable.id))
         .where(where);
       const items = await db
         .select({
-          id: bookmarks.id,
-          videoId: bookmarks.videoId,
-          captionId: bookmarks.captionId,
-          text: bookmarks.text,
-          side: bookmarks.side,
-          offset: bookmarks.offset,
-          translation: bookmarks.translation,
-          context: bookmarks.context,
-          timestamp: bookmarks.timestamp,
-          etymology: bookmarks.etymology,
-          notes: bookmarks.notes,
-          createdAt: bookmarks.createdAt,
+          id: bookmarksTable.id,
+          videoId: bookmarksTable.videoId,
+          captionId: bookmarksTable.captionId,
+          text: bookmarksTable.text,
+          side: bookmarksTable.side,
+          offset: bookmarksTable.offset,
+          translation: bookmarksTable.translation,
+          context: bookmarksTable.context,
+          timestamp: bookmarksTable.timestamp,
+          etymology: bookmarksTable.etymology,
+          notes: bookmarksTable.notes,
+          createdAt: bookmarksTable.createdAt,
         })
-        .from(bookmarks)
-        .innerJoin(videos, eq(bookmarks.videoId, videos.id))
+        .from(bookmarksTable)
+        .innerJoin(videosTable, eq(bookmarksTable.videoId, videosTable.id))
         .where(where)
-        .orderBy(desc(bookmarks.createdAt))
+        .orderBy(desc(bookmarksTable.createdAt))
         .limit(input.limit)
         .offset(input.offset);
       return { items, total: total.count };
@@ -123,16 +126,21 @@ export const bookmarksRouter = authed.router({
       const { id, ...updates } = input;
       const current = await db
         .select({
-          side: bookmarks.side,
-          text: bookmarks.text,
-          offset: bookmarks.offset,
-          text1: captions.text1,
-          text2: captions.text2,
+          side: bookmarksTable.side,
+          text: bookmarksTable.text,
+          offset: bookmarksTable.offset,
+          text1: captionsTable.text1,
+          text2: captionsTable.text2,
         })
-        .from(bookmarks)
-        .innerJoin(videos, eq(bookmarks.videoId, videos.id))
-        .leftJoin(captions, eq(bookmarks.captionId, captions.id))
-        .where(and(eq(bookmarks.id, id), eq(videos.userId, context.userId)))
+        .from(bookmarksTable)
+        .innerJoin(videosTable, eq(bookmarksTable.videoId, videosTable.id))
+        .leftJoin(captionsTable, eq(bookmarksTable.captionId, captionsTable.id))
+        .where(
+          and(
+            eq(bookmarksTable.id, id),
+            eq(videosTable.userId, context.userId),
+          ),
+        )
         .get();
       if (!current) {
         throw new ORPCError("NOT_FOUND", {
@@ -150,9 +158,9 @@ export const bookmarksRouter = authed.router({
         });
       }
       const [row] = await db
-        .update(bookmarks)
+        .update(bookmarksTable)
         .set(updates)
-        .where(eq(bookmarks.id, id))
+        .where(eq(bookmarksTable.id, id))
         .returning();
       if (!row) {
         throw new ORPCError("NOT_FOUND", {
@@ -171,8 +179,8 @@ export const bookmarksRouter = authed.router({
         userId: context.userId,
       });
       const [row] = await db
-        .delete(bookmarks)
-        .where(eq(bookmarks.id, input.id))
+        .delete(bookmarksTable)
+        .where(eq(bookmarksTable.id, input.id))
         .returning();
       if (!row) {
         throw new ORPCError("NOT_FOUND", {
@@ -193,9 +201,9 @@ async function assertVideoOwner({
   userId: number;
 }) {
   const video = await db
-    .select({ id: videos.id })
-    .from(videos)
-    .where(and(eq(videos.id, videoId), eq(videos.userId, userId)))
+    .select({ id: videosTable.id })
+    .from(videosTable)
+    .where(and(eq(videosTable.id, videoId), eq(videosTable.userId, userId)))
     .get();
   if (!video) {
     throw new ORPCError("NOT_FOUND", { message: `Video ${videoId} not found` });
@@ -211,10 +219,12 @@ async function assertBookmarkOwner({
   userId: number;
 }) {
   const row = await db
-    .select({ id: bookmarks.id })
-    .from(bookmarks)
-    .innerJoin(videos, eq(bookmarks.videoId, videos.id))
-    .where(and(eq(bookmarks.id, bookmarkId), eq(videos.userId, userId)))
+    .select({ id: bookmarksTable.id })
+    .from(bookmarksTable)
+    .innerJoin(videosTable, eq(bookmarksTable.videoId, videosTable.id))
+    .where(
+      and(eq(bookmarksTable.id, bookmarkId), eq(videosTable.userId, userId)),
+    )
     .get();
   if (!row) {
     throw new ORPCError("NOT_FOUND", {
