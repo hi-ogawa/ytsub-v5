@@ -1,8 +1,9 @@
+import type { RouterClient } from "@orpc/server";
 import { expect } from "@playwright/test";
 import { type Grade, Rating, State } from "ts-fsrs";
+import type { Router } from "../src/server/rpc.ts";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
-  type RpcClient,
   rpcTest as test,
   createRpcClient,
   DEFAULT_TRACK_FIELDS,
@@ -25,7 +26,7 @@ test.beforeEach(async ({ rpc }) => {
 
 /** Import a video with one bookmark per caption row and return the bookmark ids */
 async function importBookmarks(
-  rpc: RpcClient,
+  rpc: RouterClient<Router>,
   count: number,
 ): Promise<string[]> {
   const ids = Array.from({ length: count }, () => crypto.randomUUID());
@@ -45,7 +46,7 @@ async function importBookmarks(
 
 /** Import one card per history of ratings, made a day apart from 10 days ago, and return the card ids */
 async function importCards(
-  rpc: RpcClient,
+  rpc: RouterClient<Router>,
   {
     deckId,
     dayStart,

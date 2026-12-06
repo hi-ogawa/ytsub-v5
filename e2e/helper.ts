@@ -33,15 +33,12 @@ export const test = baseTest.extend<{
   ],
 });
 
-/** A typed client for the server's routes, from `createRpcClient` */
-export type RpcClient = RouterClient<Router>;
-
 /**
  * The `test` for specs that only call the server. Its `rpc` calls through the
  * `request` fixture, which doesn't share a page's login, so specs that open
  * pages use `createRpcClient(page.request)` instead.
  */
-export const rpcTest = baseTest.extend<{ rpc: RpcClient }>({
+export const rpcTest = baseTest.extend<{ rpc: RouterClient<Router> }>({
   rpc: async ({ request }, use) => {
     await use(createRpcClient(request));
   },
@@ -135,7 +132,7 @@ function findDbPath() {
 export function createRpcClient(
   request: APIRequestContext,
   options: { token?: string } = {},
-): RpcClient {
+): RouterClient<Router> {
   const link = new RPCLink({
     // Only the path reaches `request.fetch`, which resolves it against the `baseURL`
     url: "http://localhost/api",
