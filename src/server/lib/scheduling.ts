@@ -80,6 +80,14 @@ interface Queue {
   counts: ReviewCounts;
 }
 
+/** Select cards with their video, for `CARD_COLUMNS` */
+export function selectCardsSql({ userId }: { userId: number }) {
+  return joinCardVideoSql({
+    query: db.select(CARD_COLUMNS).from(cardsTable).$dynamic(),
+    userId,
+  });
+}
+
 /**
  * Join each card's bookmark and its video, keeping only the cards whose
  * bookmark is on one of the user's videos, which are the cards a review can
@@ -102,14 +110,6 @@ function joinCardVideoSql<TQuery extends SQLiteSelect>({
         eq(videosTable.userId, userId),
       ),
     );
-}
-
-/** Select cards with their video, for `CARD_COLUMNS` */
-export function selectCardsSql({ userId }: { userId: number }) {
-  return joinCardVideoSql({
-    query: db.select(CARD_COLUMNS).from(cardsTable).$dynamic(),
-    userId,
-  });
 }
 
 /**
