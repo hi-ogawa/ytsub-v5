@@ -204,9 +204,13 @@ test("the queue's intervals are what each rating applies", async ({ rpc }) => {
 
 test("a review counts days from the user's day start", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Today" });
-  // Both cards were rated Good half an hour ago, after today's start an hour
-  // ago, and only the day differs
-  const reviews = [{ rating: Rating.Good, at: { minutes: 30 } }];
+  // Both cards were rated Good half an hour ago, and only the day differs
+  const reviews = [
+    {
+      rating: Rating.Good,
+      reviewedAt: new Date(Date.now() - 30 * MINUTE_MS).toISOString(),
+    },
+  ];
   const { cardIds } = await addReviewedCards(rpc, {
     deckId: deck.id,
     cards: [{ reviews }, { reviews }],

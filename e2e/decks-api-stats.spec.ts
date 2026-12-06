@@ -5,6 +5,7 @@ import {
   addCards,
   createDayRange,
   addReviewedCards,
+  createTimeHelper,
   rpcTest as test,
   setupDb,
   uid,
@@ -56,6 +57,7 @@ test("review stats count reviews by day and state, with retention", async ({
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Stats" });
   const dayRange = createDayRange();
+  const time = createTimeHelper(dayRange.start);
   await addReviewedCards(rpc, {
     deckId: deck.id,
     cards: [
@@ -63,13 +65,25 @@ test("review stats count reviews by day and state, with retention", async ({
         // One card, whose state before each review follows from the ones before it
         reviews: [
           // Before the 30 days
-          { rating: Rating.Easy, at: { days: -29, minutes: -1 } },
-          { rating: Rating.Good, at: { days: -29, minutes: 1 } },
-          { rating: Rating.Again, at: { days: -10, minutes: 1 } },
+          {
+            rating: Rating.Easy,
+            reviewedAt: time.add({ days: -29, minutes: -1 }),
+          },
+          {
+            rating: Rating.Good,
+            reviewedAt: time.add({ days: -29, minutes: 1 }),
+          },
+          {
+            rating: Rating.Again,
+            reviewedAt: time.add({ days: -10, minutes: 1 }),
+          },
           // Relearning counts as learning
-          { rating: Rating.Good, at: { days: -10, minutes: 11 } },
-          { rating: Rating.Hard, at: { minutes: -1 } },
-          { rating: Rating.Good, at: { minutes: 1 } },
+          {
+            rating: Rating.Good,
+            reviewedAt: time.add({ days: -10, minutes: 11 }),
+          },
+          { rating: Rating.Hard, reviewedAt: time.add({ minutes: -1 }) },
+          { rating: Rating.Good, reviewedAt: time.add({ minutes: 1 }) },
         ],
       },
     ],

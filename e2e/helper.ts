@@ -255,9 +255,9 @@ export async function addCards(
   );
 }
 
-/** A card to import with `reviews` made `at` an offset from the start of today */
+/** A card to import with its past `reviews`, on a day that started an hour ago */
 type ReviewedCardSetup = {
-  reviews: { rating: Grade; at: TimeOffset }[];
+  reviews: { rating: Grade; reviewedAt: string }[];
 };
 
 /** Add a card to the deck for each of `cards`, in order, with its past reviews */
@@ -269,17 +269,12 @@ export async function addReviewedCards(
     `Add ${cards.length} reviewed cards`,
     async () => {
       const bookmarkIds = await addBookmarks(rpc, cards.length);
-      const dayStart = createDayRange().start;
-      const time = createTimeHelper(dayStart);
       const { created } = await rpc.cards.importCards({
         deckId,
-        dayStart,
+        dayStart: createDayRange().start,
         items: cards.map((card, i) => ({
           bookmarkId: bookmarkIds[i],
-          reviews: card.reviews.map(({ rating, at }) => ({
-            rating,
-            reviewedAt: time.add(at),
-          })),
+          reviews: card.reviews,
         })),
       });
       return { cardIds: created.map((card) => card.id) };
@@ -365,13 +360,19 @@ export function createDayRange({
   return { start: toTime(startHours), end: toTime(endHours) };
 }
 
-type TimeOffset = { days?: number; hours?: number; minutes?: number };
-
 /** A time that gives itself, or a time after it, as an ISO string */
 export function createTimeHelper(iso: string) {
   const time = Date.parse(iso);
   return {
-    add: ({ days = 0, hours = 0, minutes = 0 }: TimeOffset = {}) =>
+    add: ({
+      days = 0,
+      hours = 0,
+      minutes = 0,
+    }: {
+      days?: number;
+      hours?: number;
+      minutes?: number;
+    } = {}) =>
       new Date(
         time + days * DAY_MS + hours * HOUR_MS + minutes * MINUTE_MS,
       ).toISOString(),
