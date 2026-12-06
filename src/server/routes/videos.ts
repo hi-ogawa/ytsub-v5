@@ -6,15 +6,16 @@ import {
   type ServerVideo,
   IMPORT_VIDEO_INPUT_SCHEMA,
 } from "../../lib/video-data.ts";
-import {
-  BOOKMARK_BATCH_SIZE,
-  CAPTION_BATCH_SIZE,
-  db,
-  ISO_NOW,
-  touchVideo,
-} from "../lib/db.ts";
+import { BOOKMARK_BATCH_SIZE, CAPTION_BATCH_SIZE, db } from "../lib/db.ts";
 import { authed } from "../lib/procedures.ts";
-import { bookmarks, captions, videos } from "../lib/schema.ts";
+import {
+  bookmarks,
+  captions,
+  DATETIME_NOW,
+  ISO_NOW,
+  videos,
+} from "../lib/schema.ts";
+import { touchVideo } from "../lib/videos.ts";
 
 export const videosRouter = authed.router({
   createVideo: authed
@@ -42,7 +43,7 @@ export const videosRouter = authed.router({
             duration: input.duration,
             vssId1: input.vssId1,
             vssId2: input.vssId2,
-            updatedAt: sql`datetime('now')`,
+            updatedAt: DATETIME_NOW,
             editedAt: ISO_NOW,
           },
         })
@@ -224,7 +225,7 @@ export const videosRouter = authed.router({
             duration: input.video.duration,
             vssId1: input.video.vssId1,
             vssId2: input.video.vssId2,
-            updatedAt: sql`datetime('now')`,
+            updatedAt: DATETIME_NOW,
             editedAt,
           },
         })
