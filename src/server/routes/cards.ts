@@ -6,7 +6,7 @@ import z from "zod";
 import {
   type CardListItem,
   DAY_RANGE_SCHEMA,
-  type ReviewQueueState,
+  type StudyQueueState,
   TIMESTAMP_SCHEMA,
 } from "../../lib/scheduling.ts";
 import { authed } from "../lib/auth.ts";
@@ -19,7 +19,7 @@ import {
 import {
   attachRatingIntervals,
   createScheduler,
-  getQueue,
+  getStudyQueue,
   replayReviews,
   revertReview,
   scheduleReview,
@@ -195,14 +195,14 @@ export const cardsRouter = authed.router({
       return { items };
     }),
 
-  getQueue: authed
+  getStudyQueue: authed
     .input(z.object({ deckId: z.string(), dayRange: DAY_RANGE_SCHEMA }))
-    .handler(async ({ input, context }): Promise<ReviewQueueState> => {
+    .handler(async ({ input, context }): Promise<StudyQueueState> => {
       const deck = await getOwnedDeck({
         deckId: input.deckId,
         userId: context.userId,
       });
-      return getQueue({ deck, dayRange: input.dayRange, now: new Date() });
+      return getStudyQueue({ deck, dayRange: input.dayRange, now: new Date() });
     }),
 
   deleteCard: authed
@@ -239,7 +239,7 @@ export const cardsRouter = authed.router({
         dayRange: DAY_RANGE_SCHEMA,
       }),
     )
-    .handler(async ({ input, context }): Promise<ReviewQueueState> => {
+    .handler(async ({ input, context }): Promise<StudyQueueState> => {
       const { card, deck } = await getOwnedCard({
         cardId: input.id,
         userId: context.userId,
@@ -262,12 +262,12 @@ export const cardsRouter = authed.router({
           .where(eq(cardsTable.id, input.id)),
         db.insert(reviewLogsTable).values(log),
       ]);
-      return getQueue({ deck, dayRange: input.dayRange, now });
+      return getStudyQueue({ deck, dayRange: input.dayRange, now });
     }),
 
   undoRating: authed
     .input(z.object({ id: z.string(), dayRange: DAY_RANGE_SCHEMA }))
-    .handler(async ({ input, context }): Promise<ReviewQueueState> => {
+    .handler(async ({ input, context }): Promise<StudyQueueState> => {
       const { card, deck } = await getOwnedCard({
         cardId: input.id,
         userId: context.userId,
@@ -292,7 +292,7 @@ export const cardsRouter = authed.router({
           .where(eq(cardsTable.id, card.id)),
         db.delete(reviewLogsTable).where(eq(reviewLogsTable.id, log.id)),
       ]);
-      const { counts } = await getQueue({
+      const { counts } = await getStudyQueue({
         deck,
         dayRange: input.dayRange,
         now,

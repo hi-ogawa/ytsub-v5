@@ -30,7 +30,7 @@ The seed videos are the `import.json` files in `scripts/db-seed-json/<id>/`. To 
 
 - Keep the structure flat. Don't nest `test.describe`, and call `setupDb()` and `login()` inline in each test.
 - Prefer one rich flow test over several thin tests with one assertion each, because each test pays for its own navigation.
-- Wrap a helper that performs several page actions in `test.step(name, fn, { box: true })`, so traces show it as one named step and a failure points at the spec line that called it.
+- Wrap a helper that performs page actions or calls the server in `test.step(name, fn, { box: true })`, so traces show it as one named step and a failure points at the spec line that called it.
 - Scope selectors to a `data-testid` or a panel container, because text can repeat across the page. Prefer `getByTestId`, then `getByRole` scoped to a container, then page-wide `getByText`.
 - Assert UI state through ARIA or `data-*` attributes, not styling classes, so a restyle doesn't break a test. When a component lacks the attribute, add it to the component.
 - Create a bookmark in the caption panel rather than writing to IndexedDB, so the video reaches the bookmarks page the same way it does in real use.

@@ -1,7 +1,10 @@
 import { expect } from "@playwright/test";
+import { State } from "ts-fsrs";
 import {
-  callApi,
-  expectReviewCounts,
+  addCards,
+  createRpcClient,
+  expectStudyCounts,
+  getVideoBookmarks,
   login,
   OTHER_YOUTUBE_ID,
   pullVideo,
@@ -14,53 +17,50 @@ test.beforeAll(async () => {
   await setupDb({ seed: true });
 });
 
-test("review cards from two videos from the deck list", async ({
+test("study cards from two videos from the deck list", async ({
   page,
   player,
 }) => {
+  const rpc = createRpcClient(page.request);
   await login(page);
-  // The review reads each card's bookmark from this device
+  // The study page reads each card's bookmark from this device
   await pullVideo(page, SEED_YOUTUBE_ID);
   await pullVideo(page, OTHER_YOUTUBE_ID);
 
-  const videos = await callApi(page.request, "videos/listVideos", {});
-  async function getFirstBookmark(youtubeId: string) {
-    const video = videos.items.find(
-      (item: { youtubeId: string }) => item.youtubeId === youtubeId,
-    );
-    const { items } = await callApi(page.request, "bookmarks/listBookmarks", {
-      videoId: video.id,
-      limit: 1,
-    });
-    return items[0];
-  }
-  const bookmark = await getFirstBookmark(SEED_YOUTUBE_ID);
-  const otherBookmark = await getFirstBookmark(OTHER_YOUTUBE_ID);
-  const deck = await callApi(page.request, "decks/createDeck", {
-    name: "Korean",
+  const [bookmark] = await getVideoBookmarks(rpc, {
+    youtubeId: SEED_YOUTUBE_ID,
+    limit: 1,
+  });
+  const [otherBookmark] = await getVideoBookmarks(rpc, {
+    youtubeId: OTHER_YOUTUBE_ID,
+    limit: 1,
   });
   // New cards come in the order they were created
-  await callApi(page.request, "cards/createCards", {
+  const deck = await rpc.decks.createDeck({ name: "Korean" });
+  await addCards(rpc, {
     deckId: deck.id,
-    bookmarkIds: [bookmark.id, otherBookmark.id],
+    cards: [
+      { bookmarkId: bookmark.id, state: State.New },
+      { bookmarkId: otherBookmark.id, state: State.New },
+    ],
   });
 
   await page.getByTestId("header-menu").click();
   await page.getByRole("menuitem", { name: "Decks" }).click();
   await expect(page).toHaveURL("/decks");
   const deckLink = page.getByRole("link", { name: /Korean/ });
-  await expectReviewCounts(deckLink, { new: 2, learning: 0, review: 0 });
+  await expectStudyCounts(deckLink, { new: 2, learning: 0, review: 0 });
   await deckLink.click();
 
   await expect(page).toHaveURL(`/decks/${deck.id}/study`);
-  // Only the review page has counts in its header. The deck list, which can
+  // Only the study page has counts in its header. The deck list, which can
   // still be on screen here, has the same counts in its rows.
   const header = page.getByRole("banner");
-  await expectReviewCounts(header, { new: 2, learning: 0, review: 0 });
+  await expectStudyCounts(header, { new: 2, learning: 0, review: 0 });
   await expect(page.getByText(bookmark.text, { exact: true })).toBeVisible();
 
-  // A reveal before the player is ready, as on a phone right after the review
-  // opens, shows the back at once and plays the line when the player arrives
+  // A reveal before the player is ready, as on a phone right after the study
+  // page opens, shows the back at once and plays the line when the player arrives
   await page.getByRole("button", { name: "Show answer" }).click();
   await expect(page.getByText(bookmark.translation)).toBeVisible();
   expect(await player.getPlayCount()).toBe(0);
@@ -114,7 +114,7 @@ test("review cards from two videos from the deck list", async ({
 
   // Enter rates Good, which keeps a new card learning, so it comes back
   await page.keyboard.press("Enter");
-  await expectReviewCounts(header, { new: 0, learning: 1, review: 0 });
+  await expectStudyCounts(header, { new: 0, learning: 1, review: 0 });
   await expect(
     page.getByText(otherBookmark.text, { exact: true }),
   ).toBeVisible();
@@ -132,7 +132,7 @@ test("review cards from two videos from the deck list", async ({
   await expect(
     page.getByText(otherBookmark.text, { exact: true }),
   ).toBeVisible();
-  await expectReviewCounts(header, { new: 0, learning: 1, review: 0 });
+  await expectStudyCounts(header, { new: 0, learning: 1, review: 0 });
   await expect(undoButton).toBeHidden();
   await page.getByRole("button", { name: "Show answer" }).click();
   await page.getByRole("button", { name: "Easy" }).click();
@@ -152,9 +152,9 @@ test("review cards from two videos from the deck list", async ({
   ).toBeVisible();
 
   // The finished screen and the header each have a link back
-  const finished = page.getByTestId("review-finished");
+  const finished = page.getByTestId("study-finished");
   await finished.getByRole("link", { name: "Back to decks" }).click();
-  await expectReviewCounts(deckLink, { new: 0, learning: 0, review: 0 });
+  await expectStudyCounts(deckLink, { new: 0, learning: 0, review: 0 });
   await deckLink.click();
   await header.getByRole("link", { name: "Back to decks" }).click();
   await expect(page).toHaveURL("/decks");
@@ -169,26 +169,20 @@ test("a deck that doesn't exist shows its error without retries", async ({
   await expect(page.getByText("Deck unknown not found")).toBeVisible();
 });
 
-test("the review's menu changes the text size the watch page uses", async ({
+test("the study page's menu changes the text size the watch page uses", async ({
   page,
 }) => {
+  const rpc = createRpcClient(page.request);
   await login(page);
   await pullVideo(page, SEED_YOUTUBE_ID);
-  const videos = await callApi(page.request, "videos/listVideos", {});
-  const video = videos.items.find(
-    (item: { youtubeId: string }) => item.youtubeId === SEED_YOUTUBE_ID,
-  );
-  const { items } = await callApi(page.request, "bookmarks/listBookmarks", {
-    videoId: video.id,
+  const [bookmark] = await getVideoBookmarks(rpc, {
+    youtubeId: SEED_YOUTUBE_ID,
     limit: 1,
   });
-  const bookmark = items[0];
-  const deck = await callApi(page.request, "decks/createDeck", {
-    name: "Text size",
-  });
-  await callApi(page.request, "cards/createCards", {
+  const deck = await rpc.decks.createDeck({ name: "Text size" });
+  await addCards(rpc, {
     deckId: deck.id,
-    bookmarkIds: [bookmark.id],
+    cards: [{ bookmarkId: bookmark.id, state: State.New }],
   });
 
   await page.goto(`/decks/${deck.id}/study`);
