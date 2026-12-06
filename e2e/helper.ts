@@ -255,6 +255,38 @@ export async function addCards(
   );
 }
 
+/** A card to import with its past `reviews` */
+type HistoryCardSetup = {
+  reviews: { rating: Grade; reviewedAt: string }[];
+};
+
+/** Add a card to the deck for each of `cards`, in order, with its past reviews */
+export async function addCardsWithHistory(
+  rpc: TestRpcClient,
+  {
+    deckId,
+    dayStart,
+    cards,
+  }: { deckId: string; dayStart: string; cards: HistoryCardSetup[] },
+) {
+  return await test.step(
+    `Add ${cards.length} cards with history`,
+    async () => {
+      const bookmarkIds = await addBookmarks(rpc, cards.length);
+      const { created } = await rpc.cards.importCards({
+        deckId,
+        dayStart,
+        items: cards.map((card, i) => ({
+          bookmarkId: bookmarkIds[i],
+          reviews: card.reviews,
+        })),
+      });
+      return { cardIds: created.map((card) => card.id) };
+    },
+    { box: true },
+  );
+}
+
 /** Add `count` bookmarks on a new video and return their ids */
 export async function addBookmarks(
   rpc: TestRpcClient,
