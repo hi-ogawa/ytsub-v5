@@ -24,7 +24,6 @@ import {
   revertReview,
   scheduleReview,
   selectCardsSql,
-  selectReviewCardsSql,
 } from "../lib/scheduling.ts";
 import {
   bookmarksTable,
@@ -301,7 +300,7 @@ export const cardsRouter = authed.router({
       // The queue could pick another card, such as a learning card that has
       // come due since. The undone card is absent when its bookmark was
       // deleted after the review, and the queue's card comes next.
-      const undoneCard = await selectReviewCardsSql({ userId: context.userId })
+      const undoneCard = await selectCardsSql({ userId: context.userId })
         .where(eq(cardsTable.id, card.id))
         .get();
       return {

@@ -95,15 +95,15 @@ export interface DeckStats {
 }
 
 /**
- * A card with its scheduling state, for agents and card management. Its
- * video ids are null when the bookmark is gone from the server.
+ * A card with its scheduling state, for agents and card management. Cards
+ * whose bookmark is gone from the server aren't listed.
  */
 export interface CardListItem {
   id: string;
   deckId: string;
   bookmarkId: string;
-  videoId: number | null;
-  youtubeId: string | null;
+  videoId: number;
+  youtubeId: string;
   state: State;
   due: string;
   stability: number;

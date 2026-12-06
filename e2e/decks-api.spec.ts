@@ -567,9 +567,7 @@ test("undo returns the undone card, not the queue's next one", async ({
   expect(undone.counts).toEqual(queue.counts);
 });
 
-test("cards whose bookmark is deleted leave the queue and stay in the deck", async ({
-  request,
-}) => {
+test("cards whose bookmark is deleted leave the queue", async ({ request }) => {
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   const deck = await callApi(request, "decks/createDeck", { name: "Deleted" });
   const bookmarkIds = await importBookmarks(request, 5);
@@ -600,10 +598,6 @@ test("cards whose bookmark is deleted leave the queue and stay in the deck", asy
   });
   expect(queue.card.id).toBe(kept);
   expect(queue.counts).toEqual({ new: 0, learning: 0, review: 1 });
-  const { items } = await callApi(request, "cards/listCards", {
-    deckId: deck.id,
-  });
-  expect(items).toHaveLength(5);
 });
 
 test("undo of a card without reviews isn't found", async ({ request }) => {
@@ -801,7 +795,7 @@ test("review stats count reviews by day and state, with retention", async ({
   expect(stats.reviews.retention).toEqual({ remembered: 3, total: 4 });
 });
 
-test("a card doesn't show another user's video when its bookmark id comes back", async ({
+test("a card isn't listed with another user's video when its bookmark id comes back", async ({
   request,
   playwright,
 }) => {
@@ -834,8 +828,7 @@ test("a card doesn't show another user's video when its bookmark id comes back",
   const { items } = await callApi(request, "cards/listCards", {
     deckId: deck.id,
   });
-  expect(items[0].videoId).toBeNull();
-  expect(items[0].youtubeId).toBeNull();
+  expect(items).toEqual([]);
 });
 
 test("Again keeps a card learning after the deck's steps get shorter", async ({

@@ -104,34 +104,12 @@ function joinVideoSql<TQuery extends SQLiteSelect>({
     );
 }
 
-/** Select the cards a review can show, for `CARD_COLUMNS` */
-export function selectReviewCardsSql({ userId }: { userId: number }) {
+/** Select cards with their video, for `CARD_COLUMNS` */
+export function selectCardsSql({ userId }: { userId: number }) {
   return joinVideoSql({
     query: db.select(CARD_COLUMNS).from(cardsTable).$dynamic(),
     userId,
   });
-}
-
-/**
- * Select every card with its bookmark's video, which is null when the bookmark
- * is gone, joining the video as `joinVideoSql` does
- */
-export function selectCardsSql({ userId }: { userId: number }) {
-  return db
-    .select({
-      ...CARD_COLUMNS,
-      videoId: sql<number | null>`${videosTable.id}`.as("video_id"),
-      youtubeId: sql<string | null>`${videosTable.youtubeId}`.as("youtube_id"),
-    })
-    .from(cardsTable)
-    .leftJoin(bookmarksTable, eq(cardsTable.bookmarkId, bookmarksTable.id))
-    .leftJoin(
-      videosTable,
-      and(
-        eq(bookmarksTable.videoId, videosTable.id),
-        eq(videosTable.userId, userId),
-      ),
-    );
 }
 
 /**
@@ -203,20 +181,20 @@ export async function getQueue({
     }).where(learningWhereSql),
     countUpToSql(reviewWhereSql, reviewLeft),
     countUpToSql(newWhereSql, newLeft),
-    selectReviewCardsSql({ userId: deck.userId })
+    selectCardsSql({ userId: deck.userId })
       .where(learningStateWhereSql(State.Learning))
       .orderBy(asc(cardsTable.due))
       .limit(1),
-    selectReviewCardsSql({ userId: deck.userId })
+    selectCardsSql({ userId: deck.userId })
       .where(learningStateWhereSql(State.Relearning))
       .orderBy(asc(cardsTable.due))
       .limit(1),
-    selectReviewCardsSql({ userId: deck.userId })
+    selectCardsSql({ userId: deck.userId })
       .where(reviewWhereSql)
       .orderBy(asc(cardsTable.due))
       .limit(1),
     // New cards keep the order they were created in
-    selectReviewCardsSql({ userId: deck.userId })
+    selectCardsSql({ userId: deck.userId })
       .where(newWhereSql)
       .orderBy(asc(cardsTable.due), sql`${cardsTable}.rowid`)
       .limit(1),
