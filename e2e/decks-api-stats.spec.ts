@@ -4,8 +4,8 @@ import { DAY_MS, HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
   addCards,
   createDayRange,
+  addCardsWithHistory,
   createTimeHelper,
-  addBookmarks,
   rpcTest as test,
   setupDb,
   uid,
@@ -56,15 +56,13 @@ test("review stats count reviews by day and state, with retention", async ({
   rpc,
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Stats" });
-  const [bookmarkId] = await addBookmarks(rpc, 1);
   const dayRange = createDayRange();
   const time = createTimeHelper(dayRange.start);
-  await rpc.cards.importCards({
+  await addCardsWithHistory(rpc, {
     deckId: deck.id,
     dayStart: dayRange.start,
-    items: [
+    cards: [
       {
-        bookmarkId,
         // One card, whose state before each review follows from the ones before it
         reviews: [
           // Before the 30 days
@@ -92,15 +90,9 @@ test("review stats count reviews by day and state, with retention", async ({
     ],
   });
   // A new card started today
-  const [newBookmarkId] = await addBookmarks(rpc, 1);
-  const { created } = await rpc.cards.createCards({
+  await addCards(rpc, {
     deckId: deck.id,
-    bookmarkIds: [newBookmarkId],
-  });
-  await rpc.cards.rateCard({
-    id: created[0].id,
-    rating: Rating.Again,
-    dayRange,
+    cards: [{ ratings: [Rating.Again] }],
   });
 
   const stats = await rpc.decks.getStats({
