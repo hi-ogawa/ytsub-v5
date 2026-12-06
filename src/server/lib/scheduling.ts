@@ -23,6 +23,7 @@ import {
 import { FSRS6_DEFAULT_WEIGHTS, FSRS6Model } from "ts-fsrs/models/fsrs-6";
 import type {
   DayRange,
+  NewCardOrder,
   RatingIntervals,
   StudyCounts,
 } from "../../lib/scheduling.ts";
@@ -195,10 +196,9 @@ export async function getStudyQueue({
       .where(reviewWhereSql)
       .orderBy(asc(cardsTable.due))
       .limit(reviewLeft),
-    // New cards keep the order they were created in
     selectCardsSql({ userId: deck.userId })
       .where(newWhereSql)
-      .orderBy(asc(cardsTable.due), sql`${cardsTable}.rowid`)
+      .orderBy(...orderNewCardsSql(deck.newCardOrder))
       .limit(1),
   ]);
   const counts: StudyCounts = {
@@ -227,6 +227,25 @@ export async function getStudyQueue({
       attachRatingIntervals({ card, deck, dayStart: dayRange.start, now }),
     counts,
   };
+}
+
+/**
+ * The sort that picks the next new card, which reads one row from an index of
+ * `(deck_id, state, due)` or `(deck_id, state, id)`
+ */
+function orderNewCardsSql(order: NewCardOrder) {
+  switch (order) {
+    case "added": {
+      // A new card is due when it was created
+      return [asc(cardsTable.due), sql`${cardsTable}.rowid`];
+    }
+    case "random": {
+      // Card ids are random UUIDs, so their order is a fixed shuffle that needs
+      // no stored position and holds while cards are added or reviewed. Ids
+      // ordered by time, such as UUID v7, would make this the order added.
+      return [asc(cardsTable.id)];
+    }
+  }
 }
 
 /**

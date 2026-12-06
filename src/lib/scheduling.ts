@@ -49,6 +49,16 @@ export type StudyQueueState = { card?: StudyCard; counts: StudyCounts };
 
 export type DeckSummary = { id: string; name: string; counts: StudyCounts };
 
+/** The orders a deck can introduce its new cards in */
+export const NEW_CARD_ORDERS = ["added", "random"] as const;
+
+export type NewCardOrder = (typeof NEW_CARD_ORDERS)[number];
+
+export const NEW_CARD_ORDER_LABELS: Record<NewCardOrder, string> = {
+  added: "Order added",
+  random: "Random",
+};
+
 /** The options a deck schedules its cards with, starting from Anki's defaults */
 export interface DeckOptions {
   newPerDay: number;
@@ -57,6 +67,7 @@ export interface DeckOptions {
   learningSteps: string[];
   relearningSteps: string[];
   desiredRetention: number;
+  newCardOrder: NewCardOrder;
 }
 
 export interface DeckDetails extends DeckSummary {

@@ -4,6 +4,9 @@ import {
   type DeckEdit,
   formatRetentionPercent,
   formatLearningSteps,
+  NEW_CARD_ORDER_LABELS,
+  NEW_CARD_ORDERS,
+  type NewCardOrder,
   parseLearningSteps,
 } from "../lib/scheduling.ts";
 
@@ -43,6 +46,7 @@ export function DeckForm({
           form.get("relearningSteps") as string,
         ),
         desiredRetention: Number(form.get("retentionPercent")) / 100,
+        newCardOrder: form.get("newCardOrder") as NewCardOrder,
       },
     });
   }
@@ -94,6 +98,21 @@ export function DeckForm({
               defaultValue={formatRetentionPercent(options.desiredRetention)}
               className={INPUT_CLASS}
             />
+          </Field>
+        </div>
+        <div className="col-span-2 sm:col-span-1">
+          <Field label="New card order">
+            <select
+              name="newCardOrder"
+              defaultValue={options.newCardOrder}
+              className={INPUT_CLASS}
+            >
+              {NEW_CARD_ORDERS.map((order) => (
+                <option key={order} value={order}>
+                  {NEW_CARD_ORDER_LABELS[order]}
+                </option>
+              ))}
+            </select>
           </Field>
         </div>
       </div>
