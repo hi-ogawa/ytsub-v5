@@ -92,17 +92,18 @@ test("cards can only use the user's own bookmarks", async ({ rpc }) => {
 test("list each video's bookmarks and cards in a deck", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Korean" });
   const other = await rpc.decks.createDeck({ name: "Other" });
-  const inOtherDeck = await addBookmarkedVideo(rpc, 2);
-  await rpc.cards.createCards({
-    deckId: other.id,
-    bookmarkIds: inOtherDeck.bookmarkIds,
-  });
   const inDeck = await addBookmarkedVideo(rpc, 3);
   await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds: inDeck.bookmarkIds,
   });
-  // Its card stays in the deck, but no longer counts
+  const inOtherDeck = await addBookmarkedVideo(rpc, 2);
+  await rpc.cards.createCards({
+    deckId: other.id,
+    bookmarkIds: inOtherDeck.bookmarkIds,
+  });
+  // Its card stays in the deck, but no longer counts, and the edit moves the
+  // video above the one added later
   await rpc.bookmarks.deleteBookmark({ id: inDeck.bookmarkIds[0] });
   // A video without bookmarks isn't listed
   await rpc.videos.createVideo({
