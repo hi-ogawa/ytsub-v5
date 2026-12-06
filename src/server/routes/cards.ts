@@ -20,7 +20,7 @@ import {
   attachRatingIntervals,
   createScheduler,
   getStudyQueue,
-  replayReviews,
+  applyReviews,
   revertReview,
   scheduleReview,
   selectCardsSql,
@@ -76,108 +76,84 @@ export const cardsRouter = authed.router({
       },
     ),
 
-  importCards: authed
+  addReviews: authed
     .input(
       z.object({
         deckId: z.string(),
-        items: z.array(
+        // Reviews made earlier or elsewhere, such as in Anki, in any order
+        reviews: z.array(
           z.object({
-            bookmarkId: z.string(),
-            // Reviews made elsewhere, such as in Anki, in any order
-            reviews: z.array(
-              z.object({
-                // Again, Hard, Good, and Easy
-                rating: z.number().int().min(1).max(4),
-                reviewedAt: TIMESTAMP_SCHEMA,
-              }),
-            ),
+            cardId: z.string(),
+            // Again, Hard, Good, and Easy
+            rating: z.number().int().min(1).max(4),
+            reviewedAt: TIMESTAMP_SCHEMA,
           }),
         ),
         // When the client's current day started, not the day of the reviews
         dayStart: TIMESTAMP_SCHEMA,
       }),
     )
-    .handler(
-      async ({
-        input,
-        context,
-      }): Promise<{
-        created: { id: string; bookmarkId: string }[];
-        /** Bookmarks that already have a card in the deck */
-        skipped: string[];
-      }> => {
-        const deck = await getOwnedDeck({
-          deckId: input.deckId,
-          userId: context.userId,
-        });
-        const bookmarkIds = [
-          ...new Set(input.items.map((item) => item.bookmarkId)),
-        ];
-        await assertBookmarksOwner({ bookmarkIds, userId: context.userId });
-        const carded = await findCardedBookmarks({
-          deckId: deck.id,
-          bookmarkIds,
-        });
-        const scheduler = createScheduler({
-          deck,
-          dayStart: input.dayStart,
-        });
-        const now = new Date();
-        const cardRows: (typeof cardsTable.$inferInsert)[] = [];
-        const logRows: (typeof reviewLogsTable.$inferInsert)[] = [];
-        const skipped: string[] = [];
-        for (const item of input.items) {
-          if (carded.has(item.bookmarkId)) {
-            skipped.push(item.bookmarkId);
-            continue;
-          }
-          carded.add(item.bookmarkId);
-          const { card, logs } = replayReviews({
-            scheduler,
-            deck,
-            cardId: crypto.randomUUID(),
-            reviews: item.reviews.map((review) => ({
-              rating: review.rating as Grade,
-              reviewedAt: review.reviewedAt,
-            })),
-            now,
-          });
-          // New cards are inserted in input order, which the queue keeps
-          cardRows.push({
-            ...card,
-            deckId: deck.id,
-            bookmarkId: item.bookmarkId,
-          });
-          logRows.push(...logs);
-        }
-        // One batch is one transaction and counts as one query against the
-        // Worker's limit, however many statements the chunks make
-        const statementsSql: BatchItem<"sqlite">[] = [];
-        for (let i = 0; i < cardRows.length; i += CARD_BATCH_SIZE) {
-          statementsSql.push(
-            db
-              .insert(cardsTable)
-              .values(cardRows.slice(i, i + CARD_BATCH_SIZE)),
-          );
-        }
-        for (let i = 0; i < logRows.length; i += REVIEW_LOG_BATCH_SIZE) {
-          statementsSql.push(
-            db
-              .insert(reviewLogsTable)
-              .values(logRows.slice(i, i + REVIEW_LOG_BATCH_SIZE)),
-          );
-        }
-        const [firstSql, ...restSql] = statementsSql;
-        if (firstSql) {
-          await db.batch([firstSql, ...restSql]);
-        }
-        const created = cardRows.map((row) => ({
-          id: row.id,
-          bookmarkId: row.bookmarkId,
+    .handler(async ({ input, context }): Promise<void> => {
+      const deck = await getOwnedDeck({
+        deckId: input.deckId,
+        userId: context.userId,
+      });
+      const reviewsByCard = Map.groupBy(
+        input.reviews,
+        (review) => review.cardId,
+      );
+      const cards = await getDeckCards({
+        deckId: deck.id,
+        cardIds: [...reviewsByCard.keys()],
+      });
+      const scheduler = createScheduler({ deck, dayStart: input.dayStart });
+      const now = new Date().toISOString();
+      const statementsSql: BatchItem<"sqlite">[] = [];
+      const logRows: (typeof reviewLogsTable.$inferInsert)[] = [];
+      for (const card of cards) {
+        const reviews = reviewsByCard.get(card.id)!.map((review) => ({
+          rating: review.rating as Grade,
+          reviewedAt: review.reviewedAt,
         }));
-        return { created, skipped };
-      },
-    ),
+        // Each review builds on the card's state from the ones before it, so
+        // a review can't go before one the card already has. This also
+        // rejects a retried call instead of saving its reviews twice.
+        const earliest = Math.min(
+          ...reviews.map((review) => review.reviewedAt.getTime()),
+        );
+        if (card.lastReview && earliest <= Date.parse(card.lastReview)) {
+          throw new ORPCError("BAD_REQUEST", {
+            message: `Card ${card.id} already has a review at or after ${new Date(earliest).toISOString()}`,
+          });
+        }
+        const { card: next, logs } = applyReviews({
+          scheduler,
+          deck,
+          card,
+          reviews,
+        });
+        statementsSql.push(
+          db
+            .update(cardsTable)
+            .set({ ...next, updatedAt: now })
+            .where(eq(cardsTable.id, card.id)),
+        );
+        logRows.push(...logs);
+      }
+      for (let i = 0; i < logRows.length; i += REVIEW_LOG_BATCH_SIZE) {
+        statementsSql.push(
+          db
+            .insert(reviewLogsTable)
+            .values(logRows.slice(i, i + REVIEW_LOG_BATCH_SIZE)),
+        );
+      }
+      // One batch is one transaction and counts as one query against the
+      // Worker's limit, however many statements it has
+      const [firstSql, ...restSql] = statementsSql;
+      if (firstSql) {
+        await db.batch([firstSql, ...restSql]);
+      }
+    }),
 
   listCards: authed
     .input(
@@ -336,6 +312,37 @@ async function getOwnedCard({
   return row;
 }
 
+/** Get the deck's cards with `cardIds`, throwing if any isn't in the deck */
+async function getDeckCards({
+  deckId,
+  cardIds,
+}: {
+  deckId: string;
+  cardIds: string[];
+}) {
+  const cards = [];
+  for (let i = 0; i < cardIds.length; i += ID_BATCH_SIZE) {
+    const rows = await db
+      .select()
+      .from(cardsTable)
+      .where(
+        and(
+          eq(cardsTable.deckId, deckId),
+          inArray(cardsTable.id, cardIds.slice(i, i + ID_BATCH_SIZE)),
+        ),
+      );
+    cards.push(...rows);
+  }
+  const found = new Set(cards.map((card) => card.id));
+  const missing = cardIds.filter((id) => !found.has(id));
+  if (missing.length > 0) {
+    throw new ORPCError("NOT_FOUND", {
+      message: `Cards not found: ${missing.join(", ")}`,
+    });
+  }
+  return cards;
+}
+
 /** Verify every bookmark belongs to the user (via its video) */
 async function assertBookmarksOwner({
   bookmarkIds,
@@ -366,33 +373,4 @@ async function assertBookmarksOwner({
       message: `Bookmarks not found: ${missing.join(", ")}`,
     });
   }
-}
-
-/** The bookmarks among `bookmarkIds` that already have a card in the deck */
-async function findCardedBookmarks({
-  deckId,
-  bookmarkIds,
-}: {
-  deckId: string;
-  bookmarkIds: string[];
-}) {
-  const found = new Set<string>();
-  for (let i = 0; i < bookmarkIds.length; i += ID_BATCH_SIZE) {
-    const rows = await db
-      .select({ bookmarkId: cardsTable.bookmarkId })
-      .from(cardsTable)
-      .where(
-        and(
-          eq(cardsTable.deckId, deckId),
-          inArray(
-            cardsTable.bookmarkId,
-            bookmarkIds.slice(i, i + ID_BATCH_SIZE),
-          ),
-        ),
-      );
-    for (const row of rows) {
-      found.add(row.bookmarkId);
-    }
-  }
-  return found;
 }

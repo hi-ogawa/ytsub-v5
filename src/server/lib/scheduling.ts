@@ -365,35 +365,21 @@ function createDayChrono({ dayStart }: { dayStart: Date }) {
 }
 
 /**
- * Replay a card's reviews in time order, starting from a new card due at
- * `now`, as if each had been made in the app. Returns the card's resulting
- * state and a log row per review.
+ * Apply reviews to a card in time order, as if each had been made in the app.
+ * Returns the card's resulting state and a log row per review.
  */
-export function replayReviews({
+export function applyReviews({
   scheduler,
   deck,
-  cardId,
+  card,
   reviews,
-  now,
 }: {
   scheduler: Scheduler;
   deck: DeckRow;
-  cardId: string;
+  card: ScheduledCard;
   reviews: { rating: Grade; reviewedAt: Date }[];
-  now: Date;
 }) {
-  let card: ScheduledCard = {
-    id: cardId,
-    state: State.New,
-    due: now.toISOString(),
-    stability: 0,
-    difficulty: 0,
-    scheduledDays: 0,
-    learningStep: 0,
-    reps: 0,
-    lapses: 0,
-    lastReview: null,
-  };
+  let current: ScheduledCard = card;
   const logs: ReviewLogInsert[] = [];
   const sorted = reviews.toSorted(
     (a, b) => a.reviewedAt.getTime() - b.reviewedAt.getTime(),
@@ -402,14 +388,14 @@ export function replayReviews({
     const { update, log } = scheduleReview({
       scheduler,
       deck,
-      card,
+      card: current,
       rating: review.rating,
       now: review.reviewedAt,
     });
-    card = { id: cardId, ...update };
+    current = { id: card.id, ...update };
     logs.push(log);
   }
-  return { card, logs };
+  return { card: current, logs };
 }
 
 /** Compute a review with ts-fsrs, returning the card's new state and the log row */
