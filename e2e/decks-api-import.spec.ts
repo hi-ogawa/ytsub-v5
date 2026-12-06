@@ -2,7 +2,6 @@ import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import { MINUTE_MS } from "../src/utils/date.ts";
 import {
-  getIntervalDays,
   getServerReviewLogs,
   addBookmarks,
   rpcTest as test,
@@ -189,7 +188,7 @@ test("imported reviews count days from the user's day start", async ({
   const { items } = await rpc.cards.listCards({
     deckId: deck.id,
   });
-  expect(getIntervalDays(items[0])).toBe(2);
+  expect(items[0].scheduledDays).toBe(2);
   // About 7 days, which fuzz moves
-  expect(getIntervalDays(items[1])).toBeGreaterThanOrEqual(5);
+  expect(items[1].scheduledDays).toBeGreaterThanOrEqual(5);
 });

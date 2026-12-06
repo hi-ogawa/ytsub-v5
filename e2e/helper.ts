@@ -330,14 +330,6 @@ export async function getStudyQueue(
   );
 }
 
-/** The days from a card's last review to its due time */
-export function getIntervalDays(card: {
-  due: string;
-  lastReview: string | null;
-}) {
-  return (Date.parse(card.due) - Date.parse(card.lastReview!)) / DAY_MS;
-}
-
 /** A range between two times relative to now, in hours, by default a day that started an hour ago */
 export function createRangeFromNow({
   startHours = -1,

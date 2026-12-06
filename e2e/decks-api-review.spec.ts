@@ -4,7 +4,6 @@ import { MINUTE_MS } from "../src/utils/date.ts";
 import {
   addCards,
   createRangeFromNow,
-  getIntervalDays,
   getStudyQueue,
   getServerReviewLogs,
   addBookmarks,
@@ -77,9 +76,9 @@ test("a review counts days from the user's day start", async ({ rpc }) => {
   const { items } = await rpc.cards.listCards({
     deckId: deck.id,
   });
-  expect(getIntervalDays(items[0])).toBe(2);
+  expect(items[0].scheduledDays).toBe(2);
   // About 7 days, which fuzz moves
-  expect(getIntervalDays(items[1])).toBeGreaterThanOrEqual(5);
+  expect(items[1].scheduledDays).toBeGreaterThanOrEqual(5);
 });
 
 test("Again keeps a card learning after the deck's steps get shorter", async ({
