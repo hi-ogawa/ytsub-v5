@@ -1,9 +1,11 @@
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "./date.ts";
+
 const UNITS: [string, number][] = [
-  ["y", 365 * 24 * 60 * 60 * 1000],
-  ["mo", 30 * 24 * 60 * 60 * 1000],
-  ["d", 24 * 60 * 60 * 1000],
-  ["h", 60 * 60 * 1000],
-  ["m", 60 * 1000],
+  ["y", 365 * DAY_MS],
+  ["mo", 30 * DAY_MS],
+  ["d", DAY_MS],
+  ["h", HOUR_MS],
+  ["m", MINUTE_MS],
 ];
 
 /** Format milliseconds as "10m" or "1.5mo", in the largest unit that fits */

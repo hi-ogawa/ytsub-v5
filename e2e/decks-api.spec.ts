@@ -1,5 +1,6 @@
 import { type APIRequestContext, expect, test } from "@playwright/test";
 import { type Grade, Rating, State } from "ts-fsrs";
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
   callApi,
   DEFAULT_TRACK_FIELDS,
@@ -50,7 +51,7 @@ async function importCards(
   }: { deckId: string; dayStart: string; histories: Grade[][] },
 ): Promise<string[]> {
   const bookmarkIds = await importBookmarks(request, histories.length);
-  const start = Date.now() - 10 * 24 * 3600_000;
+  const start = Date.now() - 10 * DAY_MS;
   const { created } = await callApi(request, "cards/importCards", {
     deckId,
     dayStart,
@@ -58,7 +59,7 @@ async function importCards(
       bookmarkId: bookmarkIds[i],
       reviews: ratings.map((rating, day) => ({
         rating,
-        reviewedAt: new Date(start + day * 24 * 3600_000).toISOString(),
+        reviewedAt: new Date(start + day * DAY_MS).toISOString(),
       })),
     })),
   });
@@ -69,7 +70,7 @@ const SEOUL_DAY_START = new Date("2026-01-15T04:00:00+09:00").toISOString();
 
 /** The days from a card's last review to its due time */
 const getIntervalDays = (card: { due: string; lastReview: string }) =>
-  (Date.parse(card.due) - Date.parse(card.lastReview)) / (24 * 3600_000);
+  (Date.parse(card.due) - Date.parse(card.lastReview)) / DAY_MS;
 
 /** A range between two times relative to now, in hours */
 const createRangeFromNow = ({
@@ -80,7 +81,7 @@ const createRangeFromNow = ({
   endHours: number;
 }) => {
   const toTime = (hours: number) =>
-    new Date(Date.now() + hours * 3600_000).toISOString();
+    new Date(Date.now() + hours * HOUR_MS).toISOString();
   return { start: toTime(startHours), end: toTime(endHours) };
 };
 
@@ -172,7 +173,7 @@ test("import cards with their review history", async ({ request }) => {
 
   const start = new Date("2026-11-17T10:00:00.000Z").getTime();
   const at = (minutes: number) =>
-    new Date(start + minutes * 60_000).toISOString();
+    new Date(start + minutes * MINUTE_MS).toISOString();
   const day = 24 * 60;
   const result = await callApi(request, "cards/importCards", {
     deckId: deck.id,
@@ -278,7 +279,7 @@ test("import more cards and reviews than one statement's variables hold", async 
   const start = Date.parse("2026-11-17T10:00:00.000Z");
   const reviews = Array.from({ length: 10 }, (_, i) => ({
     rating: Rating.Good,
-    reviewedAt: new Date(start + i * 60_000).toISOString(),
+    reviewedAt: new Date(start + i * MINUTE_MS).toISOString(),
   }));
   const result = await callApi(request, "cards/importCards", {
     deckId: deck.id,
@@ -337,7 +338,7 @@ test("a review counts days from the user's day start", async ({ request }) => {
   const deck = await callApi(request, "decks/createDeck", { name: "Today" });
   const bookmarkIds = await importBookmarks(request, 2);
   // Both cards were rated Good half an hour ago, and only the day differs
-  const reviewedAt = new Date(Date.now() - 30 * 60_000).toISOString();
+  const reviewedAt = new Date(Date.now() - 30 * MINUTE_MS).toISOString();
   const { created } = await callApi(request, "cards/importCards", {
     deckId: deck.id,
     dayStart: createRangeFromNow({ startHours: -1, endHours: 23 }).start,
@@ -579,8 +580,8 @@ test("cards whose bookmark is deleted leave the queue", async ({ request }) => {
     (card: { id: string }) => card.id,
   );
   // The cards to delete are due before the kept one, so each would come first
-  const hourAgo = new Date(Date.now() - 3600_000).toISOString();
-  const minuteAgo = new Date(Date.now() - 60_000).toISOString();
+  const hourAgo = new Date(Date.now() - HOUR_MS).toISOString();
+  const minuteAgo = new Date(Date.now() - MINUTE_MS).toISOString();
   await setServerCardState(learning, { state: State.Learning, due: hourAgo });
   await setServerCardState(relearning, {
     state: State.Relearning,
@@ -617,12 +618,12 @@ test("reviews due today come shuffled, after overdue ones, in an order that hold
   for (const [i, cardId] of today.entries()) {
     await setServerCardState(cardId, {
       state: State.Review,
-      due: new Date(Date.now() - (today.length - i) * 60_000).toISOString(),
+      due: new Date(Date.now() - (today.length - i) * MINUTE_MS).toISOString(),
     });
   }
   await setServerCardState(overdue, {
     state: State.Review,
-    due: new Date(Date.now() - 30 * 3600_000).toISOString(),
+    due: new Date(Date.now() - 30 * HOUR_MS).toISOString(),
   });
   const getQueue = () =>
     callApi(request, "cards/getQueue", { deckId: deck.id, dayRange });
@@ -748,17 +749,16 @@ test("card stats count cards by state and due day", async ({ request }) => {
     bookmarkIds: ids,
   });
   const now = Date.now();
-  const dayMs = 24 * 3600_000;
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   const end = Date.parse(dayRange.end);
   // Two cards stay new, though they were due at their creation
   const states: { state: State; due: number }[] = [
-    { state: State.Review, due: now - 40 * dayMs },
-    { state: State.Learning, due: now + 60_000 },
-    { state: State.Relearning, due: end + 60_000 },
-    { state: State.Review, due: end + dayMs - 60_000 },
-    { state: State.Review, due: end + 29 * dayMs - 60_000 },
-    { state: State.Review, due: end + 29 * dayMs + 60_000 },
+    { state: State.Review, due: now - 40 * DAY_MS },
+    { state: State.Learning, due: now + MINUTE_MS },
+    { state: State.Relearning, due: end + MINUTE_MS },
+    { state: State.Review, due: end + DAY_MS - MINUTE_MS },
+    { state: State.Review, due: end + 29 * DAY_MS - MINUTE_MS },
+    { state: State.Review, due: end + 29 * DAY_MS + MINUTE_MS },
   ];
   for (const [i, { state, due }] of states.entries()) {
     await setServerCardState(cards.created[i].id, {
@@ -784,18 +784,16 @@ test("review stats count reviews by day and state, with retention", async ({
   const [bookmarkId] = await importBookmarks(request, 1);
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   const start = Date.parse(dayRange.start);
-  const dayMs = 24 * 3600_000;
-  const minuteMs = 60_000;
   // One card, whose state before each review follows from the ones before it
   const reviews = [
     // Before the 30 days
-    { rating: Rating.Easy, time: start - 29 * dayMs - minuteMs },
-    { rating: Rating.Good, time: start - 29 * dayMs + minuteMs },
-    { rating: Rating.Again, time: start - 10 * dayMs + minuteMs },
+    { rating: Rating.Easy, time: start - 29 * DAY_MS - MINUTE_MS },
+    { rating: Rating.Good, time: start - 29 * DAY_MS + MINUTE_MS },
+    { rating: Rating.Again, time: start - 10 * DAY_MS + MINUTE_MS },
     // Relearning counts as learning
-    { rating: Rating.Good, time: start - 10 * dayMs + 11 * minuteMs },
-    { rating: Rating.Hard, time: start - minuteMs },
-    { rating: Rating.Good, time: start + minuteMs },
+    { rating: Rating.Good, time: start - 10 * DAY_MS + 11 * MINUTE_MS },
+    { rating: Rating.Hard, time: start - MINUTE_MS },
+    { rating: Rating.Good, time: start + MINUTE_MS },
   ];
   await callApi(request, "cards/importCards", {
     deckId: deck.id,
