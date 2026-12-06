@@ -3,7 +3,7 @@ import { Rating, State } from "ts-fsrs";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
   addCards,
-  createTodayRange,
+  createRangeFromNow,
   importBookmarks,
   rpcTest as test,
   setupDb,
@@ -22,7 +22,7 @@ test.beforeEach(async ({ rpc }) => {
 });
 
 test("card stats count cards by state and due day", async ({ rpc }) => {
-  const dayRange = createTodayRange();
+  const dayRange = createRangeFromNow();
   // The day ends 23 hours from now
   const end = 23 * HOUR_MS;
   const deck = await rpc.decks.createDeck({ name: "Stats" });
@@ -56,7 +56,7 @@ test("review stats count reviews by day and state, with retention", async ({
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Stats" });
   const [bookmarkId] = await importBookmarks(rpc, 1);
-  const dayRange = createTodayRange();
+  const dayRange = createRangeFromNow();
   const start = Date.parse(dayRange.start);
   // One card, whose state before each review follows from the ones before it
   const reviews = [

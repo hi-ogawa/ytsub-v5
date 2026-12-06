@@ -4,7 +4,6 @@ import { HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
   addCards,
   createRangeFromNow,
-  createTodayRange,
   getQueue,
   importCards,
   rpcTest as test,
@@ -27,7 +26,7 @@ test.beforeEach(async ({ rpc }) => {
 test("a card rated Again comes back within the learn-ahead limit", async ({
   rpc,
 }) => {
-  const dayRange = createTodayRange();
+  const dayRange = createRangeFromNow();
   const deck = await rpc.decks.createDeck({ name: "Again" });
   const {
     bookmarkIds: [bookmarkId],
@@ -90,7 +89,7 @@ test("counts follow the client's day", async ({ rpc }) => {
     (await getQueue(rpc, { deckId: deck.id, dayRange })).counts;
 
   // 25 new cards, capped at the daily limit of 20
-  const today = createTodayRange();
+  const today = createRangeFromNow();
   expect(await getCounts(today)).toEqual({ new: 20, learning: 0, review: 0 });
 
   // Start one card and graduate it to a review due in a day
@@ -150,7 +149,7 @@ test("cards whose bookmark is deleted leave the queue", async ({ rpc }) => {
 test("reviews due today come shuffled, after overdue ones, in an order that holds through the day", async ({
   rpc,
 }) => {
-  const dayRange = createTodayRange();
+  const dayRange = createRangeFromNow();
   const deck = await rpc.decks.createDeck({ name: "Shuffle" });
   const cardIds = await importCards(rpc, {
     deckId: deck.id,

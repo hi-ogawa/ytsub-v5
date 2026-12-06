@@ -4,7 +4,6 @@ import { MINUTE_MS } from "../src/utils/date.ts";
 import {
   addCards,
   createRangeFromNow,
-  createTodayRange,
   getIntervalDays,
   getQueue,
   getServerReviewLogs,
@@ -27,7 +26,7 @@ test.beforeEach(async ({ rpc }) => {
 });
 
 test("the queue's intervals are what each rating applies", async ({ rpc }) => {
-  const dayRange = createTodayRange();
+  const dayRange = createRangeFromNow();
   // On a new card, Easy gives an interval that fuzz moves, and the others
   // follow the deck's steps
   for (const rating of [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy]) {
@@ -58,7 +57,7 @@ test("a review counts days from the user's day start", async ({ rpc }) => {
   const reviewedAt = new Date(Date.now() - 30 * MINUTE_MS).toISOString();
   const { created } = await rpc.cards.importCards({
     deckId: deck.id,
-    dayStart: createTodayRange().start,
+    dayStart: createRangeFromNow().start,
     items: bookmarkIds.map((bookmarkId) => ({
       bookmarkId,
       reviews: [{ rating: Rating.Good, reviewedAt }],
@@ -67,7 +66,7 @@ test("a review counts days from the user's day start", async ({ rpc }) => {
   await rpc.cards.rateCard({
     id: created[0].id,
     rating: Rating.Good,
-    dayRange: createTodayRange(),
+    dayRange: createRangeFromNow(),
   });
   // A day that started a quarter of an hour ago, after the first review
   await rpc.cards.rateCard({
@@ -86,7 +85,7 @@ test("a review counts days from the user's day start", async ({ rpc }) => {
 test("Again keeps a card learning after the deck's steps get shorter", async ({
   rpc,
 }) => {
-  const dayRange = createTodayRange();
+  const dayRange = createRangeFromNow();
   const deck = await rpc.decks.createDeck({ name: "Steps" });
   const {
     cardIds: [cardId],
@@ -148,7 +147,7 @@ const UNDO_CASES = [
 
 for (const { name, history, state, rating } of UNDO_CASES) {
   test(`undo restores ${name}`, async ({ rpc }) => {
-    const dayRange = createTodayRange();
+    const dayRange = createRangeFromNow();
     const deck = await rpc.decks.createDeck({ name: "Undo" });
     const [cardId] = await importCards(rpc, {
       deckId: deck.id,
@@ -184,7 +183,7 @@ for (const { name, history, state, rating } of UNDO_CASES) {
 test("undo returns the undone card, not the queue's next one", async ({
   rpc,
 }) => {
-  const dayRange = createTodayRange();
+  const dayRange = createRangeFromNow();
   const deck = await rpc.decks.createDeck({ name: "Undo" });
   const [reviewCardId, newCardId] = await importCards(rpc, {
     deckId: deck.id,
@@ -210,7 +209,7 @@ test("undo returns the undone card, not the queue's next one", async ({
 });
 
 test("undo of a card without reviews isn't found", async ({ rpc }) => {
-  const dayRange = createTodayRange();
+  const dayRange = createRangeFromNow();
   const deck = await rpc.decks.createDeck({ name: "Undo" });
   const [cardId] = await importCards(rpc, {
     deckId: deck.id,
