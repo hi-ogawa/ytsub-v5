@@ -104,8 +104,10 @@ export interface ReviewSource {
   undoReview(input: { id: string }): Promise<ReviewQueueState>;
 }
 
-/** The count a card in this state belongs to, where relearning counts as learning */
-export function getCountKey(state: State): keyof ReviewCounts {
+export type ReviewGroup = keyof ReviewCounts;
+
+/** The group a card in this state is counted in, where relearning counts as learning */
+export function getCardGroup(state: State): ReviewGroup {
   switch (state) {
     case State.New: {
       return "new";
@@ -120,8 +122,16 @@ export function getCountKey(state: State): keyof ReviewCounts {
   }
 }
 
-export function formatSteps(steps: string[]) {
+/**
+ * ts-fsrs learning and relearning steps, such as `1m 10m 1d`, as text the deck
+ * page shows and the deck form edits
+ */
+export function formatLearningSteps(steps: string[]) {
   return steps.join(" ");
+}
+
+export function parseLearningSteps(text: string) {
+  return text.split(/\s+/).filter(Boolean);
 }
 
 /** Rounded, because a product such as `0.83 * 100` isn't exact */
