@@ -361,6 +361,24 @@ export const videosRouter = authed.router({
     }),
 });
 
+/** Verify video belongs to the authenticated user */
+export async function assertVideoOwner({
+  videoId,
+  userId,
+}: {
+  videoId: number;
+  userId: number;
+}) {
+  const video = await db
+    .select({ id: videos.id })
+    .from(videos)
+    .where(and(eq(videos.id, videoId), eq(videos.userId, userId)))
+    .get();
+  if (!video) {
+    throw new ORPCError("NOT_FOUND", { message: `Video ${videoId} not found` });
+  }
+}
+
 /** Mark the video as edited on the server, so the app offers a pull */
 export async function touchVideo(videoId: number) {
   await db

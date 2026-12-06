@@ -1,6 +1,6 @@
 # Use the Server API
 
-This guide is for scripts and agents that read or change a user's videos, bookmarks, and review decks on the server, such as applying an AI result without pasting it into the app. The procedures are in `src/server/rpc/`.
+This guide is for scripts and agents that read or change a user's videos, bookmarks, and review decks on the server, such as applying an AI result without pasting it into the app. The procedures are in `src/server/resources/`.
 
 ## Call a Procedure
 

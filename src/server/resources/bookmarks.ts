@@ -4,7 +4,7 @@ import z from "zod";
 import { BOOKMARK_BATCH_SIZE, db } from "../db/client.ts";
 import { bookmarks, captions, videos } from "../db/schema.ts";
 import { authed } from "./procedures.ts";
-import { touchVideo } from "./videos.ts";
+import { assertVideoOwner, touchVideo } from "./videos.ts";
 
 export const bookmarksRouter = authed.router({
   createBookmarks: authed
@@ -183,24 +183,6 @@ export const bookmarksRouter = authed.router({
       return row;
     }),
 });
-
-/** Verify video belongs to the authenticated user */
-async function assertVideoOwner({
-  videoId,
-  userId,
-}: {
-  videoId: number;
-  userId: number;
-}) {
-  const video = await db
-    .select({ id: videos.id })
-    .from(videos)
-    .where(and(eq(videos.id, videoId), eq(videos.userId, userId)))
-    .get();
-  if (!video) {
-    throw new ORPCError("NOT_FOUND", { message: `Video ${videoId} not found` });
-  }
-}
 
 /** Verify bookmark belongs to user (via its video) */
 async function assertBookmarkOwner({
