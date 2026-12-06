@@ -109,7 +109,7 @@ test("deleting a deck deletes its cards and their review logs", async ({
     deckId: deck.id,
     bookmarkIds: await importBookmarks(request, 1),
   });
-  await callApi(request, "cards/reviewCard", {
+  await callApi(request, "cards/rateCard", {
     id: created[0].id,
     rating: Rating.Good,
     dayRange,

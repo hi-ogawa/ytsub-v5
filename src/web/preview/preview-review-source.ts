@@ -6,7 +6,7 @@ import {
   type DeckSource,
   type DeckStats,
   mapToReviewGroup,
-  type ReviewCard,
+  type StudyCard,
   type ReviewQueueState,
   type RatingIntervals,
   type ReviewCounts,
@@ -37,7 +37,7 @@ const DEFAULT_STATS: DeckStats = {
   },
 };
 
-type FixtureCard = Omit<ReviewCard, "intervals"> & { step: number };
+type FixtureCard = Omit<StudyCard, "intervals"> & { step: number };
 
 type FixtureDeck = DeckEdit & { queue: FixtureCard[] };
 
@@ -149,7 +149,7 @@ export async function createPreviewReviewSource(options: {
       await delay();
       return getQueueState(findDeck(deckId).queue);
     },
-    reviewCard: async ({ id, rating }) => {
+    rateCard: async ({ id, rating }) => {
       await delay();
       const queue = decks.find((deck) =>
         deck.queue.some((card) => card.id === id),
@@ -163,7 +163,7 @@ export async function createPreviewReviewSource(options: {
       }
       return getQueueState(queue);
     },
-    undoReview: async ({ id }) => {
+    undoRating: async ({ id }) => {
       await delay();
       const { card, queue } = lastReview!;
       const index = queue.findIndex((entry) => entry.id === id);

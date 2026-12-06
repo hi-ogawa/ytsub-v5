@@ -85,7 +85,7 @@ test("review stats count reviews by day and state, with retention", async ({
     deckId: deck.id,
     bookmarkIds: [newBookmarkId],
   });
-  await callApi(request, "cards/reviewCard", {
+  await callApi(request, "cards/rateCard", {
     id: created[0].id,
     rating: Rating.Again,
     dayRange,

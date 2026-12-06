@@ -65,7 +65,7 @@ function createAppRouter(storage: CaptionStorage) {
               element: <DeckDetailsPage />,
             },
             {
-              path: "/decks/:deckId/review",
+              path: "/decks/:deckId/study",
               element: <DeckReviewPage storage={storage} />,
             },
             {

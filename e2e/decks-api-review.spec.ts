@@ -35,7 +35,7 @@ test("the queue's intervals are what each rating applies", async ({
       cards: [{ state: State.New }],
     });
     const { card } = await getQueue(request, { deckId: deck.id, dayRange });
-    await callApi(request, "cards/reviewCard", {
+    await callApi(request, "cards/rateCard", {
       id: card.id,
       rating,
       dayRange,
@@ -62,13 +62,13 @@ test("a review counts days from the user's day start", async ({ request }) => {
       reviews: [{ rating: Rating.Good, reviewedAt }],
     })),
   });
-  await callApi(request, "cards/reviewCard", {
+  await callApi(request, "cards/rateCard", {
     id: created[0].id,
     rating: Rating.Good,
     dayRange: createTodayRange(),
   });
   // A day that started a quarter of an hour ago, after the first review
-  await callApi(request, "cards/reviewCard", {
+  await callApi(request, "cards/rateCard", {
     id: created[1].id,
     rating: Rating.Good,
     dayRange: createRangeFromNow({ startHours: -0.25, endHours: 23.75 }),
@@ -94,7 +94,7 @@ test("Again keeps a card learning after the deck's steps get shorter", async ({
   });
   // Again then Good leaves the card on the second of the default two steps
   for (const rating of [Rating.Again, Rating.Good]) {
-    await callApi(request, "cards/reviewCard", {
+    await callApi(request, "cards/rateCard", {
       id: cardId,
       rating,
       dayRange,
@@ -105,7 +105,7 @@ test("Again keeps a card learning after the deck's steps get shorter", async ({
     options: { learningSteps: ["1m"] },
   });
 
-  await callApi(request, "cards/reviewCard", {
+  await callApi(request, "cards/rateCard", {
     id: cardId,
     rating: Rating.Again,
     dayRange,
@@ -162,12 +162,12 @@ for (const { name, history, state, rating } of UNDO_CASES) {
     expect(before.cards[0].state).toBe(state);
     const queue = await getQueue(request, { deckId: deck.id, dayRange });
 
-    await callApi(request, "cards/reviewCard", {
+    await callApi(request, "cards/rateCard", {
       id: cardId,
       rating,
       dayRange,
     });
-    const undone = await callApi(request, "cards/undoReview", {
+    const undone = await callApi(request, "cards/undoRating", {
       id: cardId,
       dayRange,
     });
@@ -191,12 +191,12 @@ test("undo returns the undone card, not the queue's next one", async ({
     histories: [[Rating.Good, Rating.Good], []],
   });
 
-  await callApi(request, "cards/reviewCard", {
+  await callApi(request, "cards/rateCard", {
     id: reviewCardId,
     rating: Rating.Good,
     dayRange,
   });
-  const undone = await callApi(request, "cards/undoReview", {
+  const undone = await callApi(request, "cards/undoRating", {
     id: reviewCardId,
     dayRange,
   });
@@ -217,6 +217,6 @@ test("undo of a card without reviews isn't found", async ({ request }) => {
     histories: [[]],
   });
   await expect(
-    callApi(request, "cards/undoReview", { id: cardId, dayRange }),
+    callApi(request, "cards/undoRating", { id: cardId, dayRange }),
   ).rejects.toThrow("404");
 });

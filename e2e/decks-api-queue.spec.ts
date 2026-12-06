@@ -40,7 +40,7 @@ test("a card rated Again comes back within the learn-ahead limit", async ({
   expect(queue.counts).toEqual({ new: 1, learning: 0, review: 0 });
 
   const review = (rating: Grade) =>
-    callApi(request, "cards/reviewCard", { id: cardId, rating, dayRange });
+    callApi(request, "cards/rateCard", { id: cardId, rating, dayRange });
 
   // Again schedules the 1 minute step, and Good the 10 minute step, both
   // within the 20 minute learn-ahead limit, so the card comes back.
@@ -90,7 +90,7 @@ test("counts follow the client's day", async ({ request }) => {
 
   // Start one card and graduate it to a review due in a day
   for (const rating of [Rating.Again, Rating.Good, Rating.Good]) {
-    await callApi(request, "cards/reviewCard", {
+    await callApi(request, "cards/rateCard", {
       id: cardIds[0],
       rating,
       dayRange: today,
@@ -174,7 +174,7 @@ test("reviews due today come shuffled, after overdue ones, in an order that hold
     expect((await getTodayQueue()).card.id).toBe(queue.card.id);
     order.push(queue.card.id);
     // Good puts the card off past today
-    queue = await callApi(request, "cards/reviewCard", {
+    queue = await callApi(request, "cards/rateCard", {
       id: queue.card.id,
       rating: Rating.Good,
       dayRange,
