@@ -12,6 +12,34 @@ interface AuthContext
 /** Public base — has request/response headers from plugins but no auth check */
 export const pub = os.$context<AuthContext>();
 
+/** Extract token from cookie or Authorization header */
+function getToken(headers: Headers): string | undefined {
+  const cookie = getCookie(headers, "session");
+  if (cookie) {
+    return cookie;
+  }
+  const auth = headers.get("authorization");
+  if (auth?.startsWith("Bearer ")) {
+    return auth.slice(7);
+  }
+}
+
+/** Verify a signed session token, returning userId if valid */
+export async function verifySessionToken(
+  token: string,
+): Promise<number | undefined> {
+  const payload = await unsign(token, env.AUTH_SECRET);
+  if (!payload) {
+    return;
+  }
+  const [userIdStr, expStr] = payload.split(":");
+  const userId = Number(userIdStr);
+  const exp = Number(expStr);
+  if (userId && exp >= Date.now() / 1000) {
+    return userId;
+  }
+}
+
 /** Auth middleware — verifies session cookie or bearer token, extracts userId */
 const requireAuth = pub.middleware(async ({ context, next }) => {
   if (context.reqHeaders) {
@@ -30,38 +58,10 @@ const requireAuth = pub.middleware(async ({ context, next }) => {
 /** Protected base — requires valid session, provides userId in context */
 export const authed = pub.use(requireAuth);
 
-/** Extract token from cookie or Authorization header */
-function getToken(headers: Headers): string | undefined {
-  const cookie = getCookie(headers, "session");
-  if (cookie) {
-    return cookie;
-  }
-  const auth = headers.get("authorization");
-  if (auth?.startsWith("Bearer ")) {
-    return auth.slice(7);
-  }
-}
-
 export async function createSessionToken(
   userId: number,
   expiresInDays = 30,
 ): Promise<string> {
   const exp = Math.floor(Date.now() / 1000) + expiresInDays * 86400;
   return sign(`${userId}:${exp}`, env.AUTH_SECRET);
-}
-
-/** Verify a signed session token, returning userId if valid */
-export async function verifySessionToken(
-  token: string,
-): Promise<number | undefined> {
-  const payload = await unsign(token, env.AUTH_SECRET);
-  if (!payload) {
-    return;
-  }
-  const [userIdStr, expStr] = payload.split(":");
-  const userId = Number(userIdStr);
-  const exp = Number(expStr);
-  if (userId && exp >= Date.now() / 1000) {
-    return userId;
-  }
 }
