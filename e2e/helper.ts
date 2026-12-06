@@ -12,7 +12,7 @@ import {
   test as baseTest,
 } from "@playwright/test";
 import type { Grade, State } from "ts-fsrs";
-import type { ReviewCounts } from "../src/lib/scheduling.ts";
+import type { DayRangeInput, ReviewCounts } from "../src/lib/scheduling.ts";
 import type { Router } from "../src/server/rpc.ts";
 import { DAY_MS, HOUR_MS } from "../src/utils/date.ts";
 import { mockYouTubePlayer } from "./youtube-player-mock.ts";
@@ -204,8 +204,6 @@ export async function getVideoBookmarks(
   );
 }
 
-type DayRange = { start: string; end: string };
-
 /** Import a video with one bookmark per caption row and return the bookmark ids */
 export async function importBookmarks(
   rpc: TestRpcClient,
@@ -327,7 +325,7 @@ export async function getQueue(
   {
     deckId,
     dayRange = createTodayRange(),
-  }: { deckId: string; dayRange?: DayRange },
+  }: { deckId: string; dayRange?: DayRangeInput },
 ) {
   return await test.step(
     "Get the queue",
@@ -348,7 +346,7 @@ export function createRangeFromNow({
 }: {
   startHours: number;
   endHours: number;
-}): DayRange {
+}): DayRangeInput {
   const toTime = (hours: number) =>
     new Date(Date.now() + hours * HOUR_MS).toISOString();
   return { start: toTime(startHours), end: toTime(endHours) };
