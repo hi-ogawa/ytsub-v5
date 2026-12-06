@@ -10,7 +10,7 @@ import {
 import { authed } from "../lib/auth.ts";
 import { db } from "../lib/db.ts";
 import { getQueue } from "../lib/scheduling.ts";
-import { decksTable, ISO_NOW } from "../lib/schema.ts";
+import { decksTable, ISO_NOW_SQL } from "../lib/schema.ts";
 
 /** A learning step as ts-fsrs takes it, such as `1m`, `10m`, or `1d` */
 const STEP_SCHEMA = z
@@ -111,7 +111,7 @@ export const decksRouter = authed.router({
         }
         const [row] = await db
           .update(decksTable)
-          .set({ ...updates, updatedAt: ISO_NOW })
+          .set({ ...updates, updatedAt: ISO_NOW_SQL })
           .where(
             and(
               eq(decksTable.id, input.id),

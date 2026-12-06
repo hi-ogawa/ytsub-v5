@@ -11,8 +11,8 @@ import { BOOKMARK_BATCH_SIZE, CAPTION_BATCH_SIZE, db } from "../lib/db.ts";
 import {
   bookmarksTable,
   captionsTable,
-  DATETIME_NOW,
-  ISO_NOW,
+  DATETIME_NOW_SQL,
+  ISO_NOW_SQL,
   videosTable,
 } from "../lib/schema.ts";
 
@@ -32,7 +32,7 @@ export const videosRouter = authed.router({
     .handler(async ({ input, context }) => {
       const [row] = await db
         .insert(videosTable)
-        .values({ ...input, userId: context.userId, editedAt: ISO_NOW })
+        .values({ ...input, userId: context.userId, editedAt: ISO_NOW_SQL })
         .onConflictDoUpdate({
           target: [videosTable.userId, videosTable.youtubeId],
           set: {
@@ -42,8 +42,8 @@ export const videosRouter = authed.router({
             duration: input.duration,
             vssId1: input.vssId1,
             vssId2: input.vssId2,
-            updatedAt: DATETIME_NOW,
-            editedAt: ISO_NOW,
+            updatedAt: DATETIME_NOW_SQL,
+            editedAt: ISO_NOW_SQL,
           },
         })
         .returning();
@@ -229,7 +229,7 @@ export const videosRouter = authed.router({
     .input(IMPORT_VIDEO_INPUT_SCHEMA)
     .handler(async ({ input, context }) => {
       // Upsert video
-      const editedAt = input.video.editedAt ?? ISO_NOW;
+      const editedAt = input.video.editedAt ?? ISO_NOW_SQL;
       const [video] = await db
         .insert(videosTable)
         .values({ ...input.video, userId: context.userId, editedAt })
@@ -242,7 +242,7 @@ export const videosRouter = authed.router({
             duration: input.video.duration,
             vssId1: input.video.vssId1,
             vssId2: input.video.vssId2,
-            updatedAt: DATETIME_NOW,
+            updatedAt: DATETIME_NOW_SQL,
             editedAt,
           },
         })
@@ -395,7 +395,7 @@ export const videosRouter = authed.router({
 export async function touchVideo(videoId: number) {
   await db
     .update(videosTable)
-    .set({ updatedAt: DATETIME_NOW, editedAt: ISO_NOW })
+    .set({ updatedAt: DATETIME_NOW_SQL, editedAt: ISO_NOW_SQL })
     .where(eq(videosTable.id, videoId));
 }
 
