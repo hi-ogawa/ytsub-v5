@@ -135,14 +135,16 @@ test("import more cards and reviews than one statement's variables hold", async 
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Large" });
   const bookmarkIds = await addBookmarks(rpc, 30);
-  const reviews = Array.from({ length: 10 }, (_, i) => ({
-    rating: Rating.Good,
-    reviewedAt: at(i * MINUTE_MS),
-  }));
   const result = await rpc.cards.importCards({
     deckId: deck.id,
     dayStart: at(0),
-    items: bookmarkIds.map((bookmarkId) => ({ bookmarkId, reviews })),
+    items: bookmarkIds.map((bookmarkId) => ({
+      bookmarkId,
+      reviews: Array.from({ length: 10 }, (_, i) => ({
+        rating: Rating.Good,
+        reviewedAt: at(i * MINUTE_MS),
+      })),
+    })),
   });
   expect(result.created).toHaveLength(30);
   const { items } = await rpc.cards.listCards({
