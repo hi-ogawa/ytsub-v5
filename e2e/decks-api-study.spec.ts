@@ -146,10 +146,14 @@ test("cards whose bookmark is deleted leave the queue", async ({ rpc }) => {
   expect(queue.counts).toEqual({ new: 0, learning: 0, review: 1 });
 });
 
-test("reviews due today come shuffled, after overdue ones, in an order that holds through the day", async ({
+test("a deck with the random order shuffles reviews due today, after overdue ones, in an order that holds through the day", async ({
   rpc,
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Shuffle" });
+  await rpc.decks.updateDeck({
+    id: deck.id,
+    options: { reviewCardOrder: "dueDayRandom" },
+  });
   const study = createStudyHelper(rpc, { deckId: deck.id });
   // Today's cards are due a minute apart in the order they were learned, and
   // the last card learned is due yesterday
@@ -182,14 +186,8 @@ test("reviews due today come shuffled, after overdue ones, in an order that hold
   expect(order.slice(1)).not.toEqual(today);
 });
 
-test("a deck with the due order reviews cards by their exact due time", async ({
-  rpc,
-}) => {
+test("reviews come by their exact due time by default", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Due" });
-  await rpc.decks.updateDeck({
-    id: deck.id,
-    options: { reviewCardOrder: "due" },
-  });
   const study = createStudyHelper(rpc, { deckId: deck.id });
   // The cards are due a minute apart in the order they were learned
   const { cardIds } = await addCards(rpc, {

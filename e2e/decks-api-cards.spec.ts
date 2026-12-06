@@ -137,7 +137,7 @@ test("get and update deck options", async ({ rpc }) => {
       learningSteps: ["1m", "10m"],
       relearningSteps: ["10m"],
       desiredRetention: 0.9,
-      reviewCardOrder: "dueDayRandom",
+      reviewCardOrder: "due",
     },
   });
 
@@ -145,7 +145,11 @@ test("get and update deck options", async ({ rpc }) => {
   await rpc.decks.updateDeck({ id: deck.id, name: "한국어" });
   await rpc.decks.updateDeck({
     id: deck.id,
-    options: { newPerDay: 1, learningSteps: ["5m"], reviewCardOrder: "due" },
+    options: {
+      newPerDay: 1,
+      learningSteps: ["5m"],
+      reviewCardOrder: "dueDayRandom",
+    },
   });
   expect(await rpc.decks.getDeck({ id: deck.id, dayRange })).toEqual({
     id: deck.id,
@@ -157,7 +161,7 @@ test("get and update deck options", async ({ rpc }) => {
       learningSteps: ["5m"],
       relearningSteps: ["10m"],
       desiredRetention: 0.9,
-      reviewCardOrder: "due",
+      reviewCardOrder: "dueDayRandom",
     },
   });
 

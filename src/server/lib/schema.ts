@@ -132,7 +132,7 @@ export const decksTable = sqliteTable(
     reviewCardOrder: text("review_card_order")
       .notNull()
       .$type<ReviewCardOrder>()
-      .default("dueDayRandom"),
+      .default("due"),
     createdAt: text("created_at").notNull().default(ISO_NOW),
     updatedAt: text("updated_at").notNull().default(ISO_NOW),
   },
