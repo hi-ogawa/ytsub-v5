@@ -418,7 +418,7 @@ test("get and update deck options", async ({ request }) => {
     deckId: deck.id,
     bookmarkIds,
   });
-  const queue = await callApi(request, "cards/getQueue", {
+  const queue = await callApi(request, "cards/getStudyQueue", {
     deckId: deck.id,
     dayRange: createRangeFromNow({ startHours: -1, endHours: 23 }),
   });
@@ -438,7 +438,7 @@ test("a card rated Again comes back within the learn-ahead limit", async ({
     bookmarkIds: [bookmarkId],
   });
 
-  const queue = await callApi(request, "cards/getQueue", {
+  const queue = await callApi(request, "cards/getStudyQueue", {
     deckId: deck.id,
     dayRange,
   });
@@ -514,7 +514,7 @@ for (const { name, history, state, rating } of UNDO_CASES) {
     });
     const before = await getState();
     expect(before.cards[0].state).toBe(state);
-    const queue = await callApi(request, "cards/getQueue", {
+    const queue = await callApi(request, "cards/getStudyQueue", {
       deckId: deck.id,
       dayRange,
     });
@@ -557,7 +557,7 @@ test("undo returns the undone card, not the queue's next one", async ({
     id: reviewCardId,
     dayRange,
   });
-  const queue = await callApi(request, "cards/getQueue", {
+  const queue = await callApi(request, "cards/getStudyQueue", {
     deckId: deck.id,
     dayRange,
   });
@@ -593,7 +593,7 @@ test("cards whose bookmark is deleted leave the queue", async ({ request }) => {
     await callApi(request, "bookmarks/deleteBookmark", { id: bookmarkId });
   }
 
-  const queue = await callApi(request, "cards/getQueue", {
+  const queue = await callApi(request, "cards/getStudyQueue", {
     deckId: deck.id,
     dayRange,
   });
@@ -625,14 +625,14 @@ test("reviews due today come shuffled, after overdue ones, in an order that hold
     state: State.Review,
     due: new Date(Date.now() - 30 * HOUR_MS).toISOString(),
   });
-  const getQueue = () =>
-    callApi(request, "cards/getQueue", { deckId: deck.id, dayRange });
+  const getStudyQueue = () =>
+    callApi(request, "cards/getStudyQueue", { deckId: deck.id, dayRange });
 
-  let queue = await getQueue();
+  let queue = await getStudyQueue();
   expect(queue.counts).toEqual({ new: 0, learning: 0, review: 11 });
   const order: string[] = [];
   while (queue.card) {
-    expect((await getQueue()).card.id).toBe(queue.card.id);
+    expect((await getStudyQueue()).card.id).toBe(queue.card.id);
     order.push(queue.card.id);
     // Good puts the card off past today
     queue = await callApi(request, "cards/rateCard", {
@@ -673,7 +673,7 @@ test("the queue's intervals are what each rating applies", async ({
       deckId: deck.id,
       bookmarkIds: await importBookmarks(request, 1),
     });
-    const { card } = await callApi(request, "cards/getQueue", {
+    const { card } = await callApi(request, "cards/getStudyQueue", {
       deckId: deck.id,
       dayRange,
     });
@@ -699,7 +699,7 @@ test("counts follow the client's day", async ({ request }) => {
     bookmarkIds,
   });
   const getCounts = async (dayRange: { start: string; end: string }) => {
-    const queue = await callApi(request, "cards/getQueue", {
+    const queue = await callApi(request, "cards/getStudyQueue", {
       deckId: deck.id,
       dayRange,
     });
@@ -723,7 +723,7 @@ test("counts follow the client's day", async ({ request }) => {
   // In a day that starts after these reviews, the started card no longer
   // counts against the new card limit, and its review falls due before the
   // day ends
-  const tomorrow = await callApi(request, "cards/getQueue", {
+  const tomorrow = await callApi(request, "cards/getStudyQueue", {
     deckId: deck.id,
     dayRange: createRangeFromNow({ startHours: 1, endHours: 25 }),
   });
