@@ -3,8 +3,8 @@ import { Link, useLoaderData, useSearchParams } from "react-router";
 import { BookmarksPage } from "../../components/bookmarks-page.tsx";
 import { DeckPage } from "../../components/deck-page.tsx";
 import { DecksPage } from "../../components/decks-page.tsx";
-import { ReviewPage } from "../../components/review-page.tsx";
 import { StatsPage } from "../../components/stats-page.tsx";
+import { StudyPage } from "../../components/study-page.tsx";
 import type { VideoListSync } from "../../components/use-video-list-sync.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import type { SyncState, SyncStatus } from "../../lib/sync.ts";
@@ -16,20 +16,20 @@ import {
   PREVIEW_SERVER_ONLY_VIDEO_ID,
   PREVIEW_VIDEO_IDS,
 } from "./preview-fixtures.ts";
-import { createPreviewReviewSource } from "./preview-review-source.ts";
+import { createPreviewStudySource } from "./preview-study-source.ts";
 
-// The list, watch, deck, stats, and review pages with fixture data, fake sync, and
+// The list, watch, deck, stats, and study pages with fixture data, fake sync, and
 // fake decks, for looking at the UI without logging in. Edits last until the
 // page reloads. Keep tests off this page, so they run against what users run.
 
 export async function loader() {
   const storage = await createPreviewStorage();
-  const reviewSource = await createPreviewReviewSource({
+  const studySource = await createPreviewStudySource({
     storage,
     youtubeIds: PREVIEW_VIDEO_IDS,
     serverOnlyYoutubeId: PREVIEW_SERVER_ONLY_VIDEO_ID,
   });
-  return { storage, reviewSource };
+  return { storage, studySource };
 }
 
 /** Each page is a search param, and rerunning the loader for it would drop edits */
@@ -37,13 +37,13 @@ export function shouldRevalidate() {
   return false;
 }
 
-const PAGES = ["list", "watch", "decks", "deck", "stats", "review"] as const;
+const PAGES = ["list", "watch", "decks", "deck", "stats", "study"] as const;
 
 export function Component() {
   const [searchParams] = useSearchParams();
   const page =
     PAGES.find((entry) => entry === searchParams.get("page")) ?? "list";
-  const { storage, reviewSource } = useLoaderData() as Awaited<
+  const { storage, studySource } = useLoaderData() as Awaited<
     ReturnType<typeof loader>
   >;
 
@@ -51,8 +51,8 @@ export function Component() {
     return `/_preview?${new URLSearchParams(params)}`;
   }
 
-  function getReviewHref(deckId: string) {
-    return getPageHref({ page: "review", deck: deckId });
+  function getStudyHref(deckId: string) {
+    return getPageHref({ page: "study", deck: deckId });
   }
 
   function getWatchHref(youtubeId: string, time?: number) {
@@ -65,11 +65,11 @@ export function Component() {
 
   const deckId = searchParams.get("deck") ?? "default";
 
-  if (page === "review") {
+  if (page === "study") {
     return (
       <div className="h-dvh">
-        <ReviewPage
-          source={reviewSource}
+        <StudyPage
+          source={studySource}
           storage={storage}
           useSync={({ youtubeId }) =>
             createPreviewSync(
@@ -97,7 +97,7 @@ export function Component() {
     return (
       <div className="flex h-dvh flex-col">
         <StatsPage
-          source={reviewSource}
+          source={studySource}
           deckId={deckId}
           decksHref={getPageHref({ page: "decks" })}
           deckHref={getPageHref({ page: "deck", deck: deckId })}
@@ -138,16 +138,16 @@ export function Component() {
           <ListPreview videoHref={(youtubeId) => getWatchHref(youtubeId)} />
         ) : page === "decks" ? (
           <DecksPage
-            source={reviewSource}
+            source={studySource}
             deckHref={(id) => getPageHref({ page: "deck", deck: id })}
-            reviewHref={getReviewHref}
+            studyHref={getStudyHref}
           />
         ) : page === "deck" ? (
           <DeckPage
-            source={reviewSource}
+            source={studySource}
             deckId={deckId}
             decksHref={getPageHref({ page: "decks" })}
-            reviewHref={getReviewHref(deckId)}
+            studyHref={getStudyHref(deckId)}
             statsHref={getPageHref({ page: "stats", deck: deckId })}
           />
         ) : (

@@ -28,10 +28,10 @@ import {
   indexBookmarks,
 } from "../lib/extension-bookmarks.ts";
 import {
-  mapToReviewGroup,
-  type ReviewCard,
+  mapToCardStageType,
+  type StudyCard,
   type RatingIntervals,
-  type ReviewSource,
+  type StudySource,
 } from "../lib/scheduling.ts";
 import type { SyncStatus, UseSync } from "../lib/sync.ts";
 import { getLangCodeFromVssId, getLangNameFromVssId } from "../lib/youtube.ts";
@@ -39,8 +39,8 @@ import { formatDuration } from "../utils/duration.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
 import type { HeaderBackLink } from "./app-header.tsx";
 import { CaptionRow } from "./caption-list.tsx";
-import { ReviewCountsView } from "./review-counts.tsx";
 import { TextSizeStepper } from "./settings-menu.tsx";
+import { StudyCountsView } from "./study-counts.tsx";
 import { SyncIndicator } from "./sync-indicator.tsx";
 import {
   DropdownMenu,
@@ -76,13 +76,13 @@ const RATINGS: {
 ];
 
 /**
- * Reviews a deck's queue one card at a time. The front shows the word, and the
+ * Studies a deck's queue one card at a time. The front shows the word, and the
  * back plays the word's caption line on repeat with the rows around it and the
  * bookmark's fields. Cards come from the source, while captions and bookmarks
  * come from the local session, which the header's sync status pulls when the
  * server's copy is newer.
  */
-export function ReviewPage({
+export function StudyPage({
   source,
   storage,
   useSync,
@@ -92,12 +92,12 @@ export function ReviewPage({
   viewerHref,
   renderHeader,
 }: {
-  source: ReviewSource;
+  source: StudySource;
   storage: CaptionStorage;
   useSync: UseSync;
   deckId: string;
   decksHref: string;
-  /** Where a video's sync is settled when the review can't, as in a conflict */
+  /** Where a video's sync is settled when the study page can't, as in a conflict */
   videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
   /**
@@ -111,17 +111,17 @@ export function ReviewPage({
 }) {
   const queryClient = useQueryClient();
   const queries = createQueryUtils(source);
-  const queueQueryKey = queries.getQueue.key({ deckId });
+  const queueQueryKey = queries.getStudyQueue.key({ deckId });
   const queueQuery = useQuery({
-    ...queries.getQueue.queryOptions({ deckId }),
+    ...queries.getStudyQueue.queryOptions({ deckId }),
     staleTime: Infinity,
     gcTime: 0,
   });
   const [undoableCardId, setUndoableCardId] = useState<string>();
   const [showBack, setShowBack] = useState(false);
   const { ref: playerElementRef, player } = useYouTubePlayer();
-  const reviewMutation = useMutation({
-    ...queries.reviewCard.mutationOptions(),
+  const rateMutation = useMutation({
+    ...queries.rateCard.mutationOptions(),
     onMutate: () => player?.pauseVideo(),
     onSuccess: (next, { id }) => {
       queryClient.setQueryData(queueQueryKey, next);
@@ -130,7 +130,7 @@ export function ReviewPage({
     },
   });
   const undoMutation = useMutation({
-    ...queries.undoReview.mutationOptions(),
+    ...queries.undoRating.mutationOptions(),
     onMutate: () => player?.pauseVideo(),
     onSuccess: (next) => {
       queryClient.setQueryData(queueQueryKey, next);
@@ -138,7 +138,7 @@ export function ReviewPage({
       setShowBack(false);
     },
   });
-  const isPending = reviewMutation.isPending || undoMutation.isPending;
+  const isPending = rateMutation.isPending || undoMutation.isPending;
   const undo =
     undoableCardId && !isPending
       ? () => undoMutation.mutate({ id: undoableCardId })
@@ -152,7 +152,7 @@ export function ReviewPage({
   // The card's video has its own sync status, which only the session knows
   function renderPageHeader(syncStatus?: React.ReactNode) {
     return renderHeader({
-      backLink: { href: decksHref, title: "Review", label: "Back to decks" },
+      backLink: { href: decksHref, title: "Study", label: "Back to decks" },
       status: queue && (
         <>
           {undoableCardId && (
@@ -166,9 +166,9 @@ export function ReviewPage({
             </button>
           )}
           {syncStatus}
-          <ReviewCountsView
+          <StudyCountsView
             counts={queue.counts}
-            current={card && mapToReviewGroup(card.state)}
+            current={card && mapToCardStageType(card.state)}
           />
         </>
       ),
@@ -180,10 +180,9 @@ export function ReviewPage({
       className="flex h-full flex-col"
       style={{ "--caption-text-size": `${textSize}px` } as React.CSSProperties}
     >
-      {card?.youtubeId ? (
-        <ReviewSession
+      {card ? (
+        <StudySession
           card={card}
-          youtubeId={card.youtubeId}
           playerElementRef={playerElementRef}
           player={player}
           storage={storage}
@@ -192,7 +191,7 @@ export function ReviewPage({
           showBack={showBack}
           onShowBack={() => setShowBack(true)}
           isPending={isPending}
-          onRate={(rating) => reviewMutation.mutate({ id: card.id, rating })}
+          onRate={(rating) => rateMutation.mutate({ id: card.id, rating })}
           videoListHref={videoListHref}
           viewerHref={viewerHref}
         />
@@ -200,17 +199,11 @@ export function ReviewPage({
         <>
           {renderPageHeader()}
           {queueQuery.error ? (
-            <ReviewMessage error>{String(queueQuery.error)}</ReviewMessage>
+            <StudyMessage error>{String(queueQuery.error)}</StudyMessage>
           ) : !queue ? (
-            <ReviewMessage>Loading…</ReviewMessage>
-          ) : card ? (
-            // TODO: the card stays first in the queue with nothing to rate, so
-            // it blocks the rest of the review until it's deleted or skipped.
-            <ReviewMessage>
-              This card's bookmark has been deleted.
-            </ReviewMessage>
+            <StudyMessage>Loading…</StudyMessage>
           ) : (
-            <ReviewFinished decksHref={decksHref} />
+            <StudyFinished decksHref={decksHref} />
           )}
         </>
       )}
@@ -218,7 +211,7 @@ export function ReviewPage({
   );
 }
 
-function ReviewMessage({
+function StudyMessage({
   error,
   children,
 }: {
@@ -234,10 +227,10 @@ function ReviewMessage({
   );
 }
 
-function ReviewFinished({ decksHref }: { decksHref: string }) {
+function StudyFinished({ decksHref }: { decksHref: string }) {
   return (
     <div
-      data-testid="review-finished"
+      data-testid="study-finished"
       className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center"
     >
       <CircleCheck className="size-10 text-accent" />
@@ -261,9 +254,8 @@ function ReviewFinished({ decksHref }: { decksHref: string }) {
  * One player serves every card, so a card from another video loads into it
  * instead of starting a new embed.
  */
-function ReviewSession({
+function StudySession({
   card,
-  youtubeId,
   playerElementRef,
   player,
   storage,
@@ -276,8 +268,7 @@ function ReviewSession({
   videoListHref,
   viewerHref,
 }: {
-  card: ReviewCard;
-  youtubeId: string;
+  card: StudyCard;
   playerElementRef: RefCallback<HTMLDivElement>;
   player?: YouTubeEmbedPlayer;
   storage: CaptionStorage;
@@ -290,12 +281,13 @@ function ReviewSession({
   videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
+  const { youtubeId } = card;
   const runtime = useMemo(
     () => new CaptionPanelRuntime({ storage, youtubeId }),
     [storage, youtubeId],
   );
   const restoreQuery = useQuery({
-    queryKey: ["review", "restore", youtubeId],
+    queryKey: ["study", "restore", youtubeId],
     queryFn: async () => {
       await runtime.restore();
       return true;
@@ -352,17 +344,17 @@ function ReviewSession({
           </div>
         </div>
         {restoreQuery.error ? (
-          <ReviewMessage error>{String(restoreQuery.error)}</ReviewMessage>
+          <StudyMessage error>{String(restoreQuery.error)}</StudyMessage>
         ) : restoring ? (
-          <ReviewMessage>Loading…</ReviewMessage>
+          <StudyMessage>Loading…</StudyMessage>
         ) : !session || !bookmark ? (
-          <ReviewMissingBookmark
+          <StudyMissingBookmark
             sync={sync}
             runtime={runtime}
             videoListHref={videoListHref}
           />
         ) : (
-          <ReviewCardView
+          <StudyCardView
             card={card}
             runtime={runtime}
             session={session}
@@ -383,7 +375,7 @@ function ReviewSession({
  * The way past a card whose bookmark isn't in this device's copy of its video
  * depends on which copy changed since the last sync.
  */
-function ReviewMissingBookmark({
+function StudyMissingBookmark({
   sync,
   runtime,
   videoListHref,
@@ -400,12 +392,12 @@ function ReviewMissingBookmark({
 
   switch (sync.state) {
     case "checking": {
-      return <ReviewMessage>Loading…</ReviewMessage>;
+      return <StudyMessage>Loading…</StudyMessage>;
     }
     case "pull":
     case "syncing": {
       return (
-        <ReviewMessage>
+        <StudyMessage>
           <div className="flex flex-col items-center gap-3">
             <p>This card's bookmark isn't on this device yet.</p>
             <button
@@ -422,47 +414,47 @@ function ReviewMissingBookmark({
               </p>
             )}
           </div>
-        </ReviewMessage>
+        </StudyMessage>
       );
     }
     case "conflict": {
       return (
-        <ReviewMessage>
+        <StudyMessage>
           <span>
             This card's bookmark isn't on this device, and both this device's
             copy of its video and the server's have changed. Choose which copy
             to keep from {videoListLink}.
           </span>
-        </ReviewMessage>
+        </StudyMessage>
       );
     }
     case "push":
     case "empty": {
       return (
-        <ReviewMessage>
+        <StudyMessage>
           <span>
             This card's bookmark isn't in this device's copy of its video, which
             has edits that aren't uploaded yet. Upload them from {videoListLink}
             .
           </span>
-        </ReviewMessage>
+        </StudyMessage>
       );
     }
     default: {
       return (
-        <ReviewMessage>
+        <StudyMessage>
           <span>
             This card's bookmark isn't on this device. Pull its video from{" "}
-            {videoListLink} to review it.
+            {videoListLink} to study it.
           </span>
-        </ReviewMessage>
+        </StudyMessage>
       );
     }
   }
 }
 
 /** The front or back of a card whose bookmark is on this device */
-function ReviewCardView({
+function StudyCardView({
   card,
   runtime,
   session,
@@ -473,7 +465,7 @@ function ReviewCardView({
   onRate,
   viewerHref,
 }: {
-  card: ReviewCard;
+  card: StudyCard;
   runtime: CaptionPanelRuntime;
   session: CaptionSession;
   bookmark: ExtensionBookmark;
@@ -517,11 +509,11 @@ function ReviewCardView({
             {getLangNameFromVssId(session.vssId1)} ·{" "}
             {getLangNameFromVssId(session.vssId2)}
           </span>
-          <ReviewMenu />
+          <StudyMenu />
         </div>
       )}
       {showBack ? (
-        <ReviewBack
+        <StudyBack
           key={card.id}
           runtime={runtime}
           session={session}
@@ -562,10 +554,10 @@ function ReviewCardView({
 }
 
 /**
- * The watch page's menu without the items for a video, which a review doesn't
- * edit. Text size is the watch page's setting, so both pages share it.
+ * The watch page's menu without the items for a video, which the study page
+ * doesn't edit. Text size is the watch page's setting, so both pages share it.
  */
-function ReviewMenu() {
+function StudyMenu() {
   const [textSize, setTextSize] = captionPanelPreferences.useValue("textSize");
 
   return (
@@ -618,7 +610,7 @@ function RatingBar({
   );
 }
 
-function ReviewBack({
+function StudyBack({
   runtime,
   session,
   bookmark,
@@ -632,21 +624,21 @@ function ReviewBack({
   return (
     <div
       className="flex min-h-0 flex-1 flex-col"
-      // ReviewBookmark caps its collapsed height in cqh of this box.
+      // StudyBookmark caps its collapsed height in cqh of this box.
       style={{ containerType: "size" }}
     >
-      <ReviewCaptionRows
+      <StudyCaptionRows
         runtime={runtime}
         session={session}
         bookmark={bookmark}
         viewerHref={viewerHref}
       />
-      <ReviewBookmark bookmark={bookmark} />
+      <StudyBookmark bookmark={bookmark} />
     </div>
   );
 }
 
-function ReviewCaptionRows({
+function StudyCaptionRows({
   runtime,
   session,
   bookmark,
@@ -726,7 +718,7 @@ function ReviewCaptionRows({
  * find where it starts below the bordered caption rows. Without scrollbars on
  * a phone, a fade at the bottom shows there's more to scroll.
  */
-function ReviewBookmark({ bookmark }: { bookmark: ExtensionBookmark }) {
+function StudyBookmark({ bookmark }: { bookmark: ExtensionBookmark }) {
   const [expanded, setExpanded] = useState(false);
   const overflow = useScrollOverflow();
 

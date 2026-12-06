@@ -3,7 +3,7 @@ import { Rating, State } from "ts-fsrs";
 import { getTodayRange } from "../src/lib/scheduling.ts";
 import {
   callApi,
-  expectReviewCounts,
+  expectStudyCounts,
   login,
   setServerCardState,
   setupDb,
@@ -51,15 +51,15 @@ test("create, edit, and delete a deck", async ({ page }) => {
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { name: "Songs" })).toBeVisible();
   await expect(options).toHaveText(["1", "50", "85%", "5m 1h 1d", "None"]);
-  await expect(page.getByRole("link", { name: "Review" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Study" })).toHaveAttribute(
     "href",
-    `/decks/${deckId}/review`,
+    `/decks/${deckId}/study`,
   );
 
   await page.getByRole("banner").getByRole("link", { name: "Decks" }).click();
   await expect(page).toHaveURL("/decks");
   const deckLink = page.getByRole("link", { name: /Songs/ });
-  await expectReviewCounts(deckLink, { new: 1, learning: 0, review: 0 });
+  await expectStudyCounts(deckLink, { new: 1, learning: 0, review: 0 });
 
   await page.getByRole("link", { name: "Manage deck" }).click();
   await expect(page).toHaveURL(`/decks/${deckId}`);
@@ -97,7 +97,7 @@ test("open a deck's stats", async ({ page }) => {
     { rating: Rating.Again, state: State.Review },
   ]) {
     await setServerCardState(cards.created[0].id, { state, due: OVERDUE });
-    await callApi(page.request, "cards/reviewCard", {
+    await callApi(page.request, "cards/rateCard", {
       id: cards.created[0].id,
       rating,
       dayRange: getTodayRange(),

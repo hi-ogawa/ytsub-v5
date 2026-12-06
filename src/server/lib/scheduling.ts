@@ -1,5 +1,6 @@
 import { and, asc, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type { SelectResultFields } from "drizzle-orm/query-builders/select.types";
+import type { SQLiteSelect } from "drizzle-orm/sqlite-core";
 import {
   dateChrono,
   DEFAULT_MAXIMUM_INTERVAL,
@@ -23,8 +24,10 @@ import { FSRS6_DEFAULT_WEIGHTS, FSRS6Model } from "ts-fsrs/models/fsrs-6";
 import type {
   DayRange,
   RatingIntervals,
-  ReviewCounts,
+  StudyCounts,
 } from "../../lib/scheduling.ts";
+import { count24HourDays, MINUTE_MS } from "../../utils/date.ts";
+import { hashString } from "../../utils/math.ts";
 import { db } from "./db.ts";
 import {
   bookmarksTable,
@@ -46,17 +49,16 @@ type ReviewLogRow = typeof reviewLogsTable.$inferSelect;
 type ReviewLogInsert = typeof reviewLogsTable.$inferInsert;
 
 /** Anki's default, which brings a card rated Again back in the same session */
-const LEARN_AHEAD_MS = 20 * 60_000;
+const LEARN_AHEAD_MS = 20 * MINUTE_MS;
 
 const CARD_COLUMNS = {
   id: cardsTable.id,
   deckId: cardsTable.deckId,
   bookmarkId: cardsTable.bookmarkId,
-  // SelectResultFields doesn't see the left join, so the video's columns name
-  // their null here. The alias keeps videos.id from overwriting cards.id, since
-  // Drizzle maps D1 batch results by column name.
-  videoId: sql<number | null>`${videosTable.id}`.as("video_id"),
-  youtubeId: sql<string | null>`${videosTable.youtubeId}`.as("youtube_id"),
+  // The alias keeps videos.id from overwriting cards.id, since Drizzle maps D1
+  // batch results by column name
+  videoId: sql<number>`${videosTable.id}`.as("video_id"),
+  youtubeId: sql<string>`${videosTable.youtubeId}`.as("youtube_id"),
   state: cardsTable.state,
   due: cardsTable.due,
   stability: cardsTable.stability,
@@ -68,29 +70,42 @@ const CARD_COLUMNS = {
   lastReview: cardsTable.lastReview,
 };
 
-/** A card and the video its bookmark is on, which is null when the bookmark is gone */
+/** A card and the video its bookmark is on */
 type CardWithVideo = SelectResultFields<typeof CARD_COLUMNS>;
 
 /** A card with how long each rating would put it off */
 type CardWithRatingIntervals = CardWithVideo & { intervals: RatingIntervals };
 
 /** The next card, absent once today's queue is finished, with the cards left today */
-interface Queue {
+interface StudyQueue {
   card?: CardWithRatingIntervals;
-  counts: ReviewCounts;
+  counts: StudyCounts;
+}
+
+/** Select cards with their video, for `CARD_COLUMNS` */
+export function selectCardsSql({ userId }: { userId: number }) {
+  return joinCardVideoSql({
+    query: db.select(CARD_COLUMNS).from(cardsTable).$dynamic(),
+    userId,
+  });
 }
 
 /**
- * Select cards with their bookmark's video, for `CARD_COLUMNS`. Bookmark ids
- * are global, so a deleted bookmark's id can come back as another user's
- * bookmark, and only the user's own videos join.
+ * Join each card's bookmark and its video, keeping only the cards whose
+ * bookmark is on one of the user's videos, which are the cards the study page
+ * can show. Bookmark ids are global, so a deleted bookmark's id can come back as
+ * another user's bookmark, and only the user's own videos join.
  */
-export function selectCardsSql({ userId }: { userId: number }) {
-  return db
-    .select(CARD_COLUMNS)
-    .from(cardsTable)
-    .leftJoin(bookmarksTable, eq(cardsTable.bookmarkId, bookmarksTable.id))
-    .leftJoin(
+function joinCardVideoSql<TQuery extends SQLiteSelect>({
+  query,
+  userId,
+}: {
+  query: TQuery;
+  userId: number;
+}) {
+  return query
+    .innerJoin(bookmarksTable, eq(cardsTable.bookmarkId, bookmarksTable.id))
+    .innerJoin(
       videosTable,
       and(
         eq(bookmarksTable.videoId, videosTable.id),
@@ -105,7 +120,7 @@ export function selectCardsSql({ userId }: { userId: number }) {
  * first once due, then new cards and reviews up to what the day's limits
  * leave, and last the learning cards due within the learn-ahead limit.
  */
-export async function getQueue({
+export async function getStudyQueue({
   deck,
   dayRange,
   now,
@@ -113,7 +128,7 @@ export async function getQueue({
   deck: DeckRow;
   dayRange: DayRange;
   now: Date;
-}): Promise<Queue> {
+}): Promise<StudyQueue> {
   const reviewed = await countReviews({ deckId: deck.id, dayRange });
   const newLeft = Math.max(0, deck.newPerDay - reviewed.new);
   const reviewLeft = Math.max(0, deck.reviewsPerDay - reviewed.review);
@@ -144,27 +159,27 @@ export async function getQueue({
   );
   // The new and review counts stop at today's limits, so they read at most that many rows
   const countUpToSql = (whereSql: typeof newWhereSql, limit: number) =>
-    db
-      .select({ count: count() })
-      .from(
-        db
-          .select({ id: cardsTable.id })
-          .from(cardsTable)
-          .where(whereSql)
-          .limit(limit)
-          .as("limited"),
-      );
+    db.select({ count: count() }).from(
+      joinCardVideoSql({
+        query: db.select({ id: cardsTable.id }).from(cardsTable).$dynamic(),
+        userId: deck.userId,
+      })
+        .where(whereSql)
+        .limit(limit)
+        .as("limited"),
+    );
   const [
     [learningCount],
-    [reviewCount],
     [newCount],
     [learningCandidate],
     [relearningCandidate],
-    [reviewCard],
+    reviewCards,
     [newCard],
   ] = await db.batch([
-    db.select({ count: count() }).from(cardsTable).where(learningWhereSql),
-    countUpToSql(reviewWhereSql, reviewLeft),
+    joinCardVideoSql({
+      query: db.select({ count: count() }).from(cardsTable).$dynamic(),
+      userId: deck.userId,
+    }).where(learningWhereSql),
     countUpToSql(newWhereSql, newLeft),
     selectCardsSql({ userId: deck.userId })
       .where(learningStateWhereSql(State.Learning))
@@ -174,20 +189,22 @@ export async function getQueue({
       .where(learningStateWhereSql(State.Relearning))
       .orderBy(asc(cardsTable.due))
       .limit(1),
+    // Every review card today's limit leaves, which gives both the review count
+    // and the next review. Past the limit, the most overdue cards stay.
     selectCardsSql({ userId: deck.userId })
       .where(reviewWhereSql)
       .orderBy(asc(cardsTable.due))
-      .limit(1),
+      .limit(reviewLeft),
     // New cards keep the order they were created in
     selectCardsSql({ userId: deck.userId })
       .where(newWhereSql)
       .orderBy(asc(cardsTable.due), sql`${cardsTable}.rowid`)
       .limit(1),
   ]);
-  const counts: ReviewCounts = {
+  const counts: StudyCounts = {
     new: newCount.count,
     learning: learningCount.count,
-    review: reviewCount.count,
+    review: reviewCards.length,
   };
 
   // The earlier of the learning and relearning candidates
@@ -201,7 +218,7 @@ export async function getQueue({
       : counts.new > 0
         ? newCard
         : counts.review > 0
-          ? reviewCard
+          ? pickReviewCard({ cards: reviewCards, dayStart: dayRange.start })
           : // With nothing else left, learn ahead
             learningCard;
   return {
@@ -210,6 +227,28 @@ export async function getQueue({
       attachRatingIntervals({ card, deck, dayStart: dayRange.start, now }),
     counts,
   };
+}
+
+/**
+ * The first of the review cards by due day, then by a hash of the day and the
+ * card, which shuffles the cards due on the same day as Anki's default review
+ * order does. Cards learned together otherwise come back together in the order
+ * they were learned. The hash keeps the order the same through the day, and a
+ * reviewed card moves to a later day without disturbing the others.
+ */
+function pickReviewCard({
+  cards,
+  dayStart,
+}: {
+  cards: CardWithVideo[];
+  dayStart: Date;
+}) {
+  const sortable = cards.map((card) => ({
+    card,
+    day: count24HourDays({ from: dayStart, to: new Date(card.due) }),
+    hash: hashString(`${dayStart.toISOString()}:${card.id}`),
+  }));
+  return sortable.sort((a, b) => a.day - b.day || a.hash - b.hash)[0]?.card;
 }
 
 /** Add how long each rating made at `now` would put the card off */
@@ -307,8 +346,6 @@ export function createScheduler({
 
 type Scheduler = ReturnType<typeof createScheduler>;
 
-const DAY_MS = 24 * 60 * 60_000;
-
 /**
  * ts-fsrs's `dateChrono`, counting days in 24-hour steps from `dayStart`, the
  * start of the user's current day, instead of by UTC date. Anki also counts
@@ -316,13 +353,13 @@ const DAY_MS = 24 * 60 * 60_000;
  * trip moves the boundary of the days before it.
  */
 function createDayChrono({ dayStart }: { dayStart: Date }) {
-  const getDay = (time: Date) =>
-    Math.floor((time.getTime() - dayStart.getTime()) / DAY_MS);
   return defineChrono({
     ...dateChrono,
     create: (context) => ({
       ...dateChrono.create(context),
-      difference: (from, to) => getDay(to) - getDay(from),
+      difference: (from, to) =>
+        count24HourDays({ from: dayStart, to }) -
+        count24HourDays({ from: dayStart, to: from }),
     }),
   });
 }

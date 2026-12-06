@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import {
   callApi,
-  expectReviewCounts,
+  expectStudyCounts,
   login,
   OTHER_YOUTUBE_ID,
   pullVideo,
@@ -15,12 +15,12 @@ test.beforeAll(async () => {
   await setupDb({ seed: true });
 });
 
-test("review cards from two videos from the deck list", async ({
+test("study cards from two videos from the deck list", async ({
   page,
   player,
 }) => {
   await login(page);
-  // The review reads each card's bookmark from this device
+  // The study page reads each card's bookmark from this device
   await pullVideo(page, SEED_YOUTUBE_ID);
   await pullVideo(page, OTHER_YOUTUBE_ID);
 
@@ -50,18 +50,18 @@ test("review cards from two videos from the deck list", async ({
   await page.getByRole("menuitem", { name: "Decks" }).click();
   await expect(page).toHaveURL("/decks");
   const deckLink = page.getByRole("link", { name: /Korean/ });
-  await expectReviewCounts(deckLink, { new: 2, learning: 0, review: 0 });
+  await expectStudyCounts(deckLink, { new: 2, learning: 0, review: 0 });
   await deckLink.click();
 
-  await expect(page).toHaveURL(`/decks/${deck.id}/review`);
-  // Only the review page has counts in its header. The deck list, which can
+  await expect(page).toHaveURL(`/decks/${deck.id}/study`);
+  // Only the study page has counts in its header. The deck list, which can
   // still be on screen here, has the same counts in its rows.
   const header = page.getByRole("banner");
-  await expectReviewCounts(header, { new: 2, learning: 0, review: 0 });
+  await expectStudyCounts(header, { new: 2, learning: 0, review: 0 });
   await expect(page.getByText(bookmark.text, { exact: true })).toBeVisible();
 
-  // A reveal before the player is ready, as on a phone right after the review
-  // opens, shows the back at once and plays the line when the player arrives
+  // A reveal before the player is ready, as on a phone right after the study
+  // page opens, shows the back at once and plays the line when the player arrives
   await page.getByRole("button", { name: "Show answer" }).click();
   await expect(page.getByText(bookmark.translation)).toBeVisible();
   expect(await player.getPlayCount()).toBe(0);
@@ -115,7 +115,7 @@ test("review cards from two videos from the deck list", async ({
 
   // Enter rates Good, which keeps a new card learning, so it comes back
   await page.keyboard.press("Enter");
-  await expectReviewCounts(header, { new: 0, learning: 1, review: 0 });
+  await expectStudyCounts(header, { new: 0, learning: 1, review: 0 });
   await expect(
     page.getByText(otherBookmark.text, { exact: true }),
   ).toBeVisible();
@@ -133,7 +133,7 @@ test("review cards from two videos from the deck list", async ({
   await expect(
     page.getByText(otherBookmark.text, { exact: true }),
   ).toBeVisible();
-  await expectReviewCounts(header, { new: 0, learning: 1, review: 0 });
+  await expectStudyCounts(header, { new: 0, learning: 1, review: 0 });
   await expect(undoButton).toBeHidden();
   await page.getByRole("button", { name: "Show answer" }).click();
   await page.getByRole("button", { name: "Easy" }).click();
@@ -153,15 +153,15 @@ test("review cards from two videos from the deck list", async ({
   ).toBeVisible();
 
   // The finished screen and the header each have a link back
-  const finished = page.getByTestId("review-finished");
+  const finished = page.getByTestId("study-finished");
   await finished.getByRole("link", { name: "Back to decks" }).click();
-  await expectReviewCounts(deckLink, { new: 0, learning: 0, review: 0 });
+  await expectStudyCounts(deckLink, { new: 0, learning: 0, review: 0 });
   await deckLink.click();
   await header.getByRole("link", { name: "Back to decks" }).click();
   await expect(page).toHaveURL("/decks");
 });
 
-test("a card whose video isn't on this device pulls it from the review", async ({
+test("a card whose video isn't on this device pulls it from the study page", async ({
   page,
 }) => {
   await login(page);
@@ -172,7 +172,7 @@ test("a card whose video isn't on this device pulls it from the review", async (
   });
   const deck = await createDeckWithCard(page, items[0].id);
 
-  await page.goto(`/decks/${deck.id}/review`);
+  await page.goto(`/decks/${deck.id}/study`);
   const syncStatus = page.getByRole("banner").getByTestId("sync-status");
   await expect(syncStatus).toHaveAttribute("data-sync-state", "pull");
   await expect(
@@ -183,7 +183,7 @@ test("a card whose video isn't on this device pulls it from the review", async (
   await expect(syncStatus).toHaveAttribute("data-sync-state", "synced");
 });
 
-test("a card added on another device pulls this device's stale copy from the review", async ({
+test("a card added on another device pulls this device's stale copy from the study page", async ({
   page,
 }) => {
   await login(page);
@@ -206,7 +206,7 @@ test("a card added on another device pulls this device's stale copy from the rev
   const bookmark = added.find((item: { text: string }) => item.text === text);
   const deck = await createDeckWithCard(page, bookmark.id);
 
-  await page.goto(`/decks/${deck.id}/review`);
+  await page.goto(`/decks/${deck.id}/study`);
   const syncStatus = page.getByRole("banner").getByTestId("sync-status");
   await expect(syncStatus).toHaveAttribute("data-sync-state", "pull");
   // The header's sync status pulls too, as it does for a card on screen
@@ -220,7 +220,7 @@ test("a deck that doesn't exist shows its error without retries", async ({
 }) => {
   await login(page);
   // Three retries would delay the error by about 7s, past the default timeout
-  await page.goto("/decks/unknown/review");
+  await page.goto("/decks/unknown/study");
   await expect(page.getByText("Deck unknown not found")).toBeVisible();
 });
 
@@ -242,7 +242,7 @@ async function createDeckWithCard(page: Page, bookmarkId: number) {
   return deck;
 }
 
-test("the review's menu changes the text size the watch page uses", async ({
+test("the study page's menu changes the text size the watch page uses", async ({
   page,
 }) => {
   await login(page);
@@ -264,7 +264,7 @@ test("the review's menu changes the text size the watch page uses", async ({
     bookmarkIds: [bookmark.id],
   });
 
-  await page.goto(`/decks/${deck.id}/review`);
+  await page.goto(`/decks/${deck.id}/study`);
   const front = page.getByText(bookmark.text, { exact: true });
   await expect(front).toHaveCSS("font-size", "34px");
   // The menu is on the back only

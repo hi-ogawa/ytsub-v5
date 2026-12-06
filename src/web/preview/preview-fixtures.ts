@@ -1,6 +1,7 @@
 import type { VideoListEntry } from "../../components/use-video-list-sync.ts";
 import { saveImportVideoInput } from "../../lib/caption-session.ts";
 import type { ImportVideoInput } from "../../lib/video-data.ts";
+import { HOUR_MS } from "../../utils/date.ts";
 import { MemoryCaptionStorage } from "./memory-caption-storage.ts";
 
 /** The videos the e2e database is seeded with */
@@ -54,5 +55,5 @@ export function createPreviewListEntries(): VideoListEntry[] {
 }
 
 function hoursAgo(hours: number) {
-  return new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+  return new Date(Date.now() - hours * HOUR_MS).toISOString();
 }
