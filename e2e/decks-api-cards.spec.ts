@@ -5,6 +5,7 @@ import {
   createDayRange,
   DEFAULT_TRACK_FIELDS,
   addBookmarks,
+  addBookmarkedVideo,
   rpcTest as test,
   setupDb,
   uid,
@@ -91,30 +92,37 @@ test("cards can only use the user's own bookmarks", async ({ rpc }) => {
 test("list each video's bookmarks and cards in a deck", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Korean" });
   const other = await rpc.decks.createDeck({ name: "Other" });
-  const carded = await addBookmarks(rpc, 3);
-  const uncarded = await addBookmarks(rpc, 2);
+  const inOtherDeck = await addBookmarkedVideo(rpc, 2);
+  await rpc.cards.createCards({
+    deckId: other.id,
+    bookmarkIds: inOtherDeck.bookmarkIds,
+  });
+  const inDeck = await addBookmarkedVideo(rpc, 3);
+  await rpc.cards.createCards({
+    deckId: deck.id,
+    bookmarkIds: inDeck.bookmarkIds,
+  });
+  // Its card stays in the deck, but no longer counts
+  await rpc.bookmarks.deleteBookmark({ id: inDeck.bookmarkIds[0] });
+  // A video without bookmarks isn't listed
   await rpc.videos.createVideo({
     youtubeId: `empty-${uid()}`,
     title: "No bookmarks",
     ...DEFAULT_TRACK_FIELDS,
   });
-  await rpc.cards.createCards({ deckId: deck.id, bookmarkIds: carded });
-  await rpc.cards.createCards({ deckId: other.id, bookmarkIds: uncarded });
-  // The card stays, and the video moves to the top as the last edited
-  await rpc.bookmarks.deleteBookmark({ id: carded[0] });
 
   const { items } = await rpc.decks.listVideos({ deckId: deck.id });
   expect(items).toEqual([
     {
-      videoId: expect.any(Number),
-      youtubeId: expect.stringMatching(/^cards-/),
+      videoId: inDeck.videoId,
+      youtubeId: inDeck.youtubeId,
       title: "V",
       bookmarkCount: 2,
       cardCount: 2,
     },
     {
-      videoId: expect.any(Number),
-      youtubeId: expect.stringMatching(/^cards-/),
+      videoId: inOtherDeck.videoId,
+      youtubeId: inOtherDeck.youtubeId,
       title: "V",
       bookmarkCount: 2,
       cardCount: 0,

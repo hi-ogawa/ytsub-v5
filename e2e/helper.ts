@@ -292,30 +292,39 @@ export async function addBookmarks(
   rpc: TestRpcClient,
   count: number,
 ): Promise<string[]> {
+  const { bookmarkIds } = await addBookmarkedVideo(rpc, count);
+  return bookmarkIds;
+}
+
+/** Add a new video with `count` bookmarks */
+export async function addBookmarkedVideo(rpc: TestRpcClient, count: number) {
   return await test.step(
     `Add ${count} bookmarks`,
     async () => {
-      const ids = Array.from({ length: count }, () => crypto.randomUUID());
-      await rpc.videos.importVideo({
+      const youtubeId = `cards-${uid()}`;
+      const bookmarkIds = Array.from({ length: count }, () =>
+        crypto.randomUUID(),
+      );
+      const { videoId } = await rpc.videos.importVideo({
         video: {
-          youtubeId: `cards-${uid()}`,
+          youtubeId,
           title: "V",
           ...DEFAULT_TRACK_FIELDS,
         },
-        captions: ids.map((_, i) => ({
+        captions: bookmarkIds.map((_, i) => ({
           idx: i,
           begin: i,
           end: i + 1,
           text1: `단어${i}`,
           text2: `word${i}`,
         })),
-        bookmarks: ids.map((id, i) => ({
+        bookmarks: bookmarkIds.map((id, i) => ({
           id,
           text: `단어${i}`,
           captionIdx: i,
         })),
       });
-      return ids;
+      return { videoId, youtubeId, bookmarkIds };
     },
     { box: true },
   );
