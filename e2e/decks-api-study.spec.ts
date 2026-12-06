@@ -213,6 +213,7 @@ test("a review counts days from the user's day start", async ({ rpc }) => {
   ];
   const { cardIds } = await addCardsWithHistory(rpc, {
     deckId: deck.id,
+    dayStart: createDayRange().start,
     cards: [{ reviews }, { reviews }],
   });
   await createStudyHelper(rpc, { deckId: deck.id }).rate(

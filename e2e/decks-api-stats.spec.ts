@@ -60,6 +60,7 @@ test("review stats count reviews by day and state, with retention", async ({
   const time = createTimeHelper(dayRange.start);
   await addCardsWithHistory(rpc, {
     deckId: deck.id,
+    dayStart: dayRange.start,
     cards: [
       {
         // One card, whose state before each review follows from the ones before it
