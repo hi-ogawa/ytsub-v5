@@ -4,7 +4,7 @@ import {
   RequestHeadersPlugin,
   ResponseHeadersPlugin,
 } from "@orpc/server/plugins";
-import { router } from "./rpc.ts";
+import { router } from "./rpc/router.ts";
 
 const handler = new RPCHandler(router, {
   plugins: [

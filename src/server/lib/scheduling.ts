@@ -25,8 +25,8 @@ import type {
   RatingIntervals,
   ReviewCounts,
 } from "../../lib/scheduling.ts";
-import { db } from "./db.ts";
-import { bookmarks, cards, decks, reviewLogs, videos } from "./schema.ts";
+import { db } from "../db/client.ts";
+import { bookmarks, cards, decks, reviewLogs, videos } from "../db/schema.ts";
 
 type DeckRow = typeof decks.$inferSelect;
 type CardRow = typeof cards.$inferSelect;
