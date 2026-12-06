@@ -5,10 +5,12 @@ import z from "zod";
 import {
   DAY_RANGE_SCHEMA,
   type DeckDetails,
+  type DeckStats,
   type DeckSummary,
 } from "../../lib/scheduling.ts";
 import { authed } from "../lib/auth.ts";
 import { db } from "../lib/db.ts";
+import { getDeckStats } from "../lib/deck-stats.ts";
 import { getQueue } from "../lib/scheduling.ts";
 import { decksTable, ISO_NOW } from "../lib/schema.ts";
 
@@ -147,6 +149,16 @@ export const decksRouter = authed.router({
         });
       }
       return row;
+    }),
+
+  getStats: authed
+    .input(z.object({ id: z.string(), dayRange: DAY_RANGE_SCHEMA }))
+    .handler(async ({ input, context }): Promise<DeckStats> => {
+      const deck = await getOwnedDeck({
+        deckId: input.id,
+        userId: context.userId,
+      });
+      return getDeckStats({ deckId: deck.id, dayRange: input.dayRange });
     }),
 });
 

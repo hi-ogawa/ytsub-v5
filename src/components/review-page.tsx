@@ -3,6 +3,7 @@ import {
   ChevronDown,
   ChevronUp,
   CircleCheck,
+  EllipsisVertical,
   ExternalLink,
   Undo2,
 } from "lucide-react";
@@ -39,7 +40,13 @@ import { createQueryUtils } from "../utils/query-utils.ts";
 import type { HeaderBackLink } from "./app-header.tsx";
 import { CaptionRow } from "./caption-list.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
+import { TextSizeStepper } from "./settings-menu.tsx";
 import { SyncIndicator } from "./sync-indicator.tsx";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "./ui/dropdown-menu.tsx";
 import { useKeyboardShortcuts } from "./use-keyboard-shortcuts.ts";
 import { useScrollOverflow } from "./use-scroll-overflow.ts";
 import {
@@ -336,6 +343,7 @@ function ReviewSession({
             runtime={runtime}
             bookmarksPageTarget={{ type: "link", href: videoListHref }}
           />
+          {showBack && <ReviewMenu />}
         </div>
         {sync.error && (
           <div
@@ -536,6 +544,28 @@ function ReviewCardView({
         )}
       </div>
     </>
+  );
+}
+
+/**
+ * The watch page's menu without the items for a video, which a review doesn't
+ * edit. Text size is the watch page's setting, so both pages share it.
+ */
+function ReviewMenu() {
+  const [textSize, setTextSize] = captionPanelPreferences.useValue("textSize");
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        className="mr-1 shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted"
+        title="Settings"
+      >
+        <EllipsisVertical className="size-4" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <TextSizeStepper textSize={textSize} onSetTextSize={setTextSize} />
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

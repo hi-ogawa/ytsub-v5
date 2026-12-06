@@ -241,3 +241,59 @@ async function createDeckWithCard(page: Page, bookmarkId: number) {
   });
   return deck;
 }
+
+test("the review's menu changes the text size the watch page uses", async ({
+  page,
+}) => {
+  await login(page);
+  await pullVideo(page, SEED_YOUTUBE_ID);
+  const videos = await callApi(page.request, "videos/listVideos", {});
+  const video = videos.items.find(
+    (item: { youtubeId: string }) => item.youtubeId === SEED_YOUTUBE_ID,
+  );
+  const { items } = await callApi(page.request, "bookmarks/listBookmarks", {
+    videoId: video.id,
+    limit: 1,
+  });
+  const bookmark = items[0];
+  const deck = await callApi(page.request, "decks/createDeck", {
+    name: "Text size",
+  });
+  await callApi(page.request, "cards/createCards", {
+    deckId: deck.id,
+    bookmarkIds: [bookmark.id],
+  });
+
+  await page.goto(`/decks/${deck.id}/review`);
+  const front = page.getByText(bookmark.text, { exact: true });
+  await expect(front).toHaveCSS("font-size", "34px");
+  // The menu is on the back only
+  await expect(page.getByTitle("Settings")).toBeHidden();
+  await page.getByRole("button", { name: "Show answer" }).click();
+  const caption = page.locator("[data-index] [data-side='0']").first();
+  const translation = page.getByText(bookmark.translation);
+  await expect(caption).toHaveCSS("font-size", "14px");
+  await expect(translation).toHaveCSS("font-size", "14px");
+
+  // The menu stays open while stepping, so the back resizes behind it
+  await page.getByTitle("Settings").click();
+  await page.getByRole("menuitem", { name: "Larger text" }).click();
+  await page.getByRole("menuitem", { name: "Larger text" }).click();
+  await expect(caption).toHaveCSS("font-size", "16px");
+  await expect(translation).toHaveCSS("font-size", "16px");
+  await page.keyboard.press("Escape");
+
+  // The front keeps its size
+  await page
+    .getByTestId("rating-bar")
+    .getByRole("button", { name: "Again" })
+    .click();
+  await expect(front).toHaveCSS("font-size", "34px");
+
+  // The watch page shares the setting
+  await page.goto(`/videos/${SEED_YOUTUBE_ID}`);
+  await expect(page.locator("[data-index='0'] [data-side='0']")).toHaveCSS(
+    "font-size",
+    "16px",
+  );
+});

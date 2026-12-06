@@ -8,6 +8,7 @@ import {
   type Page,
   test as baseTest,
 } from "@playwright/test";
+import type { State } from "ts-fsrs";
 import type { ReviewCounts } from "../src/lib/scheduling.ts";
 import { mockYouTubePlayer } from "./youtube-player-mock.ts";
 
@@ -85,6 +86,16 @@ export async function getServerReviewLogs(cardId: string) {
   );
   // sqlite3 prints nothing for no rows
   return JSON.parse(stdout || "[]");
+}
+
+/** Put a card in a state and due time that reviews would take days to reach */
+export async function setServerCardState(
+  cardId: string,
+  { state, due }: { state: State; due: string },
+) {
+  await runSql(`
+    UPDATE cards SET state = ${state}, due = '${due}' WHERE id = '${cardId}'
+  `);
 }
 
 async function runSql(sql: string) {

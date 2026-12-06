@@ -4,6 +4,7 @@ import { BookmarksPage } from "../../components/bookmarks-page.tsx";
 import { DeckPage } from "../../components/deck-page.tsx";
 import { DecksPage } from "../../components/decks-page.tsx";
 import { ReviewPage } from "../../components/review-page.tsx";
+import { StatsPage } from "../../components/stats-page.tsx";
 import type { VideoListSync } from "../../components/use-video-list-sync.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import type { SyncState, SyncStatus } from "../../lib/sync.ts";
@@ -17,7 +18,7 @@ import {
 } from "./preview-fixtures.ts";
 import { createPreviewReviewSource } from "./preview-review-source.ts";
 
-// The list, watch, deck, and review pages with fixture data, fake sync, and
+// The list, watch, deck, stats, and review pages with fixture data, fake sync, and
 // fake decks, for looking at the UI without logging in. Edits last until the
 // page reloads. Keep tests off this page, so they run against what users run.
 
@@ -36,7 +37,7 @@ export function shouldRevalidate() {
   return false;
 }
 
-const PAGES = ["list", "watch", "decks", "deck", "review"] as const;
+const PAGES = ["list", "watch", "decks", "deck", "stats", "review"] as const;
 
 export function Component() {
   const [searchParams] = useSearchParams();
@@ -92,6 +93,28 @@ export function Component() {
     );
   }
 
+  if (page === "stats") {
+    return (
+      <div className="flex h-dvh flex-col">
+        <StatsPage
+          source={reviewSource}
+          deckId={deckId}
+          decksHref={getPageHref({ page: "decks" })}
+          deckHref={getPageHref({ page: "deck", deck: deckId })}
+          renderHeader={(parts) => (
+            <WebAppHeader
+              homeHref="/_preview"
+              decksHref={getPageHref({ page: "decks" })}
+              authenticated={false}
+              badge="preview"
+              {...parts}
+            />
+          )}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-dvh flex-col">
       <WebAppHeader
@@ -100,14 +123,14 @@ export function Component() {
         authenticated={false}
         badge="preview"
         breadcrumb={
-          page === "deck" && (
+          page === "deck" ? (
             <Link
               to={getPageHref({ page: "decks" })}
               className="truncate text-muted-foreground hover:text-foreground"
             >
               Decks
             </Link>
-          )
+          ) : undefined
         }
       />
       <main className="flex-1 overflow-auto">
@@ -125,6 +148,7 @@ export function Component() {
             deckId={deckId}
             decksHref={getPageHref({ page: "decks" })}
             reviewHref={getReviewHref(deckId)}
+            statsHref={getPageHref({ page: "stats", deck: deckId })}
           />
         ) : (
           <WatchPreview

@@ -74,18 +74,18 @@ export const bookmarksRouter = authed.router({
       }),
     )
     .handler(async ({ input, context }) => {
-      const conditions = [];
+      const conditionsSql = [];
       // Always scope to user's videos
-      conditions.push(eq(videosTable.userId, context.userId));
+      conditionsSql.push(eq(videosTable.userId, context.userId));
       if (input.videoId !== undefined) {
-        conditions.push(eq(bookmarksTable.videoId, input.videoId));
+        conditionsSql.push(eq(bookmarksTable.videoId, input.videoId));
       }
-      const where = and(...conditions);
+      const whereSql = and(...conditionsSql);
       const [total] = await db
         .select({ count: count() })
         .from(bookmarksTable)
         .innerJoin(videosTable, eq(bookmarksTable.videoId, videosTable.id))
-        .where(where);
+        .where(whereSql);
       const items = await db
         .select({
           id: bookmarksTable.id,
@@ -103,7 +103,7 @@ export const bookmarksRouter = authed.router({
         })
         .from(bookmarksTable)
         .innerJoin(videosTable, eq(bookmarksTable.videoId, videosTable.id))
-        .where(where)
+        .where(whereSql)
         .orderBy(desc(bookmarksTable.createdAt))
         .limit(input.limit)
         .offset(input.offset);
