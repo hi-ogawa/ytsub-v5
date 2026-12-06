@@ -119,7 +119,7 @@ export async function getQueue({
   const reviewLeft = Math.max(0, deck.reviewsPerDay - reviewed.review);
   const learnAheadEnd = new Date(now.getTime() + LEARN_AHEAD_MS).toISOString();
 
-  const learningWhere = and(
+  const learningWhereSql = and(
     eq(cardsTable.deckId, deck.id),
     inArray(cardsTable.state, [State.Learning, State.Relearning]),
     lt(cardsTable.due, learnAheadEnd),
@@ -127,30 +127,30 @@ export async function getQueue({
   // Learning and relearning are queried one state at a time, because SQLite
   // reads the index in due order only within one state. A single IN query
   // would join and sort every learning card due soon to return one.
-  const learningStateWhere = (state: State) =>
+  const learningStateWhereSql = (state: State) =>
     and(
       eq(cardsTable.deckId, deck.id),
       eq(cardsTable.state, state),
       lt(cardsTable.due, learnAheadEnd),
     );
-  const reviewWhere = and(
+  const reviewWhereSql = and(
     eq(cardsTable.deckId, deck.id),
     eq(cardsTable.state, State.Review),
     lt(cardsTable.due, dayRange.end.toISOString()),
   );
-  const newWhere = and(
+  const newWhereSql = and(
     eq(cardsTable.deckId, deck.id),
     eq(cardsTable.state, State.New),
   );
   // The new and review counts stop at today's limits, so they read at most that many rows
-  const countUpToSql = (where: typeof newWhere, limit: number) =>
+  const countUpToSql = (whereSql: typeof newWhereSql, limit: number) =>
     db
       .select({ count: count() })
       .from(
         db
           .select({ id: cardsTable.id })
           .from(cardsTable)
-          .where(where)
+          .where(whereSql)
           .limit(limit)
           .as("limited"),
       );
@@ -163,24 +163,24 @@ export async function getQueue({
     [reviewCard],
     [newCard],
   ] = await db.batch([
-    db.select({ count: count() }).from(cardsTable).where(learningWhere),
-    countUpToSql(reviewWhere, reviewLeft),
-    countUpToSql(newWhere, newLeft),
+    db.select({ count: count() }).from(cardsTable).where(learningWhereSql),
+    countUpToSql(reviewWhereSql, reviewLeft),
+    countUpToSql(newWhereSql, newLeft),
     selectCardsSql({ userId: deck.userId })
-      .where(learningStateWhere(State.Learning))
+      .where(learningStateWhereSql(State.Learning))
       .orderBy(asc(cardsTable.due))
       .limit(1),
     selectCardsSql({ userId: deck.userId })
-      .where(learningStateWhere(State.Relearning))
+      .where(learningStateWhereSql(State.Relearning))
       .orderBy(asc(cardsTable.due))
       .limit(1),
     selectCardsSql({ userId: deck.userId })
-      .where(reviewWhere)
+      .where(reviewWhereSql)
       .orderBy(asc(cardsTable.due))
       .limit(1),
     // New cards keep the order they were created in
     selectCardsSql({ userId: deck.userId })
-      .where(newWhere)
+      .where(newWhereSql)
       .orderBy(asc(cardsTable.due), sql`${cardsTable}.rowid`)
       .limit(1),
   ]);
