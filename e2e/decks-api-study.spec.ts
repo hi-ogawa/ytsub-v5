@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import { HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
-  addBookmarks,
+  addReviewedCards,
   addCards,
   createDayRange,
   createStudyHelper,
@@ -204,26 +204,22 @@ test("the queue's intervals are what each rating applies", async ({ rpc }) => {
 
 test("a review counts days from the user's day start", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Today" });
-  const bookmarkIds = await addBookmarks(rpc, 2);
-  // Both cards were rated Good half an hour ago, and only the day differs
-  const reviewedAt = new Date(Date.now() - 30 * MINUTE_MS).toISOString();
-  const { created } = await rpc.cards.importCards({
+  // Both cards were rated Good half an hour ago, after today's start an hour
+  // ago, and only the day differs
+  const reviews = [{ rating: Rating.Good, at: { minutes: 30 } }];
+  const { cardIds } = await addReviewedCards(rpc, {
     deckId: deck.id,
-    dayStart: createDayRange().start,
-    items: bookmarkIds.map((bookmarkId) => ({
-      bookmarkId,
-      reviews: [{ rating: Rating.Good, reviewedAt }],
-    })),
+    cards: [{ reviews }, { reviews }],
   });
   await createStudyHelper(rpc, { deckId: deck.id }).rate(
-    created[0].id,
+    cardIds[0],
     Rating.Good,
   );
   // A day that started a quarter of an hour ago, after the first review
   await createStudyHelper(rpc, {
     deckId: deck.id,
     dayRange: createDayRange({ startHours: -0.25, endHours: 23.75 }),
-  }).rate(created[1].id, Rating.Good);
+  }).rate(cardIds[1], Rating.Good);
   const { items } = await rpc.cards.listCards({
     deckId: deck.id,
   });

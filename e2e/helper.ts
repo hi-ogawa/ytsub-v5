@@ -255,6 +255,39 @@ export async function addCards(
   );
 }
 
+/** A card to import with `reviews` made `at` an offset from the start of today */
+type ReviewedCardSetup = {
+  reviews: { rating: Grade; at: TimeOffset }[];
+};
+
+/** Add a card to the deck for each of `cards`, in order, with its past reviews */
+export async function addReviewedCards(
+  rpc: TestRpcClient,
+  { deckId, cards }: { deckId: string; cards: ReviewedCardSetup[] },
+) {
+  return await test.step(
+    `Add ${cards.length} reviewed cards`,
+    async () => {
+      const bookmarkIds = await addBookmarks(rpc, cards.length);
+      const dayStart = createDayRange().start;
+      const time = createTimeHelper(dayStart);
+      const { created } = await rpc.cards.importCards({
+        deckId,
+        dayStart,
+        items: cards.map((card, i) => ({
+          bookmarkId: bookmarkIds[i],
+          reviews: card.reviews.map(({ rating, at }) => ({
+            rating,
+            reviewedAt: time.add(at),
+          })),
+        })),
+      });
+      return { cardIds: created.map((card) => card.id) };
+    },
+    { box: true },
+  );
+}
+
 /** Add `count` bookmarks on a new video and return their ids */
 export async function addBookmarks(
   rpc: TestRpcClient,
@@ -332,19 +365,13 @@ export function createDayRange({
   return { start: toTime(startHours), end: toTime(endHours) };
 }
 
+type TimeOffset = { days?: number; hours?: number; minutes?: number };
+
 /** A time that gives itself, or a time after it, as an ISO string */
 export function createTimeHelper(iso: string) {
   const time = Date.parse(iso);
   return {
-    add: ({
-      days = 0,
-      hours = 0,
-      minutes = 0,
-    }: {
-      days?: number;
-      hours?: number;
-      minutes?: number;
-    } = {}) =>
+    add: ({ days = 0, hours = 0, minutes = 0 }: TimeOffset = {}) =>
       new Date(
         time + days * DAY_MS + hours * HOUR_MS + minutes * MINUTE_MS,
       ).toISOString(),
