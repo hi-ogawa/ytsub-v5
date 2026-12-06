@@ -9,8 +9,8 @@ import {
   STATS_DAYS,
 } from "../lib/scheduling.ts";
 import { add24HourDays } from "../utils/date.ts";
-import { db } from "./db.ts";
-import { cards, reviewLogs } from "./schema.ts";
+import { db } from "./lib/db.ts";
+import { cards, reviewLogs } from "./lib/schema.ts";
 
 const DAY_SECONDS = 24 * 60 * 60;
 

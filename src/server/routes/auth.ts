@@ -2,15 +2,10 @@ import { ORPCError } from "@orpc/server";
 import { deleteCookie, getCookie, setCookie } from "@orpc/server/helpers";
 import { eq } from "drizzle-orm";
 import z from "zod";
-import {
-  createSessionToken,
-  hashPassword,
-  pub,
-  verifyPassword,
-  verifySessionToken,
-} from "../auth.ts";
-import { db } from "../db.ts";
-import { users } from "../schema.ts";
+import { hashPassword, verifyPassword } from "../../utils/password.ts";
+import { createSessionToken, pub, verifySessionToken } from "../lib/auth.ts";
+import { db } from "../lib/db.ts";
+import { users } from "../lib/schema.ts";
 
 const SESSION_MAX_AGE = 30 * 86400;
 
