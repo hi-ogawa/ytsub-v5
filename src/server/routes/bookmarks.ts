@@ -6,45 +6,6 @@ import { authed } from "../lib/procedures.ts";
 import { bookmarks, captions, videos } from "../lib/schema.ts";
 import { touchVideo } from "../lib/videos.ts";
 
-/** Verify video belongs to the authenticated user */
-async function assertVideoOwner({
-  videoId,
-  userId,
-}: {
-  videoId: number;
-  userId: number;
-}) {
-  const video = await db
-    .select({ id: videos.id })
-    .from(videos)
-    .where(and(eq(videos.id, videoId), eq(videos.userId, userId)))
-    .get();
-  if (!video) {
-    throw new ORPCError("NOT_FOUND", { message: `Video ${videoId} not found` });
-  }
-}
-
-/** Verify bookmark belongs to user (via its video) */
-async function assertBookmarkOwner({
-  bookmarkId,
-  userId,
-}: {
-  bookmarkId: string;
-  userId: number;
-}) {
-  const row = await db
-    .select({ id: bookmarks.id })
-    .from(bookmarks)
-    .innerJoin(videos, eq(bookmarks.videoId, videos.id))
-    .where(and(eq(bookmarks.id, bookmarkId), eq(videos.userId, userId)))
-    .get();
-  if (!row) {
-    throw new ORPCError("NOT_FOUND", {
-      message: `Bookmark ${bookmarkId} not found`,
-    });
-  }
-}
-
 export const bookmarksRouter = authed.router({
   createBookmarks: authed
     .input(
@@ -222,6 +183,45 @@ export const bookmarksRouter = authed.router({
       return row;
     }),
 });
+
+/** Verify video belongs to the authenticated user */
+async function assertVideoOwner({
+  videoId,
+  userId,
+}: {
+  videoId: number;
+  userId: number;
+}) {
+  const video = await db
+    .select({ id: videos.id })
+    .from(videos)
+    .where(and(eq(videos.id, videoId), eq(videos.userId, userId)))
+    .get();
+  if (!video) {
+    throw new ORPCError("NOT_FOUND", { message: `Video ${videoId} not found` });
+  }
+}
+
+/** Verify bookmark belongs to user (via its video) */
+async function assertBookmarkOwner({
+  bookmarkId,
+  userId,
+}: {
+  bookmarkId: string;
+  userId: number;
+}) {
+  const row = await db
+    .select({ id: bookmarks.id })
+    .from(bookmarks)
+    .innerJoin(videos, eq(bookmarks.videoId, videos.id))
+    .where(and(eq(bookmarks.id, bookmarkId), eq(videos.userId, userId)))
+    .get();
+  if (!row) {
+    throw new ORPCError("NOT_FOUND", {
+      message: `Bookmark ${bookmarkId} not found`,
+    });
+  }
+}
 
 /** Reject a bookmark text that doesn't sit at its offset in its caption row */
 function assertTextAtOffset({
