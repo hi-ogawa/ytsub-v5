@@ -134,7 +134,7 @@ function getDaysSinceSql({
   start: Date;
 }) {
   const startSeconds = Math.floor(start.getTime() / 1000);
-  // Inlined, because D1 binds numbers as REAL, which would make the division
-  // fractional
+  // Inlined rather than bound as parameters, because D1 binds numbers as REAL,
+  // which would make the division fractional
   return sql`(unixepoch(${column}) - ${sql.raw(String(startSeconds))}) / ${sql.raw(String(DAY_SECONDS))}`;
 }
