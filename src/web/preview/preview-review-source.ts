@@ -5,7 +5,7 @@ import {
   type DeckOptions,
   type DeckSource,
   type DeckStats,
-  getCountKey,
+  mapToReviewGroup,
   type ReviewCard,
   type ReviewQueueState,
   type RatingIntervals,
@@ -119,7 +119,7 @@ export async function createPreviewReviewSource(options: {
   function getQueueState(queue: FixtureCard[]): ReviewQueueState {
     const counts: ReviewCounts = { new: 0, learning: 0, review: 0 };
     for (const card of queue) {
-      counts[getCountKey(card.state)]++;
+      counts[mapToReviewGroup(card.state)]++;
     }
     const card = queue[0];
     return {

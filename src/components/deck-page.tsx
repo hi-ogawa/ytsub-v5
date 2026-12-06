@@ -6,7 +6,7 @@ import {
   type DeckOptions,
   type DeckSource,
   formatRetentionPercent,
-  formatSteps,
+  formatLearningSteps,
 } from "../lib/scheduling.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
 import { DeckForm } from "./deck-form.tsx";
@@ -122,11 +122,11 @@ function DeckOptionsView({ options }: { options: DeckOptions }) {
     },
     {
       label: "Learning steps",
-      value: formatSteps(options.learningSteps) || "None",
+      value: formatLearningSteps(options.learningSteps) || "None",
     },
     {
       label: "Relearning steps",
-      value: formatSteps(options.relearningSteps) || "None",
+      value: formatLearningSteps(options.relearningSteps) || "None",
     },
   ];
   return (

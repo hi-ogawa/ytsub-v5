@@ -3,7 +3,7 @@ import { Rating, State } from "ts-fsrs";
 import {
   type CardStats,
   type DayRange,
-  getCountKey,
+  mapToReviewGroup,
   type ReviewCounts,
   type ReviewStats,
   STATS_DAYS,
@@ -54,7 +54,7 @@ export async function getCardStats({
 
   const counts: ReviewCounts = { new: 0, learning: 0, review: 0 };
   for (const row of stateRows) {
-    counts[getCountKey(row.state)] += row.count;
+    counts[mapToReviewGroup(row.state)] += row.count;
   }
   const due = Array.from({ length: STATS_DAYS }, () => 0);
   for (const row of dueRows) {
@@ -100,7 +100,7 @@ export async function getReviewStats({
   }));
   const retention = { remembered: 0, total: 0 };
   for (const row of rows) {
-    days[row.day][getCountKey(row.state)] += row.count;
+    days[row.day][mapToReviewGroup(row.state)] += row.count;
     if (row.state === State.Review) {
       retention.remembered += row.count - row.forgotten;
       retention.total += row.count;

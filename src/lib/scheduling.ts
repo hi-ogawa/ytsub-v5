@@ -16,8 +16,14 @@ export const DAY_RANGE_SCHEMA = z
 export type DayRange = z.infer<typeof DAY_RANGE_SCHEMA>;
 export type DayRangeInput = z.input<typeof DAY_RANGE_SCHEMA>;
 
-/** Cards left today in each of Anki's three queues */
-export type ReviewCounts = { new: number; learning: number; review: number };
+/**
+ * Anki's three user-facing queues. ts-fsrs's Learning and Relearning both fall
+ * in learning
+ */
+export type ReviewGroup = "new" | "learning" | "review";
+
+/** Cards left today in each review group */
+export type ReviewCounts = Record<ReviewGroup, number>;
 
 /**
  * Milliseconds until the card comes back after each rating. They are durations
@@ -138,8 +144,7 @@ export interface ReviewSource {
   undoReview(input: { id: string }): Promise<ReviewQueueState>;
 }
 
-/** The count a card in this state belongs to, where relearning counts as learning */
-export function getCountKey(state: State): keyof ReviewCounts {
+export function mapToReviewGroup(state: State): ReviewGroup {
   switch (state) {
     case State.New: {
       return "new";
@@ -154,8 +159,16 @@ export function getCountKey(state: State): keyof ReviewCounts {
   }
 }
 
-export function formatSteps(steps: string[]) {
+/**
+ * ts-fsrs learning and relearning steps, such as `1m 10m 1d`, as text the deck
+ * page shows and the deck form edits
+ */
+export function formatLearningSteps(steps: string[]) {
   return steps.join(" ");
+}
+
+export function parseLearningSteps(text: string) {
+  return text.split(/\s+/).filter(Boolean);
 }
 
 /** Rounded, because a product such as `0.83 * 100` isn't exact */
