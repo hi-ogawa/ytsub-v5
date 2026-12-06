@@ -329,6 +329,15 @@ export function createStudyHelper(
     dayRange = createDayRange(),
   }: { deckId: string; dayRange?: DayRangeInput },
 ) {
+  const getCard = (cardId: string) =>
+    test.step(
+      "Get the card",
+      async () => {
+        const { items } = await rpc.cards.listCards({ deckId });
+        return items.find((card) => card.id === cardId)!;
+      },
+      { box: true },
+    );
   return {
     getQueue: () =>
       test.step(
@@ -340,6 +349,16 @@ export function createStudyHelper(
       test.step(
         "Rate a card",
         () => rpc.cards.rateCard({ id: cardId, rating, dayRange }),
+        { box: true },
+      ),
+    getCard,
+    getCardSnapshot: (cardId: string) =>
+      test.step(
+        "Get the card and its review logs",
+        async () => ({
+          card: await getCard(cardId),
+          logs: await getServerReviewLogs(cardId),
+        }),
         { box: true },
       ),
     undo: (cardId: string) =>
