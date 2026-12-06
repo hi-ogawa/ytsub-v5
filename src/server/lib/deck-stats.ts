@@ -3,7 +3,7 @@ import { Rating, State } from "ts-fsrs";
 import {
   type CardStats,
   type DayRange,
-  getCountKey,
+  mapToReviewGroup,
   type ReviewCounts,
   type ReviewStats,
   STATS_DAYS,
@@ -24,7 +24,7 @@ export async function getCardStats({
 }): Promise<CardStats> {
   const dueEnd = add24HourDays(dayRange.end, STATS_DAYS - 1);
   // Days from the current one, where overdue cards count as today
-  const day = sql<number>`max(0, ${getDaysSince({
+  const daySql = sql<number>`max(0, ${getDaysSinceSql({
     column: cardsTable.due,
     start: add24HourDays(dayRange.end, -1),
   })})`;
@@ -35,7 +35,7 @@ export async function getCardStats({
       .where(eq(cardsTable.deckId, deckId))
       .groupBy(cardsTable.state),
     db
-      .select({ day, count: count() })
+      .select({ day: daySql, count: count() })
       .from(cardsTable)
       .where(
         and(
@@ -49,12 +49,12 @@ export async function getCardStats({
           lt(cardsTable.due, dueEnd.toISOString()),
         ),
       )
-      .groupBy(day),
+      .groupBy(daySql),
   ]);
 
   const counts: ReviewCounts = { new: 0, learning: 0, review: 0 };
   for (const row of stateRows) {
-    counts[getCountKey(row.state)] += row.count;
+    counts[mapToReviewGroup(row.state)] += row.count;
   }
   const due = Array.from({ length: STATS_DAYS }, () => 0);
   for (const row of dueRows) {
@@ -73,12 +73,12 @@ export async function getReviewStats({
 }): Promise<ReviewStats> {
   const start = add24HourDays(dayRange.start, 1 - STATS_DAYS);
   // Today is the last day, even when a clock change makes it 25 hours
-  const day = sql<number>`min(${sql.raw(String(STATS_DAYS - 1))}, ${getDaysSince(
+  const daySql = sql<number>`min(${sql.raw(String(STATS_DAYS - 1))}, ${getDaysSinceSql(
     { column: reviewLogsTable.reviewedAt, start },
   )})`;
   const rows = await db
     .select({
-      day,
+      day: daySql,
       state: reviewLogsTable.state,
       count: count(),
       forgotten: sql<number>`count(*) filter (where ${reviewLogsTable.rating} = ${Rating.Again})`,
@@ -91,7 +91,7 @@ export async function getReviewStats({
         lt(reviewLogsTable.reviewedAt, dayRange.end.toISOString()),
       ),
     )
-    .groupBy(day, reviewLogsTable.state);
+    .groupBy(daySql, reviewLogsTable.state);
 
   const days = Array.from({ length: STATS_DAYS }, (): ReviewCounts => ({
     new: 0,
@@ -100,7 +100,7 @@ export async function getReviewStats({
   }));
   const retention = { remembered: 0, total: 0 };
   for (const row of rows) {
-    days[row.day][getCountKey(row.state)] += row.count;
+    days[row.day][mapToReviewGroup(row.state)] += row.count;
     if (row.state === State.Review) {
       retention.remembered += row.count - row.forgotten;
       retention.total += row.count;
@@ -110,7 +110,7 @@ export async function getReviewStats({
 }
 
 /** Whole 24-hour steps from `start` to an ISO timestamp column, truncated toward zero */
-function getDaysSince({
+function getDaysSinceSql({
   column,
   start,
 }: {
