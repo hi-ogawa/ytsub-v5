@@ -68,7 +68,7 @@ async function importCards(
   return created.map((card) => card.id);
 }
 
-const SEOUL_DAY_START = new Date("2026-01-15T04:00:00+09:00").toISOString();
+const SEOUL_DAY_START = "2026-01-15T04:00:00+09:00";
 
 /** The days from a card's last review to its due time */
 const getIntervalDays = (card: { due: string; lastReview: string | null }) =>
@@ -300,10 +300,7 @@ test("imported reviews count days from the user's day start", async ({
   const deck = await rpc.decks.createDeck({ name: "Seoul" });
   const [sameDay, nextDay] = await importBookmarks(rpc, 2);
   const toReviews = (times: string[]) =>
-    times.map((reviewedAt) => ({
-      rating: Rating.Good,
-      reviewedAt: new Date(reviewedAt).toISOString(),
-    }));
+    times.map((reviewedAt) => ({ rating: Rating.Good, reviewedAt }));
   await rpc.cards.importCards({
     deckId: deck.id,
     dayStart: SEOUL_DAY_START,
