@@ -12,8 +12,6 @@ import { add24HourDays } from "../../utils/date.ts";
 import { db } from "./db.ts";
 import { cardsTable, reviewLogsTable } from "./schema.ts";
 
-const DAY_SECONDS = 24 * 60 * 60;
-
 /** Count the deck's cards by state, and by due date from `dayRange` on */
 export async function getCardStats({
   deckId,
@@ -124,6 +122,8 @@ export async function getReviewStats({
   }
   return { days, retention };
 }
+
+const DAY_SECONDS = 24 * 60 * 60;
 
 /** Whole 24-hour steps from `start` to an ISO timestamp column, truncated toward zero */
 function getDaysSinceSql({
