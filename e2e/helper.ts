@@ -224,7 +224,7 @@ export async function addCards(
     async () => {
       const missingCount = cards.filter((card) => !card.bookmarkId).length;
       const madeUpIds =
-        missingCount > 0 ? await importBookmarks(rpc, missingCount) : [];
+        missingCount > 0 ? await addBookmarks(rpc, missingCount) : [];
       const bookmarkIds = cards.map(
         (card) => card.bookmarkId ?? madeUpIds.shift()!,
       );
@@ -254,13 +254,13 @@ export async function addCards(
   );
 }
 
-/** Import a video with one bookmark per caption row and return the bookmark ids */
-async function importBookmarks(
+/** Add `count` bookmarks on a new video and return their ids */
+async function addBookmarks(
   rpc: TestRpcClient,
   count: number,
 ): Promise<string[]> {
   return await test.step(
-    `Import ${count} bookmarks`,
+    `Add ${count} bookmarks`,
     async () => {
       const ids = Array.from({ length: count }, () => crypto.randomUUID());
       await rpc.videos.importVideo({
