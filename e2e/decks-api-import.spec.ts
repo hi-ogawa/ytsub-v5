@@ -20,9 +20,6 @@ test.beforeEach(async ({ rpc }) => {
   });
 });
 
-/** The user's day start, 04:00 in Seoul, to place reviews from */
-const dayStart = createTime("2026-01-10T04:00:00+09:00");
-
 /** A time as an ISO string, and times after it */
 function createTime(iso: string) {
   const time = Date.parse(iso);
@@ -51,25 +48,26 @@ test("import cards with their review history", async ({ rpc }) => {
     bookmarkIds: [existing],
   });
 
+  const start = createTime("2026-01-10T04:00:00+09:00");
   const result = await rpc.cards.importCards({
     deckId: deck.id,
-    dayStart: dayStart.iso,
+    dayStart: start.iso,
     items: [
       { bookmarkId: first, reviews: [] },
       {
         bookmarkId: reviewed,
         // Out of order, replayed by time
         reviews: [
-          { rating: Rating.Good, reviewedAt: dayStart.add({ minutes: 11 }) },
-          { rating: Rating.Again, reviewedAt: dayStart.iso },
-          { rating: Rating.Again, reviewedAt: dayStart.add({ days: 2 }) },
-          { rating: Rating.Good, reviewedAt: dayStart.add({ minutes: 1 }) },
+          { rating: Rating.Good, reviewedAt: start.add({ minutes: 11 }) },
+          { rating: Rating.Again, reviewedAt: start.iso },
+          { rating: Rating.Again, reviewedAt: start.add({ days: 2 }) },
+          { rating: Rating.Good, reviewedAt: start.add({ minutes: 1 }) },
         ],
       },
       { bookmarkId: second, reviews: [] },
       {
         bookmarkId: existing,
-        reviews: [{ rating: Rating.Good, reviewedAt: dayStart.iso }],
+        reviews: [{ rating: Rating.Good, reviewedAt: start.iso }],
       },
     ],
   });
@@ -102,44 +100,44 @@ test("import cards with their review history", async ({ rpc }) => {
   // review starts the 10 minute relearning step
   const card = items[2];
   expect(card).toMatchObject({
-    due: dayStart.add({ days: 2, minutes: 10 }),
+    due: start.add({ days: 2, minutes: 10 }),
     reps: 4,
     lapses: 1,
-    lastReview: dayStart.add({ days: 2 }),
+    lastReview: start.add({ days: 2 }),
   });
   expect(await getServerReviewLogs(card.id)).toEqual([
     {
       rating: Rating.Again,
-      reviewed_at: dayStart.iso,
+      reviewed_at: start.iso,
       state: State.New,
       // The import time
       due: expect.any(String),
       state_after: State.Learning,
-      due_after: dayStart.add({ minutes: 1 }),
+      due_after: start.add({ minutes: 1 }),
     },
     {
       rating: Rating.Good,
-      reviewed_at: dayStart.add({ minutes: 1 }),
+      reviewed_at: start.add({ minutes: 1 }),
       state: State.Learning,
-      due: dayStart.add({ minutes: 1 }),
+      due: start.add({ minutes: 1 }),
       state_after: State.Learning,
-      due_after: dayStart.add({ minutes: 11 }),
+      due_after: start.add({ minutes: 11 }),
     },
     {
       rating: Rating.Good,
-      reviewed_at: dayStart.add({ minutes: 11 }),
+      reviewed_at: start.add({ minutes: 11 }),
       state: State.Learning,
-      due: dayStart.add({ minutes: 11 }),
+      due: start.add({ minutes: 11 }),
       state_after: State.Review,
-      due_after: dayStart.add({ days: 1, minutes: 11 }),
+      due_after: start.add({ days: 1, minutes: 11 }),
     },
     {
       rating: Rating.Again,
-      reviewed_at: dayStart.add({ days: 2 }),
+      reviewed_at: start.add({ days: 2 }),
       state: State.Review,
-      due: dayStart.add({ days: 1, minutes: 11 }),
+      due: start.add({ days: 1, minutes: 11 }),
       state_after: State.Relearning,
-      due_after: dayStart.add({ days: 2, minutes: 10 }),
+      due_after: start.add({ days: 2, minutes: 10 }),
     },
   ]);
   // The skipped card keeps its state without logs
@@ -152,14 +150,15 @@ test("import more cards and reviews than one statement's variables hold", async 
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Large" });
   const bookmarkIds = await addBookmarks(rpc, 30);
+  const start = createTime("2026-01-10T04:00:00+09:00");
   const result = await rpc.cards.importCards({
     deckId: deck.id,
-    dayStart: dayStart.iso,
+    dayStart: start.iso,
     items: bookmarkIds.map((bookmarkId) => ({
       bookmarkId,
       reviews: Array.from({ length: 10 }, (_, i) => ({
         rating: Rating.Good,
-        reviewedAt: dayStart.add({ minutes: i }),
+        reviewedAt: start.add({ minutes: i }),
       })),
     })),
   });
