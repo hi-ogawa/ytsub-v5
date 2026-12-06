@@ -209,7 +209,11 @@ export async function createPreviewReviewSource(options: {
   };
 }
 
-/** The first bookmarks of each fixture video, in a mix of states */
+/**
+ * The first bookmark and the one with the longest notes of each fixture video,
+ * in a mix of states. A long note shows the bookmark section cut off with its
+ * expand button.
+ */
 async function createFixtureQueue(options: {
   storage: CaptionStorage;
   youtubeIds: string[];
@@ -218,7 +222,11 @@ async function createFixtureQueue(options: {
   const queue: FixtureCard[] = [];
   for (const youtubeId of options.youtubeIds) {
     const session = await options.storage.getSession(youtubeId);
-    for (const bookmark of session?.bookmarks.slice(0, 2) ?? []) {
+    const [first, ...rest] = session?.bookmarks ?? [];
+    const longest = rest.toSorted(
+      (a, b) => (b.notes?.length ?? 0) - (a.notes?.length ?? 0),
+    )[0];
+    for (const bookmark of [first, longest].filter((b) => b !== undefined)) {
       queue.push({
         id: `card-${queue.length}`,
         bookmarkId: bookmark.id,
