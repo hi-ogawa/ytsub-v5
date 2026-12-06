@@ -10,7 +10,7 @@ import {
 } from "../../lib/scheduling.ts";
 import { add24HourDays } from "../../utils/date.ts";
 import { db } from "./db.ts";
-import { cards, reviewLogs } from "./schema.ts";
+import { cardsTable, reviewLogsTable } from "./schema.ts";
 
 const DAY_SECONDS = 24 * 60 * 60;
 
@@ -25,28 +25,28 @@ export async function getCardStats({
   const dueEnd = add24HourDays(dayRange.end, STATS_DAYS - 1);
   // Days from the current one, where overdue cards count as today
   const day = sql<number>`max(0, ${getDaysSince({
-    column: cards.due,
+    column: cardsTable.due,
     start: add24HourDays(dayRange.end, -1),
   })})`;
   const [stateRows, dueRows] = await db.batch([
     db
-      .select({ state: cards.state, count: count() })
-      .from(cards)
-      .where(eq(cards.deckId, deckId))
-      .groupBy(cards.state),
+      .select({ state: cardsTable.state, count: count() })
+      .from(cardsTable)
+      .where(eq(cardsTable.deckId, deckId))
+      .groupBy(cardsTable.state),
     db
       .select({ day, count: count() })
-      .from(cards)
+      .from(cardsTable)
       .where(
         and(
-          eq(cards.deckId, deckId),
+          eq(cardsTable.deckId, deckId),
           // A new card's due date only sets its order
-          inArray(cards.state, [
+          inArray(cardsTable.state, [
             State.Learning,
             State.Review,
             State.Relearning,
           ]),
-          lt(cards.due, dueEnd.toISOString()),
+          lt(cardsTable.due, dueEnd.toISOString()),
         ),
       )
       .groupBy(day),
@@ -74,24 +74,24 @@ export async function getReviewStats({
   const start = add24HourDays(dayRange.start, 1 - STATS_DAYS);
   // Today is the last day, even when a clock change makes it 25 hours
   const day = sql<number>`min(${sql.raw(String(STATS_DAYS - 1))}, ${getDaysSince(
-    { column: reviewLogs.reviewedAt, start },
+    { column: reviewLogsTable.reviewedAt, start },
   )})`;
   const rows = await db
     .select({
       day,
-      state: reviewLogs.state,
+      state: reviewLogsTable.state,
       count: count(),
-      forgotten: sql<number>`count(*) filter (where ${reviewLogs.rating} = ${Rating.Again})`,
+      forgotten: sql<number>`count(*) filter (where ${reviewLogsTable.rating} = ${Rating.Again})`,
     })
-    .from(reviewLogs)
+    .from(reviewLogsTable)
     .where(
       and(
-        eq(reviewLogs.deckId, deckId),
-        gte(reviewLogs.reviewedAt, start.toISOString()),
-        lt(reviewLogs.reviewedAt, dayRange.end.toISOString()),
+        eq(reviewLogsTable.deckId, deckId),
+        gte(reviewLogsTable.reviewedAt, start.toISOString()),
+        lt(reviewLogsTable.reviewedAt, dayRange.end.toISOString()),
       ),
     )
-    .groupBy(day, reviewLogs.state);
+    .groupBy(day, reviewLogsTable.state);
 
   const days = Array.from({ length: STATS_DAYS }, (): ReviewCounts => ({
     new: 0,
@@ -114,7 +114,7 @@ function getDaysSince({
   column,
   start,
 }: {
-  column: typeof cards.due | typeof reviewLogs.reviewedAt;
+  column: typeof cardsTable.due | typeof reviewLogsTable.reviewedAt;
   start: Date;
 }) {
   const startSeconds = Math.floor(start.getTime() / 1000);
