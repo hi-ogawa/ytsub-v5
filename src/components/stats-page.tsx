@@ -108,7 +108,7 @@ function DueChart({ due, today }: { due: number[]; today: Date }) {
           over the next week
         </>
       }
-      note="Overdue cards count as today. New cards and repeat reviews aren't included, so later days will fill up."
+      note="Overdue cards count as today. Later days fill up as you study new cards and reviewed cards get rescheduled."
     />
   );
 }

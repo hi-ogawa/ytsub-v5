@@ -146,11 +146,7 @@ export function DayBarChart({
           </div>
         </div>
       </div>
-      {note && (
-        <p className="mt-2 max-w-[68ch] text-xs text-muted-foreground">
-          {note}
-        </p>
-      )}
+      {note && <p className="mt-2 text-xs text-muted-foreground">{note}</p>}
     </section>
   );
 }
