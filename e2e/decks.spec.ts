@@ -52,9 +52,9 @@ test("create, edit, and delete a deck", async ({ page }) => {
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { name: "Songs" })).toBeVisible();
   await expect(options).toHaveText(["1", "50", "85%", "5m 1h 1d", "None"]);
-  await expect(page.getByRole("link", { name: "Review" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Study" })).toHaveAttribute(
     "href",
-    `/decks/${deckId}/review`,
+    `/decks/${deckId}/study`,
   );
 
   await page.getByRole("banner").getByRole("link", { name: "Decks" }).click();
@@ -99,7 +99,7 @@ test("open a deck's stats", async ({ page }) => {
     { rating: Rating.Again, state: State.Review },
   ]) {
     await setServerCardState(cards.created[0].id, { state, due: OVERDUE });
-    await api.cards.reviewCard({
+    await api.cards.rateCard({
       id: cards.created[0].id,
       rating,
       dayRange: getTodayRange(),

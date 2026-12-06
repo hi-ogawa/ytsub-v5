@@ -33,10 +33,10 @@ export type ReviewCounts = Record<ReviewGroup, number>;
 export type RatingIntervals = Record<Grade, number>;
 
 /**
- * The card under review, pointing at its bookmark in the local session, with
- * the interval each rating would schedule
+ * The card the queue hands out to study, in any state, pointing at its
+ * bookmark in the local session, with the interval each rating would schedule
  */
-export type ReviewCard = {
+export type StudyCard = {
   id: string;
   bookmarkId: string;
   youtubeId: string;
@@ -45,7 +45,7 @@ export type ReviewCard = {
 };
 
 /** The next card, absent once today's queue is finished, with today's counts */
-export type ReviewQueueState = { card?: ReviewCard; counts: ReviewCounts };
+export type ReviewQueueState = { card?: StudyCard; counts: ReviewCounts };
 
 export type DeckSummary = { id: string; name: string; counts: ReviewCounts };
 
@@ -138,9 +138,9 @@ export interface StatsSource {
  */
 export interface ReviewSource {
   getQueue(input: { deckId: string }): Promise<ReviewQueueState>;
-  reviewCard(input: { id: string; rating: Grade }): Promise<ReviewQueueState>;
-  /** Takes back the card's latest review and returns that card as the next one */
-  undoReview(input: { id: string }): Promise<ReviewQueueState>;
+  rateCard(input: { id: string; rating: Grade }): Promise<ReviewQueueState>;
+  /** Takes back the card's latest rating and returns that card as the next one */
+  undoRating(input: { id: string }): Promise<ReviewQueueState>;
 }
 
 export function mapToReviewGroup(state: State): ReviewGroup {
