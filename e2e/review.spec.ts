@@ -194,6 +194,8 @@ test("the review's menu changes the text size the watch page uses", async ({
   await page.goto(`/decks/${deck.id}/review`);
   const front = page.getByText(bookmark.text, { exact: true });
   await expect(front).toHaveCSS("font-size", "34px");
+  // The menu is on the back only
+  await expect(page.getByTitle("Settings")).toBeHidden();
   await page.getByRole("button", { name: "Show answer" }).click();
   const caption = page.locator("[data-index] [data-side='0']").first();
   const translation = page.getByText(bookmark.translation);

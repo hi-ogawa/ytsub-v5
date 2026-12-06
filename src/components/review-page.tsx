@@ -422,15 +422,15 @@ function ReviewCardView({
     <div
       className={`flex min-h-0 flex-1 flex-col ${showBack ? "lg:w-100 lg:flex-none lg:rounded lg:border" : ""}`}
     >
-      <div
-        className={`flex flex-none items-center gap-1 border-b ${showBack ? "border-t lg:border-t-0" : ""}`}
-      >
-        <span className="flex-1 px-2 py-1 text-sm text-muted-foreground lg:py-1.5">
-          {getLangNameFromVssId(session.vssId1)} ·{" "}
-          {getLangNameFromVssId(session.vssId2)}
-        </span>
-        <ReviewMenu videoListHref={videoListHref} />
-      </div>
+      {showBack && (
+        <div className="flex flex-none items-center gap-1 border-y lg:border-t-0">
+          <span className="flex-1 px-2 py-1 text-sm text-muted-foreground lg:py-1.5">
+            {getLangNameFromVssId(session.vssId1)} ·{" "}
+            {getLangNameFromVssId(session.vssId2)}
+          </span>
+          <ReviewMenu videoListHref={videoListHref} />
+        </div>
+      )}
       {showBack ? (
         <ReviewBack
           key={card.id}
