@@ -97,7 +97,7 @@ test("open a deck's stats", async ({ page }) => {
     { rating: Rating.Again, state: State.Review },
   ]) {
     await setServerCardState(cards.created[0].id, { state, due: OVERDUE });
-    await callApi(page.request, "cards/reviewCard", {
+    await callApi(page.request, "cards/rateCard", {
       id: cards.created[0].id,
       rating,
       dayRange: getTodayRange(),

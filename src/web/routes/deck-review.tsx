@@ -16,14 +16,14 @@ export function DeckReviewPage({ storage }: { storage: CaptionStorage }) {
             deckId,
             dayRange: getTodayRange(),
           }),
-        reviewCard: ({ id, rating }) =>
-          orpc.cards.reviewCard.call({
+        rateCard: ({ id, rating }) =>
+          orpc.cards.rateCard.call({
             id,
             rating,
             dayRange: getTodayRange(),
           }),
-        undoReview: ({ id }) =>
-          orpc.cards.undoReview.call({
+        undoRating: ({ id }) =>
+          orpc.cards.undoRating.call({
             id,
             dayRange: getTodayRange(),
           }),
