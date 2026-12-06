@@ -179,8 +179,8 @@ test("imported reviews count days from the user's day start", async ({
         // Two days in Seoul, on one UTC date
         bookmarkId: nextDay,
         reviews: toReviews([
-          "2026-01-10T10:00:00+09:00",
-          "2026-01-11T07:00:00+09:00",
+          "2026-01-11T03:50:00+09:00",
+          "2026-01-11T04:05:00+09:00",
         ]),
       },
     ],
