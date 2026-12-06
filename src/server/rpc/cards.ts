@@ -16,6 +16,7 @@ import {
   REVIEW_LOG_BATCH_SIZE,
 } from "../db/client.ts";
 import { bookmarks, cards, decks, reviewLogs, videos } from "../db/schema.ts";
+import { getOwnedDeck } from "../lib/decks.ts";
 import {
   attachRatingIntervals,
   createScheduler,
@@ -25,7 +26,6 @@ import {
   scheduleReview,
   selectCards,
 } from "../lib/scheduling.ts";
-import { getOwnedDeck } from "./decks.ts";
 import { authed } from "./procedures.ts";
 
 export const cardsRouter = authed.router({

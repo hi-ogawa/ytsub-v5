@@ -25,7 +25,7 @@
 - File names are kebab-case.
 - Each build target has its own folder under `src/` (`web/`, `extension/`, `server/`), and code they share sits at the top level of `src/`.
 - `src/utils/` holds code that knows nothing about the app, so it imports nothing else from `src/`. App logic lives in `src/lib/`.
-- In `src/server/`, `rpc/` has one file per resource with its procedures and the queries about that resource, which other resources import from it, and `procedures.ts` for the procedure bases and session auth. `lib/` holds logic with a domain of its own, such as scheduling, and `db/` holds the D1 client and the schema.
+- In `src/server/`, imports point one way, from `rpc/` to `lib/` to `db/`. Each file in `rpc/` exports only its router, keeping helpers that only it uses, and `procedures.ts` holds the procedure bases and session auth. Logic that more than one `rpc/` file needs, such as scheduling and deck ownership, lives in `lib/` by domain, and `db/` holds the D1 client and the schema.
 - Variable names are full words, such as `bookmark` rather than `bm` and `event` rather than `e`. A one-letter name appears only as the parameter of a one-expression callback, where the collection names it. Terms the code base or its ecosystem uses as words, such as `id`, `url`, `db`, and `props`, count as full words.
 - Function names start with a verb for the action the function performs, so a call site reads as what happens rather than what comes back. That includes class accessors, which are `get`-prefixed methods rather than getters. Components, hooks, and other constructs with their own ecosystem naming conventions follow those conventions.
 - Module-level constants with static values are UPPER_CASE.

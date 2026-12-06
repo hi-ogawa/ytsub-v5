@@ -14,6 +14,7 @@ import {
   ISO_NOW,
   videos,
 } from "../db/schema.ts";
+import { touchVideo } from "../lib/videos.ts";
 import { authed } from "./procedures.ts";
 
 export const videosRouter = authed.router({
@@ -360,14 +361,6 @@ export const videosRouter = authed.router({
       return row;
     }),
 });
-
-/** Mark the video as edited on the server, so the app offers a pull */
-export async function touchVideo(videoId: number) {
-  await db
-    .update(videos)
-    .set({ updatedAt: DATETIME_NOW, editedAt: ISO_NOW })
-    .where(eq(videos.id, videoId));
-}
 
 type CaptionFields = Pick<
   typeof captions.$inferSelect,

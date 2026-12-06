@@ -9,6 +9,7 @@ import {
 } from "../../lib/scheduling.ts";
 import { db } from "../db/client.ts";
 import { decks, ISO_NOW } from "../db/schema.ts";
+import { getOwnedDeck } from "../lib/decks.ts";
 import { getQueue } from "../lib/scheduling.ts";
 import { authed } from "./procedures.ts";
 
@@ -139,22 +140,3 @@ export const decksRouter = authed.router({
       return row;
     }),
 });
-
-/** Get a deck that belongs to the user */
-export async function getOwnedDeck({
-  deckId,
-  userId,
-}: {
-  deckId: string;
-  userId: number;
-}) {
-  const deck = await db
-    .select()
-    .from(decks)
-    .where(and(eq(decks.id, deckId), eq(decks.userId, userId)))
-    .get();
-  if (!deck) {
-    throw new ORPCError("NOT_FOUND", { message: `Deck ${deckId} not found` });
-  }
-  return deck;
-}

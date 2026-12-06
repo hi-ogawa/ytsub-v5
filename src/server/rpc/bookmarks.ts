@@ -3,8 +3,8 @@ import { and, count, desc, eq, sql } from "drizzle-orm";
 import z from "zod";
 import { BOOKMARK_BATCH_SIZE, db } from "../db/client.ts";
 import { bookmarks, captions, videos } from "../db/schema.ts";
+import { touchVideo } from "../lib/videos.ts";
 import { authed } from "./procedures.ts";
-import { touchVideo } from "./videos.ts";
 
 export const bookmarksRouter = authed.router({
   createBookmarks: authed
