@@ -16,13 +16,13 @@ export function DeckPage({
   source,
   deckId,
   decksHref,
-  reviewHref,
+  studyHref,
   statsHref,
 }: {
   source: Pick<DeckSource, "getDeck" | "updateDeck" | "deleteDeck">;
   deckId: string;
   decksHref: string;
-  reviewHref: string;
+  studyHref: string;
   statsHref: string;
 }) {
   const navigate = useNavigate();
@@ -77,11 +77,11 @@ export function DeckPage({
               Stats
             </Link>
             <Link
-              to={reviewHref}
+              to={studyHref}
               className="flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
             >
               <Play className="size-3.5" />
-              Review
+              Study
             </Link>
           </div>
           <div className="rounded-md border border-border p-3">

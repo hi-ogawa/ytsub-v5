@@ -1,4 +1,4 @@
-import type { ReviewCounts } from "../lib/scheduling.ts";
+import type { StudyCounts } from "../lib/scheduling.ts";
 
 // Anki's colors for the three queues
 const QUEUES = [
@@ -11,16 +11,16 @@ const QUEUES = [
  * Cards left today in each queue, with the current card's queue underlined.
  * A zero is muted.
  */
-export function ReviewCountsView({
+export function StudyCountsView({
   counts,
   current,
 }: {
-  counts: ReviewCounts;
-  current?: keyof ReviewCounts;
+  counts: StudyCounts;
+  current?: keyof StudyCounts;
 }) {
   return (
     <span
-      data-testid="review-counts"
+      data-testid="study-counts"
       className="flex items-center gap-2.5 font-medium tabular-nums"
     >
       {QUEUES.map((queue) => (
