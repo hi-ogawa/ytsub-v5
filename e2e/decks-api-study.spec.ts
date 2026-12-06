@@ -54,11 +54,9 @@ test("a card rated Again comes back within the learn-ahead limit", async ({
   const graduated = await study.rate(cardId, Rating.Good);
   expect(graduated.card).toBeUndefined();
   expect(graduated.counts).toEqual({ new: 0, learning: 0, review: 0 });
-  const { items } = await rpc.cards.listCards({
-    deckId: deck.id,
-  });
-  expect(items[0].state).toBe(State.Review);
-  expect(items[0].reps).toBe(3);
+  const card = await study.getCard(cardId);
+  expect(card.state).toBe(State.Review);
+  expect(card.reps).toBe(3);
 });
 
 test("the new card limit applies to the queue", async ({ rpc }) => {
@@ -192,11 +190,9 @@ test("the queue's intervals are what each rating applies", async ({ rpc }) => {
     });
     const { card } = await study.getQueue();
     await study.rate(card!.id, rating);
-    const { items } = await rpc.cards.listCards({
-      deckId: deck.id,
-    });
+    const rated = await study.getCard(card!.id);
     expect(card!.intervals[rating]).toBe(
-      Date.parse(items[0].due) - Date.parse(items[0].lastReview!),
+      Date.parse(rated.due) - Date.parse(rated.lastReview!),
     );
   }
 });
@@ -214,21 +210,18 @@ test("a review counts days from the user's day start", async ({ rpc }) => {
       reviews: [{ rating: Rating.Good, reviewedAt }],
     })),
   });
-  await createStudyHelper(rpc, { deckId: deck.id }).rate(
-    created[0].id,
-    Rating.Good,
-  );
+  const study = createStudyHelper(rpc, { deckId: deck.id });
+  await study.rate(created[0].id, Rating.Good);
   // A day that started a quarter of an hour ago, after the first review
   await createStudyHelper(rpc, {
     deckId: deck.id,
     dayRange: createDayRange({ startHours: -0.25, endHours: 23.75 }),
   }).rate(created[1].id, Rating.Good);
-  const { items } = await rpc.cards.listCards({
-    deckId: deck.id,
-  });
-  expect(items[0].scheduledDays).toBe(2);
+  expect((await study.getCard(created[0].id)).scheduledDays).toBe(2);
   // About 7 days, which fuzz moves
-  expect(items[1].scheduledDays).toBeGreaterThanOrEqual(5);
+  expect(
+    (await study.getCard(created[1].id)).scheduledDays,
+  ).toBeGreaterThanOrEqual(5);
 });
 
 test("Again keeps a card learning after the deck's steps get shorter", async ({
@@ -252,10 +245,7 @@ test("Again keeps a card learning after the deck's steps get shorter", async ({
   });
 
   await study.rate(cardId, Rating.Again);
-  const { items } = await rpc.cards.listCards({
-    deckId: deck.id,
-  });
-  expect(items[0].state).toBe(State.Learning);
+  expect((await study.getCard(cardId)).state).toBe(State.Learning);
 });
 
 /** Cards in each state the queue serves, with the review logs that led there */
