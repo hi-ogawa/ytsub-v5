@@ -8,6 +8,7 @@ import {
   type ReviewStats,
   STATS_DAYS,
 } from "../lib/scheduling.ts";
+import { add24HourDays } from "../utils/date.ts";
 import { db } from "./db.ts";
 import { cards, reviewLogs } from "./schema.ts";
 
@@ -21,11 +22,11 @@ export async function getCardStats({
   deckId: string;
   dayRange: DayRange;
 }): Promise<CardStats> {
-  const dueEnd = addDays(dayRange.end, STATS_DAYS - 1);
+  const dueEnd = add24HourDays(dayRange.end, STATS_DAYS - 1);
   // Days from the current one, where overdue cards count as today
   const day = sql<number>`max(0, ${getDaysSince({
     column: cards.due,
-    start: addDays(dayRange.end, -1),
+    start: add24HourDays(dayRange.end, -1),
   })})`;
   const [stateRows, dueRows] = await db.batch([
     db
@@ -70,7 +71,7 @@ export async function getReviewStats({
   deckId: string;
   dayRange: DayRange;
 }): Promise<ReviewStats> {
-  const start = addDays(dayRange.start, 1 - STATS_DAYS);
+  const start = add24HourDays(dayRange.start, 1 - STATS_DAYS);
   // Today is the last day, even when a clock change makes it 25 hours
   const day = sql<number>`min(${sql.raw(String(STATS_DAYS - 1))}, ${getDaysSince(
     { column: reviewLogs.reviewedAt, start },
@@ -120,8 +121,4 @@ function getDaysSince({
   // Inlined, because D1 binds numbers as REAL, which would make the division
   // fractional
   return sql`(unixepoch(${column}) - ${sql.raw(String(startSeconds))}) / ${sql.raw(String(DAY_SECONDS))}`;
-}
-
-function addDays(time: Date, days: number) {
-  return new Date(time.getTime() + days * DAY_SECONDS * 1000);
 }
