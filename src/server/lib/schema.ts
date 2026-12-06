@@ -9,14 +9,17 @@ import {
 } from "drizzle-orm/sqlite-core";
 import type { State, StepUnit } from "ts-fsrs";
 
-/** The current time as an ISO string to the millisecond, the format every timestamp column holds */
-const ISO_NOW_DEFAULT = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
+/**
+ * The current time as an ISO string to the millisecond, the same as
+ * `new Date().toISOString()`, the format every timestamp column holds
+ */
+export const ISO_NOW = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 
 export const users = sqliteTable("users", {
   id: int().primaryKey({ autoIncrement: true }),
   username: text().notNull().unique(),
   passwordHash: text("password_hash").notNull(),
-  createdAt: text("created_at").notNull().default(ISO_NOW_DEFAULT),
+  createdAt: text("created_at").notNull().default(ISO_NOW),
 });
 
 export const videos = sqliteTable(
@@ -33,8 +36,8 @@ export const videos = sqliteTable(
     duration: int().notNull().default(0),
     vssId1: text("vss_id1").notNull(),
     vssId2: text("vss_id2").notNull(),
-    createdAt: text("created_at").notNull().default(ISO_NOW_DEFAULT),
-    updatedAt: text("updated_at").notNull().default(ISO_NOW_DEFAULT),
+    createdAt: text("created_at").notNull().default(ISO_NOW),
+    updatedAt: text("updated_at").notNull().default(ISO_NOW),
     editedAt: text("edited_at").notNull(),
   },
   (t) => [
@@ -82,7 +85,7 @@ export const bookmarks = sqliteTable(
     timestamp: real().notNull().default(0),
     etymology: text().notNull().default(""),
     notes: text().notNull().default(""),
-    createdAt: text("created_at").notNull().default(ISO_NOW_DEFAULT),
+    createdAt: text("created_at").notNull().default(ISO_NOW),
   },
   (t) => [
     index("idx_bookmarks_video").on(t.videoId),
@@ -109,8 +112,8 @@ export const decks = sqliteTable(
       .$type<StepUnit[]>()
       .default(["10m"]),
     desiredRetention: real("desired_retention").notNull().default(0.9),
-    createdAt: text("created_at").notNull().default(ISO_NOW_DEFAULT),
-    updatedAt: text("updated_at").notNull().default(ISO_NOW_DEFAULT),
+    createdAt: text("created_at").notNull().default(ISO_NOW),
+    updatedAt: text("updated_at").notNull().default(ISO_NOW),
   },
   (t) => [index("idx_decks_user").on(t.userId)],
 );
@@ -133,8 +136,8 @@ export const cards = sqliteTable(
     reps: int().notNull().default(0),
     lapses: int().notNull().default(0),
     lastReview: text("last_review"),
-    createdAt: text("created_at").notNull().default(ISO_NOW_DEFAULT),
-    updatedAt: text("updated_at").notNull().default(ISO_NOW_DEFAULT),
+    createdAt: text("created_at").notNull().default(ISO_NOW),
+    updatedAt: text("updated_at").notNull().default(ISO_NOW),
   },
   (t) => [
     unique().on(t.deckId, t.bookmarkId),

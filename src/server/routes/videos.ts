@@ -6,15 +6,9 @@ import {
   type ServerVideo,
   IMPORT_VIDEO_INPUT_SCHEMA,
 } from "../../lib/video-data.ts";
-import { authed } from "../auth.ts";
-import {
-  BOOKMARK_BATCH_SIZE,
-  CAPTION_BATCH_SIZE,
-  db,
-  ISO_NOW,
-  touchVideo,
-} from "../db.ts";
-import { bookmarks, captions, videos } from "../schema.ts";
+import { authed } from "../lib/auth.ts";
+import { BOOKMARK_BATCH_SIZE, CAPTION_BATCH_SIZE, db } from "../lib/db.ts";
+import { bookmarks, captions, ISO_NOW, videos } from "../lib/schema.ts";
 
 export const videosRouter = authed.router({
   createVideo: authed
@@ -360,6 +354,14 @@ export const videosRouter = authed.router({
       return row;
     }),
 });
+
+/** Mark the video as edited on the server, so the app offers a pull */
+export async function touchVideo(videoId: number) {
+  await db
+    .update(videos)
+    .set({ updatedAt: ISO_NOW, editedAt: ISO_NOW })
+    .where(eq(videos.id, videoId));
+}
 
 type CaptionFields = Pick<
   typeof captions.$inferSelect,
