@@ -177,10 +177,9 @@ export function ReviewPage({
         <ReviewMessage error>{String(queueQuery.error)}</ReviewMessage>
       ) : !queue ? (
         <ReviewMessage>Loading…</ReviewMessage>
-      ) : card?.youtubeId ? (
+      ) : card ? (
         <ReviewSession
           card={card}
-          youtubeId={card.youtubeId}
           playerElementRef={playerElementRef}
           player={player}
           storage={storage}
@@ -192,10 +191,6 @@ export function ReviewPage({
           videoHref={videoHref}
           viewerHref={viewerHref}
         />
-      ) : card ? (
-        // TODO: the card stays first in the queue with nothing to rate, so it
-        // blocks the rest of the review until it's deleted or skipped.
-        <ReviewMessage>This card's bookmark has been deleted.</ReviewMessage>
       ) : (
         <ReviewFinished decksHref={decksHref} />
       )}
@@ -248,7 +243,6 @@ function ReviewFinished({ decksHref }: { decksHref: string }) {
  */
 function ReviewSession({
   card,
-  youtubeId,
   playerElementRef,
   player,
   storage,
@@ -261,7 +255,6 @@ function ReviewSession({
   viewerHref,
 }: {
   card: ReviewCard;
-  youtubeId: string;
   playerElementRef: RefCallback<HTMLDivElement>;
   player?: YouTubeEmbedPlayer;
   storage: CaptionStorage;
@@ -273,6 +266,7 @@ function ReviewSession({
   videoHref: (youtubeId: string) => string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
+  const { youtubeId } = card;
   const runtime = useMemo(
     () => new CaptionPanelRuntime({ storage, youtubeId }),
     [storage, youtubeId],

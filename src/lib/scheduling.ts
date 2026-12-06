@@ -34,13 +34,12 @@ export type RatingIntervals = Record<Grade, number>;
 
 /**
  * The card under review, pointing at its bookmark in the local session, with
- * the interval each rating would schedule. Its video is null when the bookmark
- * is gone from the server.
+ * the interval each rating would schedule
  */
 export type ReviewCard = {
   id: string;
   bookmarkId: string;
-  youtubeId: string | null;
+  youtubeId: string;
   state: State;
   intervals: RatingIntervals;
 };

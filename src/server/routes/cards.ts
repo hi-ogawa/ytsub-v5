@@ -24,6 +24,7 @@ import {
   revertReview,
   scheduleReview,
   selectCardsSql,
+  selectReviewCardsSql,
 } from "../lib/scheduling.ts";
 import {
   bookmarksTable,
@@ -292,26 +293,27 @@ export const cardsRouter = authed.router({
           .where(eq(cardsTable.id, card.id)),
         db.delete(reviewLogsTable).where(eq(reviewLogsTable.id, log.id)),
       ]);
-      const { counts } = await getQueue({
+      const queue = await getQueue({
         deck,
         dayRange: input.dayRange,
         now,
       });
       // The queue could pick another card, such as a learning card that has
-      // come due since
-      const undoneCard = await selectCardsSql({ userId: context.userId })
+      // come due since. The undone card is absent when its bookmark was
+      // deleted after the review, and the queue's card comes next.
+      const undoneCard = await selectReviewCardsSql({ userId: context.userId })
         .where(eq(cardsTable.id, card.id))
         .get();
       return {
-        card:
-          undoneCard &&
-          attachRatingIntervals({
-            card: undoneCard,
-            deck,
-            dayStart: input.dayRange.start,
-            now,
-          }),
-        counts,
+        card: undoneCard
+          ? attachRatingIntervals({
+              card: undoneCard,
+              deck,
+              dayStart: input.dayRange.start,
+              now,
+            })
+          : queue.card,
+        counts: queue.counts,
       };
     }),
 });
