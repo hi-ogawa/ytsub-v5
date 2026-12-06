@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
@@ -6,24 +6,24 @@ import {
   createTodayRange,
   importBookmarks,
 } from "./decks-helper.ts";
-import { callApi, setupDb, uid } from "./helper.ts";
+import { rpcTest as test, setupDb, uid } from "./helper.ts";
 
 test.beforeAll(async () => {
   await setupDb();
 });
 
-test.beforeEach(async ({ request }) => {
-  await callApi(request, "auth/register", {
+test.beforeEach(async ({ rpc }) => {
+  await rpc.auth.register({
     username: `decks-${uid()}`,
     password: "testpassword",
   });
 });
 
-test("card stats count cards by state and due day", async ({ request }) => {
+test("card stats count cards by state and due day", async ({ rpc }) => {
   const dayRange = createTodayRange();
   // The day ends 23 hours from now
   const end = 23 * HOUR_MS;
-  const { deck } = await createDeckWithCards(request, {
+  const { deck } = await createDeckWithCards(rpc, {
     name: "Stats",
     cards: [
       { state: State.Review, due: -40 * DAY_MS },
@@ -38,7 +38,7 @@ test("card stats count cards by state and due day", async ({ request }) => {
     ],
   });
 
-  const stats = await callApi(request, "decks/getStats", {
+  const stats = await rpc.decks.getStats({
     id: deck.id,
     dayRange,
   });
@@ -49,10 +49,10 @@ test("card stats count cards by state and due day", async ({ request }) => {
 });
 
 test("review stats count reviews by day and state, with retention", async ({
-  request,
+  rpc,
 }) => {
-  const deck = await callApi(request, "decks/createDeck", { name: "Stats" });
-  const [bookmarkId] = await importBookmarks(request, 1);
+  const deck = await rpc.decks.createDeck({ name: "Stats" });
+  const [bookmarkId] = await importBookmarks(rpc, 1);
   const dayRange = createTodayRange();
   const start = Date.parse(dayRange.start);
   // One card, whose state before each review follows from the ones before it
@@ -66,7 +66,7 @@ test("review stats count reviews by day and state, with retention", async ({
     { rating: Rating.Hard, time: start - MINUTE_MS },
     { rating: Rating.Good, time: start + MINUTE_MS },
   ];
-  await callApi(request, "cards/importCards", {
+  await rpc.cards.importCards({
     deckId: deck.id,
     dayStart: dayRange.start,
     items: [
@@ -80,18 +80,18 @@ test("review stats count reviews by day and state, with retention", async ({
     ],
   });
   // A new card started today
-  const [newBookmarkId] = await importBookmarks(request, 1);
-  const { created } = await callApi(request, "cards/createCards", {
+  const [newBookmarkId] = await importBookmarks(rpc, 1);
+  const { created } = await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds: [newBookmarkId],
   });
-  await callApi(request, "cards/rateCard", {
+  await rpc.cards.rateCard({
     id: created[0].id,
     rating: Rating.Again,
     dayRange,
   });
 
-  const stats = await callApi(request, "decks/getStats", {
+  const stats = await rpc.decks.getStats({
     id: deck.id,
     dayRange,
   });

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import { MINUTE_MS } from "../src/utils/date.ts";
 import {
@@ -10,51 +10,54 @@ import {
   importBookmarks,
   importCards,
 } from "./decks-helper.ts";
-import { callApi, getServerReviewLogs, setupDb, uid } from "./helper.ts";
+import {
+  rpcTest as test,
+  getServerReviewLogs,
+  setupDb,
+  uid,
+} from "./helper.ts";
 
 test.beforeAll(async () => {
   await setupDb();
 });
 
-test.beforeEach(async ({ request }) => {
-  await callApi(request, "auth/register", {
+test.beforeEach(async ({ rpc }) => {
+  await rpc.auth.register({
     username: `decks-${uid()}`,
     password: "testpassword",
   });
 });
 
-test("the queue's intervals are what each rating applies", async ({
-  request,
-}) => {
+test("the queue's intervals are what each rating applies", async ({ rpc }) => {
   const dayRange = createTodayRange();
   // On a new card, Easy gives an interval that fuzz moves, and the others
   // follow the deck's steps
   for (const rating of [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy]) {
-    const { deck } = await createDeckWithCards(request, {
+    const { deck } = await createDeckWithCards(rpc, {
       name: `Rating ${rating}`,
       cards: [{ state: State.New }],
     });
-    const { card } = await getQueue(request, { deckId: deck.id, dayRange });
-    await callApi(request, "cards/rateCard", {
-      id: card.id,
+    const { card } = await getQueue(rpc, { deckId: deck.id, dayRange });
+    await rpc.cards.rateCard({
+      id: card!.id,
       rating,
       dayRange,
     });
-    const { items } = await callApi(request, "cards/listCards", {
+    const { items } = await rpc.cards.listCards({
       deckId: deck.id,
     });
-    expect(card.intervals[rating]).toBe(
-      Date.parse(items[0].due) - Date.parse(items[0].lastReview),
+    expect(card!.intervals[rating]).toBe(
+      Date.parse(items[0].due) - Date.parse(items[0].lastReview!),
     );
   }
 });
 
-test("a review counts days from the user's day start", async ({ request }) => {
-  const deck = await callApi(request, "decks/createDeck", { name: "Today" });
-  const bookmarkIds = await importBookmarks(request, 2);
+test("a review counts days from the user's day start", async ({ rpc }) => {
+  const deck = await rpc.decks.createDeck({ name: "Today" });
+  const bookmarkIds = await importBookmarks(rpc, 2);
   // Both cards were rated Good half an hour ago, and only the day differs
   const reviewedAt = new Date(Date.now() - 30 * MINUTE_MS).toISOString();
-  const { created } = await callApi(request, "cards/importCards", {
+  const { created } = await rpc.cards.importCards({
     deckId: deck.id,
     dayStart: createTodayRange().start,
     items: bookmarkIds.map((bookmarkId) => ({
@@ -62,18 +65,18 @@ test("a review counts days from the user's day start", async ({ request }) => {
       reviews: [{ rating: Rating.Good, reviewedAt }],
     })),
   });
-  await callApi(request, "cards/rateCard", {
+  await rpc.cards.rateCard({
     id: created[0].id,
     rating: Rating.Good,
     dayRange: createTodayRange(),
   });
   // A day that started a quarter of an hour ago, after the first review
-  await callApi(request, "cards/rateCard", {
+  await rpc.cards.rateCard({
     id: created[1].id,
     rating: Rating.Good,
     dayRange: createRangeFromNow({ startHours: -0.25, endHours: 23.75 }),
   });
-  const { items } = await callApi(request, "cards/listCards", {
+  const { items } = await rpc.cards.listCards({
     deckId: deck.id,
   });
   expect(getIntervalDays(items[0])).toBe(2);
@@ -82,35 +85,35 @@ test("a review counts days from the user's day start", async ({ request }) => {
 });
 
 test("Again keeps a card learning after the deck's steps get shorter", async ({
-  request,
+  rpc,
 }) => {
   const dayRange = createTodayRange();
   const {
     deck,
     cardIds: [cardId],
-  } = await createDeckWithCards(request, {
+  } = await createDeckWithCards(rpc, {
     name: "Steps",
     cards: [{ state: State.New }],
   });
   // Again then Good leaves the card on the second of the default two steps
   for (const rating of [Rating.Again, Rating.Good]) {
-    await callApi(request, "cards/rateCard", {
+    await rpc.cards.rateCard({
       id: cardId,
       rating,
       dayRange,
     });
   }
-  await callApi(request, "decks/updateDeck", {
+  await rpc.decks.updateDeck({
     id: deck.id,
     options: { learningSteps: ["1m"] },
   });
 
-  await callApi(request, "cards/rateCard", {
+  await rpc.cards.rateCard({
     id: cardId,
     rating: Rating.Again,
     dayRange,
   });
-  const { items } = await callApi(request, "cards/listCards", {
+  const { items } = await rpc.cards.listCards({
     deckId: deck.id,
   });
   expect(items[0].state).toBe(State.Learning);
@@ -145,29 +148,28 @@ const UNDO_CASES = [
 ];
 
 for (const { name, history, state, rating } of UNDO_CASES) {
-  test(`undo restores ${name}`, async ({ request }) => {
+  test(`undo restores ${name}`, async ({ rpc }) => {
     const dayRange = createTodayRange();
-    const deck = await callApi(request, "decks/createDeck", { name: "Undo" });
-    const [cardId] = await importCards(request, {
+    const deck = await rpc.decks.createDeck({ name: "Undo" });
+    const [cardId] = await importCards(rpc, {
       deckId: deck.id,
       dayStart: dayRange.start,
       histories: [history],
     });
     const getState = async () => ({
-      cards: (await callApi(request, "cards/listCards", { deckId: deck.id }))
-        .items,
+      cards: (await rpc.cards.listCards({ deckId: deck.id })).items,
       logs: await getServerReviewLogs(cardId),
     });
     const before = await getState();
     expect(before.cards[0].state).toBe(state);
-    const queue = await getQueue(request, { deckId: deck.id, dayRange });
+    const queue = await getQueue(rpc, { deckId: deck.id, dayRange });
 
-    await callApi(request, "cards/rateCard", {
+    await rpc.cards.rateCard({
       id: cardId,
       rating,
       dayRange,
     });
-    const undone = await callApi(request, "cards/undoRating", {
+    const undone = await rpc.cards.undoRating({
       id: cardId,
       dayRange,
     });
@@ -181,42 +183,42 @@ for (const { name, history, state, rating } of UNDO_CASES) {
 }
 
 test("undo returns the undone card, not the queue's next one", async ({
-  request,
+  rpc,
 }) => {
   const dayRange = createTodayRange();
-  const deck = await callApi(request, "decks/createDeck", { name: "Undo" });
-  const [reviewCardId, newCardId] = await importCards(request, {
+  const deck = await rpc.decks.createDeck({ name: "Undo" });
+  const [reviewCardId, newCardId] = await importCards(rpc, {
     deckId: deck.id,
     dayStart: dayRange.start,
     histories: [[Rating.Good, Rating.Good], []],
   });
 
-  await callApi(request, "cards/rateCard", {
+  await rpc.cards.rateCard({
     id: reviewCardId,
     rating: Rating.Good,
     dayRange,
   });
-  const undone = await callApi(request, "cards/undoRating", {
+  const undone = await rpc.cards.undoRating({
     id: reviewCardId,
     dayRange,
   });
-  const queue = await getQueue(request, { deckId: deck.id, dayRange });
+  const queue = await getQueue(rpc, { deckId: deck.id, dayRange });
 
   // New cards come before reviews
-  expect(queue.card.id).toBe(newCardId);
-  expect(undone.card.id).toBe(reviewCardId);
+  expect(queue.card!.id).toBe(newCardId);
+  expect(undone.card!.id).toBe(reviewCardId);
   expect(undone.counts).toEqual(queue.counts);
 });
 
-test("undo of a card without reviews isn't found", async ({ request }) => {
+test("undo of a card without reviews isn't found", async ({ rpc }) => {
   const dayRange = createTodayRange();
-  const deck = await callApi(request, "decks/createDeck", { name: "Undo" });
-  const [cardId] = await importCards(request, {
+  const deck = await rpc.decks.createDeck({ name: "Undo" });
+  const [cardId] = await importCards(rpc, {
     deckId: deck.id,
     dayStart: dayRange.start,
     histories: [[]],
   });
   await expect(
-    callApi(request, "cards/undoRating", { id: cardId, dayRange }),
-  ).rejects.toThrow("404");
+    rpc.cards.undoRating({ id: cardId, dayRange }),
+  ).rejects.toMatchObject({ code: "NOT_FOUND" });
 });

@@ -1,10 +1,9 @@
-import type { APIRequestContext } from "@playwright/test";
 import { type Grade, State } from "ts-fsrs";
 import { DAY_MS, HOUR_MS } from "../src/utils/date.ts";
 import {
-  callApi,
   DEFAULT_TRACK_FIELDS,
   setServerCardState,
+  type TestRpcClient,
   uid,
 } from "./helper.ts";
 
@@ -12,11 +11,11 @@ type DayRange = { start: string; end: string };
 
 /** Import a video with one bookmark per caption row and return the bookmark ids */
 export async function importBookmarks(
-  request: APIRequestContext,
+  rpc: TestRpcClient,
   count: number,
 ): Promise<string[]> {
   const ids = Array.from({ length: count }, () => crypto.randomUUID());
-  await callApi(request, "videos/importVideo", {
+  await rpc.videos.importVideo({
     video: { youtubeId: `cards-${uid()}`, title: "V", ...DEFAULT_TRACK_FIELDS },
     captions: ids.map((_, i) => ({
       idx: i,
@@ -40,16 +39,16 @@ type CardSetup =
 
 /** Create a deck with a card on a new bookmark for each of `cards` */
 export async function createDeckWithCards(
-  request: APIRequestContext,
+  rpc: TestRpcClient,
   { name, cards }: { name: string; cards: CardSetup[] },
 ) {
-  const deck = await callApi(request, "decks/createDeck", { name });
-  const bookmarkIds = await importBookmarks(request, cards.length);
-  const { created } = await callApi(request, "cards/createCards", {
+  const deck = await rpc.decks.createDeck({ name });
+  const bookmarkIds = await importBookmarks(rpc, cards.length);
+  const { created } = await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds,
   });
-  const cardIds: string[] = created.map((card: { id: string }) => card.id);
+  const cardIds = created.map((card) => card.id);
   const now = Date.now();
   for (const [i, card] of cards.entries()) {
     if ("due" in card) {
@@ -64,16 +63,16 @@ export async function createDeckWithCards(
 
 /** Import one card per history of ratings, made a day apart from 10 days ago, and return the card ids */
 export async function importCards(
-  request: APIRequestContext,
+  rpc: TestRpcClient,
   {
     deckId,
     dayStart,
     histories,
   }: { deckId: string; dayStart: string; histories: Grade[][] },
 ): Promise<string[]> {
-  const bookmarkIds = await importBookmarks(request, histories.length);
+  const bookmarkIds = await importBookmarks(rpc, histories.length);
   const start = Date.now() - 10 * DAY_MS;
-  const { created } = await callApi(request, "cards/importCards", {
+  const { created } = await rpc.cards.importCards({
     deckId,
     dayStart,
     items: histories.map((ratings, i) => ({
@@ -84,18 +83,18 @@ export async function importCards(
       })),
     })),
   });
-  return created.map((card: { id: string }) => card.id);
+  return created.map((card) => card.id);
 }
 
 /** Get the deck's queue for `dayRange`, which defaults to a day around now */
 export function getQueue(
-  request: APIRequestContext,
+  rpc: TestRpcClient,
   {
     deckId,
     dayRange = createTodayRange(),
   }: { deckId: string; dayRange?: DayRange },
 ) {
-  return callApi(request, "cards/getQueue", { deckId, dayRange });
+  return rpc.cards.getQueue({ deckId, dayRange });
 }
 
 /** A day that started an hour ago */
@@ -117,6 +116,9 @@ export function createRangeFromNow({
 }
 
 /** The days from a card's last review to its due time */
-export function getIntervalDays(card: { due: string; lastReview: string }) {
-  return (Date.parse(card.due) - Date.parse(card.lastReview)) / DAY_MS;
+export function getIntervalDays(card: {
+  due: string;
+  lastReview: string | null;
+}) {
+  return (Date.parse(card.due) - Date.parse(card.lastReview!)) / DAY_MS;
 }
