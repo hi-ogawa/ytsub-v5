@@ -9,3 +9,8 @@ export function addCalendarDays(date: Date, days: number) {
 export function add24HourDays(date: Date, days: number) {
   return new Date(date.getTime() + days * 24 * 60 * 60 * 1000);
 }
+
+/** Whole 24-hour steps from `from` to `to`, rounded down */
+export function count24HourDays({ from, to }: { from: Date; to: Date }) {
+  return Math.floor((to.getTime() - from.getTime()) / (24 * 60 * 60 * 1000));
+}

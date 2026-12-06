@@ -26,6 +26,7 @@ import type {
   RatingIntervals,
   ReviewCounts,
 } from "../../lib/scheduling.ts";
+import { count24HourDays } from "../../utils/date.ts";
 import { hashString } from "../../utils/math.ts";
 import { db } from "./db.ts";
 import {
@@ -244,7 +245,7 @@ function pickReviewCard({
 }) {
   const sortable = cards.map((card) => ({
     card,
-    day: getDay({ time: new Date(card.due), dayStart }),
+    day: count24HourDays({ from: dayStart, to: new Date(card.due) }),
     hash: hashString(`${dayStart.toISOString()}:${card.id}`),
   }));
   return sortable.sort((a, b) => a.day - b.day || a.hash - b.hash)[0]?.card;
@@ -345,8 +346,6 @@ export function createScheduler({
 
 type Scheduler = ReturnType<typeof createScheduler>;
 
-const DAY_MS = 24 * 60 * 60_000;
-
 /**
  * ts-fsrs's `dateChrono`, counting days in 24-hour steps from `dayStart`, the
  * start of the user's current day, instead of by UTC date. Anki also counts
@@ -359,14 +358,10 @@ function createDayChrono({ dayStart }: { dayStart: Date }) {
     create: (context) => ({
       ...dateChrono.create(context),
       difference: (from, to) =>
-        getDay({ time: to, dayStart }) - getDay({ time: from, dayStart }),
+        count24HourDays({ from: dayStart, to }) -
+        count24HourDays({ from: dayStart, to: from }),
     }),
   });
-}
-
-/** The day `time` falls on, counted in 24-hour steps from `dayStart` */
-function getDay({ time, dayStart }: { time: Date; dayStart: Date }) {
-  return Math.floor((time.getTime() - dayStart.getTime()) / DAY_MS);
 }
 
 /**
