@@ -88,6 +88,48 @@ test("cards can only use the user's own bookmarks", async ({ rpc }) => {
   ).rejects.toMatchObject({ code: "NOT_FOUND" });
 });
 
+test("list each video's bookmarks and cards in a deck", async ({ rpc }) => {
+  const deck = await rpc.decks.createDeck({ name: "Korean" });
+  const other = await rpc.decks.createDeck({ name: "Other" });
+  const inDeck = await addBookmarks(rpc, 3);
+  await rpc.cards.createCards({
+    deckId: deck.id,
+    bookmarkIds: inDeck.bookmarkIds,
+  });
+  const inOtherDeck = await addBookmarks(rpc, 2);
+  await rpc.cards.createCards({
+    deckId: other.id,
+    bookmarkIds: inOtherDeck.bookmarkIds,
+  });
+  // Its card stays in the deck, but no longer counts, and the edit moves the
+  // video above the one added later
+  await rpc.bookmarks.deleteBookmark({ id: inDeck.bookmarkIds[0] });
+  // A video without bookmarks isn't listed
+  await rpc.videos.createVideo({
+    youtubeId: `empty-${uid()}`,
+    title: "No bookmarks",
+    ...DEFAULT_TRACK_FIELDS,
+  });
+
+  const { items } = await rpc.decks.listVideos({ deckId: deck.id });
+  expect(items).toEqual([
+    {
+      videoId: inDeck.videoId,
+      youtubeId: inDeck.youtubeId,
+      title: "V",
+      bookmarkCount: 2,
+      cardCount: 2,
+    },
+    {
+      videoId: inOtherDeck.videoId,
+      youtubeId: inOtherDeck.youtubeId,
+      title: "V",
+      bookmarkCount: 2,
+      cardCount: 0,
+    },
+  ]);
+});
+
 test("delete a card", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Korean" });
   const { created } = await rpc.cards.createCards({
