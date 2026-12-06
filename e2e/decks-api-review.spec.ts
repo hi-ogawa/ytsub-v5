@@ -7,7 +7,7 @@ import {
   getIntervalDays,
   getQueue,
   getServerReviewLogs,
-  importBookmarks,
+  addBookmarks,
   importCards,
   rpcTest as test,
   setupDb,
@@ -52,7 +52,7 @@ test("the queue's intervals are what each rating applies", async ({ rpc }) => {
 
 test("a review counts days from the user's day start", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Today" });
-  const bookmarkIds = await importBookmarks(rpc, 2);
+  const bookmarkIds = await addBookmarks(rpc, 2);
   // Both cards were rated Good half an hour ago, and only the day differs
   const reviewedAt = new Date(Date.now() - 30 * MINUTE_MS).toISOString();
   const { created } = await rpc.cards.importCards({

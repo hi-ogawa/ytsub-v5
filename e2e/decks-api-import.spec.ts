@@ -4,7 +4,7 @@ import { MINUTE_MS } from "../src/utils/date.ts";
 import {
   getIntervalDays,
   getServerReviewLogs,
-  importBookmarks,
+  addBookmarks,
   rpcTest as test,
   setupDb,
   uid,
@@ -25,7 +25,7 @@ const SEOUL_DAY_START = new Date("2026-01-15T04:00:00+09:00").toISOString();
 
 test("import cards with their review history", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Import" });
-  const [reviewed, first, second, existing] = await importBookmarks(rpc, 4);
+  const [reviewed, first, second, existing] = await addBookmarks(rpc, 4);
   await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds: [existing],
@@ -135,7 +135,7 @@ test("import more cards and reviews than one statement's variables hold", async 
   rpc,
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Large" });
-  const bookmarkIds = await importBookmarks(rpc, 30);
+  const bookmarkIds = await addBookmarks(rpc, 30);
   const start = Date.parse("2026-11-17T10:00:00.000Z");
   const reviews = Array.from({ length: 10 }, (_, i) => ({
     rating: Rating.Good,
@@ -158,7 +158,7 @@ test("imported reviews count days from the user's day start", async ({
   rpc,
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Seoul" });
-  const [sameDay, nextDay] = await importBookmarks(rpc, 2);
+  const [sameDay, nextDay] = await addBookmarks(rpc, 2);
   const toReviews = (times: string[]) =>
     times.map((reviewedAt) => ({
       rating: Rating.Good,
