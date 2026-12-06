@@ -238,7 +238,7 @@ export async function addCards(
           await rpc.cards.rateCard({
             id: cardIds[i],
             rating,
-            dayRange: createTodayRange(),
+            dayRange: createRangeFromNow(),
           });
         }
         if ("due" in card) {
@@ -288,19 +288,14 @@ async function importBookmarks(
   );
 }
 
-/** A day that started an hour ago */
-function createTodayRange() {
-  return createRangeFromNow({ startHours: -1, endHours: 23 });
-}
-
-/** A range between two times relative to now, in hours */
+/** A range between two times relative to now, in hours, by default a day that started an hour ago */
 function createRangeFromNow({
-  startHours,
-  endHours,
+  startHours = -1,
+  endHours = 23,
 }: {
-  startHours: number;
-  endHours: number;
-}): DayRangeInput {
+  startHours?: number;
+  endHours?: number;
+} = {}): DayRangeInput {
   const toTime = (hours: number) =>
     new Date(Date.now() + hours * HOUR_MS).toISOString();
   return { start: toTime(startHours), end: toTime(endHours) };
