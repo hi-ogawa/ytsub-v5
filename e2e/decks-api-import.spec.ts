@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
-import { MINUTE_MS } from "../src/utils/date.ts";
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
   getServerReviewLogs,
   addBookmarks,
@@ -20,7 +20,11 @@ test.beforeEach(async ({ rpc }) => {
   });
 });
 
-const SEOUL_DAY_START = new Date("2026-01-15T04:00:00+09:00").toISOString();
+/** The user's day starts at 04:00 in Seoul */
+const DAY_START = Date.parse("2026-01-10T04:00:00+09:00");
+
+/** The time `offset` milliseconds after the first day's start */
+const at = (offset: number) => new Date(DAY_START + offset).toISOString();
 
 test("import cards with their review history", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Import" });
@@ -30,23 +34,19 @@ test("import cards with their review history", async ({ rpc }) => {
     bookmarkIds: [existing],
   });
 
-  const start = new Date("2026-11-17T10:00:00.000Z").getTime();
-  const at = (minutes: number) =>
-    new Date(start + minutes * MINUTE_MS).toISOString();
-  const day = 24 * 60;
   const result = await rpc.cards.importCards({
     deckId: deck.id,
-    dayStart: SEOUL_DAY_START,
+    dayStart: at(0),
     items: [
       { bookmarkId: first, reviews: [] },
       {
         bookmarkId: reviewed,
         // Out of order, replayed by time
         reviews: [
-          { rating: Rating.Good, reviewedAt: at(11) },
+          { rating: Rating.Good, reviewedAt: at(11 * MINUTE_MS) },
           { rating: Rating.Again, reviewedAt: at(0) },
-          { rating: Rating.Again, reviewedAt: at(2 * day) },
-          { rating: Rating.Good, reviewedAt: at(1) },
+          { rating: Rating.Again, reviewedAt: at(2 * DAY_MS) },
+          { rating: Rating.Good, reviewedAt: at(MINUTE_MS) },
         ],
       },
       { bookmarkId: second, reviews: [] },
@@ -85,10 +85,10 @@ test("import cards with their review history", async ({ rpc }) => {
   // review starts the 10 minute relearning step
   const card = items[2];
   expect(card).toMatchObject({
-    due: at(2 * day + 10),
+    due: at(2 * DAY_MS + 10 * MINUTE_MS),
     reps: 4,
     lapses: 1,
-    lastReview: at(2 * day),
+    lastReview: at(2 * DAY_MS),
   });
   expect(await getServerReviewLogs(card.id)).toEqual([
     {
@@ -98,31 +98,31 @@ test("import cards with their review history", async ({ rpc }) => {
       // The import time
       due: expect.any(String),
       state_after: State.Learning,
-      due_after: at(1),
+      due_after: at(MINUTE_MS),
     },
     {
       rating: Rating.Good,
-      reviewed_at: at(1),
+      reviewed_at: at(MINUTE_MS),
       state: State.Learning,
-      due: at(1),
+      due: at(MINUTE_MS),
       state_after: State.Learning,
-      due_after: at(11),
+      due_after: at(11 * MINUTE_MS),
     },
     {
       rating: Rating.Good,
-      reviewed_at: at(11),
+      reviewed_at: at(11 * MINUTE_MS),
       state: State.Learning,
-      due: at(11),
+      due: at(11 * MINUTE_MS),
       state_after: State.Review,
-      due_after: at(day + 11),
+      due_after: at(DAY_MS + 11 * MINUTE_MS),
     },
     {
       rating: Rating.Again,
-      reviewed_at: at(2 * day),
+      reviewed_at: at(2 * DAY_MS),
       state: State.Review,
-      due: at(day + 11),
+      due: at(DAY_MS + 11 * MINUTE_MS),
       state_after: State.Relearning,
-      due_after: at(2 * day + 10),
+      due_after: at(2 * DAY_MS + 10 * MINUTE_MS),
     },
   ]);
   // The skipped card keeps its state without logs
@@ -135,14 +135,13 @@ test("import more cards and reviews than one statement's variables hold", async 
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Large" });
   const bookmarkIds = await addBookmarks(rpc, 30);
-  const start = Date.parse("2026-11-17T10:00:00.000Z");
   const reviews = Array.from({ length: 10 }, (_, i) => ({
     rating: Rating.Good,
-    reviewedAt: new Date(start + i * MINUTE_MS).toISOString(),
+    reviewedAt: at(i * MINUTE_MS),
   }));
   const result = await rpc.cards.importCards({
     deckId: deck.id,
-    dayStart: SEOUL_DAY_START,
+    dayStart: at(0),
     items: bookmarkIds.map((bookmarkId) => ({ bookmarkId, reviews })),
   });
   expect(result.created).toHaveLength(30);
@@ -158,30 +157,25 @@ test("imported reviews count days from the user's day start", async ({
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Seoul" });
   const [sameDay, nextDay] = await addBookmarks(rpc, 2);
-  const toReviews = (times: string[]) =>
-    times.map((reviewedAt) => ({
-      rating: Rating.Good,
-      reviewedAt: new Date(reviewedAt).toISOString(),
-    }));
   await rpc.cards.importCards({
     deckId: deck.id,
-    dayStart: SEOUL_DAY_START,
+    dayStart: at(0),
     items: [
       {
-        // One day in Seoul, across midnight UTC
+        // One day in Seoul, around midnight UTC at 09:00 in Seoul
         bookmarkId: sameDay,
-        reviews: toReviews([
-          "2026-01-10T08:50:00+09:00",
-          "2026-01-10T09:05:00+09:00",
-        ]),
+        reviews: [
+          { rating: Rating.Good, reviewedAt: at(5 * HOUR_MS - 10 * MINUTE_MS) },
+          { rating: Rating.Good, reviewedAt: at(5 * HOUR_MS + 5 * MINUTE_MS) },
+        ],
       },
       {
-        // Two days in Seoul, on one UTC date
+        // Two days in Seoul, around the next day's start on one UTC date
         bookmarkId: nextDay,
-        reviews: toReviews([
-          "2026-01-11T03:50:00+09:00",
-          "2026-01-11T04:05:00+09:00",
-        ]),
+        reviews: [
+          { rating: Rating.Good, reviewedAt: at(DAY_MS - 10 * MINUTE_MS) },
+          { rating: Rating.Good, reviewedAt: at(DAY_MS + 5 * MINUTE_MS) },
+        ],
       },
     ],
   });
