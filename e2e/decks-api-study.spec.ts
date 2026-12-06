@@ -205,6 +205,44 @@ test("reviews come by their exact due time by default", async ({ rpc }) => {
   expect(order).toEqual(cardIds);
 });
 
+test("the random order introduces new cards by card id, and the deck can switch back to the order added", async ({
+  rpc,
+}) => {
+  const deck = await rpc.decks.createDeck({ name: "Random" });
+  await rpc.decks.updateDeck({
+    id: deck.id,
+    options: { newCardOrder: "random" },
+  });
+  const study = createStudyHelper(rpc, { deckId: deck.id });
+  const { cardIds } = await addCards(rpc, {
+    deckId: deck.id,
+    cards: Array.from({ length: 10 }, () => ({ state: State.New })),
+  });
+
+  // Easy graduates each new card, so the next new card follows
+  async function studyNewCards(count: number) {
+    const order: string[] = [];
+    for (let i = 0; i < count; i++) {
+      const queue = await study.getQueue();
+      order.push(queue.card!.id);
+      await study.rate(queue.card!.id, Rating.Easy);
+    }
+    return order;
+  }
+
+  const randomOrder = await studyNewCards(5);
+  expect(randomOrder).toEqual(cardIds.toSorted().slice(0, 5));
+  expect(randomOrder).not.toEqual(cardIds.slice(0, 5));
+
+  await rpc.decks.updateDeck({
+    id: deck.id,
+    options: { newCardOrder: "added" },
+  });
+  expect(await studyNewCards(5)).toEqual(
+    cardIds.filter((id) => !randomOrder.includes(id)),
+  );
+});
+
 test("the queue's intervals are what each rating applies", async ({ rpc }) => {
   // On a new card, Easy gives an interval that fuzz moves, and the others
   // follow the deck's steps

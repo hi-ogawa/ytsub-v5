@@ -49,6 +49,7 @@ const DEFAULT_OPTIONS: DeckOptions = {
   relearningSteps: ["10m"],
   desiredRetention: 0.9,
   reviewCardOrder: "due",
+  newCardOrder: "added",
 };
 
 /**

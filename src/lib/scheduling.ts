@@ -59,6 +59,16 @@ export const REVIEW_CARD_ORDER_LABELS: Record<ReviewCardOrder, string> = {
   dueDayRandom: "Due date, then random",
 };
 
+/** The orders a deck can introduce its new cards in */
+export const NEW_CARD_ORDERS = ["added", "random"] as const;
+
+export type NewCardOrder = (typeof NEW_CARD_ORDERS)[number];
+
+export const NEW_CARD_ORDER_LABELS: Record<NewCardOrder, string> = {
+  added: "Order added",
+  random: "Random",
+};
+
 /** The options a deck schedules its cards with, starting from Anki's defaults */
 export interface DeckOptions {
   newPerDay: number;
@@ -68,6 +78,7 @@ export interface DeckOptions {
   relearningSteps: string[];
   desiredRetention: number;
   reviewCardOrder: ReviewCardOrder;
+  newCardOrder: NewCardOrder;
 }
 
 export interface DeckDetails extends DeckSummary {

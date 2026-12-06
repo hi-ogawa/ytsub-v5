@@ -138,6 +138,7 @@ test("get and update deck options", async ({ rpc }) => {
       relearningSteps: ["10m"],
       desiredRetention: 0.9,
       reviewCardOrder: "due",
+      newCardOrder: "added",
     },
   });
 
@@ -149,6 +150,7 @@ test("get and update deck options", async ({ rpc }) => {
       newPerDay: 1,
       learningSteps: ["5m"],
       reviewCardOrder: "dueDayRandom",
+      newCardOrder: "random",
     },
   });
   expect(await rpc.decks.getDeck({ id: deck.id, dayRange })).toEqual({
@@ -162,6 +164,7 @@ test("get and update deck options", async ({ rpc }) => {
       relearningSteps: ["10m"],
       desiredRetention: 0.9,
       reviewCardOrder: "dueDayRandom",
+      newCardOrder: "random",
     },
   });
 

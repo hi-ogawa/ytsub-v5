@@ -8,6 +8,7 @@ import {
   type DeckStats,
   type DeckSummary,
   REVIEW_CARD_ORDERS,
+  NEW_CARD_ORDERS,
 } from "../../lib/scheduling.ts";
 import { authed } from "../lib/auth.ts";
 import { db } from "../lib/db.ts";
@@ -29,6 +30,7 @@ const DECK_OPTIONS_SCHEMA = z.object({
   // Anki's allowed range
   desiredRetention: z.number().min(0.7).max(0.99),
   reviewCardOrder: z.enum(REVIEW_CARD_ORDERS),
+  newCardOrder: z.enum(NEW_CARD_ORDERS),
 });
 
 export const decksRouter = authed.router({
@@ -94,6 +96,7 @@ export const decksRouter = authed.router({
           relearningSteps: deck.relearningSteps,
           desiredRetention: deck.desiredRetention,
           reviewCardOrder: deck.reviewCardOrder,
+          newCardOrder: deck.newCardOrder,
         },
       };
     }),

@@ -33,6 +33,7 @@ test("create, edit, and delete a deck", async ({ page }) => {
     "1m 10m",
     "10m",
     "Due date",
+    "Order added",
   ]);
 
   // Two new cards, so that a limit of one shows in the deck list's counts
@@ -50,6 +51,7 @@ test("create, edit, and delete a deck", async ({ page }) => {
   await page.getByLabel("Relearning steps").fill("");
   await page.getByLabel("Desired retention").fill("85");
   await page.getByLabel("Review order").selectOption("Due date, then random");
+  await page.getByLabel("New card order").selectOption("Random");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { name: "Songs" })).toBeVisible();
   await expect(options).toHaveText([
@@ -59,6 +61,7 @@ test("create, edit, and delete a deck", async ({ page }) => {
     "5m 1h 1d",
     "None",
     "Due date, then random",
+    "Random",
   ]);
   await expect(page.getByRole("link", { name: "Study" })).toHaveAttribute(
     "href",

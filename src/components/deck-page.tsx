@@ -8,6 +8,7 @@ import {
   formatRetentionPercent,
   formatLearningSteps,
   REVIEW_CARD_ORDER_LABELS,
+  NEW_CARD_ORDER_LABELS,
 } from "../lib/scheduling.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
 import { DeckForm } from "./deck-form.tsx";
@@ -132,6 +133,10 @@ function DeckOptionsView({ options }: { options: DeckOptions }) {
     {
       label: "Review order",
       value: REVIEW_CARD_ORDER_LABELS[options.reviewCardOrder],
+    },
+    {
+      label: "New card order",
+      value: NEW_CARD_ORDER_LABELS[options.newCardOrder],
     },
   ];
   return (
