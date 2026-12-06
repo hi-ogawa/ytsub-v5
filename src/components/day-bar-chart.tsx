@@ -6,6 +6,8 @@ interface Segment {
   label: string;
   /** The bar's background color */
   className: string;
+  /** One per day, all segments the same length */
+  values: number[];
 }
 
 /**
@@ -18,7 +20,6 @@ export function DayBarChart({
   today,
   firstOffset,
   segments,
-  days,
   summary,
   note,
 }: {
@@ -28,18 +29,19 @@ export function DayBarChart({
   firstOffset: number;
   /** Bottom to top */
   segments: Segment[];
-  /** Each day's value per segment */
-  days: number[][];
   summary: React.ReactNode;
   note?: string;
 }) {
   const [selectedIndex, setSelectedIndex] = useState<number>();
-  const bars = days.map((values, i) => ({
-    offset: firstOffset + i,
-    date: addCalendarDays(today, firstOffset + i),
-    values,
-    total: sum(values),
-  }));
+  const bars = segments[0].values.map((_, i) => {
+    const values = segments.map((segment) => segment.values[i]);
+    return {
+      offset: firstOffset + i,
+      date: addCalendarDays(today, firstOffset + i),
+      values,
+      total: sum(values),
+    };
+  });
   const ticks = getTicks(Math.max(...bars.map((bar) => bar.total)));
   const top = ticks.at(-1)!;
   const selected =
