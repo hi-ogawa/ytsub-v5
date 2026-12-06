@@ -14,7 +14,7 @@ import {
 import type { Grade, State } from "ts-fsrs";
 import type { DayRangeInput, StudyCounts } from "../src/lib/scheduling.ts";
 import type { Router } from "../src/server/rpc.ts";
-import { HOUR_MS } from "../src/utils/date.ts";
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import { mockYouTubePlayer } from "./youtube-player-mock.ts";
 
 export const execAsync = promisify(exec);
@@ -108,7 +108,7 @@ export async function getServerReviewLogs(cardId: string) {
 }
 
 /** Put a card in a state and due time that reviews would take days to reach */
-export async function setServerCardState(
+async function setServerCardState(
   cardId: string,
   { state, due }: { state: State; due: string },
 ) {
@@ -207,10 +207,11 @@ export async function getVideoBookmarks(
 /**
  * A card to create, on `bookmarkId` or else a made-up bookmark. Its `ratings`
  * are made now, in order, and then it's put in `state`, due `due` milliseconds
- * from now unless it's new.
+ * from now unless it's new. Without a `state`, it stays where its ratings leave
+ * it.
  */
-type CardSetup = { bookmarkId?: string; ratings?: Grade[] } & (
-  | { state: typeof State.New }
+type CardSetup = { bookmarkId?: string; ratings?: readonly Grade[] } & (
+  | { state?: typeof State.New }
   | { state: Exclude<State, typeof State.New>; due: number }
 );
 
@@ -238,7 +239,7 @@ export async function addCards(
           await rpc.cards.rateCard({
             id: cardIds[i],
             rating,
-            dayRange: createRangeFromNow(),
+            dayRange: createDayRange(),
           });
         }
         if ("due" in card) {
@@ -255,7 +256,7 @@ export async function addCards(
 }
 
 /** Add `count` bookmarks on a new video and return their ids */
-async function addBookmarks(
+export async function addBookmarks(
   rpc: TestRpcClient,
   count: number,
 ): Promise<string[]> {
@@ -288,8 +289,38 @@ async function addBookmarks(
   );
 }
 
-/** A range between two times relative to now, in hours, by default a day that started an hour ago */
-function createRangeFromNow({
+/** Study a deck on one day, `dayRange`, which defaults to a day that started an hour ago */
+export function createStudyHelper(
+  rpc: TestRpcClient,
+  {
+    deckId,
+    dayRange = createDayRange(),
+  }: { deckId: string; dayRange?: DayRangeInput },
+) {
+  return {
+    getQueue: () =>
+      test.step(
+        "Get the study queue",
+        () => rpc.cards.getStudyQueue({ deckId, dayRange }),
+        { box: true },
+      ),
+    rate: (cardId: string, rating: Grade) =>
+      test.step(
+        "Rate a card",
+        () => rpc.cards.rateCard({ id: cardId, rating, dayRange }),
+        { box: true },
+      ),
+    undo: (cardId: string) =>
+      test.step(
+        "Undo the last rating",
+        () => rpc.cards.undoRating({ id: cardId, dayRange }),
+        { box: true },
+      ),
+  };
+}
+
+/** A day range whose start and end are `startHours` and `endHours` from now, by default a day that started an hour ago */
+export function createDayRange({
   startHours = -1,
   endHours = 23,
 }: {
@@ -299,6 +330,25 @@ function createRangeFromNow({
   const toTime = (hours: number) =>
     new Date(Date.now() + hours * HOUR_MS).toISOString();
   return { start: toTime(startHours), end: toTime(endHours) };
+}
+
+/** A time that gives itself, or a time after it, as an ISO string */
+export function createTimeHelper(iso: string) {
+  const time = Date.parse(iso);
+  return {
+    add: ({
+      days = 0,
+      hours = 0,
+      minutes = 0,
+    }: {
+      days?: number;
+      hours?: number;
+      minutes?: number;
+    } = {}) =>
+      new Date(
+        time + days * DAY_MS + hours * HOUR_MS + minutes * MINUTE_MS,
+      ).toISOString(),
+  };
 }
 
 /** Log in as a seed user (requires setupDb({ seed: true }) beforehand). */
