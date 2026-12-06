@@ -3,6 +3,7 @@ import {
   ChevronDown,
   ChevronUp,
   CircleCheck,
+  EllipsisVertical,
   ExternalLink,
   Undo2,
 } from "lucide-react";
@@ -32,12 +33,18 @@ import {
   type RatingIntervals,
   type ReviewSource,
 } from "../lib/scheduling.ts";
-import { getLangCodeFromVssId } from "../lib/youtube.ts";
+import { getLangCodeFromVssId, getLangNameFromVssId } from "../lib/youtube.ts";
 import { formatDuration } from "../utils/duration.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
 import type { HeaderBackLink } from "./app-header.tsx";
 import { CaptionRow } from "./caption-list.tsx";
 import { ReviewCountsView } from "./review-counts.tsx";
+import { TextSizeStepper } from "./settings-menu.tsx";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "./ui/dropdown-menu.tsx";
 import { useKeyboardShortcuts } from "./use-keyboard-shortcuts.ts";
 import { useScrollOverflow } from "./use-scroll-overflow.ts";
 import {
@@ -411,6 +418,15 @@ function ReviewCardView({
     <div
       className={`flex min-h-0 flex-1 flex-col ${showBack ? "lg:w-100 lg:flex-none lg:rounded lg:border" : ""}`}
     >
+      {showBack && (
+        <div className="flex flex-none items-center gap-1 border-y lg:border-t-0">
+          <span className="flex-1 px-2 py-1 text-sm text-muted-foreground lg:py-1.5">
+            {getLangNameFromVssId(session.vssId1)} ·{" "}
+            {getLangNameFromVssId(session.vssId2)}
+          </span>
+          <ReviewMenu />
+        </div>
+      )}
       {showBack ? (
         <ReviewBack
           key={card.id}
@@ -449,6 +465,28 @@ function ReviewCardView({
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * The watch page's menu without the items for a video, which a review doesn't
+ * edit. Text size is the watch page's setting, so both pages share it.
+ */
+function ReviewMenu() {
+  const [textSize, setTextSize] = captionPanelPreferences.useValue("textSize");
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        className="mr-1 shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted"
+        title="Settings"
+      >
+        <EllipsisVertical className="size-4" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <TextSizeStepper textSize={textSize} onSetTextSize={setTextSize} />
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -552,10 +590,7 @@ function ReviewCaptionRows({
   );
 
   return (
-    <div
-      ref={scrollRef}
-      className="min-h-0 flex-[1_1_0] overflow-y-auto border-t lg:border-t-0"
-    >
+    <div ref={scrollRef} className="min-h-0 flex-[1_1_0] overflow-y-auto">
       <div className="flex flex-col gap-1.5 p-1.5">
         {indices.map((index) => (
           <CaptionRow
