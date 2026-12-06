@@ -4,12 +4,10 @@ import { HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
   addBookmarks,
   addCards,
-  addReviewedCards,
   createDayRange,
   createStudyHelper,
   getServerReviewLogs,
   rpcTest as test,
-  setServerCardState,
   setupDb,
   uid,
 } from "./helper.ts";
@@ -152,24 +150,22 @@ test("reviews due today come shuffled, after overdue ones, in an order that hold
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Shuffle" });
   const study = createStudyHelper(rpc, { deckId: deck.id });
-  const cardIds = await addReviewedCards(rpc, {
-    deckId: deck.id,
-    histories: Array.from({ length: 11 }, () => [Rating.Good, Rating.Good]),
-  });
   // Today's cards are due a minute apart in the order they were learned, and
   // the last card learned is due yesterday
+  const ratings = [Rating.Good, Rating.Good];
+  const { cardIds } = await addCards(rpc, {
+    deckId: deck.id,
+    cards: [
+      ...Array.from({ length: 10 }, (_, i) => ({
+        ratings,
+        state: State.Review,
+        due: -(10 - i) * MINUTE_MS,
+      })),
+      { ratings, state: State.Review, due: -30 * HOUR_MS },
+    ],
+  });
   const today = cardIds.slice(0, -1);
   const overdue = cardIds[today.length];
-  for (const [i, cardId] of today.entries()) {
-    await setServerCardState(cardId, {
-      state: State.Review,
-      due: new Date(Date.now() - (today.length - i) * MINUTE_MS).toISOString(),
-    });
-  }
-  await setServerCardState(overdue, {
-    state: State.Review,
-    due: new Date(Date.now() - 30 * HOUR_MS).toISOString(),
-  });
 
   let queue = await study.getQueue();
   expect(queue.counts).toEqual({ new: 0, learning: 0, review: 11 });
@@ -263,48 +259,50 @@ test("Again keeps a card learning after the deck's steps get shorter", async ({
   expect(items[0].state).toBe(State.Learning);
 });
 
-/** Ratings imported a day apart from 10 days ago, which leave the card in `state` */
+/** Cards in each state the queue serves, with the review logs that led there */
 const UNDO_CASES = [
   {
     name: "a new card rated Good",
-    history: [],
-    state: State.New,
+    card: { state: State.New },
     rating: Rating.Good,
   },
   {
     name: "a review rated Again",
-    history: [Rating.Good, Rating.Good],
-    state: State.Review,
+    card: {
+      ratings: [Rating.Good, Rating.Good],
+      state: State.Review,
+      due: -HOUR_MS,
+    },
     rating: Rating.Again,
   },
   {
     name: "a review rated Good",
-    history: [Rating.Good, Rating.Good],
-    state: State.Review,
+    card: {
+      ratings: [Rating.Good, Rating.Good],
+      state: State.Review,
+      due: -HOUR_MS,
+    },
     rating: Rating.Good,
   },
   {
     name: "a relearning card rated Again",
-    history: [Rating.Good, Rating.Good, Rating.Again],
-    state: State.Relearning,
+    card: { ratings: [Rating.Good, Rating.Good, Rating.Again] },
     rating: Rating.Again,
   },
-];
+] as const;
 
-for (const { name, history, state, rating } of UNDO_CASES) {
+for (const { name, card, rating } of UNDO_CASES) {
   test(`undo restores ${name}`, async ({ rpc }) => {
     const deck = await rpc.decks.createDeck({ name: "Undo" });
     const study = createStudyHelper(rpc, { deckId: deck.id });
-    const [cardId] = await addReviewedCards(rpc, {
-      deckId: deck.id,
-      histories: [history],
-    });
+    const {
+      cardIds: [cardId],
+    } = await addCards(rpc, { deckId: deck.id, cards: [card] });
     const getState = async () => ({
       cards: (await rpc.cards.listCards({ deckId: deck.id })).items,
       logs: await getServerReviewLogs(cardId),
     });
     const before = await getState();
-    expect(before.cards[0].state).toBe(state);
     const queue = await study.getQueue();
 
     await study.rate(cardId, rating);
@@ -323,9 +321,11 @@ test("undo returns the undone card, not the queue's next one", async ({
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Undo" });
   const study = createStudyHelper(rpc, { deckId: deck.id });
-  const [reviewCardId, newCardId] = await addReviewedCards(rpc, {
+  const {
+    cardIds: [reviewCardId, newCardId],
+  } = await addCards(rpc, {
     deckId: deck.id,
-    histories: [[Rating.Good, Rating.Good], []],
+    cards: [{ ratings: [Rating.Good, Rating.Good] }, { state: State.New }],
   });
 
   await study.rate(reviewCardId, Rating.Good);
@@ -341,9 +341,8 @@ test("undo returns the undone card, not the queue's next one", async ({
 test("undo of a card without reviews isn't found", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Undo" });
   const study = createStudyHelper(rpc, { deckId: deck.id });
-  const [cardId] = await addReviewedCards(rpc, {
-    deckId: deck.id,
-    histories: [[]],
-  });
+  const {
+    cardIds: [cardId],
+  } = await addCards(rpc, { deckId: deck.id, cards: [{ state: State.New }] });
   await expect(study.undo(cardId)).rejects.toMatchObject({ code: "NOT_FOUND" });
 });

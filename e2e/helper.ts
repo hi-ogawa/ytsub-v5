@@ -108,7 +108,7 @@ export async function getServerReviewLogs(cardId: string) {
 }
 
 /** Put a card in a state and due time that reviews would take days to reach */
-export async function setServerCardState(
+async function setServerCardState(
   cardId: string,
   { state, due }: { state: State; due: string },
 ) {
@@ -207,10 +207,11 @@ export async function getVideoBookmarks(
 /**
  * A card to create, on `bookmarkId` or else a made-up bookmark. Its `ratings`
  * are made now, in order, and then it's put in `state`, due `due` milliseconds
- * from now unless it's new.
+ * from now unless it's new. Without a `state`, it stays where its ratings leave
+ * it.
  */
-type CardSetup = { bookmarkId?: string; ratings?: Grade[] } & (
-  | { state: typeof State.New }
+type CardSetup = { bookmarkId?: string; ratings?: readonly Grade[] } & (
+  | { state?: typeof State.New }
   | { state: Exclude<State, typeof State.New>; due: number }
 );
 
@@ -249,33 +250,6 @@ export async function addCards(
         }
       }
       return { bookmarkIds, cardIds };
-    },
-    { box: true },
-  );
-}
-
-/** Add one card per history of ratings, made a day apart from 10 days ago, and return the card ids */
-export async function addReviewedCards(
-  rpc: TestRpcClient,
-  { deckId, histories }: { deckId: string; histories: Grade[][] },
-): Promise<string[]> {
-  return await test.step(
-    `Add ${histories.length} reviewed cards`,
-    async () => {
-      const bookmarkIds = await addBookmarks(rpc, histories.length);
-      const start = Date.now() - 10 * DAY_MS;
-      const { created } = await rpc.cards.importCards({
-        deckId,
-        dayStart: createDayRange().start,
-        items: histories.map((ratings, i) => ({
-          bookmarkId: bookmarkIds[i],
-          reviews: ratings.map((rating, day) => ({
-            rating,
-            reviewedAt: new Date(start + day * DAY_MS).toISOString(),
-          })),
-        })),
-      });
-      return created.map((card) => card.id);
     },
     { box: true },
   );
