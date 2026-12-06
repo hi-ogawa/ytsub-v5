@@ -95,7 +95,7 @@ export async function getReviewStats({
       day: daySql,
       state: reviewLogsTable.state,
       count: count(),
-      forgotten: sql<number>`count(*) filter (where ${reviewLogsTable.rating} = ${Rating.Again})`,
+      againCount: sql<number>`count(*) filter (where ${reviewLogsTable.rating} = ${Rating.Again})`,
     })
     .from(reviewLogsTable)
     .where(
@@ -116,7 +116,7 @@ export async function getReviewStats({
   for (const row of rows) {
     days[row.day][mapToReviewGroup(row.state)] += row.count;
     if (row.state === State.Review) {
-      retention.remembered += row.count - row.forgotten;
+      retention.remembered += row.count - row.againCount;
       retention.total += row.count;
     }
   }
