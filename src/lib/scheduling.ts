@@ -2,7 +2,7 @@ import { type Grade, State } from "ts-fsrs";
 import z from "zod";
 
 export const TIMESTAMP_SCHEMA = z.iso
-  .datetime()
+  .datetime({ offset: true })
   .transform((value) => new Date(value));
 
 /**

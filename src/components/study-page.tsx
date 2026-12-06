@@ -635,7 +635,7 @@ function StudyBookmark({ bookmark }: { bookmark: ExtensionBookmark }) {
     <div
       ref={overflow.ref}
       className={`relative overflow-y-auto border-t border-border bg-muted px-3 pt-2 pb-2 text-(length:--caption-text-size) leading-(--text-sm--line-height) ${expanded ? "min-h-0 flex-[0_1_auto]" : "flex-none"}`}
-      style={expanded ? undefined : { maxHeight: "max(56px, 30cqh)" }}
+      style={expanded ? undefined : { maxHeight: "max(56px, 33cqh)" }}
     >
       {(overflow.isCut || expanded) && (
         <button

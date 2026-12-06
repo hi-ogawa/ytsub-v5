@@ -1,6 +1,9 @@
 import { exec } from "node:child_process";
 import { globSync, statSync } from "node:fs";
 import { promisify } from "node:util";
+import { createORPCClient } from "@orpc/client";
+import { RPCLink } from "@orpc/client/fetch";
+import type { RouterClient } from "@orpc/server";
 import {
   type APIRequestContext,
   expect,
@@ -8,8 +11,10 @@ import {
   type Page,
   test as baseTest,
 } from "@playwright/test";
-import type { State } from "ts-fsrs";
-import type { StudyCounts } from "../src/lib/scheduling.ts";
+import type { Grade, State } from "ts-fsrs";
+import type { DayRangeInput, StudyCounts } from "../src/lib/scheduling.ts";
+import type { Router } from "../src/server/rpc.ts";
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import { mockYouTubePlayer } from "./youtube-player-mock.ts";
 
 export const execAsync = promisify(exec);
@@ -27,6 +32,20 @@ export const test = baseTest.extend<{
     },
     { auto: true },
   ],
+});
+
+/** A typed client for the server's routes, from `createRpcClient` */
+export type TestRpcClient = RouterClient<Router>;
+
+/**
+ * The `test` for specs that only call the server. Its `rpc` calls through the
+ * `request` fixture, which doesn't share a page's login, so specs that open
+ * pages use `createRpcClient(page.request)` instead.
+ */
+export const rpcTest = baseTest.extend<{ rpc: TestRpcClient }>({
+  rpc: async ({ request }, use) => {
+    await use(createRpcClient(request));
+  },
 });
 
 /**
@@ -89,7 +108,7 @@ export async function getServerReviewLogs(cardId: string) {
 }
 
 /** Put a card in a state and due time that reviews would take days to reach */
-export async function setServerCardState(
+async function setServerCardState(
   cardId: string,
   { state, due }: { state: State; due: string },
 ) {
@@ -109,36 +128,259 @@ function findDbPath() {
 }
 
 /**
- * Call a server route, such as `videos/listVideos`, and return its result. An
- * error response throws with its status in the message. The request context
- * keeps the session cookie from `auth/register` or `auth/login`, and
- * `page.request` shares the page's login.
+ * Create a typed client for the server's routes, such as
+ * `rpc.decks.createDeck({ name })`. The request context keeps the session
+ * cookie from `auth.register` or `auth.login`, and `page.request` shares the
+ * page's login. A failed call throws `ORPCError` with the route's error code.
  */
-export async function callApi(
+export function createRpcClient(
   request: APIRequestContext,
-  path: string,
-  input: object = {},
   options: { token?: string } = {},
-): Promise<any> {
-  // Without `await`, the stack loses the caller, which is all a boxed step reports
-  return await test.step(
-    `Call ${path}`,
-    async () => {
-      const response = await request.post(`/api/${path}`, {
-        headers: options.token
-          ? { Authorization: `Bearer ${options.token}` }
-          : {},
-        data: { json: input },
-      });
-      if (!response.ok()) {
-        throw new Error(
-          `${path}: ${response.status()} ${await response.text()}`,
-        );
+): TestRpcClient {
+  const link = new RPCLink({
+    // Only the path reaches `request.fetch`, which resolves it against the `baseURL`
+    url: "http://localhost/api",
+    fetch: async (fetchRequest) => {
+      const url = new URL(fetchRequest.url);
+      const headers = Object.fromEntries(fetchRequest.headers);
+      if (options.token) {
+        headers.authorization = `Bearer ${options.token}`;
       }
-      return (await response.json()).json;
+      const response = await request.fetch(url.pathname + url.search, {
+        method: fetchRequest.method,
+        headers,
+        data: Buffer.from(await fetchRequest.arrayBuffer()),
+      });
+      return new Response(await response.text(), {
+        status: response.status(),
+        headers: response.headers(),
+      });
+    },
+  });
+  return wrapInSteps(createORPCClient(link), []);
+}
+
+/**
+ * Wrap each procedure call in a boxed `test.step` named by its path, so traces
+ * show one step per call. A boxed step reports its caller from the async stack,
+ * which an `RPCLink` interceptor no longer has, because oRPC's calls in between
+ * don't `await`.
+ */
+function wrapInSteps<T extends object>(client: T, path: string[]): T {
+  return new Proxy(client, {
+    get: (target, key) => {
+      const value = Reflect.get(target, key);
+      return typeof key === "string" && typeof value === "function"
+        ? wrapInSteps(value, [...path, key])
+        : value;
+    },
+    // Without `await`, the stack loses the caller
+    apply: async (target, thisArg, args) =>
+      await test.step(
+        `Call ${path.join("/")}`,
+        () => Reflect.apply(target as Function, thisArg, args),
+        { box: true },
+      ),
+  });
+}
+
+/** The first `limit` bookmarks of the user's video with `youtubeId` */
+export async function getVideoBookmarks(
+  rpc: TestRpcClient,
+  { youtubeId, limit }: { youtubeId: string; limit: number },
+) {
+  return await test.step(
+    `Get the bookmarks of video ${youtubeId}`,
+    async () => {
+      const videos = await rpc.videos.listVideos({});
+      const video = videos.items.find((item) => item.youtubeId === youtubeId)!;
+      const { items } = await rpc.bookmarks.listBookmarks({
+        videoId: video.id,
+        limit,
+      });
+      return items;
     },
     { box: true },
   );
+}
+
+/**
+ * A card to create, on `bookmarkId` or else a made-up bookmark. Its `ratings`
+ * are made now, in order, and then it's put in `state`, due `due` milliseconds
+ * from now unless it's new. Without a `state`, it stays where its ratings leave
+ * it.
+ */
+type CardSetup = { bookmarkId?: string; ratings?: readonly Grade[] } & (
+  | { state?: typeof State.New }
+  | { state: Exclude<State, typeof State.New>; due: number }
+);
+
+/** Add a card to the deck for each of `cards`, in order */
+export async function addCards(
+  rpc: TestRpcClient,
+  { deckId, cards }: { deckId: string; cards: CardSetup[] },
+) {
+  return await test.step(
+    `Add ${cards.length} cards`,
+    async () => {
+      const missingCount = cards.filter((card) => !card.bookmarkId).length;
+      const madeUpIds =
+        missingCount > 0 ? await addBookmarks(rpc, missingCount) : [];
+      const bookmarkIds = cards.map(
+        (card) => card.bookmarkId ?? madeUpIds.shift()!,
+      );
+      const { created } = await rpc.cards.createCards({
+        deckId,
+        bookmarkIds,
+      });
+      const cardIds = created.map((card) => card.id);
+      for (const [i, card] of cards.entries()) {
+        for (const rating of card.ratings ?? []) {
+          await rpc.cards.rateCard({
+            id: cardIds[i],
+            rating,
+            dayRange: createDayRange(),
+          });
+        }
+        if ("due" in card) {
+          await setServerCardState(cardIds[i], {
+            state: card.state,
+            due: new Date(Date.now() + card.due).toISOString(),
+          });
+        }
+      }
+      return { bookmarkIds, cardIds };
+    },
+    { box: true },
+  );
+}
+
+/** A card to import with its past `reviews` */
+type HistoryCardSetup = {
+  reviews: { rating: Grade; reviewedAt: string }[];
+};
+
+/** Add a card to the deck for each of `cards`, in order, with its past reviews */
+export async function addCardsWithHistory(
+  rpc: TestRpcClient,
+  {
+    deckId,
+    dayStart,
+    cards,
+  }: { deckId: string; dayStart: string; cards: HistoryCardSetup[] },
+) {
+  return await test.step(
+    `Add ${cards.length} cards with history`,
+    async () => {
+      const bookmarkIds = await addBookmarks(rpc, cards.length);
+      const { created } = await rpc.cards.importCards({
+        deckId,
+        dayStart,
+        items: cards.map((card, i) => ({
+          bookmarkId: bookmarkIds[i],
+          reviews: card.reviews,
+        })),
+      });
+      return { cardIds: created.map((card) => card.id) };
+    },
+    { box: true },
+  );
+}
+
+/** Add `count` bookmarks on a new video and return their ids */
+export async function addBookmarks(
+  rpc: TestRpcClient,
+  count: number,
+): Promise<string[]> {
+  return await test.step(
+    `Add ${count} bookmarks`,
+    async () => {
+      const ids = Array.from({ length: count }, () => crypto.randomUUID());
+      await rpc.videos.importVideo({
+        video: {
+          youtubeId: `cards-${uid()}`,
+          title: "V",
+          ...DEFAULT_TRACK_FIELDS,
+        },
+        captions: ids.map((_, i) => ({
+          idx: i,
+          begin: i,
+          end: i + 1,
+          text1: `단어${i}`,
+          text2: `word${i}`,
+        })),
+        bookmarks: ids.map((id, i) => ({
+          id,
+          text: `단어${i}`,
+          captionIdx: i,
+        })),
+      });
+      return ids;
+    },
+    { box: true },
+  );
+}
+
+/** Study a deck on one day, `dayRange`, which defaults to a day that started an hour ago */
+export function createStudyHelper(
+  rpc: TestRpcClient,
+  {
+    deckId,
+    dayRange = createDayRange(),
+  }: { deckId: string; dayRange?: DayRangeInput },
+) {
+  return {
+    getQueue: () =>
+      test.step(
+        "Get the study queue",
+        () => rpc.cards.getStudyQueue({ deckId, dayRange }),
+        { box: true },
+      ),
+    rate: (cardId: string, rating: Grade) =>
+      test.step(
+        "Rate a card",
+        () => rpc.cards.rateCard({ id: cardId, rating, dayRange }),
+        { box: true },
+      ),
+    undo: (cardId: string) =>
+      test.step(
+        "Undo the last rating",
+        () => rpc.cards.undoRating({ id: cardId, dayRange }),
+        { box: true },
+      ),
+  };
+}
+
+/** A day range whose start and end are `startHours` and `endHours` from now, by default a day that started an hour ago */
+export function createDayRange({
+  startHours = -1,
+  endHours = 23,
+}: {
+  startHours?: number;
+  endHours?: number;
+} = {}): DayRangeInput {
+  const toTime = (hours: number) =>
+    new Date(Date.now() + hours * HOUR_MS).toISOString();
+  return { start: toTime(startHours), end: toTime(endHours) };
+}
+
+/** A time that gives itself, or a time after it, as an ISO string */
+export function createTimeHelper(iso: string) {
+  const time = Date.parse(iso);
+  return {
+    add: ({
+      days = 0,
+      hours = 0,
+      minutes = 0,
+    }: {
+      days?: number;
+      hours?: number;
+      minutes?: number;
+    } = {}) =>
+      new Date(
+        time + days * DAY_MS + hours * HOUR_MS + minutes * MINUTE_MS,
+      ).toISOString(),
+  };
 }
 
 /** Log in as a seed user (requires setupDb({ seed: true }) beforehand). */

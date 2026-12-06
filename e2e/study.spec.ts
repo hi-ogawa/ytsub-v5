@@ -1,7 +1,10 @@
 import { expect } from "@playwright/test";
+import { State } from "ts-fsrs";
 import {
-  callApi,
+  addCards,
+  createRpcClient,
   expectStudyCounts,
+  getVideoBookmarks,
   login,
   OTHER_YOUTUBE_ID,
   pullVideo,
@@ -18,31 +21,28 @@ test("study cards from two videos from the deck list", async ({
   page,
   player,
 }) => {
+  const rpc = createRpcClient(page.request);
   await login(page);
   // The study page reads each card's bookmark from this device
   await pullVideo(page, SEED_YOUTUBE_ID);
   await pullVideo(page, OTHER_YOUTUBE_ID);
 
-  const videos = await callApi(page.request, "videos/listVideos", {});
-  async function getFirstBookmark(youtubeId: string) {
-    const video = videos.items.find(
-      (item: { youtubeId: string }) => item.youtubeId === youtubeId,
-    );
-    const { items } = await callApi(page.request, "bookmarks/listBookmarks", {
-      videoId: video.id,
-      limit: 1,
-    });
-    return items[0];
-  }
-  const bookmark = await getFirstBookmark(SEED_YOUTUBE_ID);
-  const otherBookmark = await getFirstBookmark(OTHER_YOUTUBE_ID);
-  const deck = await callApi(page.request, "decks/createDeck", {
-    name: "Korean",
+  const [bookmark] = await getVideoBookmarks(rpc, {
+    youtubeId: SEED_YOUTUBE_ID,
+    limit: 1,
+  });
+  const [otherBookmark] = await getVideoBookmarks(rpc, {
+    youtubeId: OTHER_YOUTUBE_ID,
+    limit: 1,
   });
   // New cards come in the order they were created
-  await callApi(page.request, "cards/createCards", {
+  const deck = await rpc.decks.createDeck({ name: "Korean" });
+  await addCards(rpc, {
     deckId: deck.id,
-    bookmarkIds: [bookmark.id, otherBookmark.id],
+    cards: [
+      { bookmarkId: bookmark.id, state: State.New },
+      { bookmarkId: otherBookmark.id, state: State.New },
+    ],
   });
 
   await page.getByTestId("header-menu").click();
@@ -172,23 +172,17 @@ test("a deck that doesn't exist shows its error without retries", async ({
 test("the study page's menu changes the text size the watch page uses", async ({
   page,
 }) => {
+  const rpc = createRpcClient(page.request);
   await login(page);
   await pullVideo(page, SEED_YOUTUBE_ID);
-  const videos = await callApi(page.request, "videos/listVideos", {});
-  const video = videos.items.find(
-    (item: { youtubeId: string }) => item.youtubeId === SEED_YOUTUBE_ID,
-  );
-  const { items } = await callApi(page.request, "bookmarks/listBookmarks", {
-    videoId: video.id,
+  const [bookmark] = await getVideoBookmarks(rpc, {
+    youtubeId: SEED_YOUTUBE_ID,
     limit: 1,
   });
-  const bookmark = items[0];
-  const deck = await callApi(page.request, "decks/createDeck", {
-    name: "Text size",
-  });
-  await callApi(page.request, "cards/createCards", {
+  const deck = await rpc.decks.createDeck({ name: "Text size" });
+  await addCards(rpc, {
     deckId: deck.id,
-    bookmarkIds: [bookmark.id],
+    cards: [{ bookmarkId: bookmark.id, state: State.New }],
   });
 
   await page.goto(`/decks/${deck.id}/study`);
