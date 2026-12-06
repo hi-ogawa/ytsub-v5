@@ -37,7 +37,7 @@ export function shouldRevalidate() {
   return false;
 }
 
-const PAGES = ["list", "watch", "decks", "deck", "stats", "review"] as const;
+const PAGES = ["list", "watch", "decks", "deck", "stats", "study"] as const;
 
 export function Component() {
   const [searchParams] = useSearchParams();
@@ -52,7 +52,7 @@ export function Component() {
   }
 
   function getReviewHref(deckId: string) {
-    return getPageHref({ page: "review", deck: deckId });
+    return getPageHref({ page: "study", deck: deckId });
   }
 
   function getWatchHref(youtubeId: string, time?: number) {
@@ -65,7 +65,7 @@ export function Component() {
 
   const deckId = searchParams.get("deck") ?? "default";
 
-  if (page === "review") {
+  if (page === "study") {
     return (
       <div className="h-dvh">
         <ReviewPage

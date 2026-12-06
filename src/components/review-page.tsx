@@ -153,7 +153,7 @@ export function ReviewPage({
       style={{ "--caption-text-size": `${textSize}px` } as React.CSSProperties}
     >
       {renderHeader({
-        backLink: { href: decksHref, title: "Review", label: "Back to decks" },
+        backLink: { href: decksHref, title: "Study", label: "Back to decks" },
         status: queue && (
           <>
             {undoableCardId && (
