@@ -5,9 +5,7 @@ import {
   addCards,
   createRpcClient,
   expectReviewCounts,
-  getVideoBookmarks,
   login,
-  SEED_YOUTUBE_ID,
   setupDb,
   test,
 } from "./helper.ts";
@@ -71,10 +69,6 @@ test("create, edit, and delete a deck", async ({ page }) => {
 test("open a deck's stats", async ({ page }) => {
   const rpc = createRpcClient(page.request);
   await login(page);
-  const bookmarks = await getVideoBookmarks(rpc, {
-    youtubeId: SEED_YOUTUBE_ID,
-    limit: 3,
-  });
   const deck = await rpc.decks.createDeck({ name: "Korean" });
   await addCards(rpc, {
     deckId: deck.id,
@@ -82,13 +76,12 @@ test("open a deck's stats", async ({ page }) => {
       // Reviewed today while new and twice in review, and now overdue, so it
       // counts as due today
       {
-        bookmarkId: bookmarks[0].id,
         ratings: [Rating.Easy, Rating.Good, Rating.Again],
         state: State.Review,
         due: -DAY_MS,
       },
-      { bookmarkId: bookmarks[1].id },
-      { bookmarkId: bookmarks[2].id },
+      {},
+      {},
     ],
   });
 
