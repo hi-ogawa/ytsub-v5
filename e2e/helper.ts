@@ -204,40 +204,6 @@ export async function getVideoBookmarks(
   );
 }
 
-/** Import a video with one bookmark per caption row and return the bookmark ids */
-async function importBookmarks(
-  rpc: TestRpcClient,
-  count: number,
-): Promise<string[]> {
-  return await test.step(
-    `Import ${count} bookmarks`,
-    async () => {
-      const ids = Array.from({ length: count }, () => crypto.randomUUID());
-      await rpc.videos.importVideo({
-        video: {
-          youtubeId: `cards-${uid()}`,
-          title: "V",
-          ...DEFAULT_TRACK_FIELDS,
-        },
-        captions: ids.map((_, i) => ({
-          idx: i,
-          begin: i,
-          end: i + 1,
-          text1: `단어${i}`,
-          text2: `word${i}`,
-        })),
-        bookmarks: ids.map((id, i) => ({
-          id,
-          text: `단어${i}`,
-          captionIdx: i,
-        })),
-      });
-      return ids;
-    },
-    { box: true },
-  );
-}
-
 /**
  * A card to create, on `bookmarkId` or else a made-up bookmark. Its `ratings`
  * are made now, in order, and then it's put in `state`, due `due` milliseconds
@@ -283,6 +249,40 @@ export async function addCards(
         }
       }
       return { bookmarkIds, cardIds };
+    },
+    { box: true },
+  );
+}
+
+/** Import a video with one bookmark per caption row and return the bookmark ids */
+async function importBookmarks(
+  rpc: TestRpcClient,
+  count: number,
+): Promise<string[]> {
+  return await test.step(
+    `Import ${count} bookmarks`,
+    async () => {
+      const ids = Array.from({ length: count }, () => crypto.randomUUID());
+      await rpc.videos.importVideo({
+        video: {
+          youtubeId: `cards-${uid()}`,
+          title: "V",
+          ...DEFAULT_TRACK_FIELDS,
+        },
+        captions: ids.map((_, i) => ({
+          idx: i,
+          begin: i,
+          end: i + 1,
+          text1: `단어${i}`,
+          text2: `word${i}`,
+        })),
+        bookmarks: ids.map((id, i) => ({
+          id,
+          text: `단어${i}`,
+          captionIdx: i,
+        })),
+      });
+      return ids;
     },
     { box: true },
   );
