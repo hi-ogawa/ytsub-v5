@@ -9,13 +9,13 @@ import {
   type ReviewQueueState,
   TIMESTAMP_SCHEMA,
 } from "../../lib/scheduling.ts";
+import { authed } from "../lib/auth.ts";
 import {
   CARD_BATCH_SIZE,
   db,
   ID_BATCH_SIZE,
   REVIEW_LOG_BATCH_SIZE,
 } from "../lib/db.ts";
-import { authed } from "../lib/procedures.ts";
 import {
   attachRatingIntervals,
   createScheduler,

@@ -3,9 +3,8 @@ import { deleteCookie, getCookie, setCookie } from "@orpc/server/helpers";
 import { eq } from "drizzle-orm";
 import z from "zod";
 import { hashPassword, verifyPassword } from "../../utils/password.ts";
-import { createSessionToken, verifySessionToken } from "../lib/auth.ts";
+import { createSessionToken, pub, verifySessionToken } from "../lib/auth.ts";
 import { db } from "../lib/db.ts";
-import { pub } from "../lib/procedures.ts";
 import { users } from "../lib/schema.ts";
 
 const SESSION_MAX_AGE = 30 * 86400;
