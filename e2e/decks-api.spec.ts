@@ -414,7 +414,7 @@ test("get and update deck options", async ({ rpc }) => {
     deckId: deck.id,
     bookmarkIds,
   });
-  const queue = await rpc.cards.getQueue({
+  const queue = await rpc.cards.getStudyQueue({
     deckId: deck.id,
     dayRange: createRangeFromNow({ startHours: -1, endHours: 23 }),
   });
@@ -434,7 +434,7 @@ test("a card rated Again comes back within the learn-ahead limit", async ({
     bookmarkIds: [bookmarkId],
   });
 
-  const queue = await rpc.cards.getQueue({
+  const queue = await rpc.cards.getStudyQueue({
     deckId: deck.id,
     dayRange,
   });
@@ -509,7 +509,7 @@ for (const { name, history, state, rating } of UNDO_CASES) {
     });
     const before = await getState();
     expect(before.cards[0].state).toBe(state);
-    const queue = await rpc.cards.getQueue({
+    const queue = await rpc.cards.getStudyQueue({
       deckId: deck.id,
       dayRange,
     });
@@ -552,7 +552,7 @@ test("undo returns the undone card, not the queue's next one", async ({
     id: reviewCardId,
     dayRange,
   });
-  const queue = await rpc.cards.getQueue({
+  const queue = await rpc.cards.getStudyQueue({
     deckId: deck.id,
     dayRange,
   });
@@ -586,7 +586,7 @@ test("cards whose bookmark is deleted leave the queue", async ({ rpc }) => {
     await rpc.bookmarks.deleteBookmark({ id: bookmarkId });
   }
 
-  const queue = await rpc.cards.getQueue({
+  const queue = await rpc.cards.getStudyQueue({
     deckId: deck.id,
     dayRange,
   });
@@ -618,13 +618,14 @@ test("reviews due today come shuffled, after overdue ones, in an order that hold
     state: State.Review,
     due: new Date(Date.now() - 30 * HOUR_MS).toISOString(),
   });
-  const getQueue = () => rpc.cards.getQueue({ deckId: deck.id, dayRange });
+  const getStudyQueue = () =>
+    rpc.cards.getStudyQueue({ deckId: deck.id, dayRange });
 
-  let queue = await getQueue();
+  let queue = await getStudyQueue();
   expect(queue.counts).toEqual({ new: 0, learning: 0, review: 11 });
   const order: string[] = [];
   while (queue.card) {
-    expect((await getQueue()).card!.id).toBe(queue.card.id);
+    expect((await getStudyQueue()).card!.id).toBe(queue.card.id);
     order.push(queue.card.id);
     // Good puts the card off past today
     queue = await rpc.cards.rateCard({
@@ -663,7 +664,7 @@ test("the queue's intervals are what each rating applies", async ({ rpc }) => {
       deckId: deck.id,
       bookmarkIds: await importBookmarks(rpc, 1),
     });
-    const { card } = await rpc.cards.getQueue({
+    const { card } = await rpc.cards.getStudyQueue({
       deckId: deck.id,
       dayRange,
     });
@@ -689,7 +690,7 @@ test("counts follow the client's day", async ({ rpc }) => {
     bookmarkIds,
   });
   const getCounts = async (dayRange: { start: string; end: string }) => {
-    const queue = await rpc.cards.getQueue({
+    const queue = await rpc.cards.getStudyQueue({
       deckId: deck.id,
       dayRange,
     });
@@ -713,7 +714,7 @@ test("counts follow the client's day", async ({ rpc }) => {
   // In a day that starts after these reviews, the started card no longer
   // counts against the new card limit, and its review falls due before the
   // day ends
-  const tomorrow = await rpc.cards.getQueue({
+  const tomorrow = await rpc.cards.getStudyQueue({
     deckId: deck.id,
     dayRange: createRangeFromNow({ startHours: 1, endHours: 25 }),
   });

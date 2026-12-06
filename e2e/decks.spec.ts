@@ -4,7 +4,7 @@ import { DAY_MS } from "../src/utils/date.ts";
 import {
   addCards,
   createRpcClient,
-  expectReviewCounts,
+  expectStudyCounts,
   login,
   setupDb,
   test,
@@ -53,7 +53,7 @@ test("create, edit, and delete a deck", async ({ page }) => {
   await page.getByRole("banner").getByRole("link", { name: "Decks" }).click();
   await expect(page).toHaveURL("/decks");
   const deckLink = page.getByRole("link", { name: /Songs/ });
-  await expectReviewCounts(deckLink, { new: 1, learning: 0, review: 0 });
+  await expectStudyCounts(deckLink, { new: 1, learning: 0, review: 0 });
 
   await page.getByRole("link", { name: "Manage deck" }).click();
   await expect(page).toHaveURL(`/decks/${deckId}`);
