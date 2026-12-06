@@ -42,7 +42,7 @@ export const videosRouter = authed.router({
             duration: input.duration,
             vssId1: input.vssId1,
             vssId2: input.vssId2,
-            updatedAt: sql`datetime('now')`,
+            updatedAt: ISO_NOW,
             editedAt: ISO_NOW,
           },
         })
@@ -224,7 +224,7 @@ export const videosRouter = authed.router({
             duration: input.video.duration,
             vssId1: input.video.vssId1,
             vssId2: input.video.vssId2,
-            updatedAt: sql`datetime('now')`,
+            updatedAt: ISO_NOW,
             editedAt,
           },
         })

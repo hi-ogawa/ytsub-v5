@@ -1,6 +1,5 @@
 import { sql } from "drizzle-orm";
 import {
-  customType,
   index,
   int,
   real,
@@ -10,22 +9,14 @@ import {
 } from "drizzle-orm/sqlite-core";
 import type { State, StepUnit } from "ts-fsrs";
 
-const utcDatetime = customType<{ data: string; driverData: string }>({
-  dataType() {
-    return "text";
-  },
-  fromDriver(value) {
-    return value.replace(" ", "T") + ".000Z";
-  },
-});
+/** The current time as an ISO string to the millisecond, the format every timestamp column holds */
+const ISO_NOW_DEFAULT = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 
 export const users = sqliteTable("users", {
   id: int().primaryKey({ autoIncrement: true }),
   username: text().notNull().unique(),
   passwordHash: text("password_hash").notNull(),
-  createdAt: utcDatetime("created_at")
-    .notNull()
-    .default(sql`(datetime('now'))`),
+  createdAt: text("created_at").notNull().default(ISO_NOW_DEFAULT),
 });
 
 export const videos = sqliteTable(
@@ -42,15 +33,8 @@ export const videos = sqliteTable(
     duration: int().notNull().default(0),
     vssId1: text("vss_id1").notNull(),
     vssId2: text("vss_id2").notNull(),
-    createdAt: utcDatetime("created_at")
-      .notNull()
-      .default(sql`(datetime('now'))`),
-    updatedAt: utcDatetime("updated_at")
-      .notNull()
-      .default(sql`(datetime('now'))`),
-    // Plain text, because it holds ISO strings to the millisecond, and
-    // utcDatetime assumes the second-precision format of datetime('now').
-    // TODO: write the other timestamps in this format too, and drop utcDatetime.
+    createdAt: text("created_at").notNull().default(ISO_NOW_DEFAULT),
+    updatedAt: text("updated_at").notNull().default(ISO_NOW_DEFAULT),
     editedAt: text("edited_at").notNull(),
   },
   (t) => [
@@ -98,18 +82,13 @@ export const bookmarks = sqliteTable(
     timestamp: real().notNull().default(0),
     etymology: text().notNull().default(""),
     notes: text().notNull().default(""),
-    createdAt: utcDatetime("created_at")
-      .notNull()
-      .default(sql`(datetime('now'))`),
+    createdAt: text("created_at").notNull().default(ISO_NOW_DEFAULT),
   },
   (t) => [
     index("idx_bookmarks_video").on(t.videoId),
     index("idx_bookmarks_caption").on(t.captionId),
   ],
 );
-
-/** The current time as an ISO string to the millisecond, the format the review tables use */
-const ISO_NOW_DEFAULT = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 
 export const decks = sqliteTable(
   "decks",

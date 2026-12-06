@@ -12,7 +12,7 @@ export const ISO_NOW = sql`strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`;
 export async function touchVideo(videoId: number) {
   await db
     .update(schema.videos)
-    .set({ updatedAt: sql`datetime('now')`, editedAt: ISO_NOW })
+    .set({ updatedAt: ISO_NOW, editedAt: ISO_NOW })
     .where(eq(schema.videos.id, videoId));
 }
 
