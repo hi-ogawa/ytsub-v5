@@ -156,6 +156,17 @@ export async function getQueue({
     eq(cardsTable.deckId, deck.id),
     eq(cardsTable.state, State.New),
   );
+  // The new and review counts stop at today's limits, so they read at most that many rows
+  const countUpToSql = (whereSql: typeof newWhereSql, limit: number) =>
+    db.select({ count: count() }).from(
+      joinCardVideoSql({
+        query: db.select({ id: cardsTable.id }).from(cardsTable).$dynamic(),
+        userId: deck.userId,
+      })
+        .where(whereSql)
+        .limit(limit)
+        .as("limited"),
+    );
   const [
     [learningCount],
     [newCount],
@@ -168,16 +179,7 @@ export async function getQueue({
       query: db.select({ count: count() }).from(cardsTable).$dynamic(),
       userId: deck.userId,
     }).where(learningWhereSql),
-    // The new count stops at today's limit, so it reads at most that many rows
-    db.select({ count: count() }).from(
-      joinCardVideoSql({
-        query: db.select({ id: cardsTable.id }).from(cardsTable).$dynamic(),
-        userId: deck.userId,
-      })
-        .where(newWhereSql)
-        .limit(newLeft)
-        .as("limited"),
-    ),
+    countUpToSql(newWhereSql, newLeft),
     selectCardsSql({ userId: deck.userId })
       .where(learningStateWhereSql(State.Learning))
       .orderBy(asc(cardsTable.due))
