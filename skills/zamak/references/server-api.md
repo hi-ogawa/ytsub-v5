@@ -114,13 +114,14 @@ Decks:
 - `decks/updateDeck { id, name?, options? }` renames the deck or changes the options it is given, and keeps the rest.
 - `decks/deleteDeck { id }` deletes the deck with its cards and their review history, which can't be restored.
 
-| Option             | Default         | What it sets                                                                                    |
-| ------------------ | --------------- | ----------------------------------------------------------------------------------------------- |
-| `newPerDay`        | `20`            | The most new cards in a day                                                                     |
-| `reviewsPerDay`    | `200`           | The most reviews in a day                                                                       |
-| `learningSteps`    | `["1m", "10m"]` | The waits before a new card comes back, in minutes (`m`), hours (`h`), or days (`d`)            |
-| `relearningSteps`  | `["10m"]`       | The same for a card the user forgot                                                             |
-| `desiredRetention` | `0.9`           | The chance of remembering a card when it comes due, from 0.7 to 0.99. Higher means more reviews |
+| Option             | Default          | What it sets                                                                                    |
+| ------------------ | ---------------- | ----------------------------------------------------------------------------------------------- |
+| `newPerDay`        | `20`             | The most new cards in a day                                                                     |
+| `reviewsPerDay`    | `200`            | The most reviews in a day                                                                       |
+| `learningSteps`    | `["1m", "10m"]`  | The waits before a new card comes back, in minutes (`m`), hours (`h`), or days (`d`)            |
+| `relearningSteps`  | `["10m"]`        | The same for a card the user forgot                                                             |
+| `desiredRetention` | `0.9`            | The chance of remembering a card when it comes due, from 0.7 to 0.99. Higher means more reviews |
+| `reviewOrder`      | `"dueDayRandom"` | `"dueDayRandom"` shuffles the reviews due on the same day, and `"due"` keeps them in due order  |
 
 Cards:
 

@@ -381,6 +381,7 @@ test("get and update deck options", async ({ request }) => {
       learningSteps: ["1m", "10m"],
       relearningSteps: ["10m"],
       desiredRetention: 0.9,
+      reviewOrder: "dueDayRandom",
     },
   });
 
@@ -388,7 +389,7 @@ test("get and update deck options", async ({ request }) => {
   await callApi(request, "decks/updateDeck", { id: deck.id, name: "한국어" });
   await callApi(request, "decks/updateDeck", {
     id: deck.id,
-    options: { newPerDay: 1, learningSteps: ["5m"] },
+    options: { newPerDay: 1, learningSteps: ["5m"], reviewOrder: "due" },
   });
   expect(
     await callApi(request, "decks/getDeck", { id: deck.id, dayRange }),
@@ -402,6 +403,7 @@ test("get and update deck options", async ({ request }) => {
       learningSteps: ["5m"],
       relearningSteps: ["10m"],
       desiredRetention: 0.9,
+      reviewOrder: "due",
     },
   });
 
@@ -644,6 +646,46 @@ test("reviews due today come shuffled, after overdue ones, in an order that hold
   expect(order[0]).toBe(overdue);
   expect(order.slice(1).toSorted()).toEqual(today.toSorted());
   expect(order.slice(1)).not.toEqual(today);
+});
+
+test("a deck with the due order reviews cards by their exact due time", async ({
+  request,
+}) => {
+  const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
+  const deck = await callApi(request, "decks/createDeck", { name: "Due" });
+  await callApi(request, "decks/updateDeck", {
+    id: deck.id,
+    options: { reviewOrder: "due" },
+  });
+  const cardIds = await importCards(request, {
+    deckId: deck.id,
+    dayStart: dayRange.start,
+    histories: Array.from({ length: 10 }, () => [Rating.Good, Rating.Good]),
+  });
+  // The cards are due a minute apart in the order they were learned
+  for (const [i, cardId] of cardIds.entries()) {
+    await setServerCardState(cardId, {
+      state: State.Review,
+      due: new Date(
+        Date.now() - (cardIds.length - i) * MINUTE_MS,
+      ).toISOString(),
+    });
+  }
+
+  let queue = await callApi(request, "cards/getQueue", {
+    deckId: deck.id,
+    dayRange,
+  });
+  const order: string[] = [];
+  while (queue.card) {
+    order.push(queue.card.id);
+    queue = await callApi(request, "cards/reviewCard", {
+      id: queue.card.id,
+      rating: Rating.Good,
+      dayRange,
+    });
+  }
+  expect(order).toEqual(cardIds);
 });
 
 test("undo of a card without reviews isn't found", async ({ request }) => {
