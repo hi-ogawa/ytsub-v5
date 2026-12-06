@@ -12,7 +12,7 @@ import {
   test as baseTest,
 } from "@playwright/test";
 import type { Grade, State } from "ts-fsrs";
-import type { DayRangeInput, ReviewCounts } from "../src/lib/scheduling.ts";
+import type { DayRangeInput, StudyCounts } from "../src/lib/scheduling.ts";
 import type { Router } from "../src/server/rpc.ts";
 import { DAY_MS, HOUR_MS } from "../src/utils/date.ts";
 import { mockYouTubePlayer } from "./youtube-player-mock.ts";
@@ -316,7 +316,7 @@ export async function addBookmarks(
 }
 
 /** Get the deck's queue for `dayRange`, which defaults to a day around now */
-export async function getQueue(
+export async function getStudyQueue(
   rpc: TestRpcClient,
   {
     deckId,
@@ -324,8 +324,8 @@ export async function getQueue(
   }: { deckId: string; dayRange?: DayRangeInput },
 ) {
   return await test.step(
-    "Get the queue",
-    async () => await rpc.cards.getQueue({ deckId, dayRange }),
+    "Get the study queue",
+    async () => await rpc.cards.getStudyQueue({ deckId, dayRange }),
     { box: true },
   );
 }
@@ -393,15 +393,15 @@ export function getOffsetFromListCenter(row: Locator): Promise<number> {
 }
 
 /** Assert the New, Learning, and Review counts shown within `scope`. */
-export async function expectReviewCounts(
+export async function expectStudyCounts(
   scope: Page | Locator,
-  counts: ReviewCounts,
+  counts: StudyCounts,
 ) {
   await test.step(
     `Expect review counts ${counts.new} ${counts.learning} ${counts.review}`,
     async () => {
       await expect(
-        scope.getByTestId("review-counts").locator("span"),
+        scope.getByTestId("study-counts").locator("span"),
       ).toHaveText([
         String(counts.new),
         String(counts.learning),

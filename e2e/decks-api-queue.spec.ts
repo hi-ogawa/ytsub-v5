@@ -4,7 +4,7 @@ import { HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
   addCards,
   createRangeFromNow,
-  getQueue,
+  getStudyQueue,
   addReviewedCards,
   rpcTest as test,
   setServerCardState,
@@ -36,7 +36,7 @@ test("a card rated Again comes back within the learn-ahead limit", async ({
     cards: [{ state: State.New }],
   });
 
-  const queue = await getQueue(rpc, { deckId: deck.id, dayRange });
+  const queue = await getStudyQueue(rpc, { deckId: deck.id, dayRange });
   expect(queue.card!.id).toBe(cardId);
   expect(queue.card!.bookmarkId).toBe(bookmarkId);
   expect(queue.counts).toEqual({ new: 1, learning: 0, review: 0 });
@@ -75,7 +75,7 @@ test("the new card limit applies to the queue", async ({ rpc }) => {
     id: deck.id,
     options: { newPerDay: 1 },
   });
-  const queue = await getQueue(rpc, { deckId: deck.id });
+  const queue = await getStudyQueue(rpc, { deckId: deck.id });
   expect(queue.counts).toEqual({ new: 1, learning: 0, review: 0 });
 });
 
@@ -86,7 +86,7 @@ test("counts follow the client's day", async ({ rpc }) => {
     cards: Array.from({ length: 25 }, () => ({ state: State.New })),
   });
   const getCounts = async (dayRange: { start: string; end: string }) =>
-    (await getQueue(rpc, { deckId: deck.id, dayRange })).counts;
+    (await getStudyQueue(rpc, { deckId: deck.id, dayRange })).counts;
 
   // 25 new cards, capped at the daily limit of 20
   const today = createRangeFromNow();
@@ -105,7 +105,7 @@ test("counts follow the client's day", async ({ rpc }) => {
   // In a day that starts after these reviews, the started card no longer
   // counts against the new card limit, and its review falls due before the
   // day ends
-  const tomorrow = await getQueue(rpc, {
+  const tomorrow = await getStudyQueue(rpc, {
     deckId: deck.id,
     dayRange: createRangeFromNow({ startHours: 1, endHours: 25 }),
   });
@@ -141,7 +141,7 @@ test("cards whose bookmark is deleted leave the queue", async ({ rpc }) => {
     await rpc.bookmarks.deleteBookmark({ id: bookmarkId });
   }
 
-  const queue = await getQueue(rpc, { deckId: deck.id });
+  const queue = await getStudyQueue(rpc, { deckId: deck.id });
   expect(queue.card!.id).toBe(cardIds[4]);
   expect(queue.counts).toEqual({ new: 0, learning: 0, review: 1 });
 });
@@ -169,7 +169,7 @@ test("reviews due today come shuffled, after overdue ones, in an order that hold
     state: State.Review,
     due: new Date(Date.now() - 30 * HOUR_MS).toISOString(),
   });
-  const getTodayQueue = () => getQueue(rpc, { deckId: deck.id, dayRange });
+  const getTodayQueue = () => getStudyQueue(rpc, { deckId: deck.id, dayRange });
 
   let queue = await getTodayQueue();
   expect(queue.counts).toEqual({ new: 0, learning: 0, review: 11 });

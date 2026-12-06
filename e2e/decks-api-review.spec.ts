@@ -5,7 +5,7 @@ import {
   addCards,
   createRangeFromNow,
   getIntervalDays,
-  getQueue,
+  getStudyQueue,
   getServerReviewLogs,
   addBookmarks,
   addReviewedCards,
@@ -35,7 +35,7 @@ test("the queue's intervals are what each rating applies", async ({ rpc }) => {
       deckId: deck.id,
       cards: [{ state: State.New }],
     });
-    const { card } = await getQueue(rpc, { deckId: deck.id, dayRange });
+    const { card } = await getStudyQueue(rpc, { deckId: deck.id, dayRange });
     await rpc.cards.rateCard({
       id: card!.id,
       rating,
@@ -159,7 +159,7 @@ for (const { name, history, state, rating } of UNDO_CASES) {
     });
     const before = await getState();
     expect(before.cards[0].state).toBe(state);
-    const queue = await getQueue(rpc, { deckId: deck.id, dayRange });
+    const queue = await getStudyQueue(rpc, { deckId: deck.id, dayRange });
 
     await rpc.cards.rateCard({
       id: cardId,
@@ -198,7 +198,7 @@ test("undo returns the undone card, not the queue's next one", async ({
     id: reviewCardId,
     dayRange,
   });
-  const queue = await getQueue(rpc, { deckId: deck.id, dayRange });
+  const queue = await getStudyQueue(rpc, { deckId: deck.id, dayRange });
 
   // New cards come before reviews
   expect(queue.card!.id).toBe(newCardId);
