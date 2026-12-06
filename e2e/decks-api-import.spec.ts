@@ -1,10 +1,11 @@
 import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import { MINUTE_MS } from "../src/utils/date.ts";
-import { getIntervalDays, importBookmarks } from "./decks-helper.ts";
 import {
-  rpcTest as test,
+  getIntervalDays,
   getServerReviewLogs,
+  importBookmarks,
+  rpcTest as test,
   setupDb,
   uid,
 } from "./helper.ts";

@@ -7,12 +7,10 @@ import {
   createTodayRange,
   getIntervalDays,
   getQueue,
+  getServerReviewLogs,
   importBookmarks,
   importCards,
-} from "./decks-helper.ts";
-import {
   rpcTest as test,
-  getServerReviewLogs,
   setupDb,
   uid,
 } from "./helper.ts";

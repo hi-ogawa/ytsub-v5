@@ -5,8 +5,10 @@ import {
   createDeckWithCards,
   createTodayRange,
   importBookmarks,
-} from "./decks-helper.ts";
-import { rpcTest as test, setupDb, uid } from "./helper.ts";
+  rpcTest as test,
+  setupDb,
+  uid,
+} from "./helper.ts";
 
 test.beforeAll(async () => {
   await setupDb();
