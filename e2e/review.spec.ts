@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 import {
-  createApiClient,
+  createRpcClient,
   expectReviewCounts,
   login,
   OTHER_YOUTUBE_ID,
@@ -18,16 +18,16 @@ test("review cards from two videos from the deck list", async ({
   page,
   player,
 }) => {
-  const api = createApiClient(page.request);
+  const rpc = createRpcClient(page.request);
   await login(page);
   // The review reads each card's bookmark from this device
   await pullVideo(page, SEED_YOUTUBE_ID);
   await pullVideo(page, OTHER_YOUTUBE_ID);
 
-  const videos = await api.videos.listVideos({});
+  const videos = await rpc.videos.listVideos({});
   async function getFirstBookmark(youtubeId: string) {
     const video = videos.items.find((item) => item.youtubeId === youtubeId)!;
-    const { items } = await api.bookmarks.listBookmarks({
+    const { items } = await rpc.bookmarks.listBookmarks({
       videoId: video.id,
       limit: 1,
     });
@@ -35,11 +35,11 @@ test("review cards from two videos from the deck list", async ({
   }
   const bookmark = await getFirstBookmark(SEED_YOUTUBE_ID);
   const otherBookmark = await getFirstBookmark(OTHER_YOUTUBE_ID);
-  const deck = await api.decks.createDeck({
+  const deck = await rpc.decks.createDeck({
     name: "Korean",
   });
   // New cards come in the order they were created
-  await api.cards.createCards({
+  await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds: [bookmark.id, otherBookmark.id],
   });
@@ -171,22 +171,22 @@ test("a deck that doesn't exist shows its error without retries", async ({
 test("the review's menu changes the text size the watch page uses", async ({
   page,
 }) => {
-  const api = createApiClient(page.request);
+  const rpc = createRpcClient(page.request);
   await login(page);
   await pullVideo(page, SEED_YOUTUBE_ID);
-  const videos = await api.videos.listVideos({});
+  const videos = await rpc.videos.listVideos({});
   const video = videos.items.find(
     (item) => item.youtubeId === SEED_YOUTUBE_ID,
   )!;
-  const { items } = await api.bookmarks.listBookmarks({
+  const { items } = await rpc.bookmarks.listBookmarks({
     videoId: video.id,
     limit: 1,
   });
   const bookmark = items[0];
-  const deck = await api.decks.createDeck({
+  const deck = await rpc.decks.createDeck({
     name: "Text size",
   });
-  await api.cards.createCards({
+  await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds: [bookmark.id],
   });

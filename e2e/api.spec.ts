@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 import {
-  apiTest as test,
+  rpcTest as test,
   DEFAULT_TRACK_FIELDS,
   setupDb,
   uid,
@@ -10,17 +10,17 @@ test.beforeAll(async () => {
   await setupDb();
 });
 
-test.beforeEach(async ({ api }) => {
-  await api.auth.register({
+test.beforeEach(async ({ rpc }) => {
+  await rpc.auth.register({
     username: `api-${uid()}`,
     password: "testpassword",
   });
 });
 
 test.describe("videos API", () => {
-  test("create, list, and get video", async ({ api }) => {
+  test("create, list, and get video", async ({ rpc }) => {
     const youtubeId = `test-${uid()}`;
-    const video = await api.videos.createVideo({
+    const video = await rpc.videos.createVideo({
       youtubeId,
       title: "Test Video",
       channelName: "Test Channel",
@@ -32,27 +32,27 @@ test.describe("videos API", () => {
     expect(video.id).toBeGreaterThan(0);
 
     // List videos
-    const list = await api.videos.listVideos({});
+    const list = await rpc.videos.listVideos({});
     expect(list.total).toBeGreaterThanOrEqual(1);
     expect(list.items.some((v) => v.youtubeId === youtubeId)).toBe(true);
 
     // Get video (no captions yet)
-    const got = await api.videos.getVideo({
+    const got = await rpc.videos.getVideo({
       id: video.id,
     });
     expect(got.title).toBe("Test Video");
     expect(got.captionCount).toBe(0);
   });
 
-  test("upsert video on youtube_id conflict", async ({ api }) => {
+  test("upsert video on youtube_id conflict", async ({ rpc }) => {
     const youtubeId = `upsert-${uid()}`;
-    await api.videos.createVideo({
+    await rpc.videos.createVideo({
       youtubeId,
       title: "Original",
       channelName: "Ch",
       ...DEFAULT_TRACK_FIELDS,
     });
-    const video = await api.videos.createVideo({
+    const video = await rpc.videos.createVideo({
       youtubeId,
       title: "Updated",
       channelName: "Ch",
@@ -61,25 +61,25 @@ test.describe("videos API", () => {
     expect(video.title).toBe("Updated");
   });
 
-  test("delete video cascades captions", async ({ api }) => {
+  test("delete video cascades captions", async ({ rpc }) => {
     const youtubeId = `delete-${uid()}`;
-    const video = await api.videos.createVideo({
+    const video = await rpc.videos.createVideo({
       youtubeId,
       title: "To Delete",
       ...DEFAULT_TRACK_FIELDS,
     });
 
-    await api.videos.createCaptions({
+    await rpc.videos.createCaptions({
       videoId: video.id,
       captions: [{ idx: 0, begin: 0, end: 1, text1: "테스트", text2: "test" }],
     });
 
-    await api.videos.deleteVideo({
+    await rpc.videos.deleteVideo({
       id: video.id,
     });
 
     await expect(
-      api.videos.getVideo({
+      rpc.videos.getVideo({
         id: video.id,
       }),
     ).rejects.toMatchObject({
@@ -88,15 +88,15 @@ test.describe("videos API", () => {
     });
   });
 
-  test("create captions for a video", async ({ api }) => {
+  test("create captions for a video", async ({ rpc }) => {
     const youtubeId = `caption-${uid()}`;
-    const video = await api.videos.createVideo({
+    const video = await rpc.videos.createVideo({
       youtubeId,
       title: "Caption Video",
       ...DEFAULT_TRACK_FIELDS,
     });
 
-    const result = await api.videos.createCaptions({
+    const result = await rpc.videos.createCaptions({
       videoId: video.id,
       captions: [
         { idx: 0, begin: 0, end: 2.5, text1: "안녕하세요", text2: "Hello" },
@@ -105,14 +105,14 @@ test.describe("videos API", () => {
     });
     expect(result.inserted).toBe(2);
 
-    const got = await api.videos.getVideo({
+    const got = await rpc.videos.getVideo({
       id: video.id,
     });
     expect(got.captionCount).toBe(2);
   });
 
-  test("update one caption row", async ({ api }) => {
-    const { videoId } = await api.videos.importVideo({
+  test("update one caption row", async ({ rpc }) => {
+    const { videoId } = await rpc.videos.importVideo({
       video: {
         youtubeId: `update-cap-${uid()}`,
         title: "V",
@@ -124,20 +124,20 @@ test.describe("videos API", () => {
       ],
     });
 
-    await api.videos.updateCaption({
+    await rpc.videos.updateCaption({
       videoId,
       idx: 1,
       text1: "감사합니다",
     });
 
-    const captions = await api.videos.listCaptions({ videoId });
+    const captions = await rpc.videos.listCaptions({ videoId });
     expect(captions.map((c) => [c.text1, c.text2])).toEqual([
       ["안녕하세요", "Hello"],
       ["감사합니다", "Thank you"],
     ]);
 
     await expect(
-      api.videos.updateCaption({
+      rpc.videos.updateCaption({
         videoId,
         idx: 2,
         text1: "없음",
@@ -148,10 +148,10 @@ test.describe("videos API", () => {
 
 test.describe("importVideo API", () => {
   test("imports video, captions, and bookmarks in one call", async ({
-    api,
+    rpc,
   }) => {
     const youtubeId = `import-${uid()}`;
-    const result = await api.videos.importVideo({
+    const result = await rpc.videos.importVideo({
       video: {
         youtubeId,
         title: "Import Test",
@@ -180,14 +180,14 @@ test.describe("importVideo API", () => {
     expect(result.bookmarks).toBe(1);
 
     // Verify video exists with captions
-    const video = await api.videos.getVideo({
+    const video = await rpc.videos.getVideo({
       id: result.videoId,
     });
     expect(video.title).toBe("Import Test");
     expect(video.captionCount).toBe(2);
 
     // Verify bookmark was created with resolved captionId
-    const bookmarks = await api.bookmarks.listBookmarks({
+    const bookmarks = await rpc.bookmarks.listBookmarks({
       videoId: result.videoId,
     });
     expect(bookmarks.total).toBe(1);
@@ -197,7 +197,7 @@ test.describe("importVideo API", () => {
   });
 
   test("imports large caption set (300+) without hitting SQL variable limit", async ({
-    api,
+    rpc,
   }) => {
     const youtubeId = `large-${uid()}`;
     const captionCount = 350;
@@ -208,20 +208,20 @@ test.describe("importVideo API", () => {
       text1: `자막${i}`,
       text2: `caption${i}`,
     }));
-    const result = await api.videos.importVideo({
+    const result = await rpc.videos.importVideo({
       video: { youtubeId, title: "Large Video", ...DEFAULT_TRACK_FIELDS },
       captions,
     });
     expect(result.captions).toBe(captionCount);
 
-    const video = await api.videos.getVideo({
+    const video = await rpc.videos.getVideo({
       id: result.videoId,
     });
     expect(video.captionCount).toBe(captionCount);
   });
 
   test("imports large bookmark set (50+) without hitting SQL variable limit", async ({
-    api,
+    rpc,
   }) => {
     const youtubeId = `large-bm-${uid()}`;
     const bookmarkCount = 50;
@@ -241,7 +241,7 @@ test.describe("importVideo API", () => {
       offset: 0,
       context: `자막${i}`,
     }));
-    const result = await api.videos.importVideo({
+    const result = await rpc.videos.importVideo({
       video: {
         youtubeId,
         title: "Large Bookmark Video",
@@ -253,17 +253,17 @@ test.describe("importVideo API", () => {
     expect(result.captions).toBe(bookmarkCount);
     expect(result.bookmarks).toBe(bookmarkCount);
 
-    const bookmarkList = await api.bookmarks.listBookmarks({
+    const bookmarkList = await rpc.bookmarks.listBookmarks({
       videoId: result.videoId,
       limit: 100,
     });
     expect(bookmarkList.total).toBe(bookmarkCount);
   });
 
-  test("re-import replaces captions and bookmarks", async ({ api }) => {
+  test("re-import replaces captions and bookmarks", async ({ rpc }) => {
     const youtubeId = `reimport-${uid()}`;
     // First import
-    const firstImport = await api.videos.importVideo({
+    const firstImport = await rpc.videos.importVideo({
       video: { youtubeId, title: "V1", ...DEFAULT_TRACK_FIELDS },
       captions: [
         { idx: 0, begin: 0, end: 1, text1: "원본", text2: "original" },
@@ -271,7 +271,7 @@ test.describe("importVideo API", () => {
     });
 
     // Re-import with different data
-    const secondImport = await api.videos.importVideo({
+    const secondImport = await rpc.videos.importVideo({
       video: { youtubeId, title: "V2", ...DEFAULT_TRACK_FIELDS },
       captions: [
         { idx: 0, begin: 0, end: 2, text1: "갱신", text2: "updated" },
@@ -284,20 +284,20 @@ test.describe("importVideo API", () => {
     expect(secondImport.captions).toBe(2);
 
     // Captions replaced, not accumulated
-    const video = await api.videos.getVideo({
+    const video = await rpc.videos.getVideo({
       id: secondImport.videoId,
     });
     expect(video.title).toBe("V2");
     expect(video.captionCount).toBe(2);
 
-    const captions = await api.videos.listCaptions({
+    const captions = await rpc.videos.listCaptions({
       videoId: secondImport.videoId,
     });
     expect(captions[0].text1).toBe("갱신");
   });
 
   test("re-import keeps unchanged caption rows and rewrites changed ones", async ({
-    api,
+    rpc,
   }) => {
     const youtubeId = `keep-captions-${uid()}`;
     const video = { youtubeId, title: "V", ...DEFAULT_TRACK_FIELDS };
@@ -306,9 +306,9 @@ test.describe("importVideo API", () => {
       { idx: 1, begin: 1.5, end: 3, text1: "감사합니다", text2: "Thank you" },
     ];
     const listCaptions = async (videoId: number) =>
-      api.videos.listCaptions({ videoId });
+      rpc.videos.listCaptions({ videoId });
     const listBookmarks = async (videoId: number) => {
-      const { items } = await api.bookmarks.listBookmarks({
+      const { items } = await rpc.bookmarks.listBookmarks({
         videoId,
       });
       return items
@@ -316,7 +316,7 @@ test.describe("importVideo API", () => {
         .sort((a, b) => a[0].localeCompare(b[0]));
     };
 
-    const { videoId } = await api.videos.importVideo({
+    const { videoId } = await rpc.videos.importVideo({
       video,
       captions,
       bookmarks: [{ id: crypto.randomUUID(), text: "안녕", captionIdx: 0 }],
@@ -324,7 +324,7 @@ test.describe("importVideo API", () => {
     const before = await listCaptions(videoId);
 
     // Bookmarks-only push
-    const bookmarksOnly = await api.videos.importVideo({
+    const bookmarksOnly = await rpc.videos.importVideo({
       video,
       captions,
       bookmarks: [
@@ -342,7 +342,7 @@ test.describe("importVideo API", () => {
     ]);
 
     // Changed captions
-    await api.videos.importVideo({
+    await rpc.videos.importVideo({
       video,
       captions: [captions[0], { ...captions[1], text1: "고맙습니다" }],
       bookmarks: [
@@ -362,7 +362,7 @@ test.describe("importVideo API", () => {
   });
 
   test("bookmark ids stay the same across push, pull, and push", async ({
-    api,
+    rpc,
   }) => {
     const youtubeId = `bookmark-ids-${uid()}`;
     const video = { youtubeId, title: "V", ...DEFAULT_TRACK_FIELDS };
@@ -372,7 +372,7 @@ test.describe("importVideo API", () => {
     ];
     const ids = [crypto.randomUUID(), crypto.randomUUID()];
     const pull = async () => {
-      const session = await api.videos.getFullSession({
+      const session = await rpc.videos.getFullSession({
         youtubeId,
       });
       return session!.bookmarks
@@ -384,7 +384,7 @@ test.describe("importVideo API", () => {
         .sort((a, b) => (a.id < b.id ? -1 : 1));
     };
 
-    await api.videos.importVideo({
+    await rpc.videos.importVideo({
       video,
       captions,
       bookmarks: [
@@ -395,7 +395,7 @@ test.describe("importVideo API", () => {
     const pulled = await pull();
     expect(pulled.map((b) => b.id)).toEqual([...ids].sort());
 
-    await api.videos.importVideo({
+    await rpc.videos.importVideo({
       video,
       captions,
       bookmarks: pulled,
@@ -403,7 +403,7 @@ test.describe("importVideo API", () => {
     expect(await pull()).toEqual(pulled);
   });
 
-  test("rejects bookmarks without ids", async ({ api }) => {
+  test("rejects bookmarks without ids", async ({ rpc }) => {
     const video = {
       youtubeId: `bookmark-no-id-${uid()}`,
       title: "V",
@@ -413,47 +413,47 @@ test.describe("importVideo API", () => {
       { idx: 0, begin: 0, end: 1, text1: "안녕하세요", text2: "Hello" },
     ];
     const id = crypto.randomUUID();
-    const { videoId } = await api.videos.importVideo({
+    const { videoId } = await rpc.videos.importVideo({
       video,
       captions,
       bookmarks: [{ id, text: "안녕", captionIdx: 0 }],
     });
 
     await expect(
-      api.videos.importVideo({
+      rpc.videos.importVideo({
         video,
         captions,
         // @ts-expect-error The server rejects a bookmark without an id
         bookmarks: [{ text: "안녕", captionIdx: 0 }],
       }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-    const { items } = await api.bookmarks.listBookmarks({
+    const { items } = await rpc.bookmarks.listBookmarks({
       videoId,
     });
     expect(items.map((b) => b.id)).toEqual([id]);
   });
 
   test("re-import with no bookmarks deletes stored bookmarks", async ({
-    api,
+    rpc,
   }) => {
     const youtubeId = `reimport-empty-${uid()}`;
     const video = { youtubeId, title: "V", ...DEFAULT_TRACK_FIELDS };
     const captions = [
       { idx: 0, begin: 0, end: 1, text1: "안녕하세요", text2: "Hello" },
     ];
-    const { videoId } = await api.videos.importVideo({
+    const { videoId } = await rpc.videos.importVideo({
       video,
       captions,
       bookmarks: [{ id: crypto.randomUUID(), text: "안녕", captionIdx: 0 }],
     });
 
-    await api.videos.importVideo({
+    await rpc.videos.importVideo({
       video,
       captions,
       bookmarks: [],
     });
 
-    const bookmarks = await api.bookmarks.listBookmarks({
+    const bookmarks = await rpc.bookmarks.listBookmarks({
       videoId,
     });
     expect(bookmarks.total).toBe(0);
@@ -461,15 +461,15 @@ test.describe("importVideo API", () => {
 });
 
 test.describe("bookmarks API", () => {
-  test("create, list, and update bookmarks", async ({ api }) => {
+  test("create, list, and update bookmarks", async ({ rpc }) => {
     const youtubeId = `bookmark-${uid()}`;
-    const video = await api.videos.createVideo({
+    const video = await rpc.videos.createVideo({
       youtubeId,
       title: "Bookmark Video",
       ...DEFAULT_TRACK_FIELDS,
     });
 
-    const created = await api.bookmarks.createBookmarks({
+    const created = await rpc.bookmarks.createBookmarks({
       bookmarks: [
         {
           videoId: video.id,
@@ -487,7 +487,7 @@ test.describe("bookmarks API", () => {
     });
     expect(created.inserted).toBe(2);
 
-    const list = await api.bookmarks.listBookmarks({
+    const list = await rpc.bookmarks.listBookmarks({
       videoId: video.id,
     });
     expect(list.total).toBe(2);
@@ -498,40 +498,40 @@ test.describe("bookmarks API", () => {
       );
     }
     const bookmarkId = list.items[0].id;
-    const updated = await api.bookmarks.updateBookmark({
+    const updated = await rpc.bookmarks.updateBookmark({
       id: bookmarkId,
       notes: "Common greeting",
     });
     expect(updated.notes).toBe("Common greeting");
   });
 
-  test("delete bookmark", async ({ api }) => {
+  test("delete bookmark", async ({ rpc }) => {
     const youtubeId = `del-bm-${uid()}`;
-    const video = await api.videos.createVideo({
+    const video = await rpc.videos.createVideo({
       youtubeId,
       title: "BM Del",
       ...DEFAULT_TRACK_FIELDS,
     });
-    await api.bookmarks.createBookmarks({
+    await rpc.bookmarks.createBookmarks({
       bookmarks: [{ videoId: video.id, text: "삭제", timestamp: 0 }],
     });
-    const list = await api.bookmarks.listBookmarks({
+    const list = await rpc.bookmarks.listBookmarks({
       videoId: video.id,
     });
-    await api.bookmarks.deleteBookmark({
+    await rpc.bookmarks.deleteBookmark({
       id: list.items[0].id,
     });
 
-    const after = await api.bookmarks.listBookmarks({
+    const after = await rpc.bookmarks.listBookmarks({
       videoId: video.id,
     });
     expect(after.total).toBe(0);
   });
 
   test("update bookmark text and offset within its caption", async ({
-    api,
+    rpc,
   }) => {
-    const { videoId } = await api.videos.importVideo({
+    const { videoId } = await rpc.videos.importVideo({
       video: {
         youtubeId: `bm-text-${uid()}`,
         title: "V",
@@ -563,19 +563,19 @@ test.describe("bookmarks API", () => {
         },
       ],
     });
-    await api.videos.updateCaption({
+    await rpc.videos.updateCaption({
       videoId,
       idx: 0,
       text1: "오늘 쌍꺼풀이",
       text2: "double eyelid today",
     });
-    const { items } = await api.bookmarks.listBookmarks({
+    const { items } = await rpc.bookmarks.listBookmarks({
       videoId,
     });
     const side0 = items.find((b) => b.side === 0)!;
     const side1 = items.find((b) => b.side === 1)!;
 
-    const updated = await api.bookmarks.updateBookmark({
+    const updated = await rpc.bookmarks.updateBookmark({
       id: side0.id,
       text: "쌍꺼풀",
       context: "오늘 쌍꺼풀이",
@@ -585,46 +585,46 @@ test.describe("bookmarks API", () => {
     expect(updated.context).toBe("오늘 쌍꺼풀이");
 
     // Side 1 is checked against text2
-    await api.bookmarks.updateBookmark({
+    await rpc.bookmarks.updateBookmark({
       id: side1.id,
       offset: 7,
     });
 
     await expect(
-      api.bookmarks.updateBookmark({
+      rpc.bookmarks.updateBookmark({
         id: side0.id,
         offset: 0,
       }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-    const after = await api.bookmarks.listBookmarks({
+    const after = await rpc.bookmarks.listBookmarks({
       videoId,
     });
     expect(after.items.find((b) => b.id === side0.id)!.offset).toBe(3);
   });
 
   test("reject text changes on a bookmark without a caption", async ({
-    api,
+    rpc,
   }) => {
-    const video = await api.videos.createVideo({
+    const video = await rpc.videos.createVideo({
       youtubeId: `bm-nocap-${uid()}`,
       title: "V",
       ...DEFAULT_TRACK_FIELDS,
     });
-    await api.bookmarks.createBookmarks({
+    await rpc.bookmarks.createBookmarks({
       bookmarks: [{ videoId: video.id, text: "단어" }],
     });
-    const { items } = await api.bookmarks.listBookmarks({
+    const { items } = await rpc.bookmarks.listBookmarks({
       videoId: video.id,
     });
 
     await expect(
-      api.bookmarks.updateBookmark({
+      rpc.bookmarks.updateBookmark({
         id: items[0].id,
         text: "단어들",
       }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
 
-    await api.bookmarks.updateBookmark({
+    await rpc.bookmarks.updateBookmark({
       id: items[0].id,
       notes: "still editable",
     });

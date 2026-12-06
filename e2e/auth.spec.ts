@@ -1,13 +1,13 @@
 import { expect } from "@playwright/test";
-import { apiTest as test, createApiClient, setupDb } from "./helper.ts";
+import { rpcTest as test, createRpcClient, setupDb } from "./helper.ts";
 
 test.beforeAll(async () => {
   await setupDb();
 });
 
 test.describe("auth endpoints", () => {
-  test("unauthenticated API calls return 401", async ({ api }) => {
-    await expect(api.videos.listVideos({})).rejects.toMatchObject({
+  test("unauthenticated API calls return 401", async ({ rpc }) => {
+    await expect(rpc.videos.listVideos({})).rejects.toMatchObject({
       code: "UNAUTHORIZED",
     });
   });
@@ -24,29 +24,29 @@ test.describe("auth endpoints", () => {
     expect(setCookie).toContain("HttpOnly");
   });
 
-  test("register duplicate username returns conflict", async ({ api }) => {
+  test("register duplicate username returns conflict", async ({ rpc }) => {
     // Register first
-    await api.auth.register({
+    await rpc.auth.register({
       username: "dupuser",
       password: "testpassword",
     });
     // Try again
     await expect(
-      api.auth.register({
+      rpc.auth.register({
         username: "dupuser",
         password: "testpassword",
       }),
     ).rejects.toMatchObject({ code: "CONFLICT" });
   });
 
-  test("login with wrong password returns 401", async ({ api }) => {
+  test("login with wrong password returns 401", async ({ rpc }) => {
     // Register first
-    await api.auth.register({
+    await rpc.auth.register({
       username: "wrongpw",
       password: "testpassword",
     });
     await expect(
-      api.auth.login({
+      rpc.auth.login({
         username: "wrongpw",
         password: "badpassword",
       }),
@@ -54,11 +54,11 @@ test.describe("auth endpoints", () => {
   });
 
   test("login with correct password sets session cookie", async ({
-    api,
+    rpc,
     request,
   }) => {
     // Register first
-    await api.auth.register({
+    await rpc.auth.register({
       username: "loginuser",
       password: "testpassword",
     });
@@ -71,41 +71,41 @@ test.describe("auth endpoints", () => {
     expect(setCookie).toContain("HttpOnly");
   });
 
-  test("authenticated API calls succeed with cookie", async ({ api }) => {
-    await api.auth.register({
+  test("authenticated API calls succeed with cookie", async ({ rpc }) => {
+    await rpc.auth.register({
       username: "autheduser",
       password: "testpassword",
     });
 
     // Now API calls should work (Playwright request context keeps cookies)
-    await api.videos.listVideos({});
+    await rpc.videos.listVideos({});
   });
 
-  test("auth check returns status", async ({ api }) => {
+  test("auth check returns status", async ({ rpc }) => {
     // Before login
-    const before = await api.auth.check();
+    const before = await rpc.auth.check();
     expect(before.authenticated).toBe(false);
 
     // Register
-    await api.auth.register({
+    await rpc.auth.register({
       username: "checkuser",
       password: "testpassword",
     });
 
     // After register
-    const after = await api.auth.check();
+    const after = await rpc.auth.check();
     expect(after.authenticated).toBe(true);
   });
 
-  test("login returns token in body", async ({ api }) => {
-    await api.auth.register({
+  test("login returns token in body", async ({ rpc }) => {
+    await rpc.auth.register({
       username: "tokenuser",
       password: "testpassword",
     });
     // Logout to clear cookie
-    await api.auth.logout();
+    await rpc.auth.logout();
 
-    const body = await api.auth.login({
+    const body = await rpc.auth.login({
       username: "tokenuser",
       password: "testpassword",
     });
@@ -113,40 +113,40 @@ test.describe("auth endpoints", () => {
     expect(typeof body.token).toBe("string");
   });
 
-  test("bearer token auth works for API calls", async ({ api, request }) => {
-    await api.auth.register({
+  test("bearer token auth works for API calls", async ({ rpc, request }) => {
+    await rpc.auth.register({
       username: "beareruser",
       password: "testpassword",
     });
-    const { token } = await api.auth.login({
+    const { token } = await rpc.auth.login({
       username: "beareruser",
       password: "testpassword",
     });
 
     // Logout to clear cookie — force bearer-only path
-    await api.auth.logout();
+    await rpc.auth.logout();
 
     // Use bearer token directly
-    await createApiClient(request, { token }).videos.listVideos({});
+    await createRpcClient(request, { token }).videos.listVideos({});
   });
 
-  test("bearer token auth check works", async ({ api, request }) => {
-    await api.auth.register({
+  test("bearer token auth check works", async ({ rpc, request }) => {
+    await rpc.auth.register({
       username: "bearercheck",
       password: "testpassword",
     });
-    const { token } = await api.auth.login({
+    const { token } = await rpc.auth.login({
       username: "bearercheck",
       password: "testpassword",
     });
-    await api.auth.logout();
+    await rpc.auth.logout();
 
-    const body = await createApiClient(request, { token }).auth.check({});
+    const body = await createRpcClient(request, { token }).auth.check({});
     expect(body.authenticated).toBe(true);
   });
 
-  test("logout clears session", async ({ api, request }) => {
-    await api.auth.register({
+  test("logout clears session", async ({ rpc, request }) => {
+    await rpc.auth.register({
       username: "logoutuser",
       password: "testpassword",
     });

@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import { getTodayRange } from "../src/lib/scheduling.ts";
 import {
-  createApiClient,
+  createRpcClient,
   expectReviewCounts,
   login,
   setServerCardState,
@@ -17,7 +17,7 @@ test.beforeAll(async () => {
 });
 
 test("create, edit, and delete a deck", async ({ page }) => {
-  const api = createApiClient(page.request);
+  const rpc = createRpcClient(page.request);
   await login(page);
   await page.goto("/decks");
   await expect(page.getByText("No decks yet")).toBeVisible();
@@ -32,12 +32,12 @@ test("create, edit, and delete a deck", async ({ page }) => {
 
   // Two new cards, so that a limit of one shows in the deck list's counts
   const deckId = new URL(page.url()).pathname.split("/").at(-1)!;
-  const videos = await api.videos.listVideos({});
-  const bookmarks = await api.bookmarks.listBookmarks({
+  const videos = await rpc.videos.listVideos({});
+  const bookmarks = await rpc.bookmarks.listBookmarks({
     videoId: videos.items[0].id,
     limit: 2,
   });
-  await api.cards.createCards({
+  await rpc.cards.createCards({
     deckId,
     bookmarkIds: bookmarks.items.map((item) => item.id),
   });
@@ -77,17 +77,17 @@ test("create, edit, and delete a deck", async ({ page }) => {
 });
 
 test("open a deck's stats", async ({ page }) => {
-  const api = createApiClient(page.request);
+  const rpc = createRpcClient(page.request);
   await login(page);
-  const deck = await api.decks.createDeck({
+  const deck = await rpc.decks.createDeck({
     name: "Korean",
   });
-  const videos = await api.videos.listVideos({});
-  const bookmarks = await api.bookmarks.listBookmarks({
+  const videos = await rpc.videos.listVideos({});
+  const bookmarks = await rpc.bookmarks.listBookmarks({
     videoId: videos.items[0].id,
     limit: 3,
   });
-  const cards = await api.cards.createCards({
+  const cards = await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds: bookmarks.items.map((item) => item.id),
   });
@@ -99,7 +99,7 @@ test("open a deck's stats", async ({ page }) => {
     { rating: Rating.Again, state: State.Review },
   ]) {
     await setServerCardState(cards.created[0].id, { state, due: OVERDUE });
-    await api.cards.rateCard({
+    await rpc.cards.rateCard({
       id: cards.created[0].id,
       rating,
       dayRange: getTodayRange(),

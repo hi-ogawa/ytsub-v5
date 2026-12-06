@@ -33,17 +33,17 @@ export const test = baseTest.extend<{
   ],
 });
 
-/** A typed client for the server's routes, from `createApiClient` */
-export type ApiClient = RouterClient<Router>;
+/** A typed client for the server's routes, from `createRpcClient` */
+export type RpcClient = RouterClient<Router>;
 
 /**
- * The `test` for specs that only call the server. Its `api` calls through the
+ * The `test` for specs that only call the server. Its `rpc` calls through the
  * `request` fixture, which doesn't share a page's login, so specs that open
- * pages use `createApiClient(page.request)` instead.
+ * pages use `createRpcClient(page.request)` instead.
  */
-export const apiTest = baseTest.extend<{ api: ApiClient }>({
-  api: async ({ request }, use) => {
-    await use(createApiClient(request));
+export const rpcTest = baseTest.extend<{ rpc: RpcClient }>({
+  rpc: async ({ request }, use) => {
+    await use(createRpcClient(request));
   },
 });
 
@@ -128,14 +128,14 @@ function findDbPath() {
 
 /**
  * Create a typed client for the server's routes, such as
- * `api.decks.createDeck({ name })`. The request context keeps the session
+ * `rpc.decks.createDeck({ name })`. The request context keeps the session
  * cookie from `auth.register` or `auth.login`, and `page.request` shares the
  * page's login. A failed call throws `ORPCError` with the route's error code.
  */
-export function createApiClient(
+export function createRpcClient(
   request: APIRequestContext,
   options: { token?: string } = {},
-): ApiClient {
+): RpcClient {
   const link = new RPCLink({
     // Only the path reaches `request.fetch`, which resolves it against the `baseURL`
     url: "http://localhost/api",
