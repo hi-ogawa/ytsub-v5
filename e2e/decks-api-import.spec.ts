@@ -31,7 +31,7 @@ test("import cards with their review history", async ({ rpc }) => {
   const start = createTimeHelper("2026-01-10T04:00:00+09:00");
   const result = await rpc.cards.importCards({
     deckId: deck.id,
-    dayStart: start.iso,
+    dayStart: start.add(),
     items: [
       { bookmarkId: first, reviews: [] },
       {
@@ -39,7 +39,7 @@ test("import cards with their review history", async ({ rpc }) => {
         // Out of order, replayed by time
         reviews: [
           { rating: Rating.Good, reviewedAt: start.add({ minutes: 11 }) },
-          { rating: Rating.Again, reviewedAt: start.iso },
+          { rating: Rating.Again, reviewedAt: start.add() },
           { rating: Rating.Again, reviewedAt: start.add({ days: 2 }) },
           { rating: Rating.Good, reviewedAt: start.add({ minutes: 1 }) },
         ],
@@ -47,7 +47,7 @@ test("import cards with their review history", async ({ rpc }) => {
       { bookmarkId: second, reviews: [] },
       {
         bookmarkId: existing,
-        reviews: [{ rating: Rating.Good, reviewedAt: start.iso }],
+        reviews: [{ rating: Rating.Good, reviewedAt: start.add() }],
       },
     ],
   });
@@ -88,7 +88,7 @@ test("import cards with their review history", async ({ rpc }) => {
   expect(await getServerReviewLogs(card.id)).toEqual([
     {
       rating: Rating.Again,
-      reviewed_at: start.iso,
+      reviewed_at: start.add(),
       state: State.New,
       // The import time
       due: expect.any(String),
@@ -133,7 +133,7 @@ test("import more cards and reviews than one statement's variables hold", async 
   const start = createTimeHelper("2026-01-10T04:00:00+09:00");
   const result = await rpc.cards.importCards({
     deckId: deck.id,
-    dayStart: start.iso,
+    dayStart: start.add(),
     items: bookmarkIds.map((bookmarkId) => ({
       bookmarkId,
       reviews: Array.from({ length: 10 }, (_, i) => ({

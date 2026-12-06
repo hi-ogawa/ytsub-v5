@@ -343,11 +343,10 @@ export function createDayRange({
   return { start: toTime(startHours), end: toTime(endHours) };
 }
 
-/** A time as an ISO string, and times after it */
+/** A time that gives itself, or a time after it, as an ISO string */
 export function createTimeHelper(iso: string) {
   const time = Date.parse(iso);
   return {
-    iso: new Date(time).toISOString(),
     add: ({
       days = 0,
       hours = 0,
@@ -356,7 +355,7 @@ export function createTimeHelper(iso: string) {
       days?: number;
       hours?: number;
       minutes?: number;
-    }) =>
+    } = {}) =>
       new Date(
         time + days * DAY_MS + hours * HOUR_MS + minutes * MINUTE_MS,
       ).toISOString(),
