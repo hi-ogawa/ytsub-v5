@@ -225,9 +225,7 @@ export async function addCards(
     async () => {
       const missingCount = cards.filter((card) => !card.bookmarkId).length;
       const madeUpIds =
-        missingCount > 0
-          ? (await addBookmarks(rpc, missingCount)).bookmarkIds
-          : [];
+        missingCount > 0 ? await addBookmarks(rpc, missingCount) : [];
       const bookmarkIds = cards.map(
         (card) => card.bookmarkId ?? madeUpIds.shift()!,
       );
@@ -274,7 +272,7 @@ export async function addCardsWithHistory(
   return await test.step(
     `Add ${cards.length} cards with history`,
     async () => {
-      const { bookmarkIds } = await addBookmarks(rpc, cards.length);
+      const bookmarkIds = await addBookmarks(rpc, cards.length);
       const { created } = await rpc.cards.importCards({
         deckId,
         dayStart,
@@ -289,8 +287,17 @@ export async function addCardsWithHistory(
   );
 }
 
+/** Add `count` bookmarks on a new video and return their ids */
+export async function addBookmarks(
+  rpc: TestRpcClient,
+  count: number,
+): Promise<string[]> {
+  const { bookmarkIds } = await addBookmarkedVideo(rpc, count);
+  return bookmarkIds;
+}
+
 /** Add a new video with `count` bookmarks */
-export async function addBookmarks(rpc: TestRpcClient, count: number) {
+export async function addBookmarkedVideo(rpc: TestRpcClient, count: number) {
   return await test.step(
     `Add ${count} bookmarks`,
     async () => {
