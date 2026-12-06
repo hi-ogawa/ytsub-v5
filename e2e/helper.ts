@@ -310,6 +310,18 @@ export function createStudyHelper(
         () => rpc.cards.rateCard({ id: cardId, rating, dayRange }),
         { box: true },
       ),
+    getCardSnapshot: (cardId: string) =>
+      test.step(
+        "Get the card and its review logs",
+        async () => {
+          const { items } = await rpc.cards.listCards({ deckId });
+          return {
+            card: items.find((card) => card.id === cardId),
+            logs: await getServerReviewLogs(cardId),
+          };
+        },
+        { box: true },
+      ),
     undo: (cardId: string) =>
       test.step(
         "Undo the last rating",

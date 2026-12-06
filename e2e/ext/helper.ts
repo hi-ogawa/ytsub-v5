@@ -214,3 +214,19 @@ export async function login(page: Page, options?: { username?: string }) {
     { box: true },
   );
 }
+
+/** Read and set the state of the watch page's video */
+export function createVideoHelper(page: Page) {
+  const video = page.locator("video");
+  return {
+    isPaused: () =>
+      video.evaluate((element: HTMLVideoElement) => element.paused),
+    getCurrentTime: () =>
+      video.evaluate((element: HTMLVideoElement) => element.currentTime),
+    setCurrentTime: (time: number) =>
+      video.evaluate(
+        (element: HTMLVideoElement, t) => (element.currentTime = t),
+        time,
+      ),
+  };
+}

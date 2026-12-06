@@ -6,6 +6,7 @@ import {
   openPanelWithTracks,
   selectTextInCaption,
   test,
+  createVideoHelper,
 } from "./helper";
 
 test("clicks inside the bookmark popover don't reach the caption row", async ({
@@ -16,9 +17,7 @@ test("clicks inside the bookmark popover don't reach the caption row", async ({
     .locator("[data-index='1'] [data-side='0'] [data-offset]")
     .selectText();
   await host.getByRole("button", { name: "Create bookmark" }).click();
-  const video = ytPage.locator("video");
-  const isPaused = () =>
-    video.evaluate((element: HTMLVideoElement) => element.paused);
+  const video = createVideoHelper(ytPage);
 
   const highlight = host
     .locator("[data-index='1']")
@@ -30,16 +29,16 @@ test("clicks inside the bookmark popover don't reach the caption row", async ({
   ).toBeVisible();
   await popover.getByText("unfilled").click();
   await expect(popover).toBeVisible();
-  expect(await isPaused()).toBe(true);
+  expect(await video.isPaused()).toBe(true);
 
   // A second click on the highlight closes the popover
   await highlight.click();
   await expect(popover).not.toBeVisible();
-  expect(await isPaused()).toBe(true);
+  expect(await video.isPaused()).toBe(true);
 
   // A click on the row itself seeks and plays
   await host.locator("[data-index='2']").click();
-  await expect.poll(isPaused).toBe(false);
+  await expect.poll(video.isPaused).toBe(false);
 });
 
 test("deletes a bookmark from its popover after confirming", async ({
@@ -73,11 +72,7 @@ test("repeat on a bookmark card repeats its row, shared with the Captions tab", 
   await createBookmarkAt(host, { index: 2, start: 4, end: 6 });
   await createBookmarkAt(host, { index: 2, start: 0, end: 2 });
   await createBookmarkAt(host, { index: 3, start: 0, end: 2 });
-  const video = ytPage.locator("video");
-  const isPaused = () =>
-    video.evaluate((element: HTMLVideoElement) => element.paused);
-  const getCurrentTime = () =>
-    video.evaluate((element: HTMLVideoElement) => element.currentTime);
+  const video = createVideoHelper(ytPage);
   const cards = host.locator("[data-bookmark-id]");
   const cardRepeats = cards.getByTitle("Repeat");
   const rowRepeat = (index: number) =>
@@ -88,8 +83,8 @@ test("repeat on a bookmark card repeats its row, shared with the Captions tab", 
   // Both cards from row 2 show the repeat, which starts at the row's begin
   await bookmarksTab.click();
   await cardRepeats.nth(0).click();
-  await expect.poll(isPaused).toBe(false);
-  expect(await getCurrentTime()).toBe(35.597);
+  await expect.poll(video.isPaused).toBe(false);
+  expect(await video.getCurrentTime()).toBe(35.597);
   await expect(cardRepeats.nth(0)).toHaveAttribute("aria-pressed", "true");
   await expect(cardRepeats.nth(1)).toHaveAttribute("aria-pressed", "true");
   await expect(cardRepeats.nth(2)).toHaveAttribute("aria-pressed", "false");
@@ -119,40 +114,34 @@ test("bookmark arrows keep the play state", async ({ context }) => {
   await host.getByRole("button", { name: "Create bookmark" }).click();
   await expect(prevButton).toBeEnabled();
   await expect(nextButton).toBeEnabled();
-  const video = ytPage.locator("video");
-  const isPaused = () =>
-    video.evaluate((element: HTMLVideoElement) => element.paused);
-  const getCurrentTime = () =>
-    video.evaluate((element: HTMLVideoElement) => element.currentTime);
+  const video = createVideoHelper(ytPage);
 
   // A paused video stays paused at the bookmark
-  expect(await isPaused()).toBe(true);
+  expect(await video.isPaused()).toBe(true);
   await host.getByRole("button", { name: "Next bookmark" }).click();
-  await expect.poll(getCurrentTime).toBeGreaterThan(0);
-  expect(await isPaused()).toBe(true);
+  await expect.poll(video.getCurrentTime).toBeGreaterThan(0);
+  expect(await video.isPaused()).toBe(true);
 
   // A playing video keeps playing
   await host.locator("[data-index='2']").click();
-  await expect.poll(isPaused).toBe(false);
+  await expect.poll(video.isPaused).toBe(false);
   await host.getByRole("button", { name: "Previous bookmark" }).click();
-  expect(await isPaused()).toBe(false);
+  expect(await video.isPaused()).toBe(false);
 });
 
 test("bookmark arrows wrap around at the ends", async ({ context }) => {
   const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
   await createBookmarkAt(host, { index: 1, start: 0, end: 3 });
   await createBookmarkAt(host, { index: 3, start: 0, end: 3 });
-  const video = ytPage.locator("video");
-  const getCurrentTime = () =>
-    video.evaluate((element: HTMLVideoElement) => element.currentTime);
+  const video = createVideoHelper(ytPage);
   async function clickAndGetTime(name: string) {
     return await test.step(
       `Click ${name}`,
       async () => {
-        const before = await getCurrentTime();
+        const before = await video.getCurrentTime();
         await host.getByRole("button", { name }).click();
-        await expect.poll(getCurrentTime).not.toBe(before);
-        return getCurrentTime();
+        await expect.poll(video.getCurrentTime).not.toBe(before);
+        return video.getCurrentTime();
       },
       { box: true },
     );
@@ -209,24 +198,22 @@ test("clicking a card from the current row toggles play, like a caption row", as
   await createBookmarkAt(host, { index: 2, start: 0, end: 2 });
   await createBookmarkAt(host, { index: 3, start: 0, end: 2 });
   await host.getByRole("tab", { name: /Bookmarks/ }).click();
-  const video = ytPage.locator("video");
-  const isPaused = () =>
-    video.evaluate((element: HTMLVideoElement) => element.paused);
+  const video = createVideoHelper(ytPage);
   const cards = host.locator("[data-bookmark-id]");
 
   await cards.nth(0).click();
-  await expect.poll(isPaused).toBe(false);
+  await expect.poll(video.isPaused).toBe(false);
 
   // Any card from the current row pauses and resumes
   await cards.nth(1).click();
-  await expect.poll(isPaused).toBe(true);
+  await expect.poll(video.isPaused).toBe(true);
   await cards.nth(0).click();
-  await expect.poll(isPaused).toBe(false);
+  await expect.poll(video.isPaused).toBe(false);
 
   // A card from another row seeks and keeps playing
   await cards.nth(2).click();
   await expect(cards.nth(2)).toHaveAttribute("aria-current", "true");
-  expect(await isPaused()).toBe(false);
+  expect(await video.isPaused()).toBe(false);
 });
 
 test("manual bookmark: cancel selection, create, highlight, and export", async ({

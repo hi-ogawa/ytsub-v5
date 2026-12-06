@@ -6,6 +6,7 @@ import {
   openPanelWithTracks,
   openYouTubeTab,
   test,
+  createVideoHelper,
 } from "./helper";
 
 test("FAB toggles the panel and keeps its state per video across reloads", async ({
@@ -40,53 +41,40 @@ test("clicking a row seeks to its start and plays, and clicking the current row 
   context,
 }) => {
   const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
-  const video = ytPage.locator("video");
-  const isPaused = () =>
-    video.evaluate((element: HTMLVideoElement) => element.paused);
-  const getCurrentTime = () =>
-    video.evaluate((element: HTMLVideoElement) => element.currentTime);
+  const video = createVideoHelper(ytPage);
 
   const row = host.locator("[data-index='2']");
   await row.click();
-  await expect.poll(isPaused).toBe(false);
-  expect(await getCurrentTime()).toBe(35.597);
+  await expect.poll(video.isPaused).toBe(false);
+  expect(await video.getCurrentTime()).toBe(35.597);
 
   await expect(row).toHaveAttribute("aria-current", "true");
   await row.click();
-  await expect.poll(isPaused).toBe(true);
+  await expect.poll(video.isPaused).toBe(true);
   await row.click();
-  await expect.poll(isPaused).toBe(false);
+  await expect.poll(video.isPaused).toBe(false);
 });
 
 test("repeat replays a row from its start until another row is clicked", async ({
   context,
 }) => {
   const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
-  const video = ytPage.locator("video");
-  const isPaused = () =>
-    video.evaluate((element: HTMLVideoElement) => element.paused);
-  const getCurrentTime = () =>
-    video.evaluate((element: HTMLVideoElement) => element.currentTime);
-  // The mock video has no source, so its time moves only when set by hand.
-  const setCurrentTime = (time: number) =>
-    video.evaluate(
-      (element: HTMLVideoElement, t) => (element.currentTime = t),
-      time,
-    );
+  const video = createVideoHelper(ytPage);
 
   // Row 2 spans 35.597–38.206
   const repeat = host.locator("[data-index='2']").getByTitle("Repeat");
   await repeat.click();
   await expect(repeat).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(isPaused).toBe(false);
-  expect(await getCurrentTime()).toBe(35.597);
+  await expect.poll(video.isPaused).toBe(false);
+  expect(await video.getCurrentTime()).toBe(35.597);
 
-  await setCurrentTime(38.206);
-  await expect.poll(getCurrentTime).toBe(35.597);
+  // The mock video has no source, so its time moves only when set by hand.
+  await video.setCurrentTime(38.206);
+  await expect.poll(video.getCurrentTime).toBe(35.597);
 
   await host.locator("[data-index='3']").click();
   await expect(repeat).toHaveAttribute("aria-pressed", "false");
-  expect(await getCurrentTime()).toBe(38.206);
+  expect(await video.getCurrentTime()).toBe(38.206);
 });
 
 test("track selection: default empty, select tracks, switch language", async ({

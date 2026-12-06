@@ -6,7 +6,6 @@ import {
   addCards,
   createDayRange,
   createStudyHelper,
-  getServerReviewLogs,
   rpcTest as test,
   setupDb,
   uid,
@@ -298,17 +297,13 @@ for (const { name, card, rating } of UNDO_CASES) {
     const {
       cardIds: [cardId],
     } = await addCards(rpc, { deckId: deck.id, cards: [card] });
-    const getState = async () => ({
-      cards: (await rpc.cards.listCards({ deckId: deck.id })).items,
-      logs: await getServerReviewLogs(cardId),
-    });
-    const before = await getState();
+    const before = await study.getCardSnapshot(cardId);
     const queue = await study.getQueue();
 
     await study.rate(cardId, rating);
     const undone = await study.undo(cardId);
 
-    expect(await getState()).toEqual(before);
+    expect(await study.getCardSnapshot(cardId)).toEqual(before);
     expect(undone).toEqual({
       ...queue,
       card: { ...queue.card, intervals: expect.any(Object) },
