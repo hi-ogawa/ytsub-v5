@@ -173,7 +173,7 @@ test("a card whose video isn't on this device pulls it from the review", async (
   const deck = await createDeckWithCard(page, items[0].id);
 
   await page.goto(`/decks/${deck.id}/review`);
-  const syncStatus = page.getByRole("banner").getByTestId("sync-status");
+  const syncStatus = page.getByTestId("sync-status");
   await expect(syncStatus).toHaveAttribute("data-sync-state", "pull");
   await expect(
     page.getByText("This card's bookmark isn't on this device yet."),
@@ -207,7 +207,7 @@ test("a card added on another device pulls this device's stale copy from the rev
   const deck = await createDeckWithCard(page, bookmark.id);
 
   await page.goto(`/decks/${deck.id}/review`);
-  const syncStatus = page.getByRole("banner").getByTestId("sync-status");
+  const syncStatus = page.getByTestId("sync-status");
   await expect(syncStatus).toHaveAttribute("data-sync-state", "pull");
   // The header's sync status pulls too, as it does for a card on screen
   await syncStatus.click();

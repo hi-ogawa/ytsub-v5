@@ -33,7 +33,7 @@ import {
   type ReviewSource,
 } from "../lib/scheduling.ts";
 import type { SyncStatus, UseSync } from "../lib/sync.ts";
-import { getLangCodeFromVssId } from "../lib/youtube.ts";
+import { getLangCodeFromVssId, getLangNameFromVssId } from "../lib/youtube.ts";
 import { formatDuration } from "../utils/duration.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
 import type { HeaderBackLink } from "./app-header.tsx";
@@ -72,8 +72,8 @@ const RATINGS: {
  * Reviews a deck's queue one card at a time. The front shows the word, and the
  * back plays the word's caption line on repeat with the rows around it and the
  * bookmark's fields. Cards come from the source, while captions and bookmarks
- * come from the local session, which the header's sync status pulls when the
- * server's copy is newer.
+ * come from the local session, which the sync status above the card pulls when
+ * the server's copy is newer.
  */
 export function ReviewPage({
   source,
@@ -142,38 +142,37 @@ export function ReviewPage({
   const queue = queueQuery.data;
   const card = queue?.card;
 
-  // The card's video has its own sync status, which only the session knows
-  function renderPageHeader(syncStatus?: React.ReactNode) {
-    return renderHeader({
-      backLink: { href: decksHref, title: "Review", label: "Back to decks" },
-      status: queue && (
-        <>
-          {undoableCardId && (
-            <button
-              className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
-              title="Undo"
-              disabled={!undo}
-              onClick={undo}
-            >
-              <Undo2 className="size-4" />
-            </button>
-          )}
-          {syncStatus}
-          <ReviewCountsView
-            counts={queue.counts}
-            current={card && mapToReviewGroup(card.state)}
-          />
-        </>
-      ),
-    });
-  }
-
   return (
     <div
       className="flex h-full flex-col"
       style={{ "--caption-text-size": `${textSize}px` } as React.CSSProperties}
     >
-      {card?.youtubeId ? (
+      {renderHeader({
+        backLink: { href: decksHref, title: "Review", label: "Back to decks" },
+        status: queue && (
+          <>
+            {undoableCardId && (
+              <button
+                className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
+                title="Undo"
+                disabled={!undo}
+                onClick={undo}
+              >
+                <Undo2 className="size-4" />
+              </button>
+            )}
+            <ReviewCountsView
+              counts={queue.counts}
+              current={card && mapToReviewGroup(card.state)}
+            />
+          </>
+        ),
+      })}
+      {queueQuery.error ? (
+        <ReviewMessage error>{String(queueQuery.error)}</ReviewMessage>
+      ) : !queue ? (
+        <ReviewMessage>Loading…</ReviewMessage>
+      ) : card?.youtubeId ? (
         <ReviewSession
           card={card}
           youtubeId={card.youtubeId}
@@ -181,7 +180,6 @@ export function ReviewPage({
           player={player}
           storage={storage}
           useSync={useSync}
-          renderHeader={renderPageHeader}
           showBack={showBack}
           onShowBack={() => setShowBack(true)}
           isPending={isPending}
@@ -189,23 +187,12 @@ export function ReviewPage({
           videoListHref={videoListHref}
           viewerHref={viewerHref}
         />
+      ) : card ? (
+        // TODO: the card stays first in the queue with nothing to rate, so it
+        // blocks the rest of the review until it's deleted or skipped.
+        <ReviewMessage>This card's bookmark has been deleted.</ReviewMessage>
       ) : (
-        <>
-          {renderPageHeader()}
-          {queueQuery.error ? (
-            <ReviewMessage error>{String(queueQuery.error)}</ReviewMessage>
-          ) : !queue ? (
-            <ReviewMessage>Loading…</ReviewMessage>
-          ) : card ? (
-            // TODO: the card stays first in the queue with nothing to rate, so
-            // it blocks the rest of the review until it's deleted or skipped.
-            <ReviewMessage>
-              This card's bookmark has been deleted.
-            </ReviewMessage>
-          ) : (
-            <ReviewFinished decksHref={decksHref} />
-          )}
-        </>
+        <ReviewFinished decksHref={decksHref} />
       )}
     </div>
   );
@@ -261,7 +248,6 @@ function ReviewSession({
   player,
   storage,
   useSync,
-  renderHeader,
   showBack,
   onShowBack,
   isPending,
@@ -275,7 +261,6 @@ function ReviewSession({
   player?: YouTubeEmbedPlayer;
   storage: CaptionStorage;
   useSync: UseSync;
-  renderHeader: (syncStatus: React.ReactNode) => React.ReactNode;
   showBack: boolean;
   onShowBack: () => void;
   isPending: boolean;
@@ -320,30 +305,46 @@ function ReviewSession({
   }, [runtime, player]);
 
   return (
-    <>
-      {renderHeader(
-        <SyncIndicator
-          sync={sync}
-          runtime={runtime}
-          bookmarksPageTarget={{ type: "link", href: videoListHref }}
-        />,
-      )}
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row lg:gap-2 lg:p-2">
-        {/* Off screen on the front, so the player stays loaded for the back */}
-        <div
-          className={
-            showBack
-              ? "flex-none lg:flex-1"
-              : "pointer-events-none fixed top-0 -left-[200vw] w-80"
-          }
-        >
-          <div className="relative pt-[56.2%]">
-            <div
-              className="absolute top-0 h-full w-full"
-              ref={playerElementRef}
-            />
-          </div>
+    <div className="flex min-h-0 flex-1 flex-col lg:flex-row lg:gap-2 lg:p-2">
+      {/* Off screen on the front, so the player stays loaded for the back */}
+      <div
+        className={
+          showBack
+            ? "flex-none lg:flex-1"
+            : "pointer-events-none fixed top-0 -left-[200vw] w-80"
+        }
+      >
+        <div className="relative pt-[56.2%]">
+          <div
+            className="absolute top-0 h-full w-full"
+            ref={playerElementRef}
+          />
         </div>
+      </div>
+      <div
+        className={`flex min-h-0 flex-1 flex-col ${showBack ? "lg:w-100 lg:flex-none lg:rounded lg:border" : ""}`}
+      >
+        <div
+          className={`flex flex-none items-center gap-1 border-b ${showBack ? "border-t lg:border-t-0" : ""}`}
+        >
+          <span className="flex-1 px-2 py-1 text-sm text-muted-foreground lg:py-1.5">
+            {session &&
+              `${getLangNameFromVssId(session.vssId1)} · ${getLangNameFromVssId(session.vssId2)}`}
+          </span>
+          <SyncIndicator
+            sync={sync}
+            runtime={runtime}
+            bookmarksPageTarget={{ type: "link", href: videoListHref }}
+          />
+        </div>
+        {sync.error && (
+          <div
+            className="border-b px-2 py-1 text-xs text-destructive"
+            data-testid="sync-error"
+          >
+            {sync.error}
+          </div>
+        )}
         {restoreQuery.error ? (
           <ReviewMessage error>{String(restoreQuery.error)}</ReviewMessage>
         ) : restoring ? (
@@ -368,7 +369,7 @@ function ReviewSession({
           />
         )}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -409,11 +410,6 @@ function ReviewMissingBookmark({
             >
               {sync.state === "syncing" ? "Downloading…" : "Download"}
             </button>
-            {sync.error && (
-              <p className="text-xs text-destructive" data-testid="sync-error">
-                {sync.error}
-              </p>
-            )}
           </div>
         </ReviewMessage>
       );
@@ -501,9 +497,7 @@ function ReviewCardView({
   );
 
   return (
-    <div
-      className={`flex min-h-0 flex-1 flex-col ${showBack ? "lg:w-100 lg:flex-none lg:rounded lg:border" : ""}`}
-    >
+    <>
       {showBack ? (
         <ReviewBack
           key={card.id}
@@ -541,7 +535,7 @@ function ReviewCardView({
           </button>
         )}
       </div>
-    </div>
+    </>
   );
 }
 
@@ -649,10 +643,7 @@ function ReviewCaptionRows({
   );
 
   return (
-    <div
-      ref={scrollRef}
-      className="min-h-0 flex-[1_1_0] overflow-y-auto border-t lg:border-t-0"
-    >
+    <div ref={scrollRef} className="min-h-0 flex-[1_1_0] overflow-y-auto">
       <div className="flex flex-col gap-1.5 p-1.5">
         {indices.map((index) => (
           <CaptionRow
