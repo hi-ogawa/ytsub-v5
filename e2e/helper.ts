@@ -255,7 +255,7 @@ export async function addCards(
 }
 
 /** Add `count` bookmarks on a new video and return their ids */
-async function addBookmarks(
+export async function addBookmarks(
   rpc: TestRpcClient,
   count: number,
 ): Promise<string[]> {

@@ -1,7 +1,9 @@
-import { expect } from "@playwright/test";
+import { expect, type Locator } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
-import { DAY_MS } from "../src/utils/date.ts";
+import { getTodayRange } from "../src/lib/scheduling.ts";
+import { DAY_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
+  addBookmarks,
   addCards,
   createRpcClient,
   expectStudyCounts,
@@ -69,20 +71,23 @@ test("create, edit, and delete a deck", async ({ page }) => {
   await expect(page.getByText("No decks yet")).toBeVisible();
 });
 
-test("open a deck's stats", async ({ page }) => {
+test("deck stats count cards by state and due day", async ({ page }) => {
   const rpc = createRpcClient(page.request);
   await login(page);
-  const deck = await rpc.decks.createDeck({ name: "Korean" });
+  const deck = await rpc.decks.createDeck({ name: "Card stats" });
+  // The browser shares this process's time zone, so this is the page's day,
+  // which ends `end` milliseconds from now
+  const end = Date.parse(getTodayRange().end) - Date.now();
   await addCards(rpc, {
     deckId: deck.id,
     cards: [
-      // Reviewed today while new and twice in review, and now overdue, so it
-      // counts as due today
-      {
-        ratings: [Rating.Easy, Rating.Good, Rating.Again],
-        state: State.Review,
-        due: -DAY_MS,
-      },
+      { state: State.Review, due: -40 * DAY_MS },
+      { state: State.Learning, due: MINUTE_MS },
+      { state: State.Relearning, due: end + MINUTE_MS },
+      { state: State.Review, due: end + DAY_MS - MINUTE_MS },
+      { state: State.Review, due: end + 29 * DAY_MS - MINUTE_MS },
+      { state: State.Review, due: end + 29 * DAY_MS + MINUTE_MS },
+      // New cards, though they were due at their creation
       { state: State.New },
       { state: State.New },
     ],
@@ -92,41 +97,104 @@ test("open a deck's stats", async ({ page }) => {
   await page.getByRole("link", { name: "Stats" }).click();
   await expect(page).toHaveURL(`/decks/${deck.id}/stats`);
   await expect(
-    page.getByText("3 cards: 2 new, 0 learning, 1 review"),
+    page.getByText("8 cards: 2 new, 2 learning, 4 review"),
   ).toBeVisible();
-
+  // The overdue card and the one in a minute are today, and the last card is
+  // past the 30 days
   const dueChart = page.getByRole("region", {
     name: "Due in the next 30 days",
   });
+  await expect
+    .poll(() => getBarTotals(dueChart))
+    .toEqual([2, 2, ...Array(27).fill(0), 1]);
   const dueSummary = dueChart.getByTestId("chart-summary");
   await expect(dueSummary).toHaveText(
-    "1 card today, then about 0 a day over the next week",
+    "2 cards today, then about 0 a day over the next week",
   );
   // Pointing at a bar shows its day above the chart
-  await expect(dueChart.getByRole("button")).toHaveCount(30);
-  await dueChart.getByRole("button", { name: "1 card today" }).hover();
-  await expect(dueSummary).toHaveText("1 card today");
   await dueChart.getByRole("button").nth(1).hover();
-  await expect(dueSummary).toHaveText(/^0 cards on \w+, \w+ \d+$/);
+  await expect(dueSummary).toHaveText(/^2 cards on \w+, \w+ \d+$/);
   await page.getByRole("heading", { name: "Stats" }).hover();
-  await expect(dueSummary).toContainText("1 card today");
-
-  const reviewChart = page.getByRole("region", { name: "Last 30 days" });
-  await expect(reviewChart.getByTestId("chart-summary")).toHaveText(
-    "About 0 reviews a day, on 1 of 30 days",
-  );
-  await reviewChart.getByRole("button", { name: "3 reviews today" }).hover();
-  await expect(reviewChart.getByTestId("chart-summary")).toHaveText(
-    "3 reviews today (2 review, 1 new, 0 learning)",
-  );
-  await expect(page.getByText("Retention 50%, target 90%")).toBeVisible();
-  await expect(page.getByText("Remembered in 1 of 2 reviews")).toBeVisible();
+  await expect(dueSummary).toContainText("2 cards today");
 
   const header = page.getByRole("banner");
   await expect(header.getByRole("link", { name: "Decks" })).toHaveAttribute(
     "href",
     "/decks",
   );
-  await header.getByRole("link", { name: "Korean" }).click();
+  await header.getByRole("link", { name: "Card stats" }).click();
   await expect(page).toHaveURL(`/decks/${deck.id}`);
 });
+
+test("deck stats count reviews by day and state, with retention", async ({
+  page,
+}) => {
+  const rpc = createRpcClient(page.request);
+  await login(page);
+  const deck = await rpc.decks.createDeck({ name: "Review stats" });
+  const dayStart = getTodayRange().start;
+  const start = Date.parse(dayStart);
+  // One card, whose state before each review follows from the ones before it
+  const reviews = [
+    // Before the 30 days
+    { rating: Rating.Easy, time: start - 29 * DAY_MS - MINUTE_MS },
+    { rating: Rating.Good, time: start - 29 * DAY_MS + MINUTE_MS },
+    { rating: Rating.Again, time: start - 10 * DAY_MS + MINUTE_MS },
+    // Relearning counts as learning
+    { rating: Rating.Good, time: start - 10 * DAY_MS + 11 * MINUTE_MS },
+    { rating: Rating.Hard, time: start - MINUTE_MS },
+    { rating: Rating.Good, time: start + MINUTE_MS },
+  ];
+  const [bookmarkId] = await addBookmarks(rpc, 1);
+  await rpc.cards.importCards({
+    deckId: deck.id,
+    dayStart,
+    items: [
+      {
+        bookmarkId,
+        reviews: reviews.map(({ rating, time }) => ({
+          rating,
+          reviewedAt: new Date(time).toISOString(),
+        })),
+      },
+    ],
+  });
+  // A new card started today
+  await addCards(rpc, {
+    deckId: deck.id,
+    cards: [{ ratings: [Rating.Again], state: State.Learning, due: MINUTE_MS }],
+  });
+
+  await page.goto(`/decks/${deck.id}/stats`);
+  const reviewChart = page.getByRole("region", { name: "Last 30 days" });
+  await expect
+    .poll(() => getBarTotals(reviewChart))
+    .toEqual([1, ...Array(18).fill(0), 2, ...Array(8).fill(0), 1, 2]);
+  const bars = reviewChart.getByRole("button");
+  await expect(bars.nth(0)).toHaveAccessibleName(
+    /\(1 review, 0 new, 0 learning\)$/,
+  );
+  await expect(bars.nth(19)).toHaveAccessibleName(
+    /\(1 review, 0 new, 1 learning\)$/,
+  );
+  await expect(bars.nth(28)).toHaveAccessibleName(
+    /\(1 review, 0 new, 0 learning\)$/,
+  );
+  await expect(bars.nth(29)).toHaveAccessibleName(
+    "2 reviews today (1 review, 1 new, 0 learning)",
+  );
+  await expect(reviewChart.getByTestId("chart-summary")).toHaveText(
+    "About 0 reviews a day, on 4 of 30 days",
+  );
+  // Only Again on a card in review counts as forgotten
+  await expect(page.getByText("Retention 75%, target 90%")).toBeVisible();
+  await expect(page.getByText("Remembered in 3 of 4 reviews")).toBeVisible();
+});
+
+/** The count each bar of a stats chart shows, in order */
+async function getBarTotals(chart: Locator) {
+  const names = await chart
+    .getByRole("button")
+    .evaluateAll((bars) => bars.map((bar) => bar.getAttribute("aria-label")!));
+  return names.map((name) => Number.parseInt(name));
+}
