@@ -43,7 +43,6 @@ import { TextSizeStepper } from "./settings-menu.tsx";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu.tsx";
 import { useKeyboardShortcuts } from "./use-keyboard-shortcuts.ts";
@@ -362,7 +361,6 @@ function ReviewSession({
           onShowBack={onShowBack}
           isPending={isPending}
           onRate={onRate}
-          videoListHref={videoListHref}
           viewerHref={viewerHref}
         />
       )}
@@ -380,7 +378,6 @@ function ReviewCardView({
   onShowBack,
   isPending,
   onRate,
-  videoListHref,
   viewerHref,
 }: {
   card: ReviewCard;
@@ -391,7 +388,6 @@ function ReviewCardView({
   onShowBack: () => void;
   isPending: boolean;
   onRate: (rating: Grade) => void;
-  videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
   // Mobile browsers play with sound only from a tap, so the reveal plays the
@@ -428,7 +424,7 @@ function ReviewCardView({
             {getLangNameFromVssId(session.vssId1)} ·{" "}
             {getLangNameFromVssId(session.vssId2)}
           </span>
-          <ReviewMenu videoListHref={videoListHref} />
+          <ReviewMenu />
         </div>
       )}
       {showBack ? (
@@ -476,7 +472,7 @@ function ReviewCardView({
  * The watch page's menu without the items for a video, which a review doesn't
  * edit. Text size is the watch page's setting, so both pages share it.
  */
-function ReviewMenu({ videoListHref }: { videoListHref: string }) {
+function ReviewMenu() {
   const [textSize, setTextSize] = captionPanelPreferences.useValue("textSize");
 
   return (
@@ -489,13 +485,6 @@ function ReviewMenu({ videoListHref }: { videoListHref: string }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <TextSizeStepper textSize={textSize} onSetTextSize={setTextSize} />
-        <div className="my-1 h-px bg-border" />
-        <DropdownMenuItem asChild>
-          <Link to={videoListHref}>
-            <ExternalLink className="mr-2 size-4" />
-            Open video list
-          </Link>
-        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
