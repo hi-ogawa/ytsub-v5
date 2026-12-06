@@ -8,7 +8,6 @@ import {
   getQueue,
   getServerReviewLogs,
   addBookmarks,
-  importCards,
   rpcTest as test,
   setupDb,
   uid,
@@ -149,11 +148,9 @@ for (const { name, history, state, rating } of UNDO_CASES) {
   test(`undo restores ${name}`, async ({ rpc }) => {
     const dayRange = createRangeFromNow();
     const deck = await rpc.decks.createDeck({ name: "Undo" });
-    const [cardId] = await importCards(rpc, {
-      deckId: deck.id,
-      dayStart: dayRange.start,
-      histories: [history],
-    });
+    const {
+      cardIds: [cardId],
+    } = await addCards(rpc, { deckId: deck.id, cards: [{ history }] });
     const getState = async () => ({
       cards: (await rpc.cards.listCards({ deckId: deck.id })).items,
       logs: await getServerReviewLogs(cardId),
@@ -185,10 +182,11 @@ test("undo returns the undone card, not the queue's next one", async ({
 }) => {
   const dayRange = createRangeFromNow();
   const deck = await rpc.decks.createDeck({ name: "Undo" });
-  const [reviewCardId, newCardId] = await importCards(rpc, {
+  const {
+    cardIds: [reviewCardId, newCardId],
+  } = await addCards(rpc, {
     deckId: deck.id,
-    dayStart: dayRange.start,
-    histories: [[Rating.Good, Rating.Good], []],
+    cards: [{ history: [Rating.Good, Rating.Good] }, { state: State.New }],
   });
 
   await rpc.cards.rateCard({
@@ -211,11 +209,9 @@ test("undo returns the undone card, not the queue's next one", async ({
 test("undo of a card without reviews isn't found", async ({ rpc }) => {
   const dayRange = createRangeFromNow();
   const deck = await rpc.decks.createDeck({ name: "Undo" });
-  const [cardId] = await importCards(rpc, {
-    deckId: deck.id,
-    dayStart: dayRange.start,
-    histories: [[]],
-  });
+  const {
+    cardIds: [cardId],
+  } = await addCards(rpc, { deckId: deck.id, cards: [{ state: State.New }] });
   await expect(
     rpc.cards.undoRating({ id: cardId, dayRange }),
   ).rejects.toMatchObject({ code: "NOT_FOUND" });

@@ -5,9 +5,7 @@ import {
   addCards,
   createRangeFromNow,
   getQueue,
-  importCards,
   rpcTest as test,
-  setServerCardState,
   setupDb,
   uid,
 } from "./helper.ts";
@@ -151,25 +149,22 @@ test("reviews due today come shuffled, after overdue ones, in an order that hold
 }) => {
   const dayRange = createRangeFromNow();
   const deck = await rpc.decks.createDeck({ name: "Shuffle" });
-  const cardIds = await importCards(rpc, {
-    deckId: deck.id,
-    dayStart: dayRange.start,
-    histories: Array.from({ length: 11 }, () => [Rating.Good, Rating.Good]),
-  });
   // Today's cards are due a minute apart in the order they were learned, and
   // the last card learned is due yesterday
+  const history = [Rating.Good, Rating.Good];
+  const { cardIds } = await addCards(rpc, {
+    deckId: deck.id,
+    cards: [
+      ...Array.from({ length: 10 }, (_, i) => ({
+        history,
+        state: State.Review,
+        due: -(10 - i) * MINUTE_MS,
+      })),
+      { history, state: State.Review, due: -30 * HOUR_MS },
+    ],
+  });
   const today = cardIds.slice(0, -1);
   const overdue = cardIds[today.length];
-  for (const [i, cardId] of today.entries()) {
-    await setServerCardState(cardId, {
-      state: State.Review,
-      due: new Date(Date.now() - (today.length - i) * MINUTE_MS).toISOString(),
-    });
-  }
-  await setServerCardState(overdue, {
-    state: State.Review,
-    due: new Date(Date.now() - 30 * HOUR_MS).toISOString(),
-  });
   const getTodayQueue = () => getQueue(rpc, { deckId: deck.id, dayRange });
 
   let queue = await getTodayQueue();
