@@ -225,7 +225,9 @@ export async function addCards(
     async () => {
       const missingCount = cards.filter((card) => !card.bookmarkId).length;
       const madeUpIds =
-        missingCount > 0 ? await addBookmarks(rpc, missingCount) : [];
+        missingCount > 0
+          ? (await addBookmarks(rpc, missingCount)).bookmarkIds
+          : [];
       const bookmarkIds = cards.map(
         (card) => card.bookmarkId ?? madeUpIds.shift()!,
       );
@@ -272,7 +274,7 @@ export async function addCardsWithHistory(
   return await test.step(
     `Add ${cards.length} cards with history`,
     async () => {
-      const bookmarkIds = await addBookmarks(rpc, cards.length);
+      const { bookmarkIds } = await addBookmarks(rpc, cards.length);
       const { created } = await rpc.cards.importCards({
         deckId,
         dayStart,
@@ -287,35 +289,35 @@ export async function addCardsWithHistory(
   );
 }
 
-/** Add `count` bookmarks on a new video and return their ids */
-export async function addBookmarks(
-  rpc: TestRpcClient,
-  count: number,
-): Promise<string[]> {
+/** Add a new video with `count` bookmarks */
+export async function addBookmarks(rpc: TestRpcClient, count: number) {
   return await test.step(
     `Add ${count} bookmarks`,
     async () => {
-      const ids = Array.from({ length: count }, () => crypto.randomUUID());
-      await rpc.videos.importVideo({
+      const youtubeId = `cards-${uid()}`;
+      const bookmarkIds = Array.from({ length: count }, () =>
+        crypto.randomUUID(),
+      );
+      const { videoId } = await rpc.videos.importVideo({
         video: {
-          youtubeId: `cards-${uid()}`,
+          youtubeId,
           title: "V",
           ...DEFAULT_TRACK_FIELDS,
         },
-        captions: ids.map((_, i) => ({
+        captions: bookmarkIds.map((_, i) => ({
           idx: i,
           begin: i,
           end: i + 1,
           text1: `단어${i}`,
           text2: `word${i}`,
         })),
-        bookmarks: ids.map((id, i) => ({
+        bookmarks: bookmarkIds.map((id, i) => ({
           id,
           text: `단어${i}`,
           captionIdx: i,
         })),
       });
-      return ids;
+      return { videoId, youtubeId, bookmarkIds };
     },
     { box: true },
   );
