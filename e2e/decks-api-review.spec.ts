@@ -34,7 +34,7 @@ test("the queue's intervals are what each rating applies", async ({ rpc }) => {
     const deck = await rpc.decks.createDeck({ name: `Rating ${rating}` });
     await addCards(rpc, {
       deckId: deck.id,
-      cards: [{}],
+      cards: [{ state: State.New }],
     });
     const { card } = await getQueue(rpc, { deckId: deck.id, dayRange });
     await rpc.cards.rateCard({
@@ -92,7 +92,7 @@ test("Again keeps a card learning after the deck's steps get shorter", async ({
     cardIds: [cardId],
   } = await addCards(rpc, {
     deckId: deck.id,
-    cards: [{}],
+    cards: [{ state: State.New }],
   });
   // Again then Good leaves the card on the second of the default two steps
   for (const rating of [Rating.Again, Rating.Good]) {

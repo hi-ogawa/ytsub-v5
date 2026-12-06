@@ -1,4 +1,5 @@
 import { expect } from "@playwright/test";
+import { State } from "ts-fsrs";
 import {
   addCards,
   createRpcClient,
@@ -38,7 +39,10 @@ test("review cards from two videos from the deck list", async ({
   const deck = await rpc.decks.createDeck({ name: "Korean" });
   await addCards(rpc, {
     deckId: deck.id,
-    cards: [{ bookmarkId: bookmark.id }, { bookmarkId: otherBookmark.id }],
+    cards: [
+      { bookmarkId: bookmark.id, state: State.New },
+      { bookmarkId: otherBookmark.id, state: State.New },
+    ],
   });
 
   await page.getByTestId("header-menu").click();
@@ -178,7 +182,7 @@ test("the review's menu changes the text size the watch page uses", async ({
   const deck = await rpc.decks.createDeck({ name: "Text size" });
   await addCards(rpc, {
     deckId: deck.id,
-    cards: [{ bookmarkId: bookmark.id }],
+    cards: [{ bookmarkId: bookmark.id, state: State.New }],
   });
 
   await page.goto(`/decks/${deck.id}/study`);

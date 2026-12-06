@@ -30,7 +30,10 @@ test("create, edit, and delete a deck", async ({ page }) => {
 
   // Two new cards, so that a limit of one shows in the deck list's counts
   const deckId = new URL(page.url()).pathname.split("/").at(-1)!;
-  await addCards(rpc, { deckId, cards: [{}, {}] });
+  await addCards(rpc, {
+    deckId,
+    cards: [{ state: State.New }, { state: State.New }],
+  });
 
   await page.getByRole("button", { name: "Edit deck" }).click();
   await page.getByLabel("Name").fill("Songs");
@@ -80,8 +83,8 @@ test("open a deck's stats", async ({ page }) => {
         state: State.Review,
         due: -DAY_MS,
       },
-      {},
-      {},
+      { state: State.New },
+      { state: State.New },
     ],
   });
 

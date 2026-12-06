@@ -243,10 +243,10 @@ export async function importBookmarks(
 /**
  * A card to create, on `bookmarkId` or else a made-up bookmark. Its `ratings`
  * are made now, in order, and then it's put in `state`, due `due` milliseconds
- * from now.
+ * from now unless it's new.
  */
 type CardSetup = { bookmarkId?: string; ratings?: Grade[] } & (
-  | { state?: typeof State.New }
+  | { state: typeof State.New }
   | { state: Exclude<State, typeof State.New>; due: number }
 );
 

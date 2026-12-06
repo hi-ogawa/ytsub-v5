@@ -34,7 +34,7 @@ test("a card rated Again comes back within the learn-ahead limit", async ({
     cardIds: [cardId],
   } = await addCards(rpc, {
     deckId: deck.id,
-    cards: [{}],
+    cards: [{ state: State.New }],
   });
 
   const queue = await getQueue(rpc, { deckId: deck.id, dayRange });
@@ -70,7 +70,7 @@ test("the new card limit applies to the queue", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Limit" });
   await addCards(rpc, {
     deckId: deck.id,
-    cards: [{}, {}],
+    cards: [{ state: State.New }, { state: State.New }],
   });
   await rpc.decks.updateDeck({
     id: deck.id,
@@ -84,7 +84,7 @@ test("counts follow the client's day", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Day" });
   const { cardIds } = await addCards(rpc, {
     deckId: deck.id,
-    cards: Array.from({ length: 25 }, () => ({})),
+    cards: Array.from({ length: 25 }, () => ({ state: State.New })),
   });
   const getCounts = async (dayRange: { start: string; end: string }) =>
     (await getQueue(rpc, { deckId: deck.id, dayRange })).counts;
@@ -132,7 +132,7 @@ test("cards whose bookmark is deleted leave the queue", async ({ rpc }) => {
       { state: State.Learning, due: -HOUR_MS },
       { state: State.Relearning, due: -HOUR_MS },
       { state: State.Review, due: -HOUR_MS },
-      {},
+      { state: State.New },
       { state: State.Review, due: -MINUTE_MS },
     ],
   });

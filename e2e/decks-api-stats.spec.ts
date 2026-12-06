@@ -36,8 +36,8 @@ test("card stats count cards by state and due day", async ({ rpc }) => {
       { state: State.Review, due: end + 29 * DAY_MS - MINUTE_MS },
       { state: State.Review, due: end + 29 * DAY_MS + MINUTE_MS },
       // New cards, though they were due at their creation
-      {},
-      {},
+      { state: State.New },
+      { state: State.New },
     ],
   });
 
