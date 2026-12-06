@@ -29,7 +29,7 @@ import {
 } from "../lib/extension-bookmarks.ts";
 import {
   mapToReviewGroup,
-  type ReviewCard,
+  type StudyCard,
   type RatingIntervals,
   type ReviewSource,
 } from "../lib/scheduling.ts";
@@ -118,8 +118,8 @@ export function ReviewPage({
   const [undoableCardId, setUndoableCardId] = useState<string>();
   const [showBack, setShowBack] = useState(false);
   const { ref: playerElementRef, player } = useYouTubePlayer();
-  const reviewMutation = useMutation({
-    ...queries.reviewCard.mutationOptions(),
+  const rateMutation = useMutation({
+    ...queries.rateCard.mutationOptions(),
     onMutate: () => player?.pauseVideo(),
     onSuccess: (next, { id }) => {
       queryClient.setQueryData(queueQueryKey, next);
@@ -128,7 +128,7 @@ export function ReviewPage({
     },
   });
   const undoMutation = useMutation({
-    ...queries.undoReview.mutationOptions(),
+    ...queries.undoRating.mutationOptions(),
     onMutate: () => player?.pauseVideo(),
     onSuccess: (next) => {
       queryClient.setQueryData(queueQueryKey, next);
@@ -136,7 +136,7 @@ export function ReviewPage({
       setShowBack(false);
     },
   });
-  const isPending = reviewMutation.isPending || undoMutation.isPending;
+  const isPending = rateMutation.isPending || undoMutation.isPending;
   const undo =
     undoableCardId && !isPending
       ? () => undoMutation.mutate({ id: undoableCardId })
@@ -186,7 +186,7 @@ export function ReviewPage({
           showBack={showBack}
           onShowBack={() => setShowBack(true)}
           isPending={isPending}
-          onRate={(rating) => reviewMutation.mutate({ id: card.id, rating })}
+          onRate={(rating) => rateMutation.mutate({ id: card.id, rating })}
           videoListHref={videoListHref}
           videoHref={videoHref}
           viewerHref={viewerHref}
@@ -254,7 +254,7 @@ function ReviewSession({
   videoHref,
   viewerHref,
 }: {
-  card: ReviewCard;
+  card: StudyCard;
   playerElementRef: RefCallback<HTMLDivElement>;
   player?: YouTubeEmbedPlayer;
   storage: CaptionStorage;
@@ -346,7 +346,7 @@ function ReviewSession({
           </span>
         </ReviewMessage>
       ) : (
-        <ReviewCardView
+        <StudyCardView
           card={card}
           runtime={runtime}
           session={session}
@@ -363,7 +363,7 @@ function ReviewSession({
 }
 
 /** The front or back of a card whose bookmark is on this device */
-function ReviewCardView({
+function StudyCardView({
   card,
   runtime,
   session,
@@ -374,7 +374,7 @@ function ReviewCardView({
   onRate,
   viewerHref,
 }: {
-  card: ReviewCard;
+  card: StudyCard;
   runtime: CaptionPanelRuntime;
   session: CaptionSession;
   bookmark: ExtensionBookmark;

@@ -230,7 +230,7 @@ export const cardsRouter = authed.router({
       return row;
     }),
 
-  reviewCard: authed
+  rateCard: authed
     .input(
       z.object({
         id: z.string(),
@@ -265,7 +265,7 @@ export const cardsRouter = authed.router({
       return getQueue({ deck, dayRange: input.dayRange, now });
     }),
 
-  undoReview: authed
+  undoRating: authed
     .input(z.object({ id: z.string(), dayRange: DAY_RANGE_SCHEMA }))
     .handler(async ({ input, context }): Promise<ReviewQueueState> => {
       const { card, deck } = await getOwnedCard({
