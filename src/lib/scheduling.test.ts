@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { getDayRange } from "./scheduling.ts";
+import { getDayRange, TIMESTAMP_SCHEMA } from "./scheduling.ts";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -31,4 +31,10 @@ test("a day across a daylight-saving change is 23 hours", () => {
     start: "2026-03-07T09:00:00.000Z",
     end: "2026-03-08T08:00:00.000Z",
   });
+});
+
+test("a timestamp with a UTC offset is the same instant as its UTC form", () => {
+  expect(TIMESTAMP_SCHEMA.parse("2026-01-10T08:50:00+09:00")).toEqual(
+    new Date("2026-01-09T23:50:00.000Z"),
+  );
 });
