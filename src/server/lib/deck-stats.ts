@@ -22,34 +22,9 @@ export async function getCardStats({
   deckId: string;
   dayRange: DayRange;
 }): Promise<CardStats> {
-  const dueEnd = add24HourDays(dayRange.end, STATS_DAYS - 1);
-  // Days from the current one, where overdue cards count as today
-  const daySql = sql<number>`max(0, ${getDaysSinceSql({
-    column: cardsTable.due,
-    start: add24HourDays(dayRange.end, -1),
-  })})`;
   const [stateRows, dueRows] = await db.batch([
-    db
-      .select({ state: cardsTable.state, count: count() })
-      .from(cardsTable)
-      .where(eq(cardsTable.deckId, deckId))
-      .groupBy(cardsTable.state),
-    db
-      .select({ day: daySql, count: count() })
-      .from(cardsTable)
-      .where(
-        and(
-          eq(cardsTable.deckId, deckId),
-          // A new card's due date only sets its order
-          inArray(cardsTable.state, [
-            State.Learning,
-            State.Review,
-            State.Relearning,
-          ]),
-          lt(cardsTable.due, dueEnd.toISOString()),
-        ),
-      )
-      .groupBy(daySql),
+    selectStateCounts({ deckId }),
+    selectDueCounts({ deckId, dayRange }),
   ]);
 
   const counts: ReviewCounts = { new: 0, learning: 0, review: 0 };
@@ -61,6 +36,47 @@ export async function getCardStats({
     due[row.day] = row.count;
   }
   return { counts, due };
+}
+
+/** The deck's cards counted by state */
+function selectStateCounts({ deckId }: { deckId: string }) {
+  return db
+    .select({ state: cardsTable.state, count: count() })
+    .from(cardsTable)
+    .where(eq(cardsTable.deckId, deckId))
+    .groupBy(cardsTable.state);
+}
+
+/** The deck's scheduled cards counted by due day, from the current day for `STATS_DAYS` days */
+function selectDueCounts({
+  deckId,
+  dayRange,
+}: {
+  deckId: string;
+  dayRange: DayRange;
+}) {
+  const dueEnd = add24HourDays(dayRange.end, STATS_DAYS - 1);
+  // Days from the current one, where overdue cards count as today
+  const daySql = sql<number>`max(0, ${getDaysSinceSql({
+    column: cardsTable.due,
+    start: add24HourDays(dayRange.end, -1),
+  })})`;
+  return db
+    .select({ day: daySql, count: count() })
+    .from(cardsTable)
+    .where(
+      and(
+        eq(cardsTable.deckId, deckId),
+        // A new card's due date only sets its order
+        inArray(cardsTable.state, [
+          State.Learning,
+          State.Review,
+          State.Relearning,
+        ]),
+        lt(cardsTable.due, dueEnd.toISOString()),
+      ),
+    )
+    .groupBy(daySql);
 }
 
 /** Count the deck's reviews up to the end of `dayRange` by day and card state, with their retention */
