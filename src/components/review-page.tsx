@@ -489,8 +489,8 @@ function RatingBar({
 
 /**
  * The caption rows above and the bookmark below share the space under the
- * player. The bookmark takes up to 30% of it, or less when shorter, and its
- * button grows it to its full height, which shrinks the rows.
+ * player. The bookmark fits its content up to a cap, and its button grows it to
+ * its full height, which shrinks the rows.
  */
 function ReviewBack({
   runtime,
