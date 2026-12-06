@@ -85,7 +85,7 @@ interface Queue {
  * are global, so a deleted bookmark's id can come back as another user's
  * bookmark, and only the user's own videos join.
  */
-export function selectCards({ userId }: { userId: number }) {
+export function selectCardsSql({ userId }: { userId: number }) {
   return db
     .select(CARD_COLUMNS)
     .from(cardsTable)
@@ -119,7 +119,7 @@ export async function getQueue({
   const reviewLeft = Math.max(0, deck.reviewsPerDay - reviewed.review);
   const learnAheadEnd = new Date(now.getTime() + LEARN_AHEAD_MS).toISOString();
 
-  const learningWhere = and(
+  const learningWhereSql = and(
     eq(cardsTable.deckId, deck.id),
     inArray(cardsTable.state, [State.Learning, State.Relearning]),
     lt(cardsTable.due, learnAheadEnd),
@@ -127,30 +127,30 @@ export async function getQueue({
   // Learning and relearning are queried one state at a time, because SQLite
   // reads the index in due order only within one state. A single IN query
   // would join and sort every learning card due soon to return one.
-  const learningStateWhere = (state: State) =>
+  const learningStateWhereSql = (state: State) =>
     and(
       eq(cardsTable.deckId, deck.id),
       eq(cardsTable.state, state),
       lt(cardsTable.due, learnAheadEnd),
     );
-  const reviewWhere = and(
+  const reviewWhereSql = and(
     eq(cardsTable.deckId, deck.id),
     eq(cardsTable.state, State.Review),
     lt(cardsTable.due, dayRange.end.toISOString()),
   );
-  const newWhere = and(
+  const newWhereSql = and(
     eq(cardsTable.deckId, deck.id),
     eq(cardsTable.state, State.New),
   );
   // The new and review counts stop at today's limits, so they read at most that many rows
-  const countUpTo = (where: typeof newWhere, limit: number) =>
+  const countUpToSql = (whereSql: typeof newWhereSql, limit: number) =>
     db
       .select({ count: count() })
       .from(
         db
           .select({ id: cardsTable.id })
           .from(cardsTable)
-          .where(where)
+          .where(whereSql)
           .limit(limit)
           .as("limited"),
       );
@@ -163,24 +163,24 @@ export async function getQueue({
     [reviewCard],
     [newCard],
   ] = await db.batch([
-    db.select({ count: count() }).from(cardsTable).where(learningWhere),
-    countUpTo(reviewWhere, reviewLeft),
-    countUpTo(newWhere, newLeft),
-    selectCards({ userId: deck.userId })
-      .where(learningStateWhere(State.Learning))
+    db.select({ count: count() }).from(cardsTable).where(learningWhereSql),
+    countUpToSql(reviewWhereSql, reviewLeft),
+    countUpToSql(newWhereSql, newLeft),
+    selectCardsSql({ userId: deck.userId })
+      .where(learningStateWhereSql(State.Learning))
       .orderBy(asc(cardsTable.due))
       .limit(1),
-    selectCards({ userId: deck.userId })
-      .where(learningStateWhere(State.Relearning))
+    selectCardsSql({ userId: deck.userId })
+      .where(learningStateWhereSql(State.Relearning))
       .orderBy(asc(cardsTable.due))
       .limit(1),
-    selectCards({ userId: deck.userId })
-      .where(reviewWhere)
+    selectCardsSql({ userId: deck.userId })
+      .where(reviewWhereSql)
       .orderBy(asc(cardsTable.due))
       .limit(1),
     // New cards keep the order they were created in
-    selectCards({ userId: deck.userId })
-      .where(newWhere)
+    selectCardsSql({ userId: deck.userId })
+      .where(newWhereSql)
       .orderBy(asc(cardsTable.due), sql`${cardsTable}.rowid`)
       .limit(1),
   ]);
@@ -244,10 +244,13 @@ async function countReviews({
   dayRange: DayRange;
 }): Promise<{ new: number; review: number }> {
   // Filtered counts rather than GROUP BY, whose sort reads each row again
-  const countState = (state: State) =>
+  const countStateSql = (state: State) =>
     sql<number>`count(*) filter (where ${reviewLogsTable.state} = ${state})`;
   const [reviewed] = await db
-    .select({ new: countState(State.New), review: countState(State.Review) })
+    .select({
+      new: countStateSql(State.New),
+      review: countStateSql(State.Review),
+    })
     .from(reviewLogsTable)
     .where(
       and(

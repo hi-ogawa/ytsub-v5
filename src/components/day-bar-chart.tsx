@@ -6,6 +6,8 @@ interface Segment {
   label: string;
   /** The bar's background color */
   className: string;
+  /** One per day, all segments the same length */
+  values: number[];
 }
 
 /**
@@ -18,7 +20,7 @@ export function DayBarChart({
   today,
   firstOffset,
   segments,
-  days,
+  unit,
   summary,
   note,
 }: {
@@ -28,22 +30,37 @@ export function DayBarChart({
   firstOffset: number;
   /** Bottom to top */
   segments: Segment[];
-  /** Each day's value per segment */
-  days: number[][];
+  /** What a bar counts, in the singular and the plural */
+  unit: { one: string; other: string };
   summary: React.ReactNode;
   note?: string;
 }) {
   const [selectedIndex, setSelectedIndex] = useState<number>();
-  const bars = days.map((values, i) => ({
-    offset: firstOffset + i,
-    date: addCalendarDays(today, firstOffset + i),
-    values,
-    total: sum(values),
-  }));
+  const bars = segments[0].values.map((_, i) => {
+    const values = segments.map((segment) => segment.values[i]);
+    return {
+      offset: firstOffset + i,
+      date: addCalendarDays(today, firstOffset + i),
+      values,
+      total: sum(values),
+    };
+  });
   const ticks = getTicks(Math.max(...bars.map((bar) => bar.total)));
   const top = ticks.at(-1)!;
   const selected =
     selectedIndex === undefined ? undefined : bars[selectedIndex];
+
+  function formatBar(bar: (typeof bars)[number]) {
+    const day =
+      bar.offset === 0
+        ? "today"
+        : `on ${bar.date.toLocaleDateString("en", {
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+          })}`;
+    return `${bar.total === 1 ? unit.one : unit.other} ${day}${formatBreakdown(bar.values)}`;
+  }
 
   function formatBreakdown(values: number[]) {
     return segments.length === 1
@@ -60,10 +77,8 @@ export function DayBarChart({
       >
         {selected ? (
           <>
-            <b className="text-foreground">
-              {formatDay(selected)}: {selected.total}
-            </b>
-            {formatBreakdown(selected.values)}
+            <b className="text-foreground">{selected.total}</b>{" "}
+            {formatBar(selected)}
           </>
         ) : (
           summary
@@ -109,7 +124,7 @@ export function DayBarChart({
                 <button
                   key={bar.offset}
                   type="button"
-                  aria-label={`${formatDay(bar)}: ${bar.total}${formatBreakdown(bar.values)}`}
+                  aria-label={`${bar.total} ${formatBar(bar)}`}
                   className={`flex min-w-0 flex-1 flex-col-reverse items-center px-px sm:px-1 ${i === selectedIndex ? "bg-muted" : ""}`}
                   onMouseEnter={() => setSelectedIndex(i)}
                   onFocus={() => setSelectedIndex(i)}
@@ -146,11 +161,7 @@ export function DayBarChart({
           </div>
         </div>
       </div>
-      {note && (
-        <p className="mt-2 max-w-[68ch] text-xs text-muted-foreground">
-          {note}
-        </p>
-      )}
+      {note && <p className="mt-2 text-xs text-muted-foreground">{note}</p>}
     </section>
   );
 }
@@ -174,7 +185,7 @@ function BarStack({
     return (
       <span
         key={segment.label}
-        className={`w-full max-w-6 flex-none ${segment.className} ${isLast ? "rounded-t-xs sm:rounded-t" : ""}`}
+        className={`w-full max-w-6 flex-none ${segment.className}`}
         style={{
           // At least a visible line for a small value on a tall axis
           height: `max(2px, ${(segment.value / top) * 100}% - ${gap}px)`,
@@ -195,14 +206,4 @@ function getTicks(highest: number) {
   // An empty chart still has an axis
   const stepCount = Math.max(1, Math.ceil(highest / step));
   return Array.from({ length: stepCount + 1 }, (_, i) => i * step);
-}
-
-function formatDay({ offset, date }: { offset: number; date: Date }) {
-  return offset === 0
-    ? "Today"
-    : date.toLocaleDateString("en", {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-      });
 }
