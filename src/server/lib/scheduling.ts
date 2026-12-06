@@ -26,40 +26,46 @@ import type {
   ReviewCounts,
 } from "../../lib/scheduling.ts";
 import { db } from "./db.ts";
-import { bookmarks, cards, decks, reviewLogs, videos } from "./schema.ts";
+import {
+  bookmarksTable,
+  cardsTable,
+  decksTable,
+  reviewLogsTable,
+  videosTable,
+} from "./schema.ts";
 
-type DeckRow = typeof decks.$inferSelect;
-type CardRow = typeof cards.$inferSelect;
+type DeckRow = typeof decksTable.$inferSelect;
+type CardRow = typeof cardsTable.$inferSelect;
 /** The card's scheduler state, which a review rewrites */
 type CardSchedule = Omit<
   CardRow,
   "id" | "deckId" | "bookmarkId" | "createdAt" | "updatedAt"
 >;
 type ScheduledCard = Pick<CardRow, "id"> & CardSchedule;
-type ReviewLogRow = typeof reviewLogs.$inferSelect;
-type ReviewLogInsert = typeof reviewLogs.$inferInsert;
+type ReviewLogRow = typeof reviewLogsTable.$inferSelect;
+type ReviewLogInsert = typeof reviewLogsTable.$inferInsert;
 
 /** Anki's default, which brings a card rated Again back in the same session */
 const LEARN_AHEAD_MS = 20 * 60_000;
 
 const CARD_COLUMNS = {
-  id: cards.id,
-  deckId: cards.deckId,
-  bookmarkId: cards.bookmarkId,
+  id: cardsTable.id,
+  deckId: cardsTable.deckId,
+  bookmarkId: cardsTable.bookmarkId,
   // SelectResultFields doesn't see the left join, so the video's columns name
   // their null here. The alias keeps videos.id from overwriting cards.id, since
   // Drizzle maps D1 batch results by column name.
-  videoId: sql<number | null>`${videos.id}`.as("video_id"),
-  youtubeId: sql<string | null>`${videos.youtubeId}`.as("youtube_id"),
-  state: cards.state,
-  due: cards.due,
-  stability: cards.stability,
-  difficulty: cards.difficulty,
-  scheduledDays: cards.scheduledDays,
-  learningStep: cards.learningStep,
-  reps: cards.reps,
-  lapses: cards.lapses,
-  lastReview: cards.lastReview,
+  videoId: sql<number | null>`${videosTable.id}`.as("video_id"),
+  youtubeId: sql<string | null>`${videosTable.youtubeId}`.as("youtube_id"),
+  state: cardsTable.state,
+  due: cardsTable.due,
+  stability: cardsTable.stability,
+  difficulty: cardsTable.difficulty,
+  scheduledDays: cardsTable.scheduledDays,
+  learningStep: cardsTable.learningStep,
+  reps: cardsTable.reps,
+  lapses: cardsTable.lapses,
+  lastReview: cardsTable.lastReview,
 };
 
 /** A card and the video its bookmark is on, which is null when the bookmark is gone */
@@ -82,11 +88,14 @@ interface Queue {
 export function selectCards({ userId }: { userId: number }) {
   return db
     .select(CARD_COLUMNS)
-    .from(cards)
-    .leftJoin(bookmarks, eq(cards.bookmarkId, bookmarks.id))
+    .from(cardsTable)
+    .leftJoin(bookmarksTable, eq(cardsTable.bookmarkId, bookmarksTable.id))
     .leftJoin(
-      videos,
-      and(eq(bookmarks.videoId, videos.id), eq(videos.userId, userId)),
+      videosTable,
+      and(
+        eq(bookmarksTable.videoId, videosTable.id),
+        eq(videosTable.userId, userId),
+      ),
     );
 }
 
@@ -111,33 +120,36 @@ export async function getQueue({
   const learnAheadEnd = new Date(now.getTime() + LEARN_AHEAD_MS).toISOString();
 
   const learningWhere = and(
-    eq(cards.deckId, deck.id),
-    inArray(cards.state, [State.Learning, State.Relearning]),
-    lt(cards.due, learnAheadEnd),
+    eq(cardsTable.deckId, deck.id),
+    inArray(cardsTable.state, [State.Learning, State.Relearning]),
+    lt(cardsTable.due, learnAheadEnd),
   );
   // Learning and relearning are queried one state at a time, because SQLite
   // reads the index in due order only within one state. A single IN query
   // would join and sort every learning card due soon to return one.
   const learningStateWhere = (state: State) =>
     and(
-      eq(cards.deckId, deck.id),
-      eq(cards.state, state),
-      lt(cards.due, learnAheadEnd),
+      eq(cardsTable.deckId, deck.id),
+      eq(cardsTable.state, state),
+      lt(cardsTable.due, learnAheadEnd),
     );
   const reviewWhere = and(
-    eq(cards.deckId, deck.id),
-    eq(cards.state, State.Review),
-    lt(cards.due, dayRange.end.toISOString()),
+    eq(cardsTable.deckId, deck.id),
+    eq(cardsTable.state, State.Review),
+    lt(cardsTable.due, dayRange.end.toISOString()),
   );
-  const newWhere = and(eq(cards.deckId, deck.id), eq(cards.state, State.New));
+  const newWhere = and(
+    eq(cardsTable.deckId, deck.id),
+    eq(cardsTable.state, State.New),
+  );
   // The new and review counts stop at today's limits, so they read at most that many rows
   const countUpTo = (where: typeof newWhere, limit: number) =>
     db
       .select({ count: count() })
       .from(
         db
-          .select({ id: cards.id })
-          .from(cards)
+          .select({ id: cardsTable.id })
+          .from(cardsTable)
           .where(where)
           .limit(limit)
           .as("limited"),
@@ -151,25 +163,25 @@ export async function getQueue({
     [reviewCard],
     [newCard],
   ] = await db.batch([
-    db.select({ count: count() }).from(cards).where(learningWhere),
+    db.select({ count: count() }).from(cardsTable).where(learningWhere),
     countUpTo(reviewWhere, reviewLeft),
     countUpTo(newWhere, newLeft),
     selectCards({ userId: deck.userId })
       .where(learningStateWhere(State.Learning))
-      .orderBy(asc(cards.due))
+      .orderBy(asc(cardsTable.due))
       .limit(1),
     selectCards({ userId: deck.userId })
       .where(learningStateWhere(State.Relearning))
-      .orderBy(asc(cards.due))
+      .orderBy(asc(cardsTable.due))
       .limit(1),
     selectCards({ userId: deck.userId })
       .where(reviewWhere)
-      .orderBy(asc(cards.due))
+      .orderBy(asc(cardsTable.due))
       .limit(1),
     // New cards keep the order they were created in
     selectCards({ userId: deck.userId })
       .where(newWhere)
-      .orderBy(asc(cards.due), sql`${cards}.rowid`)
+      .orderBy(asc(cardsTable.due), sql`${cardsTable}.rowid`)
       .limit(1),
   ]);
   const counts: ReviewCounts = {
@@ -233,15 +245,15 @@ async function countReviews({
 }): Promise<{ new: number; review: number }> {
   // Filtered counts rather than GROUP BY, whose sort reads each row again
   const countState = (state: State) =>
-    sql<number>`count(*) filter (where ${reviewLogs.state} = ${state})`;
+    sql<number>`count(*) filter (where ${reviewLogsTable.state} = ${state})`;
   const [reviewed] = await db
     .select({ new: countState(State.New), review: countState(State.Review) })
-    .from(reviewLogs)
+    .from(reviewLogsTable)
     .where(
       and(
-        eq(reviewLogs.deckId, deckId),
-        gte(reviewLogs.reviewedAt, dayRange.start.toISOString()),
-        lt(reviewLogs.reviewedAt, dayRange.end.toISOString()),
+        eq(reviewLogsTable.deckId, deckId),
+        gte(reviewLogsTable.reviewedAt, dayRange.start.toISOString()),
+        lt(reviewLogsTable.reviewedAt, dayRange.end.toISOString()),
       ),
     );
   return reviewed;

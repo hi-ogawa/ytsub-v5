@@ -28,20 +28,20 @@ const utcDatetime = customType<{ data: string; driverData: string }>({
   },
 });
 
-export const users = sqliteTable("users", {
+export const usersTable = sqliteTable("users", {
   id: int().primaryKey({ autoIncrement: true }),
   username: text().notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   createdAt: utcDatetime("created_at").notNull().default(DATETIME_NOW),
 });
 
-export const videos = sqliteTable(
+export const videosTable = sqliteTable(
   "videos",
   {
     id: int().primaryKey({ autoIncrement: true }),
     userId: int("user_id")
       .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+      .references(() => usersTable.id, { onDelete: "cascade" }),
     youtubeId: text("youtube_id").notNull(),
     title: text().notNull(),
     channelName: text("channel_name").notNull().default(""),
@@ -62,13 +62,13 @@ export const videos = sqliteTable(
   ],
 );
 
-export const captions = sqliteTable(
+export const captionsTable = sqliteTable(
   "captions",
   {
     id: int().primaryKey({ autoIncrement: true }),
     videoId: int("video_id")
       .notNull()
-      .references(() => videos.id, { onDelete: "cascade" }),
+      .references(() => videosTable.id, { onDelete: "cascade" }),
     idx: int().notNull(),
     begin: real().notNull(),
     end: real().notNull(),
@@ -81,7 +81,7 @@ export const captions = sqliteTable(
   ],
 );
 
-export const bookmarks = sqliteTable(
+export const bookmarksTable = sqliteTable(
   "bookmarks",
   {
     // Set by the client that creates the bookmark, so it stays the same across
@@ -89,8 +89,8 @@ export const bookmarks = sqliteTable(
     id: text().primaryKey(),
     videoId: int("video_id")
       .notNull()
-      .references(() => videos.id, { onDelete: "cascade" }),
-    captionId: int("caption_id").references(() => captions.id, {
+      .references(() => videosTable.id, { onDelete: "cascade" }),
+    captionId: int("caption_id").references(() => captionsTable.id, {
       onDelete: "set null",
     }),
     text: text().notNull(),
@@ -109,13 +109,13 @@ export const bookmarks = sqliteTable(
   ],
 );
 
-export const decks = sqliteTable(
+export const decksTable = sqliteTable(
   "decks",
   {
     id: text().primaryKey(),
     userId: int("user_id")
       .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+      .references(() => usersTable.id, { onDelete: "cascade" }),
     name: text().notNull(),
     newPerDay: int("new_per_day").notNull().default(20),
     reviewsPerDay: int("reviews_per_day").notNull().default(200),
@@ -134,13 +134,13 @@ export const decks = sqliteTable(
   (t) => [index("idx_decks_user").on(t.userId)],
 );
 
-export const cards = sqliteTable(
+export const cardsTable = sqliteTable(
   "cards",
   {
     id: text().primaryKey(),
     deckId: text("deck_id")
       .notNull()
-      .references(() => decks.id, { onDelete: "cascade" }),
+      .references(() => decksTable.id, { onDelete: "cascade" }),
     // No foreign key, so a push that re-inserts the bookmark keeps the card.
     bookmarkId: text("bookmark_id").notNull(),
     state: int().notNull().$type<State>().default(0),
@@ -161,16 +161,16 @@ export const cards = sqliteTable(
   ],
 );
 
-export const reviewLogs = sqliteTable(
+export const reviewLogsTable = sqliteTable(
   "review_logs",
   {
     id: text().primaryKey(),
     cardId: text("card_id")
       .notNull()
-      .references(() => cards.id, { onDelete: "cascade" }),
+      .references(() => cardsTable.id, { onDelete: "cascade" }),
     deckId: text("deck_id")
       .notNull()
-      .references(() => decks.id, { onDelete: "cascade" }),
+      .references(() => decksTable.id, { onDelete: "cascade" }),
     rating: int().notNull(),
     reviewedAt: text("reviewed_at").notNull(),
     // The card before the review, as ts-fsrs's review log holds it
