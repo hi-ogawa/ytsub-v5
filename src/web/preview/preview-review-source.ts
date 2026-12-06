@@ -14,6 +14,7 @@ import {
   STATS_DAYS,
   type StatsSource,
 } from "../../lib/scheduling.ts";
+import { DAY_MS, MINUTE_MS } from "../../utils/date.ts";
 
 const DEFAULT_STATS: DeckStats = {
   cards: {
@@ -255,9 +256,6 @@ function getNextCard(
     }
   }
 }
-
-const MINUTE_MS = 60_000;
-const DAY_MS = 24 * 60 * MINUTE_MS;
 
 /** Typical intervals for the steps `getNextCard` follows */
 function getIntervals(card: FixtureCard): RatingIntervals {

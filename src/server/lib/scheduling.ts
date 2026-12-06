@@ -26,7 +26,7 @@ import type {
   RatingIntervals,
   ReviewCounts,
 } from "../../lib/scheduling.ts";
-import { count24HourDays } from "../../utils/date.ts";
+import { count24HourDays, MINUTE_MS } from "../../utils/date.ts";
 import { hashString } from "../../utils/math.ts";
 import { db } from "./db.ts";
 import {
@@ -49,7 +49,7 @@ type ReviewLogRow = typeof reviewLogsTable.$inferSelect;
 type ReviewLogInsert = typeof reviewLogsTable.$inferInsert;
 
 /** Anki's default, which brings a card rated Again back in the same session */
-const LEARN_AHEAD_MS = 20 * 60_000;
+const LEARN_AHEAD_MS = 20 * MINUTE_MS;
 
 const CARD_COLUMNS = {
   id: cardsTable.id,
