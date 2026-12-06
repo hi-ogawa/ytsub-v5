@@ -3,7 +3,7 @@ import { type Grade, Rating, State } from "ts-fsrs";
 import { HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
   addCards,
-  createRangeFromNow,
+  createDayRange,
   getStudyQueue,
   addReviewedCards,
   rpcTest as test,
@@ -26,7 +26,7 @@ test.beforeEach(async ({ rpc }) => {
 test("a card rated Again comes back within the learn-ahead limit", async ({
   rpc,
 }) => {
-  const dayRange = createRangeFromNow();
+  const dayRange = createDayRange();
   const deck = await rpc.decks.createDeck({ name: "Again" });
   const {
     bookmarkIds: [bookmarkId],
@@ -89,7 +89,7 @@ test("counts follow the client's day", async ({ rpc }) => {
     (await getStudyQueue(rpc, { deckId: deck.id, dayRange })).counts;
 
   // 25 new cards, capped at the daily limit of 20
-  const today = createRangeFromNow();
+  const today = createDayRange();
   expect(await getCounts(today)).toEqual({ new: 20, learning: 0, review: 0 });
 
   // Start one card and graduate it to a review due in a day
@@ -107,7 +107,7 @@ test("counts follow the client's day", async ({ rpc }) => {
   // day ends
   const tomorrow = await getStudyQueue(rpc, {
     deckId: deck.id,
-    dayRange: createRangeFromNow({ startHours: 1, endHours: 25 }),
+    dayRange: createDayRange({ startHours: 1, endHours: 25 }),
   });
   expect(tomorrow.counts).toEqual({ new: 20, learning: 0, review: 1 });
   // New cards come before reviews
@@ -115,7 +115,7 @@ test("counts follow the client's day", async ({ rpc }) => {
   // A day the client ends earlier, such as one shortened by daylight saving,
   // ends before the review is due
   expect(
-    await getCounts(createRangeFromNow({ startHours: 1, endHours: 23 })),
+    await getCounts(createDayRange({ startHours: 1, endHours: 23 })),
   ).toEqual({
     new: 20,
     learning: 0,
@@ -149,7 +149,7 @@ test("cards whose bookmark is deleted leave the queue", async ({ rpc }) => {
 test("reviews due today come shuffled, after overdue ones, in an order that holds through the day", async ({
   rpc,
 }) => {
-  const dayRange = createRangeFromNow();
+  const dayRange = createDayRange();
   const deck = await rpc.decks.createDeck({ name: "Shuffle" });
   const cardIds = await addReviewedCards(rpc, {
     deckId: deck.id,

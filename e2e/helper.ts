@@ -238,7 +238,7 @@ export async function addCards(
           await rpc.cards.rateCard({
             id: cardIds[i],
             rating,
-            dayRange: createRangeFromNow(),
+            dayRange: createDayRange(),
           });
         }
         if ("due" in card) {
@@ -266,7 +266,7 @@ export async function addReviewedCards(
       const start = Date.now() - 10 * DAY_MS;
       const { created } = await rpc.cards.importCards({
         deckId,
-        dayStart: createRangeFromNow().start,
+        dayStart: createDayRange().start,
         items: histories.map((ratings, i) => ({
           bookmarkId: bookmarkIds[i],
           reviews: ratings.map((rating, day) => ({
@@ -320,7 +320,7 @@ export async function getStudyQueue(
   rpc: TestRpcClient,
   {
     deckId,
-    dayRange = createRangeFromNow(),
+    dayRange = createDayRange(),
   }: { deckId: string; dayRange?: DayRangeInput },
 ) {
   return await test.step(
@@ -330,8 +330,8 @@ export async function getStudyQueue(
   );
 }
 
-/** A range between two times relative to now, in hours, by default a day that started an hour ago */
-export function createRangeFromNow({
+/** A day range whose start and end are `startHours` and `endHours` from now, by default a day that started an hour ago */
+export function createDayRange({
   startHours = -1,
   endHours = 23,
 }: {

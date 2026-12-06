@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import {
   createRpcClient,
-  createRangeFromNow,
+  createDayRange,
   DEFAULT_TRACK_FIELDS,
   addBookmarks,
   rpcTest as test,
@@ -22,7 +22,7 @@ test.beforeEach(async ({ rpc }) => {
 });
 
 test("create and list decks and cards", async ({ rpc }) => {
-  const dayRange = createRangeFromNow();
+  const dayRange = createDayRange();
   const deck = await rpc.decks.createDeck({ name: "Korean" });
   expect(deck.id).toMatch(/^[0-9a-f-]{36}$/);
   const other = await rpc.decks.createDeck({ name: "Other" });
@@ -105,7 +105,7 @@ test("delete a card", async ({ rpc }) => {
 test("deleting a deck deletes its cards and their review logs", async ({
   rpc,
 }) => {
-  const dayRange = createRangeFromNow();
+  const dayRange = createDayRange();
   const deck = await rpc.decks.createDeck({ name: "Korean" });
   const { created } = await rpc.cards.createCards({
     deckId: deck.id,
@@ -125,7 +125,7 @@ test("deleting a deck deletes its cards and their review logs", async ({
 });
 
 test("get and update deck options", async ({ rpc }) => {
-  const dayRange = createRangeFromNow();
+  const dayRange = createDayRange();
   const deck = await rpc.decks.createDeck({ name: "Korean" });
   expect(await rpc.decks.getDeck({ id: deck.id, dayRange })).toEqual({
     id: deck.id,
