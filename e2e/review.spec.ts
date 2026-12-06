@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 import {
-  createDeckWithBookmarks,
+  createDeckWithCards,
   createRpcClient,
   expectReviewCounts,
   getVideoBookmarks,
@@ -35,9 +35,9 @@ test("review cards from two videos from the deck list", async ({
     limit: 1,
   });
   // New cards come in the order they were created
-  const { deck } = await createDeckWithBookmarks(rpc, {
+  const { deck } = await createDeckWithCards(rpc, {
     name: "Korean",
-    bookmarkIds: [bookmark.id, otherBookmark.id],
+    cards: [{ bookmarkId: bookmark.id }, { bookmarkId: otherBookmark.id }],
   });
 
   await page.getByTestId("header-menu").click();
@@ -174,9 +174,9 @@ test("the review's menu changes the text size the watch page uses", async ({
     youtubeId: SEED_YOUTUBE_ID,
     limit: 1,
   });
-  const { deck } = await createDeckWithBookmarks(rpc, {
+  const { deck } = await createDeckWithCards(rpc, {
     name: "Text size",
-    bookmarkIds: [bookmark.id],
+    cards: [{ bookmarkId: bookmark.id }],
   });
 
   await page.goto(`/decks/${deck.id}/study`);

@@ -1,19 +1,16 @@
 import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
-import { getTodayRange } from "../src/lib/scheduling.ts";
+import { DAY_MS } from "../src/utils/date.ts";
 import {
-  createDeckWithBookmarks,
+  createDeckWithCards,
   createRpcClient,
   expectReviewCounts,
   getVideoBookmarks,
   login,
   SEED_YOUTUBE_ID,
-  setServerCardState,
   setupDb,
   test,
 } from "./helper.ts";
-
-const OVERDUE = "2026-01-01T00:00:00.000Z";
 
 test.beforeAll(async () => {
   await setupDb({ seed: true });
@@ -85,30 +82,20 @@ test("open a deck's stats", async ({ page }) => {
     youtubeId: SEED_YOUTUBE_ID,
     limit: 3,
   });
-  const {
-    deck,
-    cardIds: [cardId],
-  } = await createDeckWithBookmarks(rpc, {
+  const { deck } = await createDeckWithCards(rpc, {
     name: "Korean",
-    bookmarkIds: bookmarks.map((bookmark) => bookmark.id),
-  });
-  // Reviews of the first card while it's new and then twice in review, which
-  // leave it overdue, so it counts as today
-  for (const { rating, state } of [
-    { rating: Rating.Easy, state: State.New },
-    { rating: Rating.Good, state: State.Review },
-    { rating: Rating.Again, state: State.Review },
-  ]) {
-    await setServerCardState(cardId, { state, due: OVERDUE });
-    await rpc.cards.rateCard({
-      id: cardId,
-      rating,
-      dayRange: getTodayRange(),
-    });
-  }
-  await setServerCardState(cardId, {
-    state: State.Review,
-    due: OVERDUE,
+    cards: [
+      // Reviewed today while new and twice in review, and now overdue, so it
+      // counts as due today
+      {
+        bookmarkId: bookmarks[0].id,
+        ratings: [Rating.Easy, Rating.Good, Rating.Again],
+        state: State.Review,
+        due: -DAY_MS,
+      },
+      { bookmarkId: bookmarks[1].id },
+      { bookmarkId: bookmarks[2].id },
+    ],
   });
 
   await page.goto(`/decks/${deck.id}`);

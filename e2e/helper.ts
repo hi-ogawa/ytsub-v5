@@ -204,25 +204,6 @@ export async function getVideoBookmarks(
   );
 }
 
-/** Create a deck with a new card for each bookmark, in order */
-export async function createDeckWithBookmarks(
-  rpc: TestRpcClient,
-  { name, bookmarkIds }: { name: string; bookmarkIds: string[] },
-) {
-  return await test.step(
-    `Create deck "${name}" with ${bookmarkIds.length} cards`,
-    async () => {
-      const deck = await rpc.decks.createDeck({ name });
-      const { created } = await rpc.cards.createCards({
-        deckId: deck.id,
-        bookmarkIds,
-      });
-      return { deck, cardIds: created.map((card) => card.id) };
-    },
-    { box: true },
-  );
-}
-
 type DayRange = { start: string; end: string };
 
 /** Import a video with one bookmark per caption row and return the bookmark ids */
@@ -260,14 +241,16 @@ export async function importBookmarks(
 }
 
 /**
- * A card to create, either new or put straight into a state, with its due time
- * as milliseconds from now
+ * A card to create, on `bookmarkId` or else a made-up bookmark. Its `ratings`
+ * are made now, in order, and then it's put in `state`, due `due` milliseconds
+ * from now.
  */
-type CardSetup =
-  | { state: typeof State.New }
-  | { state: Exclude<State, typeof State.New>; due: number };
+type CardSetup = { bookmarkId?: string; ratings?: Grade[] } & (
+  | { state?: typeof State.New }
+  | { state: Exclude<State, typeof State.New>; due: number }
+);
 
-/** Create a deck with a card on a new bookmark for each of `cards` */
+/** Create a deck with a card for each of `cards`, in order */
 export async function createDeckWithCards(
   rpc: TestRpcClient,
   { name, cards }: { name: string; cards: CardSetup[] },
@@ -275,17 +258,30 @@ export async function createDeckWithCards(
   return await test.step(
     `Create deck "${name}" with ${cards.length} cards`,
     async () => {
-      const bookmarkIds = await importBookmarks(rpc, cards.length);
-      const { deck, cardIds } = await createDeckWithBookmarks(rpc, {
-        name,
+      const missingCount = cards.filter((card) => !card.bookmarkId).length;
+      const madeUpIds =
+        missingCount > 0 ? await importBookmarks(rpc, missingCount) : [];
+      const bookmarkIds = cards.map(
+        (card) => card.bookmarkId ?? madeUpIds.shift()!,
+      );
+      const deck = await rpc.decks.createDeck({ name });
+      const { created } = await rpc.cards.createCards({
+        deckId: deck.id,
         bookmarkIds,
       });
-      const now = Date.now();
+      const cardIds = created.map((card) => card.id);
       for (const [i, card] of cards.entries()) {
+        for (const rating of card.ratings ?? []) {
+          await rpc.cards.rateCard({
+            id: cardIds[i],
+            rating,
+            dayRange: createTodayRange(),
+          });
+        }
         if ("due" in card) {
           await setServerCardState(cardIds[i], {
             state: card.state,
-            due: new Date(now + card.due).toISOString(),
+            due: new Date(Date.now() + card.due).toISOString(),
           });
         }
       }
