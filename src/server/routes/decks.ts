@@ -8,9 +8,9 @@ import {
   type DeckStats,
   type DeckSummary,
 } from "../../lib/scheduling.ts";
-import { getCardStats, getReviewStats } from "../deck-stats.ts";
 import { authed } from "../lib/auth.ts";
 import { db } from "../lib/db.ts";
+import { getCardStats, getReviewStats } from "../lib/deck-stats.ts";
 import { getQueue } from "../lib/scheduling.ts";
 import { decks, ISO_NOW } from "../lib/schema.ts";
 
