@@ -120,24 +120,24 @@ test("open a deck's stats", async ({ page }) => {
   });
   const dueSummary = dueChart.getByTestId("chart-summary");
   await expect(dueSummary).toHaveText(
-    "1 today, then about 0 a day over the next week",
+    "1 card today, then about 0 a day over the next week",
   );
   // Pointing at a bar shows its day above the chart
   await expect(dueChart.getByRole("button")).toHaveCount(30);
-  await dueChart.getByRole("button", { name: "Today: 1" }).hover();
-  await expect(dueSummary).toHaveText("Today: 1");
+  await dueChart.getByRole("button", { name: "1 card today" }).hover();
+  await expect(dueSummary).toHaveText("1 card today");
   await dueChart.getByRole("button").nth(1).hover();
-  await expect(dueSummary).toHaveText(/^\w+, \w+ \d+: 0$/);
+  await expect(dueSummary).toHaveText(/^0 cards on \w+, \w+ \d+$/);
   await page.getByRole("heading", { name: "Stats" }).hover();
-  await expect(dueSummary).toContainText("1 today");
+  await expect(dueSummary).toContainText("1 card today");
 
   const reviewChart = page.getByRole("region", { name: "Last 30 days" });
   await expect(reviewChart.getByTestId("chart-summary")).toHaveText(
     "About 0 reviews a day, on 1 of 30 days",
   );
-  await reviewChart.getByRole("button", { name: "Today" }).hover();
+  await reviewChart.getByRole("button", { name: "3 reviews today" }).hover();
   await expect(reviewChart.getByTestId("chart-summary")).toHaveText(
-    "Today: 3 (2 review, 1 new, 0 learning)",
+    "3 reviews today (2 review, 1 new, 0 learning)",
   );
   await expect(page.getByText("Retention 50%, target 90%")).toBeVisible();
   await expect(page.getByText("Remembered in 1 of 2 reviews")).toBeVisible();

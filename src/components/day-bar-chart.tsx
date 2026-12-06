@@ -20,6 +20,7 @@ export function DayBarChart({
   today,
   firstOffset,
   segments,
+  unit,
   summary,
   note,
 }: {
@@ -29,6 +30,8 @@ export function DayBarChart({
   firstOffset: number;
   /** Bottom to top */
   segments: Segment[];
+  /** What a bar counts, in the singular and the plural */
+  unit: { one: string; other: string };
   summary: React.ReactNode;
   note?: string;
 }) {
@@ -47,6 +50,18 @@ export function DayBarChart({
   const selected =
     selectedIndex === undefined ? undefined : bars[selectedIndex];
 
+  function formatBar(bar: (typeof bars)[number]) {
+    const day =
+      bar.offset === 0
+        ? "today"
+        : `on ${bar.date.toLocaleDateString("en", {
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+          })}`;
+    return `${bar.total === 1 ? unit.one : unit.other} ${day}${formatBreakdown(bar.values)}`;
+  }
+
   function formatBreakdown(values: number[]) {
     return segments.length === 1
       ? ""
@@ -62,10 +77,8 @@ export function DayBarChart({
       >
         {selected ? (
           <>
-            <b className="text-foreground">
-              {formatDay(selected)}: {selected.total}
-            </b>
-            {formatBreakdown(selected.values)}
+            <b className="text-foreground">{selected.total}</b>{" "}
+            {formatBar(selected)}
           </>
         ) : (
           summary
@@ -111,7 +124,7 @@ export function DayBarChart({
                 <button
                   key={bar.offset}
                   type="button"
-                  aria-label={`${formatDay(bar)}: ${bar.total}${formatBreakdown(bar.values)}`}
+                  aria-label={`${bar.total} ${formatBar(bar)}`}
                   className={`flex min-w-0 flex-1 flex-col-reverse items-center px-px sm:px-1 ${i === selectedIndex ? "bg-muted" : ""}`}
                   onMouseEnter={() => setSelectedIndex(i)}
                   onFocus={() => setSelectedIndex(i)}
@@ -193,14 +206,4 @@ function getTicks(highest: number) {
   // An empty chart still has an axis
   const stepCount = Math.max(1, Math.ceil(highest / step));
   return Array.from({ length: stepCount + 1 }, (_, i) => i * step);
-}
-
-function formatDay({ offset, date }: { offset: number; date: Date }) {
-  return offset === 0
-    ? "Today"
-    : date.toLocaleDateString("en", {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-      });
 }

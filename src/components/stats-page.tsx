@@ -100,9 +100,11 @@ function DueChart({ due, today }: { due: number[]; today: Date }) {
       today={today}
       firstOffset={0}
       segments={[{ label: "Due", className: "bg-green-600", values: due }]}
+      unit={{ one: "card", other: "cards" }}
       summary={
         <>
-          <b className="text-foreground">{due[0]}</b> today, then about{" "}
+          <b className="text-foreground">{due[0]}</b>{" "}
+          {due[0] === 1 ? "card" : "cards"} today, then about{" "}
           <b className="text-foreground">{Math.round(nextWeekAverage)}</b> a day
           over the next week
         </>
@@ -142,6 +144,7 @@ function ReviewChart({
           values: days.map((day) => day.learning),
         },
       ]}
+      unit={{ one: "review", other: "reviews" }}
       summary={
         <>
           About{" "}
