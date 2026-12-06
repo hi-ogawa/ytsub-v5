@@ -117,61 +117,27 @@ English
 - **Permissions justification** (`storage`):
 
   ```
-  The extension uses chrome.storage.local to store a lightweight index of videos where the user has bookmarked caption lines (for the bookmarks page), and optionally an authentication token and username when the user signs in to sync bookmarks.
+  The extension uses chrome.storage.local to store the authentication token and username when the user signs in to sync bookmarks, and an optional server URL override.
   ```
 
-- **Host permission justification** (for `https://www.youtube.com/*` content script match):
+- **Host permission justification** (`https://www.youtube.com/*`):
 
   ```
-  The content script injects a dual-language subtitle panel into YouTube watch pages. It reads the video's existing subtitle tracks via YouTube's in-page player API and displays them side by side for language learners. A second content script (ISOLATED world) relays bookmark metadata from the page to extension storage so the bookmarks page can list bookmarked videos. The scripts only run on youtube.com and do not access any other hosts. The bookmarks page (extension page, not content script) optionally communicates with the project's server (ytsub-v5.hiroshi.workers.dev) for user authentication and bookmark sync via standard CORS fetch — no host permissions are required for this.
+  The content script injects a dual-language subtitle panel into YouTube watch pages. It reads the video's subtitle tracks through YouTube's in-page player API and displays them side by side for language learners. Captions and bookmarks are stored in the extension's own IndexedDB, which the YouTube page reaches through a hidden extension frame. The scripts run only on youtube.com. The bookmarks page optionally calls the project's own server for sign-in and bookmark sync with standard CORS requests.
   ```
 
-- **Remote code**: No — all JS is bundled in the extension package, no external script tags, no eval(), no remote Wasm. The bookmarks page loads Google Fonts CSS from `fonts.googleapis.com` (stylesheet only, not script).
+- **Remote code**: No. All JavaScript is bundled in the extension package, with no external script tags, no `eval()`, and no remote Wasm. The bookmarks page loads a Google Fonts stylesheet from `fonts.googleapis.com`.
 
-- **Data use disclosures**: The extension transmits video ID and selected language to YouTube's timedtext API when fetching subtitles. Local storage on youtube.com includes: track selection preferences (`zamak:selected-tracks`, `zamak:preferred-langs`), theme preference (`zamak:theme`), video bookmark index (`zamak:video-index`), and full caption sessions with bookmarks in IndexedDB (`zamak` database — stores caption text, bookmark text, translations, notes). The video index metadata is also synced to `chrome.storage.local` so the bookmarks page can read it cross-origin. When the user opts in by signing in, the bookmarks page sends authentication credentials (username/password) and bookmark data to the project's own server (`zamak.hiro18181.workers.dev`) for sync. An auth token is stored in `chrome.storage.local`. No data is sent to any third-party server. No analytics or tracking.
+- **Data use disclosures**: describe what the extension handles, as [Data and sync](data-and-sync.md) and [Extension runtime](extension-runtime.md) explain it, and check it against the code before each submission:
+  - Subtitle requests send the video ID and language to YouTube.
+  - Captions, bookmarks, translations, and notes stay in the extension's IndexedDB. Display preferences stay in youtube.com localStorage.
+  - Signing in is optional. It sends the username, password, and bookmark data to the project's own server, and keeps a session token in `chrome.storage.local`.
+  - Nothing goes to a third-party server, and there is no analytics or tracking.
 
-- **Privacy policy**: A privacy policy is required since the extension now handles authentication credentials (opt-in). It should state that credentials are only used for authentication, bookmark data is synced to the project's own server, and no data is shared with third parties. Per Chrome's [User Data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), extensions that handle user data must disclose this.
+- **Privacy policy**: required, because the extension handles credentials when the user signs in. It states that credentials are used only for authentication, bookmark data syncs only to the project's own server, and nothing is shared with third parties.
 
-### Data use rationale
-
-Chrome Web Store defines "user data" broadly as "information provided by a user or collected about a user or a user's use of the Product or Chrome Browser" ([Disclosure Requirements](https://developer.chrome.com/docs/webstore/program-policies/disclosure-requirements)). "Handle" means "collecting, transmitting, using, or sharing user data" ([User Data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq)).
-
-Zamak's data handling:
-
-1. **Fetches subtitles** from YouTube's timedtext API — transmits video ID and language code to YouTube's server
-2. **Loads Google Fonts CSS** from `fonts.googleapis.com` / `fonts.gstatic.com` — stylesheet request on bookmarks page only (not script)
-3. **Stores in localStorage** (youtube.com origin) — track selection preferences, theme preference, video bookmark index
-4. **Stores in IndexedDB** (youtube.com origin, `zamak` database) — full caption sessions including merged caption text and bookmarks (selected text, translations, etymology, notes)
-5. **Stores in chrome.storage.local** — video index (title, channel, bookmark count, timestamp) synced from localStorage via relay for cross-origin access; optionally auth token and username when signed in
-6. **Syncs bookmarks** (opt-in) — when signed in, the bookmarks page sends credentials and bookmark data to the project's own server (`zamak.hiro18181.workers.dev`) via CORS fetch. No host permissions needed.
-7. **Does not transmit** data to any third-party servers — only to YouTube's own domain, Google Fonts, and the project's own server (opt-in sync)
-8. **Does not collect** browsing history or any sensitive categories listed in Chrome's [Privacy Policies](https://developer.chrome.com/docs/webstore/program-policies/privacy). Authentication credentials are only transmitted when the user explicitly signs in.
-
-This data handling is closely related to the extension's single stated purpose, so prominent in-product disclosure is not required per the [Disclosure Requirements](https://developer.chrome.com/docs/webstore/program-policies/disclosure-requirements). A privacy policy explicitly stating what data is handled and that nothing goes to third parties is recommended per the [User Data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq).
-
-## Additional Notes
-
-- No host permissions — server communication uses standard CORS fetch from extension pages
-- Content script match pattern: `https://www.youtube.com/*` (content scripts only, no server calls)
-- Content scripts: MAIN world (subtitle panel) + ISOLATED world (relay for bookmark sync)
-- Background service worker: stores video index received from relay + opens bookmarks tab on icon click (`chrome.action.onClicked`)
-- Bookmarks page opens as a full tab (not a popup) — manifest has `"action": {}` with no `default_popup`
-- Bookmarks page: login/logout UI, optional bookmark sync with project server, loads Google Fonts CSS externally (stylesheet, not code)
-- IndexedDB used on youtube.com origin for caption session + bookmark persistence
+Chrome Web Store counts any information "provided by a user or collected about a user" as user data ([Disclosure Requirements](https://developer.chrome.com/docs/webstore/program-policies/disclosure-requirements)), so the data above needs disclosing. All of it serves the extension's single purpose, so a privacy policy is enough and prominent in-product disclosure isn't required ([User Data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq)).
 
 ## Test Instructions
 
 The submission form asks for test credentials "if login, authentication, or specific setup is required" to access core functionality. Zamak's core features (dual subtitles, bookmarks) work fully without login — sign-in is optional for sync only. Leave this field blank unless login becomes required for core functionality.
-
-## Submission Checklist
-
-- [x] Bump version in manifest to 0.2.0
-- [x] Update manifest description
-- [x] Update store description and summary
-- [x] Add `storage` permission justification
-- [x] Update privacy disclosures for auth/sync
-- [ ] Add privacy policy (required for auth handling)
-- [ ] Take new screenshots (including bookmarks page, bookmark editor, settings dropdown)
-- [ ] Build and zip: `pnpm build-ext`
-- [ ] Upload and submit for review
-- [ ] Confirm approval
