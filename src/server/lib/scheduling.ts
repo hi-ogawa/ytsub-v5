@@ -26,6 +26,7 @@ import type {
   RatingIntervals,
   ReviewCounts,
 } from "../../lib/scheduling.ts";
+import { hashString } from "../../utils/math.ts";
 import { db } from "./db.ts";
 import {
   bookmarksTable,
@@ -177,32 +178,28 @@ export async function getQueue({
     eq(cardsTable.deckId, deck.id),
     eq(cardsTable.state, State.New),
   );
-  // The new and review counts stop at today's limits, so they read at most that many rows
-  const countUpToSql = (whereSql: typeof newWhereSql, limit: number) =>
-    db.select({ count: count() }).from(
-      joinVideoSql({
-        query: db.select({ id: cardsTable.id }).from(cardsTable).$dynamic(),
-        userId: deck.userId,
-      })
-        .where(whereSql)
-        .limit(limit)
-        .as("limited"),
-    );
   const [
     [learningCount],
-    [reviewCount],
     [newCount],
     [learningCandidate],
     [relearningCandidate],
-    [reviewCard],
+    reviewCards,
     [newCard],
   ] = await db.batch([
     joinVideoSql({
       query: db.select({ count: count() }).from(cardsTable).$dynamic(),
       userId: deck.userId,
     }).where(learningWhereSql),
-    countUpToSql(reviewWhereSql, reviewLeft),
-    countUpToSql(newWhereSql, newLeft),
+    // The new count stops at today's limit, so it reads at most that many rows
+    db.select({ count: count() }).from(
+      joinVideoSql({
+        query: db.select({ id: cardsTable.id }).from(cardsTable).$dynamic(),
+        userId: deck.userId,
+      })
+        .where(newWhereSql)
+        .limit(newLeft)
+        .as("limited"),
+    ),
     selectReviewCardsSql({ userId: deck.userId })
       .where(learningStateWhereSql(State.Learning))
       .orderBy(asc(cardsTable.due))
@@ -211,10 +208,12 @@ export async function getQueue({
       .where(learningStateWhereSql(State.Relearning))
       .orderBy(asc(cardsTable.due))
       .limit(1),
+    // Every review card today's limit leaves, which gives both the review count
+    // and the next review. Past the limit, the most overdue cards stay.
     selectReviewCardsSql({ userId: deck.userId })
       .where(reviewWhereSql)
       .orderBy(asc(cardsTable.due))
-      .limit(1),
+      .limit(reviewLeft),
     // New cards keep the order they were created in
     selectReviewCardsSql({ userId: deck.userId })
       .where(newWhereSql)
@@ -224,7 +223,7 @@ export async function getQueue({
   const counts: ReviewCounts = {
     new: newCount.count,
     learning: learningCount.count,
-    review: reviewCount.count,
+    review: reviewCards.length,
   };
 
   // The earlier of the learning and relearning candidates
@@ -238,7 +237,7 @@ export async function getQueue({
       : counts.new > 0
         ? newCard
         : counts.review > 0
-          ? reviewCard
+          ? pickReviewCard({ cards: reviewCards, dayStart: dayRange.start })
           : // With nothing else left, learn ahead
             learningCard;
   return {
@@ -247,6 +246,28 @@ export async function getQueue({
       attachRatingIntervals({ card, deck, dayStart: dayRange.start, now }),
     counts,
   };
+}
+
+/**
+ * The first of the review cards by due day, then by a hash of the day and the
+ * card, which shuffles the cards due on the same day as Anki's default review
+ * order does. Cards learned together otherwise come back together in the order
+ * they were learned. The hash keeps the order the same through the day, and a
+ * reviewed card moves to a later day without disturbing the others.
+ */
+function pickReviewCard({
+  cards,
+  dayStart,
+}: {
+  cards: CardWithVideo[];
+  dayStart: Date;
+}) {
+  const sortable = cards.map((card) => ({
+    card,
+    day: getDay({ time: new Date(card.due), dayStart }),
+    hash: hashString(`${dayStart.toISOString()}:${card.id}`),
+  }));
+  return sortable.sort((a, b) => a.day - b.day || a.hash - b.hash)[0]?.card;
 }
 
 /** Add how long each rating made at `now` would put the card off */
@@ -353,15 +374,19 @@ const DAY_MS = 24 * 60 * 60_000;
  * trip moves the boundary of the days before it.
  */
 function createDayChrono({ dayStart }: { dayStart: Date }) {
-  const getDay = (time: Date) =>
-    Math.floor((time.getTime() - dayStart.getTime()) / DAY_MS);
   return defineChrono({
     ...dateChrono,
     create: (context) => ({
       ...dateChrono.create(context),
-      difference: (from, to) => getDay(to) - getDay(from),
+      difference: (from, to) =>
+        getDay({ time: to, dayStart }) - getDay({ time: from, dayStart }),
     }),
   });
+}
+
+/** The day `time` falls on, counted in 24-hour steps from `dayStart` */
+function getDay({ time, dayStart }: { time: Date; dayStart: Date }) {
+  return Math.floor((time.getTime() - dayStart.getTime()) / DAY_MS);
 }
 
 /**
