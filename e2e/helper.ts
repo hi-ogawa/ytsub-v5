@@ -108,7 +108,7 @@ export async function getServerReviewLogs(cardId: string) {
 }
 
 /** Put a card in a state and due time that reviews would take days to reach */
-async function setServerCardState(
+export async function setServerCardState(
   cardId: string,
   { state, due }: { state: State; due: string },
 ) {
@@ -205,19 +205,13 @@ export async function getVideoBookmarks(
 }
 
 /**
- * A card to create, on `bookmarkId` or else a made-up bookmark. Its `history`
- * is imported as reviews made a day apart from 10 days ago, and its `ratings`
- * are made now, in order. Then it's put in `state`, due `due` milliseconds from
- * now unless it's new, or else left in the state its reviews give it.
+ * A card to create, on `bookmarkId` or else a made-up bookmark. Its `ratings`
+ * are made now, in order, and then it's put in `state`, due `due` milliseconds
+ * from now unless it's new.
  */
-type CardSetup = {
-  bookmarkId?: string;
-  history?: Grade[];
-  ratings?: Grade[];
-} & (
+type CardSetup = { bookmarkId?: string; ratings?: Grade[] } & (
   | { state: typeof State.New }
   | { state: Exclude<State, typeof State.New>; due: number }
-  | { history: Grade[]; state?: undefined }
 );
 
 /** Add a card to the deck for each of `cards`, in order */
@@ -234,40 +228,11 @@ export async function addCards(
       const bookmarkIds = cards.map(
         (card) => card.bookmarkId ?? madeUpIds.shift()!,
       );
-      const cardIdsByBookmark = new Map<string, string>();
-      const created = bookmarkIds.filter((_, i) => !cards[i].history);
-      if (created.length > 0) {
-        const result = await rpc.cards.createCards({
-          deckId,
-          bookmarkIds: created,
-        });
-        for (const card of result.created) {
-          cardIdsByBookmark.set(card.bookmarkId, card.id);
-        }
-      }
-      const imported = cards.flatMap((card, i) =>
-        card.history
-          ? [{ bookmarkId: bookmarkIds[i], history: card.history }]
-          : [],
-      );
-      if (imported.length > 0) {
-        const start = Date.now() - 10 * DAY_MS;
-        const result = await rpc.cards.importCards({
-          deckId,
-          dayStart: createRangeFromNow().start,
-          items: imported.map(({ bookmarkId, history }) => ({
-            bookmarkId,
-            reviews: history.map((rating, day) => ({
-              rating,
-              reviewedAt: new Date(start + day * DAY_MS).toISOString(),
-            })),
-          })),
-        });
-        for (const card of result.created) {
-          cardIdsByBookmark.set(card.bookmarkId, card.id);
-        }
-      }
-      const cardIds = bookmarkIds.map((id) => cardIdsByBookmark.get(id)!);
+      const { created } = await rpc.cards.createCards({
+        deckId,
+        bookmarkIds,
+      });
+      const cardIds = created.map((card) => card.id);
       for (const [i, card] of cards.entries()) {
         for (const rating of card.ratings ?? []) {
           await rpc.cards.rateCard({
@@ -284,6 +249,33 @@ export async function addCards(
         }
       }
       return { bookmarkIds, cardIds };
+    },
+    { box: true },
+  );
+}
+
+/** Add one card per history of ratings, made a day apart from 10 days ago, and return the card ids */
+export async function addReviewedCards(
+  rpc: TestRpcClient,
+  { deckId, histories }: { deckId: string; histories: Grade[][] },
+): Promise<string[]> {
+  return await test.step(
+    `Add ${histories.length} reviewed cards`,
+    async () => {
+      const bookmarkIds = await addBookmarks(rpc, histories.length);
+      const start = Date.now() - 10 * DAY_MS;
+      const { created } = await rpc.cards.importCards({
+        deckId,
+        dayStart: createRangeFromNow().start,
+        items: histories.map((ratings, i) => ({
+          bookmarkId: bookmarkIds[i],
+          reviews: ratings.map((rating, day) => ({
+            rating,
+            reviewedAt: new Date(start + day * DAY_MS).toISOString(),
+          })),
+        })),
+      });
+      return created.map((card) => card.id);
     },
     { box: true },
   );
