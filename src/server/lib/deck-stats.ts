@@ -23,8 +23,8 @@ export async function getCardStats({
   dayRange: DayRange;
 }): Promise<CardStats> {
   const [stateRows, dueRows] = await db.batch([
-    selectStateCounts({ deckId }),
-    selectDueCounts({ deckId, dayRange }),
+    selectStateCountsSql({ deckId }),
+    selectDueCountsSql({ deckId, dayRange }),
   ]);
 
   const counts: ReviewCounts = { new: 0, learning: 0, review: 0 };
@@ -39,7 +39,7 @@ export async function getCardStats({
 }
 
 /** The deck's cards counted by state */
-function selectStateCounts({ deckId }: { deckId: string }) {
+function selectStateCountsSql({ deckId }: { deckId: string }) {
   return db
     .select({ state: cardsTable.state, count: count() })
     .from(cardsTable)
@@ -48,7 +48,7 @@ function selectStateCounts({ deckId }: { deckId: string }) {
 }
 
 /** The deck's scheduled cards counted by due day, from the current day for `STATS_DAYS` days */
-function selectDueCounts({
+function selectDueCountsSql({
   deckId,
   dayRange,
 }: {
