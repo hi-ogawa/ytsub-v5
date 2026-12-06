@@ -12,7 +12,7 @@ import {
   test as baseTest,
 } from "@playwright/test";
 import type { State } from "ts-fsrs";
-import type { ReviewCounts } from "../src/lib/scheduling.ts";
+import type { StudyCounts } from "../src/lib/scheduling.ts";
 import type { Router } from "../src/server/rpc.ts";
 import { mockYouTubePlayer } from "./youtube-player-mock.ts";
 
@@ -225,15 +225,15 @@ export function getOffsetFromListCenter(row: Locator): Promise<number> {
 }
 
 /** Assert the New, Learning, and Review counts shown within `scope`. */
-export async function expectReviewCounts(
+export async function expectStudyCounts(
   scope: Page | Locator,
-  counts: ReviewCounts,
+  counts: StudyCounts,
 ) {
   await test.step(
     `Expect review counts ${counts.new} ${counts.learning} ${counts.review}`,
     async () => {
       await expect(
-        scope.getByTestId("review-counts").locator("span"),
+        scope.getByTestId("study-counts").locator("span"),
       ).toHaveText([
         String(counts.new),
         String(counts.learning),

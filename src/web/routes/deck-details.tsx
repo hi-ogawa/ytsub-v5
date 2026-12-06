@@ -35,7 +35,7 @@ export function DeckDetailsPage() {
           }}
           deckId={deckId!}
           decksHref="/decks"
-          reviewHref={`/decks/${deckId}/study`}
+          studyHref={`/decks/${deckId}/study`}
           statsHref={`/decks/${deckId}/stats`}
         />
       </main>

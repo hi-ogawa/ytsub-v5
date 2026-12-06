@@ -3,7 +3,7 @@ import { Rating, State } from "ts-fsrs";
 import { getTodayRange } from "../src/lib/scheduling.ts";
 import {
   createRpcClient,
-  expectReviewCounts,
+  expectStudyCounts,
   login,
   setServerCardState,
   setupDb,
@@ -60,7 +60,7 @@ test("create, edit, and delete a deck", async ({ page }) => {
   await page.getByRole("banner").getByRole("link", { name: "Decks" }).click();
   await expect(page).toHaveURL("/decks");
   const deckLink = page.getByRole("link", { name: /Songs/ });
-  await expectReviewCounts(deckLink, { new: 1, learning: 0, review: 0 });
+  await expectStudyCounts(deckLink, { new: 1, learning: 0, review: 0 });
 
   await page.getByRole("link", { name: "Manage deck" }).click();
   await expect(page).toHaveURL(`/decks/${deckId}`);
