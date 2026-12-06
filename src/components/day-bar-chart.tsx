@@ -174,7 +174,7 @@ function BarStack({
     return (
       <span
         key={segment.label}
-        className={`w-full max-w-6 flex-none ${segment.className} ${isLast ? "rounded-t-xs sm:rounded-t" : ""}`}
+        className={`w-full max-w-6 flex-none ${segment.className}`}
         style={{
           // At least a visible line for a small value on a tall axis
           height: `max(2px, ${(segment.value / top) * 100}% - ${gap}px)`,
