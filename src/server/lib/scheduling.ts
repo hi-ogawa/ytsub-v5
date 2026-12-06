@@ -244,10 +244,13 @@ async function countReviews({
   dayRange: DayRange;
 }): Promise<{ new: number; review: number }> {
   // Filtered counts rather than GROUP BY, whose sort reads each row again
-  const countState = (state: State) =>
+  const countStateSql = (state: State) =>
     sql<number>`count(*) filter (where ${reviewLogsTable.state} = ${state})`;
   const [reviewed] = await db
-    .select({ new: countState(State.New), review: countState(State.Review) })
+    .select({
+      new: countStateSql(State.New),
+      review: countStateSql(State.Review),
+    })
     .from(reviewLogsTable)
     .where(
       and(
