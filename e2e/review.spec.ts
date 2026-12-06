@@ -3,7 +3,7 @@ import {
   createDeckWithBookmarks,
   createRpcClient,
   expectReviewCounts,
-  getSeedBookmarks,
+  getVideoBookmarks,
   login,
   OTHER_YOUTUBE_ID,
   pullVideo,
@@ -26,11 +26,11 @@ test("review cards from two videos from the deck list", async ({
   await pullVideo(page, SEED_YOUTUBE_ID);
   await pullVideo(page, OTHER_YOUTUBE_ID);
 
-  const [bookmark] = await getSeedBookmarks(rpc, {
+  const [bookmark] = await getVideoBookmarks(rpc, {
     youtubeId: SEED_YOUTUBE_ID,
     limit: 1,
   });
-  const [otherBookmark] = await getSeedBookmarks(rpc, {
+  const [otherBookmark] = await getVideoBookmarks(rpc, {
     youtubeId: OTHER_YOUTUBE_ID,
     limit: 1,
   });
@@ -170,7 +170,7 @@ test("the review's menu changes the text size the watch page uses", async ({
   const rpc = createRpcClient(page.request);
   await login(page);
   await pullVideo(page, SEED_YOUTUBE_ID);
-  const [bookmark] = await getSeedBookmarks(rpc, {
+  const [bookmark] = await getVideoBookmarks(rpc, {
     youtubeId: SEED_YOUTUBE_ID,
     limit: 1,
   });

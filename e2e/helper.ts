@@ -184,8 +184,8 @@ function wrapInSteps<T extends object>(client: T, path: string[]): T {
   });
 }
 
-/** The first `limit` bookmarks of a seed video on the server */
-export async function getSeedBookmarks(
+/** The first `limit` bookmarks of the user's video with `youtubeId` */
+export async function getVideoBookmarks(
   rpc: TestRpcClient,
   { youtubeId, limit }: { youtubeId: string; limit: number },
 ) {

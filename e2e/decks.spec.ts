@@ -5,7 +5,7 @@ import {
   createDeckWithBookmarks,
   createRpcClient,
   expectReviewCounts,
-  getSeedBookmarks,
+  getVideoBookmarks,
   login,
   SEED_YOUTUBE_ID,
   setServerCardState,
@@ -35,7 +35,7 @@ test("create, edit, and delete a deck", async ({ page }) => {
 
   // Two new cards, so that a limit of one shows in the deck list's counts
   const deckId = new URL(page.url()).pathname.split("/").at(-1)!;
-  const bookmarks = await getSeedBookmarks(rpc, {
+  const bookmarks = await getVideoBookmarks(rpc, {
     youtubeId: SEED_YOUTUBE_ID,
     limit: 2,
   });
@@ -81,7 +81,7 @@ test("create, edit, and delete a deck", async ({ page }) => {
 test("open a deck's stats", async ({ page }) => {
   const rpc = createRpcClient(page.request);
   await login(page);
-  const bookmarks = await getSeedBookmarks(rpc, {
+  const bookmarks = await getVideoBookmarks(rpc, {
     youtubeId: SEED_YOUTUBE_ID,
     limit: 3,
   });
