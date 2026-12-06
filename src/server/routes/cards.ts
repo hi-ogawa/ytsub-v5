@@ -118,12 +118,13 @@ export const cardsRouter = authed.router({
         // Each rating builds on the card's state from the ones before it, so
         // a rating can't go before one the card already has. This also
         // rejects a retried call instead of saving its ratings twice.
-        const earliest = Math.min(
-          ...reviews.map((review) => review.reviewedAt.getTime()),
-        );
-        if (card.lastReview && earliest <= Date.parse(card.lastReview)) {
+        const lastReview = card.lastReview && new Date(card.lastReview);
+        if (
+          lastReview &&
+          reviews.some((review) => review.reviewedAt <= lastReview)
+        ) {
           throw new ORPCError("BAD_REQUEST", {
-            message: `Card ${card.id} already has a rating at or after ${new Date(earliest).toISOString()}`,
+            message: `Card ${card.id} has a later rating`,
           });
         }
         const { card: next, logs } = applyReviews({
