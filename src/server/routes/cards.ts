@@ -6,7 +6,7 @@ import z from "zod";
 import {
   type CardListItem,
   DAY_RANGE_SCHEMA,
-  type ReviewQueueState,
+  type StudyQueueState,
   TIMESTAMP_SCHEMA,
 } from "../../lib/scheduling.ts";
 import { authed } from "../lib/auth.ts";
@@ -197,7 +197,7 @@ export const cardsRouter = authed.router({
 
   getQueue: authed
     .input(z.object({ deckId: z.string(), dayRange: DAY_RANGE_SCHEMA }))
-    .handler(async ({ input, context }): Promise<ReviewQueueState> => {
+    .handler(async ({ input, context }): Promise<StudyQueueState> => {
       const deck = await getOwnedDeck({
         deckId: input.deckId,
         userId: context.userId,
@@ -239,7 +239,7 @@ export const cardsRouter = authed.router({
         dayRange: DAY_RANGE_SCHEMA,
       }),
     )
-    .handler(async ({ input, context }): Promise<ReviewQueueState> => {
+    .handler(async ({ input, context }): Promise<StudyQueueState> => {
       const { card, deck } = await getOwnedCard({
         cardId: input.id,
         userId: context.userId,
@@ -267,7 +267,7 @@ export const cardsRouter = authed.router({
 
   undoRating: authed
     .input(z.object({ id: z.string(), dayRange: DAY_RANGE_SCHEMA }))
-    .handler(async ({ input, context }): Promise<ReviewQueueState> => {
+    .handler(async ({ input, context }): Promise<StudyQueueState> => {
       const { card, deck } = await getOwnedCard({
         cardId: input.id,
         userId: context.userId,

@@ -24,7 +24,7 @@ import { FSRS6_DEFAULT_WEIGHTS, FSRS6Model } from "ts-fsrs/models/fsrs-6";
 import type {
   DayRange,
   RatingIntervals,
-  ReviewCounts,
+  StudyCounts,
 } from "../../lib/scheduling.ts";
 import { count24HourDays, MINUTE_MS } from "../../utils/date.ts";
 import { hashString } from "../../utils/math.ts";
@@ -79,7 +79,7 @@ type CardWithRatingIntervals = CardWithVideo & { intervals: RatingIntervals };
 /** The next card, absent once today's queue is finished, with the cards left today */
 interface Queue {
   card?: CardWithRatingIntervals;
-  counts: ReviewCounts;
+  counts: StudyCounts;
 }
 
 /** Select cards with their video, for `CARD_COLUMNS` */
@@ -92,8 +92,8 @@ export function selectCardsSql({ userId }: { userId: number }) {
 
 /**
  * Join each card's bookmark and its video, keeping only the cards whose
- * bookmark is on one of the user's videos, which are the cards a review can
- * show. Bookmark ids are global, so a deleted bookmark's id can come back as
+ * bookmark is on one of the user's videos, which are the cards the study page
+ * can show. Bookmark ids are global, so a deleted bookmark's id can come back as
  * another user's bookmark, and only the user's own videos join.
  */
 function joinCardVideoSql<TQuery extends SQLiteSelect>({
@@ -201,7 +201,7 @@ export async function getQueue({
       .orderBy(asc(cardsTable.due), sql`${cardsTable}.rowid`)
       .limit(1),
   ]);
-  const counts: ReviewCounts = {
+  const counts: StudyCounts = {
     new: newCount.count,
     learning: learningCount.count,
     review: reviewCards.length,
