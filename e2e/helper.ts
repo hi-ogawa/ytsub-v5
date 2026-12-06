@@ -14,7 +14,7 @@ import {
 import type { Grade, State } from "ts-fsrs";
 import type { DayRangeInput, StudyCounts } from "../src/lib/scheduling.ts";
 import type { Router } from "../src/server/rpc.ts";
-import { DAY_MS, HOUR_MS } from "../src/utils/date.ts";
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import { mockYouTubePlayer } from "./youtube-player-mock.ts";
 
 export const execAsync = promisify(exec);
@@ -341,6 +341,26 @@ export function createDayRange({
   const toTime = (hours: number) =>
     new Date(Date.now() + hours * HOUR_MS).toISOString();
   return { start: toTime(startHours), end: toTime(endHours) };
+}
+
+/** A time as an ISO string, and times after it */
+export function createTimeHelper(iso: string) {
+  const time = Date.parse(iso);
+  return {
+    iso: new Date(time).toISOString(),
+    add: ({
+      days = 0,
+      hours = 0,
+      minutes = 0,
+    }: {
+      days?: number;
+      hours?: number;
+      minutes?: number;
+    }) =>
+      new Date(
+        time + days * DAY_MS + hours * HOUR_MS + minutes * MINUTE_MS,
+      ).toISOString(),
+  };
 }
 
 /** Log in as a seed user (requires setupDb({ seed: true }) beforehand). */

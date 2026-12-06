@@ -1,9 +1,9 @@
 import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
-import { DAY_MS, HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
   getServerReviewLogs,
   addBookmarks,
+  createTimeHelper,
   rpcTest as test,
   setupDb,
   uid,
@@ -20,26 +20,6 @@ test.beforeEach(async ({ rpc }) => {
   });
 });
 
-/** A time as an ISO string, and times after it */
-function createTime(iso: string) {
-  const time = Date.parse(iso);
-  return {
-    iso: new Date(time).toISOString(),
-    add: ({
-      days = 0,
-      hours = 0,
-      minutes = 0,
-    }: {
-      days?: number;
-      hours?: number;
-      minutes?: number;
-    }) =>
-      new Date(
-        time + days * DAY_MS + hours * HOUR_MS + minutes * MINUTE_MS,
-      ).toISOString(),
-  };
-}
-
 test("import cards with their review history", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Import" });
   const [reviewed, first, second, existing] = await addBookmarks(rpc, 4);
@@ -48,7 +28,7 @@ test("import cards with their review history", async ({ rpc }) => {
     bookmarkIds: [existing],
   });
 
-  const start = createTime("2026-01-10T04:00:00+09:00");
+  const start = createTimeHelper("2026-01-10T04:00:00+09:00");
   const result = await rpc.cards.importCards({
     deckId: deck.id,
     dayStart: start.iso,
@@ -150,7 +130,7 @@ test("import more cards and reviews than one statement's variables hold", async 
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Large" });
   const bookmarkIds = await addBookmarks(rpc, 30);
-  const start = createTime("2026-01-10T04:00:00+09:00");
+  const start = createTimeHelper("2026-01-10T04:00:00+09:00");
   const result = await rpc.cards.importCards({
     deckId: deck.id,
     dayStart: start.iso,
