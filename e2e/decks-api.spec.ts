@@ -57,14 +57,14 @@ async function addReviewedCards(
     bookmarkIds: await importBookmarks(rpc, histories.length),
   });
   const start = Date.now() - 10 * DAY_MS;
-  await rpc.cards.addReviews({
+  await rpc.cards.rateCards({
     deckId,
     dayStart,
-    reviews: histories.flatMap((ratings, i) =>
+    ratings: histories.flatMap((ratings, i) =>
       ratings.map((rating, day) => ({
         cardId: created[i].id,
         rating,
-        reviewedAt: new Date(start + day * DAY_MS).toISOString(),
+        ratedAt: new Date(start + day * DAY_MS).toISOString(),
       })),
     ),
   });
@@ -166,7 +166,7 @@ test("create, list, and delete decks and cards", async ({ rpc }) => {
   });
 });
 
-test("reviews added to a card apply in time order", async ({ rpc }) => {
+test("ratings made at given times apply in time order", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Reviews" });
   const {
     created: [card],
@@ -179,15 +179,15 @@ test("reviews added to a card apply in time order", async ({ rpc }) => {
   const at = (minutes: number) =>
     new Date(start + minutes * MINUTE_MS).toISOString();
   const day = 24 * 60;
-  await rpc.cards.addReviews({
+  await rpc.cards.rateCards({
     deckId: deck.id,
     dayStart: SEOUL_DAY_START,
     // Out of order, applied by time
-    reviews: [
-      { cardId: card.id, rating: Rating.Good, reviewedAt: at(11) },
-      { cardId: card.id, rating: Rating.Again, reviewedAt: at(0) },
-      { cardId: card.id, rating: Rating.Again, reviewedAt: at(2 * day) },
-      { cardId: card.id, rating: Rating.Good, reviewedAt: at(1) },
+    ratings: [
+      { cardId: card.id, rating: Rating.Good, ratedAt: at(11) },
+      { cardId: card.id, rating: Rating.Again, ratedAt: at(0) },
+      { cardId: card.id, rating: Rating.Again, ratedAt: at(2 * day) },
+      { cardId: card.id, rating: Rating.Good, ratedAt: at(1) },
     ],
   });
 
@@ -241,7 +241,7 @@ test("reviews added to a card apply in time order", async ({ rpc }) => {
   ]);
 });
 
-test("a review can't go before one the card already has", async ({ rpc }) => {
+test("a rating can't go before one the card already has", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Reviews" });
   const {
     created: [card],
@@ -252,29 +252,29 @@ test("a review can't go before one the card already has", async ({ rpc }) => {
   const input = {
     deckId: deck.id,
     dayStart: SEOUL_DAY_START,
-    reviews: [
+    ratings: [
       {
         cardId: card.id,
         rating: Rating.Good,
-        reviewedAt: "2026-01-10T10:00:00+09:00",
+        ratedAt: "2026-01-10T10:00:00+09:00",
       },
     ],
   };
-  await rpc.cards.addReviews(input);
+  await rpc.cards.rateCards(input);
 
-  // So a retried call fails instead of saving its reviews twice
-  await expect(rpc.cards.addReviews(input)).rejects.toMatchObject({
+  // So a retried call fails instead of saving its ratings twice
+  await expect(rpc.cards.rateCards(input)).rejects.toMatchObject({
     code: "BAD_REQUEST",
   });
   expect(await getServerReviewLogs(card.id)).toHaveLength(1);
-  // Nor can a card from another deck take reviews
+  // Nor can a card from another deck take ratings
   const other = await rpc.decks.createDeck({ name: "Other" });
   await expect(
-    rpc.cards.addReviews({ ...input, deckId: other.id }),
+    rpc.cards.rateCards({ ...input, deckId: other.id }),
   ).rejects.toMatchObject({ code: "NOT_FOUND" });
 });
 
-test("add more reviews than one statement's variables hold", async ({
+test("rate cards more times than one statement's variables hold", async ({
   rpc,
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Large" });
@@ -283,14 +283,14 @@ test("add more reviews than one statement's variables hold", async ({
     bookmarkIds: await importBookmarks(rpc, 30),
   });
   const start = Date.parse("2026-11-17T10:00:00.000Z");
-  await rpc.cards.addReviews({
+  await rpc.cards.rateCards({
     deckId: deck.id,
     dayStart: SEOUL_DAY_START,
-    reviews: created.flatMap((card) =>
+    ratings: created.flatMap((card) =>
       Array.from({ length: 10 }, (_, i) => ({
         cardId: card.id,
         rating: Rating.Good,
-        reviewedAt: new Date(start + i * MINUTE_MS).toISOString(),
+        ratedAt: new Date(start + i * MINUTE_MS).toISOString(),
       })),
     ),
   });
@@ -301,7 +301,9 @@ test("add more reviews than one statement's variables hold", async ({
   expect(items.every((c) => c.reps === 10)).toBe(true);
 });
 
-test("added reviews count days from the user's day start", async ({ rpc }) => {
+test("ratings at given times count days from the user's day start", async ({
+  rpc,
+}) => {
   const deck = await rpc.decks.createDeck({ name: "Seoul" });
   const {
     created: [sameDay, nextDay],
@@ -310,11 +312,11 @@ test("added reviews count days from the user's day start", async ({ rpc }) => {
     bookmarkIds: await importBookmarks(rpc, 2),
   });
   const toReviews = (cardId: string, times: string[]) =>
-    times.map((reviewedAt) => ({ cardId, rating: Rating.Good, reviewedAt }));
-  await rpc.cards.addReviews({
+    times.map((ratedAt) => ({ cardId, rating: Rating.Good, ratedAt }));
+  await rpc.cards.rateCards({
     deckId: deck.id,
     dayStart: SEOUL_DAY_START,
-    reviews: [
+    ratings: [
       // One day in Seoul, across midnight UTC
       ...toReviews(sameDay.id, [
         "2026-01-10T08:50:00+09:00",
@@ -342,14 +344,14 @@ test("a review counts days from the user's day start", async ({ rpc }) => {
     bookmarkIds: await importBookmarks(rpc, 2),
   });
   // Both cards were rated Good half an hour ago, and only the day differs
-  const reviewedAt = new Date(Date.now() - 30 * MINUTE_MS).toISOString();
-  await rpc.cards.addReviews({
+  const ratedAt = new Date(Date.now() - 30 * MINUTE_MS).toISOString();
+  await rpc.cards.rateCards({
     deckId: deck.id,
     dayStart: createRangeFromNow({ startHours: -1, endHours: 23 }).start,
-    reviews: created.map((card) => ({
+    ratings: created.map((card) => ({
       cardId: card.id,
       rating: Rating.Good,
-      reviewedAt,
+      ratedAt,
     })),
   });
   await rpc.cards.rateCard({
@@ -796,13 +798,13 @@ test("review stats count reviews by day and state, with retention", async ({
     { rating: Rating.Hard, time: start - MINUTE_MS },
     { rating: Rating.Good, time: start + MINUTE_MS },
   ];
-  await rpc.cards.addReviews({
+  await rpc.cards.rateCards({
     deckId: deck.id,
     dayStart: dayRange.start,
-    reviews: reviews.map(({ rating, time }) => ({
+    ratings: reviews.map(({ rating, time }) => ({
       cardId: card.id,
       rating,
-      reviewedAt: new Date(time).toISOString(),
+      ratedAt: new Date(time).toISOString(),
     })),
   });
   // A new card started today

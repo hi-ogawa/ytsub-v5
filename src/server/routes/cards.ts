@@ -76,20 +76,20 @@ export const cardsRouter = authed.router({
       },
     ),
 
-  addReviews: authed
+  rateCards: authed
     .input(
       z.object({
         deckId: z.string(),
-        // Reviews made earlier or elsewhere, such as in Anki, in any order
-        reviews: z.array(
+        // Ratings made earlier or elsewhere, such as in Anki, in any order
+        ratings: z.array(
           z.object({
             cardId: z.string(),
             // Again, Hard, Good, and Easy
             rating: z.number().int().min(1).max(4),
-            reviewedAt: TIMESTAMP_SCHEMA,
+            ratedAt: TIMESTAMP_SCHEMA,
           }),
         ),
-        // When the client's current day started, not the day of the reviews
+        // When the client's current day started, not the day of the ratings
         dayStart: TIMESTAMP_SCHEMA,
       }),
     )
@@ -98,32 +98,32 @@ export const cardsRouter = authed.router({
         deckId: input.deckId,
         userId: context.userId,
       });
-      const reviewsByCard = Map.groupBy(
-        input.reviews,
-        (review) => review.cardId,
+      const ratingsByCard = Map.groupBy(
+        input.ratings,
+        (rating) => rating.cardId,
       );
       const cards = await getDeckCards({
         deckId: deck.id,
-        cardIds: [...reviewsByCard.keys()],
+        cardIds: [...ratingsByCard.keys()],
       });
       const scheduler = createScheduler({ deck, dayStart: input.dayStart });
       const now = new Date().toISOString();
       const statementsSql: BatchItem<"sqlite">[] = [];
       const logRows: (typeof reviewLogsTable.$inferInsert)[] = [];
       for (const card of cards) {
-        const reviews = reviewsByCard.get(card.id)!.map((review) => ({
-          rating: review.rating as Grade,
-          reviewedAt: review.reviewedAt,
+        const reviews = ratingsByCard.get(card.id)!.map((rating) => ({
+          rating: rating.rating as Grade,
+          reviewedAt: rating.ratedAt,
         }));
-        // Each review builds on the card's state from the ones before it, so
-        // a review can't go before one the card already has. This also
-        // rejects a retried call instead of saving its reviews twice.
+        // Each rating builds on the card's state from the ones before it, so
+        // a rating can't go before one the card already has. This also
+        // rejects a retried call instead of saving its ratings twice.
         const earliest = Math.min(
           ...reviews.map((review) => review.reviewedAt.getTime()),
         );
         if (card.lastReview && earliest <= Date.parse(card.lastReview)) {
           throw new ORPCError("BAD_REQUEST", {
-            message: `Card ${card.id} already has a review at or after ${new Date(earliest).toISOString()}`,
+            message: `Card ${card.id} already has a rating at or after ${new Date(earliest).toISOString()}`,
           });
         }
         const { card: next, logs } = applyReviews({
