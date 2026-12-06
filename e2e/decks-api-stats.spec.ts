@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
-  createDeckWithCards,
+  addCards,
   createTodayRange,
   importBookmarks,
   rpcTest as test,
@@ -25,8 +25,9 @@ test("card stats count cards by state and due day", async ({ rpc }) => {
   const dayRange = createTodayRange();
   // The day ends 23 hours from now
   const end = 23 * HOUR_MS;
-  const { deck } = await createDeckWithCards(rpc, {
-    name: "Stats",
+  const deck = await rpc.decks.createDeck({ name: "Stats" });
+  await addCards(rpc, {
+    deckId: deck.id,
     cards: [
       { state: State.Review, due: -40 * DAY_MS },
       { state: State.Learning, due: MINUTE_MS },
@@ -35,8 +36,8 @@ test("card stats count cards by state and due day", async ({ rpc }) => {
       { state: State.Review, due: end + 29 * DAY_MS - MINUTE_MS },
       { state: State.Review, due: end + 29 * DAY_MS + MINUTE_MS },
       // New cards, though they were due at their creation
-      { state: State.New },
-      { state: State.New },
+      {},
+      {},
     ],
   });
 

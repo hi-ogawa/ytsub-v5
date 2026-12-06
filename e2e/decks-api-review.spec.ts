@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import { MINUTE_MS } from "../src/utils/date.ts";
 import {
-  createDeckWithCards,
+  addCards,
   createRangeFromNow,
   createTodayRange,
   getIntervalDays,
@@ -31,9 +31,10 @@ test("the queue's intervals are what each rating applies", async ({ rpc }) => {
   // On a new card, Easy gives an interval that fuzz moves, and the others
   // follow the deck's steps
   for (const rating of [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy]) {
-    const { deck } = await createDeckWithCards(rpc, {
-      name: `Rating ${rating}`,
-      cards: [{ state: State.New }],
+    const deck = await rpc.decks.createDeck({ name: `Rating ${rating}` });
+    await addCards(rpc, {
+      deckId: deck.id,
+      cards: [{}],
     });
     const { card } = await getQueue(rpc, { deckId: deck.id, dayRange });
     await rpc.cards.rateCard({
@@ -86,12 +87,12 @@ test("Again keeps a card learning after the deck's steps get shorter", async ({
   rpc,
 }) => {
   const dayRange = createTodayRange();
+  const deck = await rpc.decks.createDeck({ name: "Steps" });
   const {
-    deck,
     cardIds: [cardId],
-  } = await createDeckWithCards(rpc, {
-    name: "Steps",
-    cards: [{ state: State.New }],
+  } = await addCards(rpc, {
+    deckId: deck.id,
+    cards: [{}],
   });
   // Again then Good leaves the card on the second of the default two steps
   for (const rating of [Rating.Again, Rating.Good]) {

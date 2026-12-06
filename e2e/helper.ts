@@ -250,13 +250,13 @@ type CardSetup = { bookmarkId?: string; ratings?: Grade[] } & (
   | { state: Exclude<State, typeof State.New>; due: number }
 );
 
-/** Create a deck with a card for each of `cards`, in order */
-export async function createDeckWithCards(
+/** Add a card to the deck for each of `cards`, in order */
+export async function addCards(
   rpc: TestRpcClient,
-  { name, cards }: { name: string; cards: CardSetup[] },
+  { deckId, cards }: { deckId: string; cards: CardSetup[] },
 ) {
   return await test.step(
-    `Create deck "${name}" with ${cards.length} cards`,
+    `Add ${cards.length} cards`,
     async () => {
       const missingCount = cards.filter((card) => !card.bookmarkId).length;
       const madeUpIds =
@@ -264,9 +264,8 @@ export async function createDeckWithCards(
       const bookmarkIds = cards.map(
         (card) => card.bookmarkId ?? madeUpIds.shift()!,
       );
-      const deck = await rpc.decks.createDeck({ name });
       const { created } = await rpc.cards.createCards({
-        deckId: deck.id,
+        deckId,
         bookmarkIds,
       });
       const cardIds = created.map((card) => card.id);
@@ -285,7 +284,7 @@ export async function createDeckWithCards(
           });
         }
       }
-      return { deck, bookmarkIds, cardIds };
+      return { bookmarkIds, cardIds };
     },
     { box: true },
   );

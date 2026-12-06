@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import { DAY_MS } from "../src/utils/date.ts";
 import {
-  createDeckWithCards,
+  addCards,
   createRpcClient,
   expectReviewCounts,
   getVideoBookmarks,
@@ -32,14 +32,7 @@ test("create, edit, and delete a deck", async ({ page }) => {
 
   // Two new cards, so that a limit of one shows in the deck list's counts
   const deckId = new URL(page.url()).pathname.split("/").at(-1)!;
-  const bookmarks = await getVideoBookmarks(rpc, {
-    youtubeId: SEED_YOUTUBE_ID,
-    limit: 2,
-  });
-  await rpc.cards.createCards({
-    deckId,
-    bookmarkIds: bookmarks.map((bookmark) => bookmark.id),
-  });
+  await addCards(rpc, { deckId, cards: [{}, {}] });
 
   await page.getByRole("button", { name: "Edit deck" }).click();
   await page.getByLabel("Name").fill("Songs");
@@ -82,8 +75,9 @@ test("open a deck's stats", async ({ page }) => {
     youtubeId: SEED_YOUTUBE_ID,
     limit: 3,
   });
-  const { deck } = await createDeckWithCards(rpc, {
-    name: "Korean",
+  const deck = await rpc.decks.createDeck({ name: "Korean" });
+  await addCards(rpc, {
+    deckId: deck.id,
     cards: [
       // Reviewed today while new and twice in review, and now overdue, so it
       // counts as due today

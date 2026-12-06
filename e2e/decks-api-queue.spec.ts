@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import { type Grade, Rating, State } from "ts-fsrs";
 import { HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
-  createDeckWithCards,
+  addCards,
   createRangeFromNow,
   createTodayRange,
   getQueue,
@@ -28,13 +28,13 @@ test("a card rated Again comes back within the learn-ahead limit", async ({
   rpc,
 }) => {
   const dayRange = createTodayRange();
+  const deck = await rpc.decks.createDeck({ name: "Again" });
   const {
-    deck,
     bookmarkIds: [bookmarkId],
     cardIds: [cardId],
-  } = await createDeckWithCards(rpc, {
-    name: "Again",
-    cards: [{ state: State.New }],
+  } = await addCards(rpc, {
+    deckId: deck.id,
+    cards: [{}],
   });
 
   const queue = await getQueue(rpc, { deckId: deck.id, dayRange });
@@ -67,9 +67,10 @@ test("a card rated Again comes back within the learn-ahead limit", async ({
 });
 
 test("the new card limit applies to the queue", async ({ rpc }) => {
-  const { deck } = await createDeckWithCards(rpc, {
-    name: "Limit",
-    cards: [{ state: State.New }, { state: State.New }],
+  const deck = await rpc.decks.createDeck({ name: "Limit" });
+  await addCards(rpc, {
+    deckId: deck.id,
+    cards: [{}, {}],
   });
   await rpc.decks.updateDeck({
     id: deck.id,
@@ -80,9 +81,10 @@ test("the new card limit applies to the queue", async ({ rpc }) => {
 });
 
 test("counts follow the client's day", async ({ rpc }) => {
-  const { deck, cardIds } = await createDeckWithCards(rpc, {
-    name: "Day",
-    cards: Array.from({ length: 25 }, () => ({ state: State.New })),
+  const deck = await rpc.decks.createDeck({ name: "Day" });
+  const { cardIds } = await addCards(rpc, {
+    deckId: deck.id,
+    cards: Array.from({ length: 25 }, () => ({})),
   });
   const getCounts = async (dayRange: { start: string; end: string }) =>
     (await getQueue(rpc, { deckId: deck.id, dayRange })).counts;
@@ -123,13 +125,14 @@ test("counts follow the client's day", async ({ rpc }) => {
 });
 
 test("cards whose bookmark is deleted leave the queue", async ({ rpc }) => {
-  const { deck, bookmarkIds, cardIds } = await createDeckWithCards(rpc, {
-    name: "Deleted",
+  const deck = await rpc.decks.createDeck({ name: "Deleted" });
+  const { bookmarkIds, cardIds } = await addCards(rpc, {
+    deckId: deck.id,
     cards: [
       { state: State.Learning, due: -HOUR_MS },
       { state: State.Relearning, due: -HOUR_MS },
       { state: State.Review, due: -HOUR_MS },
-      { state: State.New },
+      {},
       { state: State.Review, due: -MINUTE_MS },
     ],
   });
