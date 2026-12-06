@@ -99,7 +99,7 @@ function DueChart({ due, today }: { due: number[]; today: Date }) {
       title={`Due in the next ${due.length} days`}
       today={today}
       firstOffset={0}
-      segments={[{ label: "Due", className: "bg-green-600" }]}
+      segments={[{ label: "Due", color: "var(--color-green-600)" }]}
       days={due.map((value) => [value])}
       summary={
         <>
@@ -127,9 +127,9 @@ function ReviewChart({
       today={today}
       firstOffset={1 - days.length}
       segments={[
-        { label: "Review", className: "bg-green-600" },
-        { label: "New", className: "bg-blue-500" },
-        { label: "Learning", className: "bg-red-500" },
+        { label: "Review", color: "var(--color-green-600)" },
+        { label: "New", color: "var(--color-blue-500)" },
+        { label: "Learning", color: "var(--color-red-500)" },
       ]}
       days={days.map((day) => [day.review, day.new, day.learning])}
       summary={

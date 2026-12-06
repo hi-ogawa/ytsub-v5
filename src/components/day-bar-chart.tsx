@@ -1,11 +1,30 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  Bar,
+  BarChart,
+  BarStack,
+  CartesianGrid,
+  Rectangle,
+  Tooltip,
+  XAxis,
+  YAxis,
+  useActiveTooltipDataPoints,
+  type BarShapeProps,
+} from "recharts";
 import { addCalendarDays } from "../utils/date.ts";
 import { sum } from "../utils/math.ts";
 
 interface Segment {
   label: string;
-  /** The bar's background color */
-  className: string;
+  /** A CSS color, such as a Tailwind theme variable */
+  color: string;
+}
+
+interface Day {
+  offset: number;
+  date: Date;
+  values: number[];
+  total: number;
 }
 
 /**
@@ -33,17 +52,15 @@ export function DayBarChart({
   summary: React.ReactNode;
   note?: string;
 }) {
-  const [selectedIndex, setSelectedIndex] = useState<number>();
-  const bars = days.map((values, i) => ({
+  const [selectedOffset, setSelectedOffset] = useState<number>();
+  const bars: Day[] = days.map((values, i) => ({
     offset: firstOffset + i,
     date: addCalendarDays(today, firstOffset + i),
     values,
     total: sum(values),
   }));
+  const selected = bars.find((bar) => bar.offset === selectedOffset);
   const ticks = getTicks(Math.max(...bars.map((bar) => bar.total)));
-  const top = ticks.at(-1)!;
-  const selected =
-    selectedIndex === undefined ? undefined : bars[selectedIndex];
 
   function formatBreakdown(values: number[]) {
     return segments.length === 1
@@ -73,79 +90,91 @@ export function DayBarChart({
         <div className="mt-1 flex gap-4 text-xs text-muted-foreground">
           {segments.map((segment) => (
             <span key={segment.label} className="flex items-center gap-1.5">
-              <span className={`size-2.5 rounded-xs ${segment.className}`} />
+              <span
+                className="size-2.5 rounded-xs"
+                style={{ backgroundColor: segment.color }}
+              />
               {segment.label}
             </span>
           ))}
         </div>
       )}
-      <div className="mt-4 flex gap-2">
-        <div className="relative h-40 w-6 flex-none text-xs text-muted-foreground tabular-nums sm:h-48">
-          {ticks.map((tick) => (
-            <span
-              key={tick}
-              className="absolute right-0 translate-y-1/2 leading-none"
-              style={{ bottom: `${(tick / top) * 100}%` }}
-            >
-              {tick}
-            </span>
+      <BarChart
+        responsive
+        data={bars}
+        margin={{ top: 6, right: 0, bottom: 0, left: 0 }}
+        barCategoryGap="12%"
+        maxBarSize={24}
+        // A pointer on a bar hits its day's background rather than a segment
+        className="mt-4 h-46 w-full text-xs tabular-nums sm:h-54 [&_.recharts-bar-rectangle]:pointer-events-none"
+      >
+        <CartesianGrid vertical={false} stroke="var(--color-border)" />
+        <YAxis
+          width={30}
+          domain={[0, ticks.at(-1)!]}
+          ticks={ticks}
+          interval={0}
+          axisLine={false}
+          tickLine={false}
+          tick={{ fill: "var(--color-muted-foreground)" }}
+        />
+        <XAxis
+          dataKey="offset"
+          ticks={bars
+            .filter((bar) => bar.offset % 7 === 0)
+            .map((bar) => bar.offset)}
+          interval={0}
+          axisLine={false}
+          tickLine={false}
+          tick={(props) => (
+            <DayTick
+              key={props.payload.value}
+              x={props.x}
+              y={props.y}
+              bar={bars.find((bar) => bar.offset === props.payload.value)!}
+              isFirst={props.payload.value === firstOffset}
+            />
+          )}
+        />
+        <Tooltip
+          content={() => null}
+          cursor={{ fill: "var(--color-muted)", stroke: "none" }}
+          isAnimationActive={false}
+        />
+        <BarStack radius={[3, 3, 0, 0]}>
+          {segments.map((segment, i) => (
+            <Bar
+              key={segment.label}
+              dataKey={(bar: Day) => bar.values[i]}
+              fill={segment.color}
+              isAnimationActive={false}
+              // At least a visible line for a small value on a tall axis
+              minPointSize={(value) => (value ? 2 : 0)}
+              {...(i === 0 && {
+                // A custom shape keeps days with no first segment, which
+                // Recharts drops otherwise, so every day gets a background
+                shape: (props: BarShapeProps) => <Rectangle {...props} />,
+                background: (props: BarShapeProps) => {
+                  const bar: Day = props.payload;
+                  return (
+                    <rect
+                      key={bar.offset}
+                      role="img"
+                      aria-label={`${formatDay(bar)}: ${bar.total}${formatBreakdown(bar.values)}`}
+                      x={props.x}
+                      y={props.y}
+                      width={props.width}
+                      height={props.height}
+                      fill="transparent"
+                    />
+                  );
+                },
+              })}
+            />
           ))}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div
-            className="relative h-40 sm:h-48"
-            onMouseLeave={() => setSelectedIndex(undefined)}
-            onBlur={() => setSelectedIndex(undefined)}
-          >
-            {ticks.map((tick) => (
-              <div
-                key={tick}
-                className="absolute inset-x-0 border-t border-border"
-                style={{ bottom: `${(tick / top) * 100}%` }}
-              />
-            ))}
-            <div className="absolute inset-0 flex">
-              {bars.map((bar, i) => (
-                <button
-                  key={bar.offset}
-                  type="button"
-                  aria-label={`${formatDay(bar)}: ${bar.total}${formatBreakdown(bar.values)}`}
-                  className={`flex min-w-0 flex-1 flex-col-reverse items-center px-px sm:px-1 ${i === selectedIndex ? "bg-muted" : ""}`}
-                  onMouseEnter={() => setSelectedIndex(i)}
-                  onFocus={() => setSelectedIndex(i)}
-                  onClick={() => setSelectedIndex(i)}
-                >
-                  <BarStack segments={segments} values={bar.values} top={top} />
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="mt-1.5 flex text-xs text-muted-foreground">
-            {bars.map((bar, i) => (
-              <span key={bar.offset} className="relative h-4 min-w-0 flex-1">
-                {bar.offset % 7 === 0 && (
-                  <span
-                    className={`absolute whitespace-nowrap ${
-                      bar.offset !== 0
-                        ? "left-1/2 -translate-x-1/2"
-                        : i === 0
-                          ? "left-0"
-                          : "right-0"
-                    }`}
-                  >
-                    {bar.offset === 0
-                      ? "Today"
-                      : bar.date.toLocaleDateString("en", {
-                          month: "short",
-                          day: "numeric",
-                        })}
-                  </span>
-                )}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
+        </BarStack>
+        <SelectionListener onChange={setSelectedOffset} />
+      </BarChart>
       {note && (
         <p className="mt-2 max-w-[68ch] text-xs text-muted-foreground">
           {note}
@@ -155,34 +184,45 @@ export function DayBarChart({
   );
 }
 
-/** One day's segments, with a gap above each but the last */
-function BarStack({
-  segments,
-  values,
-  top,
+/** Reports the day the chart's tooltip is on, from pointing, tapping, or arrow keys */
+function SelectionListener({
+  onChange,
 }: {
-  segments: Segment[];
-  values: number[];
-  top: number;
+  onChange: (offset: number | undefined) => void;
 }) {
-  const shown = segments
-    .map((segment, i) => ({ ...segment, value: values[i] }))
-    .filter((segment) => segment.value > 0);
-  return shown.map((segment, i) => {
-    const isLast = i === shown.length - 1;
-    const gap = isLast ? 0 : 2;
-    return (
-      <span
-        key={segment.label}
-        className={`w-full max-w-6 flex-none ${segment.className} ${isLast ? "rounded-t-xs sm:rounded-t" : ""}`}
-        style={{
-          // At least a visible line for a small value on a tall axis
-          height: `max(2px, ${(segment.value / top) * 100}% - ${gap}px)`,
-          marginTop: gap,
-        }}
-      />
-    );
-  });
+  // An offset rather than the day, whose object is new on every render
+  const offset = useActiveTooltipDataPoints<Day>()?.[0]?.offset;
+  useEffect(() => {
+    onChange(offset);
+  }, [offset, onChange]);
+  return null;
+}
+
+/** A weekly label, aligned inward at the chart's edge so "Today" isn't cut off */
+function DayTick({
+  x,
+  y,
+  bar,
+  isFirst,
+}: {
+  x: number | string;
+  y: number | string;
+  bar: Day;
+  isFirst: boolean;
+}) {
+  return (
+    <text
+      x={x}
+      y={y}
+      dy="0.71em"
+      textAnchor={bar.offset !== 0 ? "middle" : isFirst ? "start" : "end"}
+      fill="var(--color-muted-foreground)"
+    >
+      {bar.offset === 0
+        ? "Today"
+        : bar.date.toLocaleDateString("en", { month: "short", day: "numeric" })}
+    </text>
+  );
 }
 
 /** Up to five round numbers from 0 to at least `highest` */
