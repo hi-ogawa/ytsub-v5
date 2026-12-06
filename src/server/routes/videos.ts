@@ -6,15 +6,15 @@ import {
   type ServerVideo,
   IMPORT_VIDEO_INPUT_SCHEMA,
 } from "../../lib/video-data.ts";
-import { authed } from "../auth.ts";
+import { authed } from "../lib/auth.ts";
+import { BOOKMARK_BATCH_SIZE, CAPTION_BATCH_SIZE, db } from "../lib/db.ts";
 import {
-  BOOKMARK_BATCH_SIZE,
-  CAPTION_BATCH_SIZE,
-  db,
+  bookmarks,
+  captions,
+  DATETIME_NOW,
   ISO_NOW,
-  touchVideo,
-} from "../db.ts";
-import { bookmarks, captions, videos } from "../schema.ts";
+  videos,
+} from "../lib/schema.ts";
 
 export const videosRouter = authed.router({
   createVideo: authed
@@ -42,7 +42,7 @@ export const videosRouter = authed.router({
             duration: input.duration,
             vssId1: input.vssId1,
             vssId2: input.vssId2,
-            updatedAt: sql`datetime('now')`,
+            updatedAt: DATETIME_NOW,
             editedAt: ISO_NOW,
           },
         })
@@ -224,7 +224,7 @@ export const videosRouter = authed.router({
             duration: input.video.duration,
             vssId1: input.video.vssId1,
             vssId2: input.video.vssId2,
-            updatedAt: sql`datetime('now')`,
+            updatedAt: DATETIME_NOW,
             editedAt,
           },
         })
@@ -360,6 +360,14 @@ export const videosRouter = authed.router({
       return row;
     }),
 });
+
+/** Mark the video as edited on the server, so the app offers a pull */
+export async function touchVideo(videoId: number) {
+  await db
+    .update(videos)
+    .set({ updatedAt: DATETIME_NOW, editedAt: ISO_NOW })
+    .where(eq(videos.id, videoId));
+}
 
 type CaptionFields = Pick<
   typeof captions.$inferSelect,
