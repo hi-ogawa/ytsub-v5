@@ -487,11 +487,6 @@ function RatingBar({
   );
 }
 
-/**
- * The caption rows above and the bookmark below share the space under the
- * player. The bookmark fits its content up to a cap, and its button grows it to
- * its full height, which shrinks the rows.
- */
 function ReviewBack({
   runtime,
   session,
@@ -506,6 +501,7 @@ function ReviewBack({
   return (
     <div
       className="flex min-h-0 flex-1 flex-col"
+      // ReviewBookmark caps its collapsed height in cqh of this box.
       style={{ containerType: "size" }}
     >
       <ReviewCaptionRows
