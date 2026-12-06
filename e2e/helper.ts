@@ -315,19 +315,34 @@ export async function addBookmarks(
   );
 }
 
-/** Get the deck's queue for `dayRange`, which defaults to a day around now */
-export async function getStudyQueue(
+/** Study a deck on one day, `dayRange`, which defaults to a day that started an hour ago */
+export function createStudyHelper(
   rpc: TestRpcClient,
   {
     deckId,
     dayRange = createDayRange(),
   }: { deckId: string; dayRange?: DayRangeInput },
 ) {
-  return await test.step(
-    "Get the study queue",
-    async () => await rpc.cards.getStudyQueue({ deckId, dayRange }),
-    { box: true },
-  );
+  return {
+    getQueue: () =>
+      test.step(
+        "Get the study queue",
+        () => rpc.cards.getStudyQueue({ deckId, dayRange }),
+        { box: true },
+      ),
+    rate: (cardId: string, rating: Grade) =>
+      test.step(
+        "Rate a card",
+        () => rpc.cards.rateCard({ id: cardId, rating, dayRange }),
+        { box: true },
+      ),
+    undo: (cardId: string) =>
+      test.step(
+        "Undo the last rating",
+        () => rpc.cards.undoRating({ id: cardId, dayRange }),
+        { box: true },
+      ),
+  };
 }
 
 /** A day range whose start and end are `startHours` and `endHours` from now, by default a day that started an hour ago */
