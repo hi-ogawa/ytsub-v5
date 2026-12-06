@@ -71,68 +71,6 @@ test("create, edit, and delete a deck", async ({ page }) => {
   await expect(page.getByText("No decks yet")).toBeVisible();
 });
 
-test("open a deck's stats", async ({ page }) => {
-  const rpc = createRpcClient(page.request);
-  await login(page);
-  const deck = await rpc.decks.createDeck({ name: "Korean" });
-  await addCards(rpc, {
-    deckId: deck.id,
-    cards: [
-      // Reviewed today while new and twice in review, and now overdue, so it
-      // counts as due today
-      {
-        ratings: [Rating.Easy, Rating.Good, Rating.Again],
-        state: State.Review,
-        due: -DAY_MS,
-      },
-      { state: State.New },
-      { state: State.New },
-    ],
-  });
-
-  await page.goto(`/decks/${deck.id}`);
-  await page.getByRole("link", { name: "Stats" }).click();
-  await expect(page).toHaveURL(`/decks/${deck.id}/stats`);
-  await expect(
-    page.getByText("3 cards: 2 new, 0 learning, 1 review"),
-  ).toBeVisible();
-
-  const dueChart = page.getByRole("region", {
-    name: "Due in the next 30 days",
-  });
-  const dueSummary = dueChart.getByTestId("chart-summary");
-  await expect(dueSummary).toHaveText(
-    "1 card today, then about 0 a day over the next week",
-  );
-  // Pointing at a bar shows its day above the chart
-  await expect(dueChart.getByRole("button")).toHaveCount(30);
-  await dueChart.getByRole("button", { name: "1 card today" }).hover();
-  await expect(dueSummary).toHaveText("1 card today");
-  await dueChart.getByRole("button").nth(1).hover();
-  await expect(dueSummary).toHaveText(/^0 cards on \w+, \w+ \d+$/);
-  await page.getByRole("heading", { name: "Stats" }).hover();
-  await expect(dueSummary).toContainText("1 card today");
-
-  const reviewChart = page.getByRole("region", { name: "Last 30 days" });
-  await expect(reviewChart.getByTestId("chart-summary")).toHaveText(
-    "About 0 reviews a day, on 1 of 30 days",
-  );
-  await reviewChart.getByRole("button", { name: "3 reviews today" }).hover();
-  await expect(reviewChart.getByTestId("chart-summary")).toHaveText(
-    "3 reviews today (2 review, 1 new, 0 learning)",
-  );
-  await expect(page.getByText("Retention 50%, target 90%")).toBeVisible();
-  await expect(page.getByText("Remembered in 1 of 2 reviews")).toBeVisible();
-
-  const header = page.getByRole("banner");
-  await expect(header.getByRole("link", { name: "Decks" })).toHaveAttribute(
-    "href",
-    "/decks",
-  );
-  await header.getByRole("link", { name: "Korean" }).click();
-  await expect(page).toHaveURL(`/decks/${deck.id}`);
-});
-
 test("deck stats count cards by state and due day", async ({ page }) => {
   const rpc = createRpcClient(page.request);
   await login(page);
@@ -155,7 +93,9 @@ test("deck stats count cards by state and due day", async ({ page }) => {
     ],
   });
 
-  await page.goto(`/decks/${deck.id}/stats`);
+  await page.goto(`/decks/${deck.id}`);
+  await page.getByRole("link", { name: "Stats" }).click();
+  await expect(page).toHaveURL(`/decks/${deck.id}/stats`);
   await expect(
     page.getByText("8 cards: 2 new, 2 learning, 4 review"),
   ).toBeVisible();
@@ -167,6 +107,23 @@ test("deck stats count cards by state and due day", async ({ page }) => {
   await expect
     .poll(() => getBarTotals(dueChart))
     .toEqual([2, 2, ...Array(27).fill(0), 1]);
+  const dueSummary = dueChart.getByTestId("chart-summary");
+  await expect(dueSummary).toHaveText(
+    "2 cards today, then about 0 a day over the next week",
+  );
+  // Pointing at a bar shows its day above the chart
+  await dueChart.getByRole("button").nth(1).hover();
+  await expect(dueSummary).toHaveText(/^2 cards on \w+, \w+ \d+$/);
+  await page.getByRole("heading", { name: "Stats" }).hover();
+  await expect(dueSummary).toContainText("2 cards today");
+
+  const header = page.getByRole("banner");
+  await expect(header.getByRole("link", { name: "Decks" })).toHaveAttribute(
+    "href",
+    "/decks",
+  );
+  await header.getByRole("link", { name: "Card stats" }).click();
+  await expect(page).toHaveURL(`/decks/${deck.id}`);
 });
 
 test("deck stats count reviews by day and state, with retention", async ({
@@ -226,7 +183,11 @@ test("deck stats count reviews by day and state, with retention", async ({
   await expect(bars.nth(29)).toHaveAccessibleName(
     "2 reviews today (1 review, 1 new, 0 learning)",
   );
+  await expect(reviewChart.getByTestId("chart-summary")).toHaveText(
+    "About 0 reviews a day, on 4 of 30 days",
+  );
   // Only Again on a card in review counts as forgotten
+  await expect(page.getByText("Retention 75%, target 90%")).toBeVisible();
   await expect(page.getByText("Remembered in 3 of 4 reviews")).toBeVisible();
 });
 
