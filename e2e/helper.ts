@@ -189,13 +189,19 @@ export async function getVideoBookmarks(
   rpc: TestRpcClient,
   { youtubeId, limit }: { youtubeId: string; limit: number },
 ) {
-  const videos = await rpc.videos.listVideos({});
-  const video = videos.items.find((item) => item.youtubeId === youtubeId)!;
-  const { items } = await rpc.bookmarks.listBookmarks({
-    videoId: video.id,
-    limit,
-  });
-  return items;
+  return await test.step(
+    `Get the bookmarks of video ${youtubeId}`,
+    async () => {
+      const videos = await rpc.videos.listVideos({});
+      const video = videos.items.find((item) => item.youtubeId === youtubeId)!;
+      const { items } = await rpc.bookmarks.listBookmarks({
+        videoId: video.id,
+        limit,
+      });
+      return items;
+    },
+    { box: true },
+  );
 }
 
 /** Create a deck with a new card for each bookmark, in order */
@@ -203,12 +209,18 @@ export async function createDeckWithBookmarks(
   rpc: TestRpcClient,
   { name, bookmarkIds }: { name: string; bookmarkIds: string[] },
 ) {
-  const deck = await rpc.decks.createDeck({ name });
-  const { created } = await rpc.cards.createCards({
-    deckId: deck.id,
-    bookmarkIds,
-  });
-  return { deck, cardIds: created.map((card) => card.id) };
+  return await test.step(
+    `Create deck "${name}" with ${bookmarkIds.length} cards`,
+    async () => {
+      const deck = await rpc.decks.createDeck({ name });
+      const { created } = await rpc.cards.createCards({
+        deckId: deck.id,
+        bookmarkIds,
+      });
+      return { deck, cardIds: created.map((card) => card.id) };
+    },
+    { box: true },
+  );
 }
 
 type DayRange = { start: string; end: string };
@@ -218,19 +230,33 @@ export async function importBookmarks(
   rpc: TestRpcClient,
   count: number,
 ): Promise<string[]> {
-  const ids = Array.from({ length: count }, () => crypto.randomUUID());
-  await rpc.videos.importVideo({
-    video: { youtubeId: `cards-${uid()}`, title: "V", ...DEFAULT_TRACK_FIELDS },
-    captions: ids.map((_, i) => ({
-      idx: i,
-      begin: i,
-      end: i + 1,
-      text1: `단어${i}`,
-      text2: `word${i}`,
-    })),
-    bookmarks: ids.map((id, i) => ({ id, text: `단어${i}`, captionIdx: i })),
-  });
-  return ids;
+  return await test.step(
+    `Import ${count} bookmarks`,
+    async () => {
+      const ids = Array.from({ length: count }, () => crypto.randomUUID());
+      await rpc.videos.importVideo({
+        video: {
+          youtubeId: `cards-${uid()}`,
+          title: "V",
+          ...DEFAULT_TRACK_FIELDS,
+        },
+        captions: ids.map((_, i) => ({
+          idx: i,
+          begin: i,
+          end: i + 1,
+          text1: `단어${i}`,
+          text2: `word${i}`,
+        })),
+        bookmarks: ids.map((id, i) => ({
+          id,
+          text: `단어${i}`,
+          captionIdx: i,
+        })),
+      });
+      return ids;
+    },
+    { box: true },
+  );
 }
 
 /**
@@ -246,21 +272,27 @@ export async function createDeckWithCards(
   rpc: TestRpcClient,
   { name, cards }: { name: string; cards: CardSetup[] },
 ) {
-  const bookmarkIds = await importBookmarks(rpc, cards.length);
-  const { deck, cardIds } = await createDeckWithBookmarks(rpc, {
-    name,
-    bookmarkIds,
-  });
-  const now = Date.now();
-  for (const [i, card] of cards.entries()) {
-    if ("due" in card) {
-      await setServerCardState(cardIds[i], {
-        state: card.state,
-        due: new Date(now + card.due).toISOString(),
+  return await test.step(
+    `Create deck "${name}" with ${cards.length} cards`,
+    async () => {
+      const bookmarkIds = await importBookmarks(rpc, cards.length);
+      const { deck, cardIds } = await createDeckWithBookmarks(rpc, {
+        name,
+        bookmarkIds,
       });
-    }
-  }
-  return { deck, bookmarkIds, cardIds };
+      const now = Date.now();
+      for (const [i, card] of cards.entries()) {
+        if ("due" in card) {
+          await setServerCardState(cardIds[i], {
+            state: card.state,
+            due: new Date(now + card.due).toISOString(),
+          });
+        }
+      }
+      return { deck, bookmarkIds, cardIds };
+    },
+    { box: true },
+  );
 }
 
 /** Import one card per history of ratings, made a day apart from 10 days ago, and return the card ids */
@@ -272,31 +304,41 @@ export async function importCards(
     histories,
   }: { deckId: string; dayStart: string; histories: Grade[][] },
 ): Promise<string[]> {
-  const bookmarkIds = await importBookmarks(rpc, histories.length);
-  const start = Date.now() - 10 * DAY_MS;
-  const { created } = await rpc.cards.importCards({
-    deckId,
-    dayStart,
-    items: histories.map((ratings, i) => ({
-      bookmarkId: bookmarkIds[i],
-      reviews: ratings.map((rating, day) => ({
-        rating,
-        reviewedAt: new Date(start + day * DAY_MS).toISOString(),
-      })),
-    })),
-  });
-  return created.map((card) => card.id);
+  return await test.step(
+    `Import ${histories.length} cards`,
+    async () => {
+      const bookmarkIds = await importBookmarks(rpc, histories.length);
+      const start = Date.now() - 10 * DAY_MS;
+      const { created } = await rpc.cards.importCards({
+        deckId,
+        dayStart,
+        items: histories.map((ratings, i) => ({
+          bookmarkId: bookmarkIds[i],
+          reviews: ratings.map((rating, day) => ({
+            rating,
+            reviewedAt: new Date(start + day * DAY_MS).toISOString(),
+          })),
+        })),
+      });
+      return created.map((card) => card.id);
+    },
+    { box: true },
+  );
 }
 
 /** Get the deck's queue for `dayRange`, which defaults to a day around now */
-export function getQueue(
+export async function getQueue(
   rpc: TestRpcClient,
   {
     deckId,
     dayRange = createTodayRange(),
   }: { deckId: string; dayRange?: DayRange },
 ) {
-  return rpc.cards.getQueue({ deckId, dayRange });
+  return await test.step(
+    "Get the queue",
+    async () => await rpc.cards.getQueue({ deckId, dayRange }),
+    { box: true },
+  );
 }
 
 /** A day that started an hour ago */
