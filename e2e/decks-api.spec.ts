@@ -600,6 +600,51 @@ test("cards whose bookmark is deleted leave the queue", async ({ request }) => {
   expect(queue.counts).toEqual({ new: 0, learning: 0, review: 1 });
 });
 
+test("reviews due today come shuffled, after overdue ones, in an order that holds through the day", async ({
+  request,
+}) => {
+  const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
+  const deck = await callApi(request, "decks/createDeck", { name: "Shuffle" });
+  const cardIds = await importCards(request, {
+    deckId: deck.id,
+    dayStart: dayRange.start,
+    histories: Array.from({ length: 11 }, () => [Rating.Good, Rating.Good]),
+  });
+  // Today's cards are due a minute apart in the order they were learned, and
+  // the last card learned is due yesterday
+  const today = cardIds.slice(0, -1);
+  const overdue = cardIds[today.length];
+  for (const [i, cardId] of today.entries()) {
+    await setServerCardState(cardId, {
+      state: State.Review,
+      due: new Date(Date.now() - (today.length - i) * 60_000).toISOString(),
+    });
+  }
+  await setServerCardState(overdue, {
+    state: State.Review,
+    due: new Date(Date.now() - 30 * 3600_000).toISOString(),
+  });
+  const getQueue = () =>
+    callApi(request, "cards/getQueue", { deckId: deck.id, dayRange });
+
+  let queue = await getQueue();
+  expect(queue.counts).toEqual({ new: 0, learning: 0, review: 11 });
+  const order: string[] = [];
+  while (queue.card) {
+    expect((await getQueue()).card.id).toBe(queue.card.id);
+    order.push(queue.card.id);
+    // Good puts the card off past today
+    queue = await callApi(request, "cards/reviewCard", {
+      id: queue.card.id,
+      rating: Rating.Good,
+      dayRange,
+    });
+  }
+  expect(order[0]).toBe(overdue);
+  expect(order.slice(1).toSorted()).toEqual(today.toSorted());
+  expect(order.slice(1)).not.toEqual(today);
+});
+
 test("undo of a card without reviews isn't found", async ({ request }) => {
   const dayRange = createRangeFromNow({ startHours: -1, endHours: 23 });
   const deck = await callApi(request, "decks/createDeck", { name: "Undo" });

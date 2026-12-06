@@ -26,6 +26,8 @@ import type {
   RatingIntervals,
   ReviewCounts,
 } from "../../lib/scheduling.ts";
+import { count24HourDays } from "../../utils/date.ts";
+import { hashString } from "../../utils/math.ts";
 import { db } from "./db.ts";
 import {
   bookmarksTable,
@@ -168,18 +170,16 @@ export async function getQueue({
     );
   const [
     [learningCount],
-    [reviewCount],
     [newCount],
     [learningCandidate],
     [relearningCandidate],
-    [reviewCard],
+    reviewCards,
     [newCard],
   ] = await db.batch([
     joinCardVideoSql({
       query: db.select({ count: count() }).from(cardsTable).$dynamic(),
       userId: deck.userId,
     }).where(learningWhereSql),
-    countUpToSql(reviewWhereSql, reviewLeft),
     countUpToSql(newWhereSql, newLeft),
     selectCardsSql({ userId: deck.userId })
       .where(learningStateWhereSql(State.Learning))
@@ -189,10 +189,12 @@ export async function getQueue({
       .where(learningStateWhereSql(State.Relearning))
       .orderBy(asc(cardsTable.due))
       .limit(1),
+    // Every review card today's limit leaves, which gives both the review count
+    // and the next review. Past the limit, the most overdue cards stay.
     selectCardsSql({ userId: deck.userId })
       .where(reviewWhereSql)
       .orderBy(asc(cardsTable.due))
-      .limit(1),
+      .limit(reviewLeft),
     // New cards keep the order they were created in
     selectCardsSql({ userId: deck.userId })
       .where(newWhereSql)
@@ -202,7 +204,7 @@ export async function getQueue({
   const counts: ReviewCounts = {
     new: newCount.count,
     learning: learningCount.count,
-    review: reviewCount.count,
+    review: reviewCards.length,
   };
 
   // The earlier of the learning and relearning candidates
@@ -216,7 +218,7 @@ export async function getQueue({
       : counts.new > 0
         ? newCard
         : counts.review > 0
-          ? reviewCard
+          ? pickReviewCard({ cards: reviewCards, dayStart: dayRange.start })
           : // With nothing else left, learn ahead
             learningCard;
   return {
@@ -225,6 +227,28 @@ export async function getQueue({
       attachRatingIntervals({ card, deck, dayStart: dayRange.start, now }),
     counts,
   };
+}
+
+/**
+ * The first of the review cards by due day, then by a hash of the day and the
+ * card, which shuffles the cards due on the same day as Anki's default review
+ * order does. Cards learned together otherwise come back together in the order
+ * they were learned. The hash keeps the order the same through the day, and a
+ * reviewed card moves to a later day without disturbing the others.
+ */
+function pickReviewCard({
+  cards,
+  dayStart,
+}: {
+  cards: CardWithVideo[];
+  dayStart: Date;
+}) {
+  const sortable = cards.map((card) => ({
+    card,
+    day: count24HourDays({ from: dayStart, to: new Date(card.due) }),
+    hash: hashString(`${dayStart.toISOString()}:${card.id}`),
+  }));
+  return sortable.sort((a, b) => a.day - b.day || a.hash - b.hash)[0]?.card;
 }
 
 /** Add how long each rating made at `now` would put the card off */
@@ -322,8 +346,6 @@ export function createScheduler({
 
 type Scheduler = ReturnType<typeof createScheduler>;
 
-const DAY_MS = 24 * 60 * 60_000;
-
 /**
  * ts-fsrs's `dateChrono`, counting days in 24-hour steps from `dayStart`, the
  * start of the user's current day, instead of by UTC date. Anki also counts
@@ -331,13 +353,13 @@ const DAY_MS = 24 * 60 * 60_000;
  * trip moves the boundary of the days before it.
  */
 function createDayChrono({ dayStart }: { dayStart: Date }) {
-  const getDay = (time: Date) =>
-    Math.floor((time.getTime() - dayStart.getTime()) / DAY_MS);
   return defineChrono({
     ...dateChrono,
     create: (context) => ({
       ...dateChrono.create(context),
-      difference: (from, to) => getDay(to) - getDay(from),
+      difference: (from, to) =>
+        count24HourDays({ from: dayStart, to }) -
+        count24HourDays({ from: dayStart, to: from }),
     }),
   });
 }
