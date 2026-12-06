@@ -23,7 +23,7 @@ import {
   replayReviews,
   revertReview,
   scheduleReview,
-  selectCards,
+  selectCardsSql,
 } from "../lib/scheduling.ts";
 import {
   bookmarksTable,
@@ -152,24 +152,24 @@ export const cardsRouter = authed.router({
         }
         // One batch is one transaction and counts as one query against the
         // Worker's limit, however many statements the chunks make
-        const statements: BatchItem<"sqlite">[] = [];
+        const statementsSql: BatchItem<"sqlite">[] = [];
         for (let i = 0; i < cardRows.length; i += CARD_BATCH_SIZE) {
-          statements.push(
+          statementsSql.push(
             db
               .insert(cardsTable)
               .values(cardRows.slice(i, i + CARD_BATCH_SIZE)),
           );
         }
         for (let i = 0; i < logRows.length; i += REVIEW_LOG_BATCH_SIZE) {
-          statements.push(
+          statementsSql.push(
             db
               .insert(reviewLogsTable)
               .values(logRows.slice(i, i + REVIEW_LOG_BATCH_SIZE)),
           );
         }
-        const [first, ...rest] = statements;
-        if (first) {
-          await db.batch([first, ...rest]);
+        const [firstSql, ...restSql] = statementsSql;
+        if (firstSql) {
+          await db.batch([firstSql, ...restSql]);
         }
         const created = cardRows.map((row) => ({
           id: row.id,
@@ -188,7 +188,7 @@ export const cardsRouter = authed.router({
     )
     .handler(async ({ input, context }): Promise<{ items: CardListItem[] }> => {
       await getOwnedDeck({ deckId: input.deckId, userId: context.userId });
-      const items = await selectCards({ userId: context.userId })
+      const items = await selectCardsSql({ userId: context.userId })
         .where(eq(cardsTable.deckId, input.deckId))
         .orderBy(cardsTable.createdAt, sql`${cardsTable}.rowid`)
         .limit(input.limit);
@@ -208,7 +208,7 @@ export const cardsRouter = authed.router({
   deleteCard: authed
     .input(z.object({ id: z.string() }))
     .handler(async ({ input, context }): Promise<{ id: string }> => {
-      const owned = db
+      const ownedSql = db
         .select({ id: decksTable.id })
         .from(decksTable)
         .where(eq(decksTable.userId, context.userId));
@@ -216,7 +216,10 @@ export const cardsRouter = authed.router({
       const [row] = await db
         .delete(cardsTable)
         .where(
-          and(eq(cardsTable.id, input.id), inArray(cardsTable.deckId, owned)),
+          and(
+            eq(cardsTable.id, input.id),
+            inArray(cardsTable.deckId, ownedSql),
+          ),
         )
         .returning({ id: cardsTable.id });
       if (!row) {
@@ -296,7 +299,7 @@ export const cardsRouter = authed.router({
       });
       // The queue could pick another card, such as a learning card that has
       // come due since
-      const undoneCard = await selectCards({ userId: context.userId })
+      const undoneCard = await selectCardsSql({ userId: context.userId })
         .where(eq(cardsTable.id, card.id))
         .get();
       return {

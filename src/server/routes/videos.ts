@@ -184,15 +184,15 @@ export const videosRouter = authed.router({
         input,
         context,
       }): Promise<{ items: ServerVideo[]; total: number }> => {
-        const where = eq(videosTable.userId, context.userId);
+        const whereSql = eq(videosTable.userId, context.userId);
         const [total] = await db
           .select({ count: count() })
           .from(videosTable)
-          .where(where);
+          .where(whereSql);
         const items = await db
           .select()
           .from(videosTable)
-          .where(where)
+          .where(whereSql)
           .orderBy(desc(videosTable.createdAt))
           .limit(input.limit)
           .offset(input.offset);
