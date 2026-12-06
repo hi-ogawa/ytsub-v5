@@ -525,11 +525,6 @@ function RatingBar({
   );
 }
 
-/**
- * The caption rows above and the bookmark below share the space under the
- * player. The bookmark takes up to 40% of it, or less when shorter, and its
- * button grows it to its full height, which shrinks the rows.
- */
 function ReviewBack({
   runtime,
   session,
@@ -544,6 +539,7 @@ function ReviewBack({
   return (
     <div
       className="flex min-h-0 flex-1 flex-col"
+      // ReviewBookmark caps its collapsed height in cqh of this box.
       style={{ containerType: "size" }}
     >
       <ReviewCaptionRows
@@ -645,7 +641,7 @@ function ReviewBookmark({ bookmark }: { bookmark: ExtensionBookmark }) {
     <div
       ref={overflow.ref}
       className={`relative overflow-y-auto border-t border-border bg-muted px-3 pt-2 pb-2 text-(length:--caption-text-size) leading-(--text-sm--line-height) ${expanded ? "min-h-0 flex-[0_1_auto]" : "flex-none"}`}
-      style={expanded ? undefined : { maxHeight: "max(56px, 40cqh)" }}
+      style={expanded ? undefined : { maxHeight: "max(56px, 30cqh)" }}
     >
       {(overflow.isCut || expanded) && (
         <button
