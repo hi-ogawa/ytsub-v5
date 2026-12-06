@@ -52,7 +52,7 @@ test("review cards from two videos from the deck list", async ({
   await expectReviewCounts(deckLink, { new: 2, learning: 0, review: 0 });
   await deckLink.click();
 
-  await expect(page).toHaveURL(`/decks/${deck.id}/review`);
+  await expect(page).toHaveURL(`/decks/${deck.id}/study`);
   // Only the review page has counts in its header. The deck list, which can
   // still be on screen here, has the same counts in its rows.
   const header = page.getByRole("banner");
@@ -165,7 +165,7 @@ test("a deck that doesn't exist shows its error without retries", async ({
 }) => {
   await login(page);
   // Three retries would delay the error by about 7s, past the default timeout
-  await page.goto("/decks/unknown/review");
+  await page.goto("/decks/unknown/study");
   await expect(page.getByText("Deck unknown not found")).toBeVisible();
 });
 
@@ -191,7 +191,7 @@ test("the review's menu changes the text size the watch page uses", async ({
     bookmarkIds: [bookmark.id],
   });
 
-  await page.goto(`/decks/${deck.id}/review`);
+  await page.goto(`/decks/${deck.id}/study`);
   const front = page.getByText(bookmark.text, { exact: true });
   await expect(front).toHaveCSS("font-size", "34px");
   // The menu is on the back only
