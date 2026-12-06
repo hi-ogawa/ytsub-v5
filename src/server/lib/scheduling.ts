@@ -25,7 +25,7 @@ import type {
   DayRange,
   RatingIntervals,
   ReviewCounts,
-  ReviewOrder,
+  ReviewCardOrder,
 } from "../../lib/scheduling.ts";
 import { count24HourDays, MINUTE_MS } from "../../utils/date.ts";
 import { hashString } from "../../utils/math.ts";
@@ -221,7 +221,7 @@ export async function getQueue({
         : counts.review > 0
           ? pickReviewCard({
               cards: reviewCards,
-              order: deck.reviewOrder,
+              order: deck.reviewCardOrder,
               dayStart: dayRange.start,
             })
           : // With nothing else left, learn ahead
@@ -241,7 +241,7 @@ function pickReviewCard({
   dayStart,
 }: {
   cards: CardWithVideo[];
-  order: ReviewOrder;
+  order: ReviewCardOrder;
   dayStart: Date;
 }) {
   switch (order) {

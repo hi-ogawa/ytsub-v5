@@ -381,7 +381,7 @@ test("get and update deck options", async ({ request }) => {
       learningSteps: ["1m", "10m"],
       relearningSteps: ["10m"],
       desiredRetention: 0.9,
-      reviewOrder: "dueDayRandom",
+      reviewCardOrder: "dueDayRandom",
     },
   });
 
@@ -389,7 +389,7 @@ test("get and update deck options", async ({ request }) => {
   await callApi(request, "decks/updateDeck", { id: deck.id, name: "한국어" });
   await callApi(request, "decks/updateDeck", {
     id: deck.id,
-    options: { newPerDay: 1, learningSteps: ["5m"], reviewOrder: "due" },
+    options: { newPerDay: 1, learningSteps: ["5m"], reviewCardOrder: "due" },
   });
   expect(
     await callApi(request, "decks/getDeck", { id: deck.id, dayRange }),
@@ -403,7 +403,7 @@ test("get and update deck options", async ({ request }) => {
       learningSteps: ["5m"],
       relearningSteps: ["10m"],
       desiredRetention: 0.9,
-      reviewOrder: "due",
+      reviewCardOrder: "due",
     },
   });
 
@@ -655,7 +655,7 @@ test("a deck with the due order reviews cards by their exact due time", async ({
   const deck = await callApi(request, "decks/createDeck", { name: "Due" });
   await callApi(request, "decks/updateDeck", {
     id: deck.id,
-    options: { reviewOrder: "due" },
+    options: { reviewCardOrder: "due" },
   });
   const cardIds = await importCards(request, {
     deckId: deck.id,

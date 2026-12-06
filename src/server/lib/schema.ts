@@ -9,7 +9,7 @@ import {
   unique,
 } from "drizzle-orm/sqlite-core";
 import type { State, StepUnit } from "ts-fsrs";
-import type { ReviewOrder } from "../../lib/scheduling.ts";
+import type { ReviewCardOrder } from "../../lib/scheduling.ts";
 
 /** The current time to the second, the format `utcDatetime` columns hold */
 export const DATETIME_NOW = sql`(datetime('now'))`;
@@ -129,9 +129,9 @@ export const decksTable = sqliteTable(
       .$type<StepUnit[]>()
       .default(["10m"]),
     desiredRetention: real("desired_retention").notNull().default(0.9),
-    reviewOrder: text("review_order")
+    reviewCardOrder: text("review_card_order")
       .notNull()
-      .$type<ReviewOrder>()
+      .$type<ReviewCardOrder>()
       .default("dueDayRandom"),
     createdAt: text("created_at").notNull().default(ISO_NOW),
     updatedAt: text("updated_at").notNull().default(ISO_NOW),

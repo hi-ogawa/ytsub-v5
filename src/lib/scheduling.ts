@@ -50,11 +50,11 @@ export type ReviewQueueState = { card?: ReviewCard; counts: ReviewCounts };
 export type DeckSummary = { id: string; name: string; counts: ReviewCounts };
 
 /** The orders a deck can give the review cards due on the same day */
-export const REVIEW_ORDERS = ["dueDayRandom", "due"] as const;
+export const REVIEW_CARD_ORDERS = ["dueDayRandom", "due"] as const;
 
-export type ReviewOrder = (typeof REVIEW_ORDERS)[number];
+export type ReviewCardOrder = (typeof REVIEW_CARD_ORDERS)[number];
 
-export const REVIEW_ORDER_LABELS: Record<ReviewOrder, string> = {
+export const REVIEW_CARD_ORDER_LABELS: Record<ReviewCardOrder, string> = {
   dueDayRandom: "Due date, then random",
   due: "Due date",
 };
@@ -67,7 +67,7 @@ export interface DeckOptions {
   learningSteps: string[];
   relearningSteps: string[];
   desiredRetention: number;
-  reviewOrder: ReviewOrder;
+  reviewCardOrder: ReviewCardOrder;
 }
 
 export interface DeckDetails extends DeckSummary {
