@@ -1,6 +1,7 @@
 import { type Grade, State } from "ts-fsrs";
 import { DAY_MS, HOUR_MS } from "../src/utils/date.ts";
 import {
+  createDeckWithBookmarks,
   DEFAULT_TRACK_FIELDS,
   setServerCardState,
   type TestRpcClient,
@@ -42,13 +43,11 @@ export async function createDeckWithCards(
   rpc: TestRpcClient,
   { name, cards }: { name: string; cards: CardSetup[] },
 ) {
-  const deck = await rpc.decks.createDeck({ name });
   const bookmarkIds = await importBookmarks(rpc, cards.length);
-  const { created } = await rpc.cards.createCards({
-    deckId: deck.id,
+  const { deck, cardIds } = await createDeckWithBookmarks(rpc, {
+    name,
     bookmarkIds,
   });
-  const cardIds = created.map((card) => card.id);
   const now = Date.now();
   for (const [i, card] of cards.entries()) {
     if ("due" in card) {

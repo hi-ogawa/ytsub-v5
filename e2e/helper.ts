@@ -183,6 +183,33 @@ function wrapInSteps<T extends object>(client: T, path: string[]): T {
   });
 }
 
+/** The first `limit` bookmarks of a seed video on the server */
+export async function getSeedBookmarks(
+  rpc: TestRpcClient,
+  { youtubeId, limit }: { youtubeId: string; limit: number },
+) {
+  const videos = await rpc.videos.listVideos({});
+  const video = videos.items.find((item) => item.youtubeId === youtubeId)!;
+  const { items } = await rpc.bookmarks.listBookmarks({
+    videoId: video.id,
+    limit,
+  });
+  return items;
+}
+
+/** Create a deck with a new card for each bookmark, in order */
+export async function createDeckWithBookmarks(
+  rpc: TestRpcClient,
+  { name, bookmarkIds }: { name: string; bookmarkIds: string[] },
+) {
+  const deck = await rpc.decks.createDeck({ name });
+  const { created } = await rpc.cards.createCards({
+    deckId: deck.id,
+    bookmarkIds,
+  });
+  return { deck, cardIds: created.map((card) => card.id) };
+}
+
 /** Log in as a seed user (requires setupDb({ seed: true }) beforehand). */
 export async function login(page: Page, options?: { username?: string }) {
   await test.step(

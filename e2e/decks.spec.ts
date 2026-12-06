@@ -2,9 +2,12 @@ import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import { getTodayRange } from "../src/lib/scheduling.ts";
 import {
+  createDeckWithBookmarks,
   createRpcClient,
   expectReviewCounts,
+  getSeedBookmarks,
   login,
+  SEED_YOUTUBE_ID,
   setServerCardState,
   setupDb,
   test,
@@ -32,14 +35,13 @@ test("create, edit, and delete a deck", async ({ page }) => {
 
   // Two new cards, so that a limit of one shows in the deck list's counts
   const deckId = new URL(page.url()).pathname.split("/").at(-1)!;
-  const videos = await rpc.videos.listVideos({});
-  const bookmarks = await rpc.bookmarks.listBookmarks({
-    videoId: videos.items[0].id,
+  const bookmarks = await getSeedBookmarks(rpc, {
+    youtubeId: SEED_YOUTUBE_ID,
     limit: 2,
   });
   await rpc.cards.createCards({
     deckId,
-    bookmarkIds: bookmarks.items.map((item) => item.id),
+    bookmarkIds: bookmarks.map((bookmark) => bookmark.id),
   });
 
   await page.getByRole("button", { name: "Edit deck" }).click();
@@ -79,17 +81,16 @@ test("create, edit, and delete a deck", async ({ page }) => {
 test("open a deck's stats", async ({ page }) => {
   const rpc = createRpcClient(page.request);
   await login(page);
-  const deck = await rpc.decks.createDeck({
-    name: "Korean",
-  });
-  const videos = await rpc.videos.listVideos({});
-  const bookmarks = await rpc.bookmarks.listBookmarks({
-    videoId: videos.items[0].id,
+  const bookmarks = await getSeedBookmarks(rpc, {
+    youtubeId: SEED_YOUTUBE_ID,
     limit: 3,
   });
-  const cards = await rpc.cards.createCards({
-    deckId: deck.id,
-    bookmarkIds: bookmarks.items.map((item) => item.id),
+  const {
+    deck,
+    cardIds: [cardId],
+  } = await createDeckWithBookmarks(rpc, {
+    name: "Korean",
+    bookmarkIds: bookmarks.map((bookmark) => bookmark.id),
   });
   // Reviews of the first card while it's new and then twice in review, which
   // leave it overdue, so it counts as today
@@ -98,14 +99,14 @@ test("open a deck's stats", async ({ page }) => {
     { rating: Rating.Good, state: State.Review },
     { rating: Rating.Again, state: State.Review },
   ]) {
-    await setServerCardState(cards.created[0].id, { state, due: OVERDUE });
+    await setServerCardState(cardId, { state, due: OVERDUE });
     await rpc.cards.rateCard({
-      id: cards.created[0].id,
+      id: cardId,
       rating,
       dayRange: getTodayRange(),
     });
   }
-  await setServerCardState(cards.created[0].id, {
+  await setServerCardState(cardId, {
     state: State.Review,
     due: OVERDUE,
   });

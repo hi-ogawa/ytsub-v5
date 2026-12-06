@@ -1,7 +1,9 @@
 import { expect } from "@playwright/test";
 import {
+  createDeckWithBookmarks,
   createRpcClient,
   expectReviewCounts,
+  getSeedBookmarks,
   login,
   OTHER_YOUTUBE_ID,
   pullVideo,
@@ -24,23 +26,17 @@ test("review cards from two videos from the deck list", async ({
   await pullVideo(page, SEED_YOUTUBE_ID);
   await pullVideo(page, OTHER_YOUTUBE_ID);
 
-  const videos = await rpc.videos.listVideos({});
-  async function getFirstBookmark(youtubeId: string) {
-    const video = videos.items.find((item) => item.youtubeId === youtubeId)!;
-    const { items } = await rpc.bookmarks.listBookmarks({
-      videoId: video.id,
-      limit: 1,
-    });
-    return items[0];
-  }
-  const bookmark = await getFirstBookmark(SEED_YOUTUBE_ID);
-  const otherBookmark = await getFirstBookmark(OTHER_YOUTUBE_ID);
-  const deck = await rpc.decks.createDeck({
-    name: "Korean",
+  const [bookmark] = await getSeedBookmarks(rpc, {
+    youtubeId: SEED_YOUTUBE_ID,
+    limit: 1,
+  });
+  const [otherBookmark] = await getSeedBookmarks(rpc, {
+    youtubeId: OTHER_YOUTUBE_ID,
+    limit: 1,
   });
   // New cards come in the order they were created
-  await rpc.cards.createCards({
-    deckId: deck.id,
+  const { deck } = await createDeckWithBookmarks(rpc, {
+    name: "Korean",
     bookmarkIds: [bookmark.id, otherBookmark.id],
   });
 
@@ -174,20 +170,12 @@ test("the review's menu changes the text size the watch page uses", async ({
   const rpc = createRpcClient(page.request);
   await login(page);
   await pullVideo(page, SEED_YOUTUBE_ID);
-  const videos = await rpc.videos.listVideos({});
-  const video = videos.items.find(
-    (item) => item.youtubeId === SEED_YOUTUBE_ID,
-  )!;
-  const { items } = await rpc.bookmarks.listBookmarks({
-    videoId: video.id,
+  const [bookmark] = await getSeedBookmarks(rpc, {
+    youtubeId: SEED_YOUTUBE_ID,
     limit: 1,
   });
-  const bookmark = items[0];
-  const deck = await rpc.decks.createDeck({
+  const { deck } = await createDeckWithBookmarks(rpc, {
     name: "Text size",
-  });
-  await rpc.cards.createCards({
-    deckId: deck.id,
     bookmarkIds: [bookmark.id],
   });
 
