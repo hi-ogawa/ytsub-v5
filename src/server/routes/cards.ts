@@ -9,13 +9,13 @@ import {
   type ReviewQueueState,
   TIMESTAMP_SCHEMA,
 } from "../../lib/scheduling.ts";
-import { authed } from "../auth.ts";
+import { authed } from "../lib/auth.ts";
 import {
   CARD_BATCH_SIZE,
   db,
   ID_BATCH_SIZE,
   REVIEW_LOG_BATCH_SIZE,
-} from "../db.ts";
+} from "../lib/db.ts";
 import {
   attachRatingIntervals,
   createScheduler,
@@ -24,8 +24,14 @@ import {
   revertReview,
   scheduleReview,
   selectCards,
-} from "../scheduling.ts";
-import { bookmarks, cards, decks, reviewLogs, videos } from "../schema.ts";
+} from "../lib/scheduling.ts";
+import {
+  bookmarksTable,
+  cardsTable,
+  decksTable,
+  reviewLogsTable,
+  videosTable,
+} from "../lib/schema.ts";
 import { getOwnedDeck } from "./decks.ts";
 
 export const cardsRouter = authed.router({
@@ -53,10 +59,15 @@ export const cardsRouter = authed.router({
         const created = [];
         for (let i = 0; i < rows.length; i += CARD_BATCH_SIZE) {
           const result = await db
-            .insert(cards)
+            .insert(cardsTable)
             .values(rows.slice(i, i + CARD_BATCH_SIZE))
-            .onConflictDoNothing({ target: [cards.deckId, cards.bookmarkId] })
-            .returning({ id: cards.id, bookmarkId: cards.bookmarkId });
+            .onConflictDoNothing({
+              target: [cardsTable.deckId, cardsTable.bookmarkId],
+            })
+            .returning({
+              id: cardsTable.id,
+              bookmarkId: cardsTable.bookmarkId,
+            });
           created.push(...result);
         }
         const createdIds = new Set(created.map((card) => card.bookmarkId));
@@ -112,8 +123,8 @@ export const cardsRouter = authed.router({
           dayStart: input.dayStart,
         });
         const now = new Date();
-        const cardRows: (typeof cards.$inferInsert)[] = [];
-        const logRows: (typeof reviewLogs.$inferInsert)[] = [];
+        const cardRows: (typeof cardsTable.$inferInsert)[] = [];
+        const logRows: (typeof reviewLogsTable.$inferInsert)[] = [];
         const skipped: string[] = [];
         for (const item of input.items) {
           if (carded.has(item.bookmarkId)) {
@@ -144,13 +155,15 @@ export const cardsRouter = authed.router({
         const statements: BatchItem<"sqlite">[] = [];
         for (let i = 0; i < cardRows.length; i += CARD_BATCH_SIZE) {
           statements.push(
-            db.insert(cards).values(cardRows.slice(i, i + CARD_BATCH_SIZE)),
+            db
+              .insert(cardsTable)
+              .values(cardRows.slice(i, i + CARD_BATCH_SIZE)),
           );
         }
         for (let i = 0; i < logRows.length; i += REVIEW_LOG_BATCH_SIZE) {
           statements.push(
             db
-              .insert(reviewLogs)
+              .insert(reviewLogsTable)
               .values(logRows.slice(i, i + REVIEW_LOG_BATCH_SIZE)),
           );
         }
@@ -176,8 +189,8 @@ export const cardsRouter = authed.router({
     .handler(async ({ input, context }): Promise<{ items: CardListItem[] }> => {
       await getOwnedDeck({ deckId: input.deckId, userId: context.userId });
       const items = await selectCards({ userId: context.userId })
-        .where(eq(cards.deckId, input.deckId))
-        .orderBy(cards.createdAt, sql`${cards}.rowid`)
+        .where(eq(cardsTable.deckId, input.deckId))
+        .orderBy(cardsTable.createdAt, sql`${cardsTable}.rowid`)
         .limit(input.limit);
       return { items };
     }),
@@ -196,14 +209,16 @@ export const cardsRouter = authed.router({
     .input(z.object({ id: z.string() }))
     .handler(async ({ input, context }): Promise<{ id: string }> => {
       const owned = db
-        .select({ id: decks.id })
-        .from(decks)
-        .where(eq(decks.userId, context.userId));
+        .select({ id: decksTable.id })
+        .from(decksTable)
+        .where(eq(decksTable.userId, context.userId));
       // Review logs go with the card through ON DELETE CASCADE
       const [row] = await db
-        .delete(cards)
-        .where(and(eq(cards.id, input.id), inArray(cards.deckId, owned)))
-        .returning({ id: cards.id });
+        .delete(cardsTable)
+        .where(
+          and(eq(cardsTable.id, input.id), inArray(cardsTable.deckId, owned)),
+        )
+        .returning({ id: cardsTable.id });
       if (!row) {
         throw new ORPCError("NOT_FOUND", {
           message: `Card ${input.id} not found`,
@@ -239,10 +254,10 @@ export const cardsRouter = authed.router({
       });
       await db.batch([
         db
-          .update(cards)
+          .update(cardsTable)
           .set({ ...update, updatedAt: now.toISOString() })
-          .where(eq(cards.id, input.id)),
-        db.insert(reviewLogs).values(log),
+          .where(eq(cardsTable.id, input.id)),
+        db.insert(reviewLogsTable).values(log),
       ]);
       return getQueue({ deck, dayRange: input.dayRange, now });
     }),
@@ -256,9 +271,9 @@ export const cardsRouter = authed.router({
       });
       const log = await db
         .select()
-        .from(reviewLogs)
-        .where(eq(reviewLogs.cardId, card.id))
-        .orderBy(desc(reviewLogs.reviewedAt))
+        .from(reviewLogsTable)
+        .where(eq(reviewLogsTable.cardId, card.id))
+        .orderBy(desc(reviewLogsTable.reviewedAt))
         .limit(1)
         .get();
       if (!log) {
@@ -269,10 +284,10 @@ export const cardsRouter = authed.router({
       const now = new Date();
       await db.batch([
         db
-          .update(cards)
+          .update(cardsTable)
           .set({ ...revertReview({ card, log }), updatedAt: now.toISOString() })
-          .where(eq(cards.id, card.id)),
-        db.delete(reviewLogs).where(eq(reviewLogs.id, log.id)),
+          .where(eq(cardsTable.id, card.id)),
+        db.delete(reviewLogsTable).where(eq(reviewLogsTable.id, log.id)),
       ]);
       const { counts } = await getQueue({
         deck,
@@ -282,7 +297,7 @@ export const cardsRouter = authed.router({
       // The queue could pick another card, such as a learning card that has
       // come due since
       const undoneCard = await selectCards({ userId: context.userId })
-        .where(eq(cards.id, card.id))
+        .where(eq(cardsTable.id, card.id))
         .get();
       return {
         card:
@@ -307,10 +322,10 @@ async function getOwnedCard({
   userId: number;
 }) {
   const row = await db
-    .select({ card: cards, deck: decks })
-    .from(cards)
-    .innerJoin(decks, eq(cards.deckId, decks.id))
-    .where(and(eq(cards.id, cardId), eq(decks.userId, userId)))
+    .select({ card: cardsTable, deck: decksTable })
+    .from(cardsTable)
+    .innerJoin(decksTable, eq(cardsTable.deckId, decksTable.id))
+    .where(and(eq(cardsTable.id, cardId), eq(decksTable.userId, userId)))
     .get();
   if (!row) {
     throw new ORPCError("NOT_FOUND", { message: `Card ${cardId} not found` });
@@ -329,13 +344,13 @@ async function assertBookmarksOwner({
   const found = new Set<string>();
   for (let i = 0; i < bookmarkIds.length; i += ID_BATCH_SIZE) {
     const rows = await db
-      .select({ id: bookmarks.id })
-      .from(bookmarks)
-      .innerJoin(videos, eq(bookmarks.videoId, videos.id))
+      .select({ id: bookmarksTable.id })
+      .from(bookmarksTable)
+      .innerJoin(videosTable, eq(bookmarksTable.videoId, videosTable.id))
       .where(
         and(
-          inArray(bookmarks.id, bookmarkIds.slice(i, i + ID_BATCH_SIZE)),
-          eq(videos.userId, userId),
+          inArray(bookmarksTable.id, bookmarkIds.slice(i, i + ID_BATCH_SIZE)),
+          eq(videosTable.userId, userId),
         ),
       );
     for (const row of rows) {
@@ -361,12 +376,15 @@ async function findCardedBookmarks({
   const found = new Set<string>();
   for (let i = 0; i < bookmarkIds.length; i += ID_BATCH_SIZE) {
     const rows = await db
-      .select({ bookmarkId: cards.bookmarkId })
-      .from(cards)
+      .select({ bookmarkId: cardsTable.bookmarkId })
+      .from(cardsTable)
       .where(
         and(
-          eq(cards.deckId, deckId),
-          inArray(cards.bookmarkId, bookmarkIds.slice(i, i + ID_BATCH_SIZE)),
+          eq(cardsTable.deckId, deckId),
+          inArray(
+            cardsTable.bookmarkId,
+            bookmarkIds.slice(i, i + ID_BATCH_SIZE),
+          ),
         ),
       );
     for (const row of rows) {

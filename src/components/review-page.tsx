@@ -27,7 +27,7 @@ import {
   indexBookmarks,
 } from "../lib/extension-bookmarks.ts";
 import {
-  getCountKey,
+  mapToReviewGroup,
   type ReviewCard,
   type RatingIntervals,
   type ReviewSource,
@@ -161,7 +161,7 @@ export function ReviewPage({
           {syncStatus}
           <ReviewCountsView
             counts={queue.counts}
-            current={card && getCountKey(card.state)}
+            current={card && mapToReviewGroup(card.state)}
           />
         </>
       ),

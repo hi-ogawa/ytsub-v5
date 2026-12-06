@@ -7,10 +7,10 @@ import {
   type DeckDetails,
   type DeckSummary,
 } from "../../lib/scheduling.ts";
-import { authed } from "../auth.ts";
-import { db, ISO_NOW } from "../db.ts";
-import { getQueue } from "../scheduling.ts";
-import { decks } from "../schema.ts";
+import { authed } from "../lib/auth.ts";
+import { db } from "../lib/db.ts";
+import { getQueue } from "../lib/scheduling.ts";
+import { decksTable, ISO_NOW } from "../lib/schema.ts";
 
 /** A learning step as ts-fsrs takes it, such as `1m`, `10m`, or `1d` */
 const STEP_SCHEMA = z
@@ -33,13 +33,13 @@ export const decksRouter = authed.router({
     .handler(
       async ({ input, context }): Promise<{ id: string; name: string }> => {
         const [row] = await db
-          .insert(decks)
+          .insert(decksTable)
           .values({
             id: crypto.randomUUID(),
             name: input.name,
             userId: context.userId,
           })
-          .returning({ id: decks.id, name: decks.name });
+          .returning({ id: decksTable.id, name: decksTable.name });
         return row;
       },
     ),
@@ -49,9 +49,9 @@ export const decksRouter = authed.router({
     .handler(async ({ input, context }): Promise<{ items: DeckSummary[] }> => {
       const rows = await db
         .select()
-        .from(decks)
-        .where(eq(decks.userId, context.userId))
-        .orderBy(decks.createdAt);
+        .from(decksTable)
+        .where(eq(decksTable.userId, context.userId))
+        .orderBy(decksTable.createdAt);
       const now = new Date();
       const items = [];
       // TODO: This is N+1, with two sequential D1 queries per deck. Batch the
@@ -110,10 +110,15 @@ export const decksRouter = authed.router({
           });
         }
         const [row] = await db
-          .update(decks)
+          .update(decksTable)
           .set({ ...updates, updatedAt: ISO_NOW })
-          .where(and(eq(decks.id, input.id), eq(decks.userId, context.userId)))
-          .returning({ id: decks.id, name: decks.name });
+          .where(
+            and(
+              eq(decksTable.id, input.id),
+              eq(decksTable.userId, context.userId),
+            ),
+          )
+          .returning({ id: decksTable.id, name: decksTable.name });
         if (!row) {
           throw new ORPCError("NOT_FOUND", {
             message: `Deck ${input.id} not found`,
@@ -128,9 +133,14 @@ export const decksRouter = authed.router({
     .handler(async ({ input, context }): Promise<{ id: string }> => {
       // Cards and their review logs go with the deck through ON DELETE CASCADE
       const [row] = await db
-        .delete(decks)
-        .where(and(eq(decks.id, input.id), eq(decks.userId, context.userId)))
-        .returning({ id: decks.id });
+        .delete(decksTable)
+        .where(
+          and(
+            eq(decksTable.id, input.id),
+            eq(decksTable.userId, context.userId),
+          ),
+        )
+        .returning({ id: decksTable.id });
       if (!row) {
         throw new ORPCError("NOT_FOUND", {
           message: `Deck ${input.id} not found`,
@@ -150,8 +160,8 @@ export async function getOwnedDeck({
 }) {
   const deck = await db
     .select()
-    .from(decks)
-    .where(and(eq(decks.id, deckId), eq(decks.userId, userId)))
+    .from(decksTable)
+    .where(and(eq(decksTable.id, deckId), eq(decksTable.userId, userId)))
     .get();
   if (!deck) {
     throw new ORPCError("NOT_FOUND", { message: `Deck ${deckId} not found` });

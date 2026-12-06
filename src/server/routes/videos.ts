@@ -6,15 +6,15 @@ import {
   type ServerVideo,
   IMPORT_VIDEO_INPUT_SCHEMA,
 } from "../../lib/video-data.ts";
-import { authed } from "../auth.ts";
+import { authed } from "../lib/auth.ts";
+import { BOOKMARK_BATCH_SIZE, CAPTION_BATCH_SIZE, db } from "../lib/db.ts";
 import {
-  BOOKMARK_BATCH_SIZE,
-  CAPTION_BATCH_SIZE,
-  db,
+  bookmarksTable,
+  captionsTable,
+  DATETIME_NOW,
   ISO_NOW,
-  touchVideo,
-} from "../db.ts";
-import { bookmarks, captions, videos } from "../schema.ts";
+  videosTable,
+} from "../lib/schema.ts";
 
 export const videosRouter = authed.router({
   createVideo: authed
@@ -31,10 +31,10 @@ export const videosRouter = authed.router({
     )
     .handler(async ({ input, context }) => {
       const [row] = await db
-        .insert(videos)
+        .insert(videosTable)
         .values({ ...input, userId: context.userId, editedAt: ISO_NOW })
         .onConflictDoUpdate({
-          target: [videos.userId, videos.youtubeId],
+          target: [videosTable.userId, videosTable.youtubeId],
           set: {
             title: input.title,
             channelName: input.channelName,
@@ -42,7 +42,7 @@ export const videosRouter = authed.router({
             duration: input.duration,
             vssId1: input.vssId1,
             vssId2: input.vssId2,
-            updatedAt: sql`datetime('now')`,
+            updatedAt: DATETIME_NOW,
             editedAt: ISO_NOW,
           },
         })
@@ -67,10 +67,13 @@ export const videosRouter = authed.router({
     )
     .handler(async ({ input, context }) => {
       const video = await db
-        .select({ id: videos.id })
-        .from(videos)
+        .select({ id: videosTable.id })
+        .from(videosTable)
         .where(
-          and(eq(videos.id, input.videoId), eq(videos.userId, context.userId)),
+          and(
+            eq(videosTable.id, input.videoId),
+            eq(videosTable.userId, context.userId),
+          ),
         )
         .get();
       if (!video) {
@@ -92,7 +95,7 @@ export const videosRouter = authed.router({
       let inserted = 0;
       for (let i = 0; i < rows.length; i += CAPTION_BATCH_SIZE) {
         const batch = rows.slice(i, i + CAPTION_BATCH_SIZE);
-        const result = await db.insert(captions).values(batch).returning();
+        const result = await db.insert(captionsTable).values(batch).returning();
         inserted += result.length;
       }
       return { inserted };
@@ -103,10 +106,13 @@ export const videosRouter = authed.router({
     .handler(async ({ input, context }) => {
       // Verify video belongs to user
       const video = await db
-        .select({ id: videos.id })
-        .from(videos)
+        .select({ id: videosTable.id })
+        .from(videosTable)
         .where(
-          and(eq(videos.id, input.videoId), eq(videos.userId, context.userId)),
+          and(
+            eq(videosTable.id, input.videoId),
+            eq(videosTable.userId, context.userId),
+          ),
         )
         .get();
       if (!video) {
@@ -116,9 +122,9 @@ export const videosRouter = authed.router({
       }
       return db
         .select()
-        .from(captions)
-        .where(eq(captions.videoId, input.videoId))
-        .orderBy(captions.idx);
+        .from(captionsTable)
+        .where(eq(captionsTable.videoId, input.videoId))
+        .orderBy(captionsTable.idx);
     }),
 
   updateCaption: authed
@@ -133,9 +139,14 @@ export const videosRouter = authed.router({
     .handler(async ({ input, context }) => {
       const { videoId, idx, ...updates } = input;
       const video = await db
-        .select({ id: videos.id })
-        .from(videos)
-        .where(and(eq(videos.id, videoId), eq(videos.userId, context.userId)))
+        .select({ id: videosTable.id })
+        .from(videosTable)
+        .where(
+          and(
+            eq(videosTable.id, videoId),
+            eq(videosTable.userId, context.userId),
+          ),
+        )
         .get();
       if (!video) {
         throw new ORPCError("NOT_FOUND", {
@@ -146,9 +157,11 @@ export const videosRouter = authed.router({
         throw new ORPCError("BAD_REQUEST", { message: "No fields to update" });
       }
       const [row] = await db
-        .update(captions)
+        .update(captionsTable)
         .set(updates)
-        .where(and(eq(captions.videoId, videoId), eq(captions.idx, idx)))
+        .where(
+          and(eq(captionsTable.videoId, videoId), eq(captionsTable.idx, idx)),
+        )
         .returning();
       if (!row) {
         throw new ORPCError("NOT_FOUND", {
@@ -171,16 +184,16 @@ export const videosRouter = authed.router({
         input,
         context,
       }): Promise<{ items: ServerVideo[]; total: number }> => {
-        const where = eq(videos.userId, context.userId);
+        const where = eq(videosTable.userId, context.userId);
         const [total] = await db
           .select({ count: count() })
-          .from(videos)
+          .from(videosTable)
           .where(where);
         const items = await db
           .select()
-          .from(videos)
+          .from(videosTable)
           .where(where)
-          .orderBy(desc(videos.createdAt))
+          .orderBy(desc(videosTable.createdAt))
           .limit(input.limit)
           .offset(input.offset);
         return { items, total: total.count };
@@ -192,8 +205,13 @@ export const videosRouter = authed.router({
     .handler(async ({ input, context }) => {
       const video = await db
         .select()
-        .from(videos)
-        .where(and(eq(videos.id, input.id), eq(videos.userId, context.userId)))
+        .from(videosTable)
+        .where(
+          and(
+            eq(videosTable.id, input.id),
+            eq(videosTable.userId, context.userId),
+          ),
+        )
         .get();
       if (!video) {
         throw new ORPCError("NOT_FOUND", {
@@ -202,8 +220,8 @@ export const videosRouter = authed.router({
       }
       const [{ captionCount }] = await db
         .select({ captionCount: count() })
-        .from(captions)
-        .where(eq(captions.videoId, input.id));
+        .from(captionsTable)
+        .where(eq(captionsTable.videoId, input.id));
       return { ...video, captionCount };
     }),
 
@@ -213,10 +231,10 @@ export const videosRouter = authed.router({
       // Upsert video
       const editedAt = input.video.editedAt ?? ISO_NOW;
       const [video] = await db
-        .insert(videos)
+        .insert(videosTable)
         .values({ ...input.video, userId: context.userId, editedAt })
         .onConflictDoUpdate({
-          target: [videos.userId, videos.youtubeId],
+          target: [videosTable.userId, videosTable.youtubeId],
           set: {
             title: input.video.title,
             channelName: input.video.channelName,
@@ -224,7 +242,7 @@ export const videosRouter = authed.router({
             duration: input.video.duration,
             vssId1: input.video.vssId1,
             vssId2: input.video.vssId2,
-            updatedAt: sql`datetime('now')`,
+            updatedAt: DATETIME_NOW,
             editedAt,
           },
         })
@@ -232,25 +250,29 @@ export const videosRouter = authed.router({
 
       // A push carries the video's whole bookmark list, so replace it even
       // when the list is empty
-      await db.delete(bookmarks).where(eq(bookmarks.videoId, video.id));
+      await db
+        .delete(bookmarksTable)
+        .where(eq(bookmarksTable.videoId, video.id));
 
       // Most pushes only change bookmarks, so keep the caption rows when they
       // match. D1 bills every rewritten row and its index entries as writes.
       const storedCaptions = await db
         .select({
-          id: captions.id,
-          idx: captions.idx,
-          begin: captions.begin,
-          end: captions.end,
-          text1: captions.text1,
-          text2: captions.text2,
+          id: captionsTable.id,
+          idx: captionsTable.idx,
+          begin: captionsTable.begin,
+          end: captionsTable.end,
+          text1: captionsTable.text1,
+          text2: captionsTable.text2,
         })
-        .from(captions)
-        .where(eq(captions.videoId, video.id))
-        .orderBy(captions.idx);
+        .from(captionsTable)
+        .where(eq(captionsTable.videoId, video.id))
+        .orderBy(captionsTable.idx);
       let captionRows: { idx: number; id: number }[] = storedCaptions;
       if (!isSameCaptions(storedCaptions, input.captions)) {
-        await db.delete(captions).where(eq(captions.videoId, video.id));
+        await db
+          .delete(captionsTable)
+          .where(eq(captionsTable.videoId, video.id));
 
         // Insert captions in batches to avoid D1 SQL variable limit
         const rows = input.captions.map((c) => ({
@@ -264,7 +286,10 @@ export const videosRouter = authed.router({
         captionRows = [];
         for (let i = 0; i < rows.length; i += CAPTION_BATCH_SIZE) {
           const batch = rows.slice(i, i + CAPTION_BATCH_SIZE);
-          const result = await db.insert(captions).values(batch).returning();
+          const result = await db
+            .insert(captionsTable)
+            .values(batch)
+            .returning();
           captionRows = captionRows.concat(result);
         }
       }
@@ -288,7 +313,7 @@ export const videosRouter = authed.router({
         }));
         for (let i = 0; i < bookmarkRows.length; i += BOOKMARK_BATCH_SIZE) {
           const batch = bookmarkRows.slice(i, i + BOOKMARK_BATCH_SIZE);
-          await db.insert(bookmarks).values(batch);
+          await db.insert(bookmarksTable).values(batch);
         }
       }
 
@@ -306,11 +331,11 @@ export const videosRouter = authed.router({
     .handler(async ({ input, context }): Promise<ServerSession | null> => {
       const video = await db
         .select()
-        .from(videos)
+        .from(videosTable)
         .where(
           and(
-            eq(videos.youtubeId, input.youtubeId),
-            eq(videos.userId, context.userId),
+            eq(videosTable.youtubeId, input.youtubeId),
+            eq(videosTable.userId, context.userId),
           ),
         )
         .get();
@@ -319,13 +344,13 @@ export const videosRouter = authed.router({
       }
       const videoCaptions = await db
         .select()
-        .from(captions)
-        .where(eq(captions.videoId, video.id))
-        .orderBy(captions.idx);
+        .from(captionsTable)
+        .where(eq(captionsTable.videoId, video.id))
+        .orderBy(captionsTable.idx);
       const videoBookmarks = await db
         .select()
-        .from(bookmarks)
-        .where(eq(bookmarks.videoId, video.id));
+        .from(bookmarksTable)
+        .where(eq(bookmarksTable.videoId, video.id));
       return { video, captions: videoCaptions, bookmarks: videoBookmarks };
     }),
 
@@ -333,12 +358,12 @@ export const videosRouter = authed.router({
     .input(z.object({ youtubeId: z.string() }))
     .handler(async ({ input, context }) => {
       const video = await db
-        .select({ editedAt: videos.editedAt })
-        .from(videos)
+        .select({ editedAt: videosTable.editedAt })
+        .from(videosTable)
         .where(
           and(
-            eq(videos.youtubeId, input.youtubeId),
-            eq(videos.userId, context.userId),
+            eq(videosTable.youtubeId, input.youtubeId),
+            eq(videosTable.userId, context.userId),
           ),
         )
         .get();
@@ -349,8 +374,13 @@ export const videosRouter = authed.router({
     .input(z.object({ id: z.number().int() }))
     .handler(async ({ input, context }) => {
       const [row] = await db
-        .delete(videos)
-        .where(and(eq(videos.id, input.id), eq(videos.userId, context.userId)))
+        .delete(videosTable)
+        .where(
+          and(
+            eq(videosTable.id, input.id),
+            eq(videosTable.userId, context.userId),
+          ),
+        )
         .returning();
       if (!row) {
         throw new ORPCError("NOT_FOUND", {
@@ -361,8 +391,16 @@ export const videosRouter = authed.router({
     }),
 });
 
+/** Mark the video as edited on the server, so the app offers a pull */
+export async function touchVideo(videoId: number) {
+  await db
+    .update(videosTable)
+    .set({ updatedAt: DATETIME_NOW, editedAt: ISO_NOW })
+    .where(eq(videosTable.id, videoId));
+}
+
 type CaptionFields = Pick<
-  typeof captions.$inferSelect,
+  typeof captionsTable.$inferSelect,
   "idx" | "begin" | "end" | "text1" | "text2"
 >;
 

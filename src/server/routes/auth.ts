@@ -2,15 +2,10 @@ import { ORPCError } from "@orpc/server";
 import { deleteCookie, getCookie, setCookie } from "@orpc/server/helpers";
 import { eq } from "drizzle-orm";
 import z from "zod";
-import {
-  createSessionToken,
-  hashPassword,
-  pub,
-  verifyPassword,
-  verifySessionToken,
-} from "../auth.ts";
-import { db } from "../db.ts";
-import { users } from "../schema.ts";
+import { hashPassword, verifyPassword } from "../../utils/password.ts";
+import { createSessionToken, pub, verifySessionToken } from "../lib/auth.ts";
+import { db } from "../lib/db.ts";
+import { usersTable } from "../lib/schema.ts";
 
 const SESSION_MAX_AGE = 30 * 86400;
 
@@ -27,9 +22,9 @@ export const authRouter = pub.router({
     )
     .handler(async ({ input, context }) => {
       const existing = await db
-        .select({ id: users.id })
-        .from(users)
-        .where(eq(users.username, input.username))
+        .select({ id: usersTable.id })
+        .from(usersTable)
+        .where(eq(usersTable.username, input.username))
         .get();
       if (existing) {
         throw new ORPCError("CONFLICT", {
@@ -39,9 +34,9 @@ export const authRouter = pub.router({
 
       const passwordHash = await hashPassword(input.password);
       const [user] = await db
-        .insert(users)
+        .insert(usersTable)
         .values({ username: input.username, passwordHash })
-        .returning({ id: users.id });
+        .returning({ id: usersTable.id });
 
       const token = await createSessionToken(user.id);
       setCookie(context.resHeaders, "session", token, {
@@ -62,9 +57,9 @@ export const authRouter = pub.router({
     )
     .handler(async ({ input, context }) => {
       const user = await db
-        .select({ id: users.id, passwordHash: users.passwordHash })
-        .from(users)
-        .where(eq(users.username, input.username))
+        .select({ id: usersTable.id, passwordHash: usersTable.passwordHash })
+        .from(usersTable)
+        .where(eq(usersTable.username, input.username))
         .get();
 
       // Always hash to prevent timing-based user enumeration
