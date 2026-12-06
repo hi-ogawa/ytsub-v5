@@ -4,6 +4,7 @@ import { DAY_MS, HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
   addCards,
   createDayRange,
+  createTimeHelper,
   addBookmarks,
   rpcTest as test,
   setupDb,
@@ -57,28 +58,36 @@ test("review stats count reviews by day and state, with retention", async ({
   const deck = await rpc.decks.createDeck({ name: "Stats" });
   const [bookmarkId] = await addBookmarks(rpc, 1);
   const dayRange = createDayRange();
-  const start = Date.parse(dayRange.start);
-  // One card, whose state before each review follows from the ones before it
-  const reviews = [
-    // Before the 30 days
-    { rating: Rating.Easy, time: start - 29 * DAY_MS - MINUTE_MS },
-    { rating: Rating.Good, time: start - 29 * DAY_MS + MINUTE_MS },
-    { rating: Rating.Again, time: start - 10 * DAY_MS + MINUTE_MS },
-    // Relearning counts as learning
-    { rating: Rating.Good, time: start - 10 * DAY_MS + 11 * MINUTE_MS },
-    { rating: Rating.Hard, time: start - MINUTE_MS },
-    { rating: Rating.Good, time: start + MINUTE_MS },
-  ];
+  const time = createTimeHelper(dayRange.start);
   await rpc.cards.importCards({
     deckId: deck.id,
     dayStart: dayRange.start,
     items: [
       {
         bookmarkId,
-        reviews: reviews.map(({ rating, time }) => ({
-          rating,
-          reviewedAt: new Date(time).toISOString(),
-        })),
+        // One card, whose state before each review follows from the ones before it
+        reviews: [
+          // Before the 30 days
+          {
+            rating: Rating.Easy,
+            reviewedAt: time.add({ days: -29, minutes: -1 }),
+          },
+          {
+            rating: Rating.Good,
+            reviewedAt: time.add({ days: -29, minutes: 1 }),
+          },
+          {
+            rating: Rating.Again,
+            reviewedAt: time.add({ days: -10, minutes: 1 }),
+          },
+          // Relearning counts as learning
+          {
+            rating: Rating.Good,
+            reviewedAt: time.add({ days: -10, minutes: 11 }),
+          },
+          { rating: Rating.Hard, reviewedAt: time.add({ minutes: -1 }) },
+          { rating: Rating.Good, reviewedAt: time.add({ minutes: 1 }) },
+        ],
       },
     ],
   });
