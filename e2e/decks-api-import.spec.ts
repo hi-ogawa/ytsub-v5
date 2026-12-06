@@ -178,23 +178,22 @@ test("imported reviews count days from the user's day start", async ({
   const [sameDay, nextDay] = await addBookmarks(rpc, 2);
   await rpc.cards.importCards({
     deckId: deck.id,
-    // 04:00 in Seoul
-    dayStart: "2026-01-09T19:00:00.000Z",
+    dayStart: "2026-01-10T04:00:00+09:00",
     items: [
       {
-        // One day in Seoul, 08:50 and 09:05, across midnight UTC
+        // One day in Seoul, across midnight UTC
         bookmarkId: sameDay,
         reviews: [
-          { rating: Rating.Good, reviewedAt: "2026-01-09T23:50:00.000Z" },
-          { rating: Rating.Good, reviewedAt: "2026-01-10T00:05:00.000Z" },
+          { rating: Rating.Good, reviewedAt: "2026-01-10T08:50:00+09:00" },
+          { rating: Rating.Good, reviewedAt: "2026-01-10T09:05:00+09:00" },
         ],
       },
       {
-        // Two days in Seoul, 03:50 and 04:05 around the day start, on one UTC date
+        // Two days in Seoul, on one UTC date
         bookmarkId: nextDay,
         reviews: [
-          { rating: Rating.Good, reviewedAt: "2026-01-10T18:50:00.000Z" },
-          { rating: Rating.Good, reviewedAt: "2026-01-10T19:05:00.000Z" },
+          { rating: Rating.Good, reviewedAt: "2026-01-11T03:50:00+09:00" },
+          { rating: Rating.Good, reviewedAt: "2026-01-11T04:05:00+09:00" },
         ],
       },
     ],
