@@ -12,7 +12,7 @@ import {
 import { authed } from "../lib/auth.ts";
 import { db } from "../lib/db.ts";
 import { getDeckStats } from "../lib/deck-stats.ts";
-import { getQueue } from "../lib/scheduling.ts";
+import { getStudyQueue } from "../lib/scheduling.ts";
 import { decksTable, ISO_NOW } from "../lib/schema.ts";
 
 /** A learning step as ts-fsrs takes it, such as `1m`, `10m`, or `1d` */
@@ -61,7 +61,7 @@ export const decksRouter = authed.router({
       // TODO: This is N+1, with two sequential D1 queries per deck. Batch the
       // counts across decks once users have more than a few.
       for (const deck of rows) {
-        const { counts } = await getQueue({
+        const { counts } = await getStudyQueue({
           deck,
           dayRange: input.dayRange,
           now,
@@ -78,7 +78,7 @@ export const decksRouter = authed.router({
         deckId: input.id,
         userId: context.userId,
       });
-      const { counts } = await getQueue({
+      const { counts } = await getStudyQueue({
         deck,
         dayRange: input.dayRange,
         now: new Date(),

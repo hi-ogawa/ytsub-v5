@@ -28,18 +28,18 @@ import {
   indexBookmarks,
 } from "../lib/extension-bookmarks.ts";
 import {
-  mapToReviewGroup,
-  type ReviewCard,
+  mapToCardStageType,
+  type StudyCard,
   type RatingIntervals,
-  type ReviewSource,
+  type StudySource,
 } from "../lib/scheduling.ts";
 import { getLangCodeFromVssId, getLangNameFromVssId } from "../lib/youtube.ts";
 import { formatDuration } from "../utils/duration.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
 import type { HeaderBackLink } from "./app-header.tsx";
 import { CaptionRow } from "./caption-list.tsx";
-import { ReviewCountsView } from "./review-counts.tsx";
 import { TextSizeStepper } from "./settings-menu.tsx";
+import { StudyCountsView } from "./study-counts.tsx";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -74,12 +74,12 @@ const RATINGS: {
 ];
 
 /**
- * Reviews a deck's queue one card at a time. The front shows the word, and the
+ * Studies a deck's queue one card at a time. The front shows the word, and the
  * back plays the word's caption line on repeat with the rows around it and the
  * bookmark's fields. Cards come from the source, while captions and bookmarks
  * come from the local session.
  */
-export function ReviewPage({
+export function StudyPage({
   source,
   storage,
   deckId,
@@ -89,7 +89,7 @@ export function ReviewPage({
   viewerHref,
   renderHeader,
 }: {
-  source: ReviewSource;
+  source: StudySource;
   storage: CaptionStorage;
   deckId: string;
   decksHref: string;
@@ -109,17 +109,17 @@ export function ReviewPage({
 }) {
   const queryClient = useQueryClient();
   const queries = createQueryUtils(source);
-  const queueQueryKey = queries.getQueue.key({ deckId });
+  const queueQueryKey = queries.getStudyQueue.key({ deckId });
   const queueQuery = useQuery({
-    ...queries.getQueue.queryOptions({ deckId }),
+    ...queries.getStudyQueue.queryOptions({ deckId }),
     staleTime: Infinity,
     gcTime: 0,
   });
   const [undoableCardId, setUndoableCardId] = useState<string>();
   const [showBack, setShowBack] = useState(false);
   const { ref: playerElementRef, player } = useYouTubePlayer();
-  const reviewMutation = useMutation({
-    ...queries.reviewCard.mutationOptions(),
+  const rateMutation = useMutation({
+    ...queries.rateCard.mutationOptions(),
     onMutate: () => player?.pauseVideo(),
     onSuccess: (next, { id }) => {
       queryClient.setQueryData(queueQueryKey, next);
@@ -128,7 +128,7 @@ export function ReviewPage({
     },
   });
   const undoMutation = useMutation({
-    ...queries.undoReview.mutationOptions(),
+    ...queries.undoRating.mutationOptions(),
     onMutate: () => player?.pauseVideo(),
     onSuccess: (next) => {
       queryClient.setQueryData(queueQueryKey, next);
@@ -136,7 +136,7 @@ export function ReviewPage({
       setShowBack(false);
     },
   });
-  const isPending = reviewMutation.isPending || undoMutation.isPending;
+  const isPending = rateMutation.isPending || undoMutation.isPending;
   const undo =
     undoableCardId && !isPending
       ? () => undoMutation.mutate({ id: undoableCardId })
@@ -153,7 +153,7 @@ export function ReviewPage({
       style={{ "--caption-text-size": `${textSize}px` } as React.CSSProperties}
     >
       {renderHeader({
-        backLink: { href: decksHref, title: "Review", label: "Back to decks" },
+        backLink: { href: decksHref, title: "Study", label: "Back to decks" },
         status: queue && (
           <>
             {undoableCardId && (
@@ -166,19 +166,19 @@ export function ReviewPage({
                 <Undo2 className="size-4" />
               </button>
             )}
-            <ReviewCountsView
+            <StudyCountsView
               counts={queue.counts}
-              current={card && mapToReviewGroup(card.state)}
+              current={card && mapToCardStageType(card.state)}
             />
           </>
         ),
       })}
       {queueQuery.error ? (
-        <ReviewMessage error>{String(queueQuery.error)}</ReviewMessage>
+        <StudyMessage error>{String(queueQuery.error)}</StudyMessage>
       ) : !queue ? (
-        <ReviewMessage>Loading…</ReviewMessage>
+        <StudyMessage>Loading…</StudyMessage>
       ) : card ? (
-        <ReviewSession
+        <StudySession
           card={card}
           playerElementRef={playerElementRef}
           player={player}
@@ -186,19 +186,19 @@ export function ReviewPage({
           showBack={showBack}
           onShowBack={() => setShowBack(true)}
           isPending={isPending}
-          onRate={(rating) => reviewMutation.mutate({ id: card.id, rating })}
+          onRate={(rating) => rateMutation.mutate({ id: card.id, rating })}
           videoListHref={videoListHref}
           videoHref={videoHref}
           viewerHref={viewerHref}
         />
       ) : (
-        <ReviewFinished decksHref={decksHref} />
+        <StudyFinished decksHref={decksHref} />
       )}
     </div>
   );
 }
 
-function ReviewMessage({
+function StudyMessage({
   error,
   children,
 }: {
@@ -214,10 +214,10 @@ function ReviewMessage({
   );
 }
 
-function ReviewFinished({ decksHref }: { decksHref: string }) {
+function StudyFinished({ decksHref }: { decksHref: string }) {
   return (
     <div
-      data-testid="review-finished"
+      data-testid="study-finished"
       className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center"
     >
       <CircleCheck className="size-10 text-accent" />
@@ -241,7 +241,7 @@ function ReviewFinished({ decksHref }: { decksHref: string }) {
  * One player serves every card, so a card from another video loads into it
  * instead of starting a new embed.
  */
-function ReviewSession({
+function StudySession({
   card,
   playerElementRef,
   player,
@@ -254,7 +254,7 @@ function ReviewSession({
   videoHref,
   viewerHref,
 }: {
-  card: ReviewCard;
+  card: StudyCard;
   playerElementRef: RefCallback<HTMLDivElement>;
   player?: YouTubeEmbedPlayer;
   storage: CaptionStorage;
@@ -272,7 +272,7 @@ function ReviewSession({
     [storage, youtubeId],
   );
   const restoreQuery = useQuery({
-    queryKey: ["review", "restore", youtubeId],
+    queryKey: ["study", "restore", youtubeId],
     queryFn: async () => {
       await runtime.restore();
       return true;
@@ -320,33 +320,33 @@ function ReviewSession({
         </div>
       </div>
       {restoreQuery.error ? (
-        <ReviewMessage error>{String(restoreQuery.error)}</ReviewMessage>
+        <StudyMessage error>{String(restoreQuery.error)}</StudyMessage>
       ) : restoring ? (
-        <ReviewMessage>Loading…</ReviewMessage>
+        <StudyMessage>Loading…</StudyMessage>
       ) : !session ? (
-        <ReviewMessage>
+        <StudyMessage>
           <span>
             This card's video isn't on this device. Download it from{" "}
             <Link to={videoHref(youtubeId)} className="text-accent underline">
               its page
             </Link>{" "}
-            to review it.
+            to study it.
           </span>
-        </ReviewMessage>
+        </StudyMessage>
       ) : !bookmark ? (
         // TODO: the device's copy is stale, edited here, or in conflict, and
         // each needs its own sync action rather than a pull from the list.
-        <ReviewMessage>
+        <StudyMessage>
           <span>
             This card's bookmark isn't on this device. Pull its video from{" "}
             <Link to={videoListHref} className="text-accent underline">
               the video list
             </Link>{" "}
-            to review it.
+            to study it.
           </span>
-        </ReviewMessage>
+        </StudyMessage>
       ) : (
-        <ReviewCardView
+        <StudyCardView
           card={card}
           runtime={runtime}
           session={session}
@@ -363,7 +363,7 @@ function ReviewSession({
 }
 
 /** The front or back of a card whose bookmark is on this device */
-function ReviewCardView({
+function StudyCardView({
   card,
   runtime,
   session,
@@ -374,7 +374,7 @@ function ReviewCardView({
   onRate,
   viewerHref,
 }: {
-  card: ReviewCard;
+  card: StudyCard;
   runtime: CaptionPanelRuntime;
   session: CaptionSession;
   bookmark: ExtensionBookmark;
@@ -418,11 +418,11 @@ function ReviewCardView({
             {getLangNameFromVssId(session.vssId1)} ·{" "}
             {getLangNameFromVssId(session.vssId2)}
           </span>
-          <ReviewMenu />
+          <StudyMenu />
         </div>
       )}
       {showBack ? (
-        <ReviewBack
+        <StudyBack
           key={card.id}
           runtime={runtime}
           session={session}
@@ -463,10 +463,10 @@ function ReviewCardView({
 }
 
 /**
- * The watch page's menu without the items for a video, which a review doesn't
- * edit. Text size is the watch page's setting, so both pages share it.
+ * The watch page's menu without the items for a video, which the study page
+ * doesn't edit. Text size is the watch page's setting, so both pages share it.
  */
-function ReviewMenu() {
+function StudyMenu() {
   const [textSize, setTextSize] = captionPanelPreferences.useValue("textSize");
 
   return (
@@ -519,7 +519,7 @@ function RatingBar({
   );
 }
 
-function ReviewBack({
+function StudyBack({
   runtime,
   session,
   bookmark,
@@ -533,21 +533,21 @@ function ReviewBack({
   return (
     <div
       className="flex min-h-0 flex-1 flex-col"
-      // ReviewBookmark caps its collapsed height in cqh of this box.
+      // StudyBookmark caps its collapsed height in cqh of this box.
       style={{ containerType: "size" }}
     >
-      <ReviewCaptionRows
+      <StudyCaptionRows
         runtime={runtime}
         session={session}
         bookmark={bookmark}
         viewerHref={viewerHref}
       />
-      <ReviewBookmark bookmark={bookmark} />
+      <StudyBookmark bookmark={bookmark} />
     </div>
   );
 }
 
-function ReviewCaptionRows({
+function StudyCaptionRows({
   runtime,
   session,
   bookmark,
@@ -627,7 +627,7 @@ function ReviewCaptionRows({
  * find where it starts below the bordered caption rows. Without scrollbars on
  * a phone, a fade at the bottom shows there's more to scroll.
  */
-function ReviewBookmark({ bookmark }: { bookmark: ExtensionBookmark }) {
+function StudyBookmark({ bookmark }: { bookmark: ExtensionBookmark }) {
   const [expanded, setExpanded] = useState(false);
   const overflow = useScrollOverflow();
 

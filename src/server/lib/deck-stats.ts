@@ -3,8 +3,8 @@ import { Rating, State } from "ts-fsrs";
 import {
   type DayRange,
   type DeckStats,
-  mapToReviewGroup,
-  type ReviewCounts,
+  mapToCardStageType,
+  type StudyCounts,
   STATS_DAYS,
 } from "../../lib/scheduling.ts";
 import { add24HourDays } from "../../utils/date.ts";
@@ -29,23 +29,23 @@ export async function getDeckStats({
     selectReviewCountsSql({ deckId, dayRange }),
   ]);
 
-  const counts: ReviewCounts = { new: 0, learning: 0, review: 0 };
+  const counts: StudyCounts = { new: 0, learning: 0, review: 0 };
   for (const row of stateRows) {
-    counts[mapToReviewGroup(row.state)] += row.count;
+    counts[mapToCardStageType(row.state)] += row.count;
   }
   const due = Array.from({ length: STATS_DAYS }, () => 0);
   for (const row of dueRows) {
     due[row.day] = row.count;
   }
 
-  const days = Array.from({ length: STATS_DAYS }, (): ReviewCounts => ({
+  const days = Array.from({ length: STATS_DAYS }, (): StudyCounts => ({
     new: 0,
     learning: 0,
     review: 0,
   }));
   const retention = { remembered: 0, total: 0 };
   for (const row of reviewRows) {
-    days[row.day][mapToReviewGroup(row.state)] += row.count;
+    days[row.day][mapToCardStageType(row.state)] += row.count;
     if (row.state === State.Review) {
       retention.remembered += row.count - row.againCount;
       retention.total += row.count;

@@ -1,29 +1,29 @@
 import { useParams } from "react-router";
-import { ReviewPage } from "../../components/review-page.tsx";
+import { StudyPage } from "../../components/study-page.tsx";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import { orpc } from "../../lib/rpc-client.ts";
 import { getTodayRange } from "../../lib/scheduling.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 
-export function DeckReviewPage({ storage }: { storage: CaptionStorage }) {
+export function DeckStudyPage({ storage }: { storage: CaptionStorage }) {
   const { deckId } = useParams<"deckId">();
 
   return (
-    <ReviewPage
+    <StudyPage
       source={{
-        getQueue: ({ deckId }) =>
-          orpc.cards.getQueue.call({
+        getStudyQueue: ({ deckId }) =>
+          orpc.cards.getStudyQueue.call({
             deckId,
             dayRange: getTodayRange(),
           }),
-        reviewCard: ({ id, rating }) =>
-          orpc.cards.reviewCard.call({
+        rateCard: ({ id, rating }) =>
+          orpc.cards.rateCard.call({
             id,
             rating,
             dayRange: getTodayRange(),
           }),
-        undoReview: ({ id }) =>
-          orpc.cards.undoReview.call({
+        undoRating: ({ id }) =>
+          orpc.cards.undoRating.call({
             id,
             dayRange: getTodayRange(),
           }),

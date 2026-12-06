@@ -5,12 +5,12 @@ import {
   type DeckOptions,
   type DeckSource,
   type DeckStats,
-  mapToReviewGroup,
-  type ReviewCard,
-  type ReviewQueueState,
+  mapToCardStageType,
+  type StudyCard,
+  type StudyQueueState,
   type RatingIntervals,
-  type ReviewCounts,
-  type ReviewSource,
+  type StudyCounts,
+  type StudySource,
   STATS_DAYS,
   type StatsSource,
 } from "../../lib/scheduling.ts";
@@ -37,7 +37,7 @@ const DEFAULT_STATS: DeckStats = {
   },
 };
 
-type FixtureCard = Omit<ReviewCard, "intervals"> & { step: number };
+type FixtureCard = Omit<StudyCard, "intervals"> & { step: number };
 
 type FixtureDeck = DeckEdit & { queue: FixtureCard[] };
 
@@ -55,17 +55,17 @@ const DEFAULT_OPTIONS: DeckOptions = {
  * A fake of the server's deck and card routes over the fixture sessions, for
  * the preview. Besides the default deck, which rotates through the fixture
  * bookmarks, a finished deck and a deck whose card is on a video that isn't
- * on this device show those states without reviewing to them. It rotates cards rather than scheduling them: a
- * card still in its learning steps comes back three cards later, standing in
- * for the server's learn-ahead. Deck options are kept but
- * don't change the queue. The default deck's stats are made up, for a larger
+ * on this device show those states without studying to them. It rotates cards
+ * rather than scheduling them: a card still in its learning steps comes back
+ * three cards later, standing in for the server's learn-ahead. Deck options are
+ * kept but don't change the queue. The default deck's stats are made up, for a larger
  * deck, and the other decks' stats count their queues and have no reviews.
  */
-export async function createPreviewReviewSource(options: {
+export async function createPreviewStudySource(options: {
   storage: CaptionStorage;
   youtubeIds: string[];
   serverOnlyYoutubeId: string;
-}): Promise<DeckSource & ReviewSource & StatsSource> {
+}): Promise<DeckSource & StudySource & StatsSource> {
   const decks: FixtureDeck[] = [
     {
       id: "default",
@@ -103,10 +103,10 @@ export async function createPreviewReviewSource(options: {
     return deck;
   }
 
-  function getQueueState(queue: FixtureCard[]): ReviewQueueState {
-    const counts: ReviewCounts = { new: 0, learning: 0, review: 0 };
+  function getStudyQueueState(queue: FixtureCard[]): StudyQueueState {
+    const counts: StudyCounts = { new: 0, learning: 0, review: 0 };
     for (const card of queue) {
-      counts[mapToReviewGroup(card.state)]++;
+      counts[mapToCardStageType(card.state)]++;
     }
     const card = queue[0];
     return {
@@ -123,7 +123,7 @@ export async function createPreviewReviewSource(options: {
       items: decks.map(({ id, name, queue }) => ({
         id,
         name,
-        counts: getQueueState(queue).counts,
+        counts: getStudyQueueState(queue).counts,
       })),
     }),
     createDeck: async ({ name }) => {
@@ -134,7 +134,7 @@ export async function createPreviewReviewSource(options: {
     },
     getDeck: async ({ id }) => {
       const { name, options, queue } = findDeck(id);
-      return { id, name, options, counts: getQueueState(queue).counts };
+      return { id, name, options, counts: getStudyQueueState(queue).counts };
     },
     updateDeck: async ({ id, name, options }) => {
       await delay();
@@ -146,11 +146,11 @@ export async function createPreviewReviewSource(options: {
       decks.splice(decks.indexOf(findDeck(id)), 1);
       return { id };
     },
-    getQueue: async ({ deckId }) => {
+    getStudyQueue: async ({ deckId }) => {
       await delay();
-      return getQueueState(findDeck(deckId).queue);
+      return getStudyQueueState(findDeck(deckId).queue);
     },
-    reviewCard: async ({ id, rating }) => {
+    rateCard: async ({ id, rating }) => {
       await delay();
       const queue = decks.find((deck) =>
         deck.queue.some((card) => card.id === id),
@@ -162,9 +162,9 @@ export async function createPreviewReviewSource(options: {
       if (next) {
         queue.splice(Math.min(3, queue.length), 0, next);
       }
-      return getQueueState(queue);
+      return getStudyQueueState(queue);
     },
-    undoReview: async ({ id }) => {
+    undoRating: async ({ id }) => {
       await delay();
       const { card, queue } = lastReview!;
       const index = queue.findIndex((entry) => entry.id === id);
@@ -172,13 +172,13 @@ export async function createPreviewReviewSource(options: {
         queue.splice(index, 1);
       }
       queue.unshift(card);
-      return getQueueState(queue);
+      return getStudyQueueState(queue);
     },
     getStats: async ({ id }) => {
       if (id === "default") {
         return DEFAULT_STATS;
       }
-      const { counts } = getQueueState(findDeck(id).queue);
+      const { counts } = getStudyQueueState(findDeck(id).queue);
       const due = Array.from({ length: STATS_DAYS }, () => 0);
       due[0] = counts.learning + counts.review;
       return {

@@ -17,13 +17,13 @@ export type DayRange = z.infer<typeof DAY_RANGE_SCHEMA>;
 export type DayRangeInput = z.input<typeof DAY_RANGE_SCHEMA>;
 
 /**
- * Anki's three user-facing queues. ts-fsrs's Learning and Relearning both fall
- * in learning
+ * A card's stage, as Anki's three user-facing queues show it. ts-fsrs's
+ * Learning and Relearning both count as learning
  */
-export type ReviewGroup = "new" | "learning" | "review";
+export type CardStageType = "new" | "learning" | "review";
 
-/** Cards left today in each review group */
-export type ReviewCounts = Record<ReviewGroup, number>;
+/** A count of cards for each stage, such as the cards left in today's queue */
+export type StudyCounts = Record<CardStageType, number>;
 
 /**
  * Milliseconds until the card comes back after each rating. They are durations
@@ -33,10 +33,10 @@ export type ReviewCounts = Record<ReviewGroup, number>;
 export type RatingIntervals = Record<Grade, number>;
 
 /**
- * The card under review, pointing at its bookmark in the local session, with
- * the interval each rating would schedule
+ * The card the queue hands out to study, in any state, pointing at its
+ * bookmark in the local session, with the interval each rating would schedule
  */
-export type ReviewCard = {
+export type StudyCard = {
   id: string;
   bookmarkId: string;
   youtubeId: string;
@@ -45,9 +45,9 @@ export type ReviewCard = {
 };
 
 /** The next card, absent once today's queue is finished, with today's counts */
-export type ReviewQueueState = { card?: ReviewCard; counts: ReviewCounts };
+export type StudyQueueState = { card?: StudyCard; counts: StudyCounts };
 
-export type DeckSummary = { id: string; name: string; counts: ReviewCounts };
+export type DeckSummary = { id: string; name: string; counts: StudyCounts };
 
 /** The orders a deck can give the review cards due on the same day */
 export const REVIEW_CARD_ORDERS = ["dueDayRandom", "due"] as const;
@@ -82,7 +82,7 @@ export const STATS_DAYS = 30;
 
 export interface CardStats {
   /** All of the deck's cards, where the daily limits don't apply */
-  counts: ReviewCounts;
+  counts: StudyCounts;
   /**
    * Cards due on each of the next `STATS_DAYS` days, starting with today, which
    * includes overdue cards
@@ -95,7 +95,7 @@ export interface ReviewStats {
    * Reviews on each of the last `STATS_DAYS` days, ending with today, by the
    * card's state before the review
    */
-  days: ReviewCounts[];
+  days: StudyCounts[];
   /** Reviews on cards in review, and how many of them weren't rated Again */
   retention: { remembered: number; total: number };
 }
@@ -143,18 +143,18 @@ export interface StatsSource {
 }
 
 /**
- * The card calls the review screen makes. The server owns the queue, so each
+ * The card calls the study page makes. The server owns the queue, so each
  * call returns the next card and the counts instead of the client scheduling
  * anything.
  */
-export interface ReviewSource {
-  getQueue(input: { deckId: string }): Promise<ReviewQueueState>;
-  reviewCard(input: { id: string; rating: Grade }): Promise<ReviewQueueState>;
-  /** Takes back the card's latest review and returns that card as the next one */
-  undoReview(input: { id: string }): Promise<ReviewQueueState>;
+export interface StudySource {
+  getStudyQueue(input: { deckId: string }): Promise<StudyQueueState>;
+  rateCard(input: { id: string; rating: Grade }): Promise<StudyQueueState>;
+  /** Takes back the card's latest rating and returns that card as the next one */
+  undoRating(input: { id: string }): Promise<StudyQueueState>;
 }
 
-export function mapToReviewGroup(state: State): ReviewGroup {
+export function mapToCardStageType(state: State): CardStageType {
   switch (state) {
     case State.New: {
       return "new";

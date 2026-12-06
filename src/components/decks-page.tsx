@@ -5,17 +5,17 @@ import { Link, useNavigate } from "react-router";
 import type { DeckSource, DeckSummary } from "../lib/scheduling.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
 import { DeckNameField } from "./deck-form.tsx";
-import { ReviewCountsView } from "./review-counts.tsx";
+import { StudyCountsView } from "./study-counts.tsx";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog.tsx";
 
 export function DecksPage({
   source,
   deckHref,
-  reviewHref,
+  studyHref,
 }: {
   source: Pick<DeckSource, "listDecks" | "createDeck">;
   deckHref: (deckId: string) => string;
-  reviewHref: (deckId: string) => string;
+  studyHref: (deckId: string) => string;
 }) {
   const navigate = useNavigate();
   const [showNewDeck, setShowNewDeck] = useState(false);
@@ -54,7 +54,7 @@ export function DecksPage({
             key={deck.id}
             deck={deck}
             deckHref={deckHref(deck.id)}
-            reviewHref={reviewHref(deck.id)}
+            studyHref={studyHref(deck.id)}
           />
         ))}
       </div>
@@ -71,21 +71,21 @@ export function DecksPage({
 function DeckRow({
   deck,
   deckHref,
-  reviewHref,
+  studyHref,
 }: {
   deck: DeckSummary;
   deckHref: string;
-  reviewHref: string;
+  studyHref: string;
 }) {
   return (
     <div className="flex rounded-md border border-border">
       <Link
-        to={reviewHref}
+        to={studyHref}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-l-md px-3 py-3 hover:bg-muted"
       >
         <Layers className="size-5 flex-none text-muted-foreground" />
         <span className="flex-1 truncate font-medium">{deck.name}</span>
-        <ReviewCountsView counts={deck.counts} />
+        <StudyCountsView counts={deck.counts} />
       </Link>
       <Link
         to={deckHref}

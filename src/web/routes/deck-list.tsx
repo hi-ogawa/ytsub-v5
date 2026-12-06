@@ -15,7 +15,7 @@ export function DeckListPage() {
             createDeck: ({ name }) => orpc.decks.createDeck.call({ name }),
           }}
           deckHref={(deckId) => `/decks/${deckId}`}
-          reviewHref={(deckId) => `/decks/${deckId}/review`}
+          studyHref={(deckId) => `/decks/${deckId}/study`}
         />
       </main>
     </>
