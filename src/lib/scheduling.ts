@@ -17,13 +17,13 @@ export type DayRange = z.infer<typeof DAY_RANGE_SCHEMA>;
 export type DayRangeInput = z.input<typeof DAY_RANGE_SCHEMA>;
 
 /**
- * Anki's three user-facing queues. ts-fsrs's Learning and Relearning both fall
- * in learning
+ * A card's stage, as Anki's three user-facing queues show it. ts-fsrs's
+ * Learning and Relearning both count as learning
  */
-export type StudyGroup = "new" | "learning" | "review";
+export type CardStageType = "new" | "learning" | "review";
 
-/** Cards left today in each review group */
-export type StudyCounts = Record<StudyGroup, number>;
+/** A count of cards for each stage, such as the cards left in today's queue */
+export type StudyCounts = Record<CardStageType, number>;
 
 /**
  * Milliseconds until the card comes back after each rating. They are durations
@@ -143,7 +143,7 @@ export interface StudySource {
   undoRating(input: { id: string }): Promise<StudyQueueState>;
 }
 
-export function mapToStudyGroup(state: State): StudyGroup {
+export function mapToCardStageType(state: State): CardStageType {
   switch (state) {
     case State.New: {
       return "new";

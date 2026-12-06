@@ -28,7 +28,7 @@ import {
   indexBookmarks,
 } from "../lib/extension-bookmarks.ts";
 import {
-  mapToStudyGroup,
+  mapToCardStageType,
   type StudyCard,
   type RatingIntervals,
   type StudySource,
@@ -168,7 +168,7 @@ export function StudyPage({
             )}
             <StudyCountsView
               counts={queue.counts}
-              current={card && mapToStudyGroup(card.state)}
+              current={card && mapToCardStageType(card.state)}
             />
           </>
         ),

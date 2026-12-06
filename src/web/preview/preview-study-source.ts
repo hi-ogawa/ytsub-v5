@@ -5,7 +5,7 @@ import {
   type DeckOptions,
   type DeckSource,
   type DeckStats,
-  mapToStudyGroup,
+  mapToCardStageType,
   type StudyCard,
   type StudyQueueState,
   type RatingIntervals,
@@ -105,7 +105,7 @@ export async function createPreviewStudySource(options: {
   function getStudyQueueState(queue: FixtureCard[]): StudyQueueState {
     const counts: StudyCounts = { new: 0, learning: 0, review: 0 };
     for (const card of queue) {
-      counts[mapToStudyGroup(card.state)]++;
+      counts[mapToCardStageType(card.state)]++;
     }
     const card = queue[0];
     return {

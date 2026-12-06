@@ -3,7 +3,7 @@ import { Rating, State } from "ts-fsrs";
 import {
   type DayRange,
   type DeckStats,
-  mapToStudyGroup,
+  mapToCardStageType,
   type StudyCounts,
   STATS_DAYS,
 } from "../../lib/scheduling.ts";
@@ -31,7 +31,7 @@ export async function getDeckStats({
 
   const counts: StudyCounts = { new: 0, learning: 0, review: 0 };
   for (const row of stateRows) {
-    counts[mapToStudyGroup(row.state)] += row.count;
+    counts[mapToCardStageType(row.state)] += row.count;
   }
   const due = Array.from({ length: STATS_DAYS }, () => 0);
   for (const row of dueRows) {
@@ -45,7 +45,7 @@ export async function getDeckStats({
   }));
   const retention = { remembered: 0, total: 0 };
   for (const row of reviewRows) {
-    days[row.day][mapToStudyGroup(row.state)] += row.count;
+    days[row.day][mapToCardStageType(row.state)] += row.count;
     if (row.state === State.Review) {
       retention.remembered += row.count - row.againCount;
       retention.total += row.count;
