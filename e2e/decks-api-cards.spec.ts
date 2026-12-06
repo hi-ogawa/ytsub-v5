@@ -88,6 +88,40 @@ test("cards can only use the user's own bookmarks", async ({ rpc }) => {
   ).rejects.toMatchObject({ code: "NOT_FOUND" });
 });
 
+test("list each video's bookmarks and cards in a deck", async ({ rpc }) => {
+  const deck = await rpc.decks.createDeck({ name: "Korean" });
+  const other = await rpc.decks.createDeck({ name: "Other" });
+  const carded = await addBookmarks(rpc, 3);
+  const uncarded = await addBookmarks(rpc, 2);
+  await rpc.videos.createVideo({
+    youtubeId: `empty-${uid()}`,
+    title: "No bookmarks",
+    ...DEFAULT_TRACK_FIELDS,
+  });
+  await rpc.cards.createCards({ deckId: deck.id, bookmarkIds: carded });
+  await rpc.cards.createCards({ deckId: other.id, bookmarkIds: uncarded });
+  // The card stays, and the video moves to the top as the last edited
+  await rpc.bookmarks.deleteBookmark({ id: carded[0] });
+
+  const { items } = await rpc.decks.listVideos({ deckId: deck.id });
+  expect(items).toEqual([
+    {
+      videoId: expect.any(Number),
+      youtubeId: expect.stringMatching(/^cards-/),
+      title: "V",
+      bookmarkCount: 2,
+      cardCount: 2,
+    },
+    {
+      videoId: expect.any(Number),
+      youtubeId: expect.stringMatching(/^cards-/),
+      title: "V",
+      bookmarkCount: 2,
+      cardCount: 0,
+    },
+  ]);
+});
+
 test("delete a card", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Korean" });
   const { created } = await rpc.cards.createCards({
