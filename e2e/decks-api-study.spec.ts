@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import { HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
-  addReviewedCards,
+  addCardsWithHistory,
   addCards,
   createDayRange,
   createStudyHelper,
@@ -211,7 +211,7 @@ test("a review counts days from the user's day start", async ({ rpc }) => {
       reviewedAt: new Date(Date.now() - 30 * MINUTE_MS).toISOString(),
     },
   ];
-  const { cardIds } = await addReviewedCards(rpc, {
+  const { cardIds } = await addCardsWithHistory(rpc, {
     deckId: deck.id,
     cards: [{ reviews }, { reviews }],
   });

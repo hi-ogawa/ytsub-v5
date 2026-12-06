@@ -256,17 +256,17 @@ export async function addCards(
 }
 
 /** A card to import with its past `reviews`, on a day that started an hour ago */
-type ReviewedCardSetup = {
+type HistoryCardSetup = {
   reviews: { rating: Grade; reviewedAt: string }[];
 };
 
 /** Add a card to the deck for each of `cards`, in order, with its past reviews */
-export async function addReviewedCards(
+export async function addCardsWithHistory(
   rpc: TestRpcClient,
-  { deckId, cards }: { deckId: string; cards: ReviewedCardSetup[] },
+  { deckId, cards }: { deckId: string; cards: HistoryCardSetup[] },
 ) {
   return await test.step(
-    `Add ${cards.length} reviewed cards`,
+    `Add ${cards.length} cards with history`,
     async () => {
       const bookmarkIds = await addBookmarks(rpc, cards.length);
       const { created } = await rpc.cards.importCards({

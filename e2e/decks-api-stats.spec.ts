@@ -4,7 +4,7 @@ import { DAY_MS, HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
   addCards,
   createDayRange,
-  addReviewedCards,
+  addCardsWithHistory,
   createTimeHelper,
   rpcTest as test,
   setupDb,
@@ -58,7 +58,7 @@ test("review stats count reviews by day and state, with retention", async ({
   const deck = await rpc.decks.createDeck({ name: "Stats" });
   const dayRange = createDayRange();
   const time = createTimeHelper(dayRange.start);
-  await addReviewedCards(rpc, {
+  await addCardsWithHistory(rpc, {
     deckId: deck.id,
     cards: [
       {
