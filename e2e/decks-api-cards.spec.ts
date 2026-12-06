@@ -5,7 +5,6 @@ import {
   createDayRange,
   DEFAULT_TRACK_FIELDS,
   addBookmarks,
-  addBookmarkedVideo,
   rpcTest as test,
   setupDb,
   uid,
@@ -28,7 +27,7 @@ test("create and list decks and cards", async ({ rpc }) => {
   expect(deck.id).toMatch(/^[0-9a-f-]{36}$/);
   const other = await rpc.decks.createDeck({ name: "Other" });
 
-  const bookmarkIds = await addBookmarks(rpc, 3);
+  const { bookmarkIds } = await addBookmarks(rpc, 3);
   const created = await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds,
@@ -63,7 +62,7 @@ test("a bookmark that already has a card in the deck is skipped", async ({
   rpc,
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Korean" });
-  const bookmarkIds = await addBookmarks(rpc, 3);
+  const { bookmarkIds } = await addBookmarks(rpc, 3);
   await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds: bookmarkIds.slice(0, 2),
@@ -92,12 +91,12 @@ test("cards can only use the user's own bookmarks", async ({ rpc }) => {
 test("list each video's bookmarks and cards in a deck", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Korean" });
   const other = await rpc.decks.createDeck({ name: "Other" });
-  const inDeck = await addBookmarkedVideo(rpc, 3);
+  const inDeck = await addBookmarks(rpc, 3);
   await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds: inDeck.bookmarkIds,
   });
-  const inOtherDeck = await addBookmarkedVideo(rpc, 2);
+  const inOtherDeck = await addBookmarks(rpc, 2);
   await rpc.cards.createCards({
     deckId: other.id,
     bookmarkIds: inOtherDeck.bookmarkIds,
@@ -135,7 +134,7 @@ test("delete a card", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Korean" });
   const { created } = await rpc.cards.createCards({
     deckId: deck.id,
-    bookmarkIds: await addBookmarks(rpc, 3),
+    bookmarkIds: (await addBookmarks(rpc, 3)).bookmarkIds,
   });
 
   await rpc.cards.deleteCard({ id: created[0].id });
@@ -152,7 +151,7 @@ test("deleting a deck deletes its cards and their review logs", async ({
   const deck = await rpc.decks.createDeck({ name: "Korean" });
   const { created } = await rpc.cards.createCards({
     deckId: deck.id,
-    bookmarkIds: await addBookmarks(rpc, 1),
+    bookmarkIds: (await addBookmarks(rpc, 1)).bookmarkIds,
   });
   await rpc.cards.rateCard({
     id: created[0].id,
@@ -224,7 +223,9 @@ test("a card isn't listed with another user's video when its bookmark id comes b
   playwright,
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Mine" });
-  const [bookmarkId] = await addBookmarks(rpc, 1);
+  const {
+    bookmarkIds: [bookmarkId],
+  } = await addBookmarks(rpc, 1);
   await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds: [bookmarkId],
