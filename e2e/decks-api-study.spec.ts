@@ -5,6 +5,7 @@ import {
   addCardsWithHistory,
   addCards,
   createDayRange,
+  createTimeHelper,
   createStudyHelper,
   getServerReviewLogs,
   rpcTest as test,
@@ -204,17 +205,25 @@ test("the queue's intervals are what each rating applies", async ({ rpc }) => {
 
 test("a review counts days from the user's day start", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Today" });
-  // Both cards were rated Good half an hour ago, and only the day differs
-  const reviews = [
-    {
-      rating: Rating.Good,
-      reviewedAt: new Date(Date.now() - 30 * MINUTE_MS).toISOString(),
-    },
-  ];
+  // Both cards were rated Good half an hour into today, which started an hour
+  // ago, and only the day of the next rating differs
+  const dayRange = createDayRange();
+  const time = createTimeHelper(dayRange.start);
   const { cardIds } = await addCardsWithHistory(rpc, {
     deckId: deck.id,
-    dayStart: createDayRange().start,
-    cards: [{ reviews }, { reviews }],
+    dayStart: dayRange.start,
+    cards: [
+      {
+        reviews: [
+          { rating: Rating.Good, reviewedAt: time.add({ minutes: 30 }) },
+        ],
+      },
+      {
+        reviews: [
+          { rating: Rating.Good, reviewedAt: time.add({ minutes: 30 }) },
+        ],
+      },
+    ],
   });
   await createStudyHelper(rpc, { deckId: deck.id }).rate(
     cardIds[0],
