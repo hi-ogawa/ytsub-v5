@@ -1,28 +1,32 @@
 import { and, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { Rating, State } from "ts-fsrs";
 import {
-  type CardStats,
   type DayRange,
+  type DeckStats,
   mapToReviewGroup,
   type ReviewCounts,
-  type ReviewStats,
   STATS_DAYS,
 } from "../../lib/scheduling.ts";
 import { add24HourDays } from "../../utils/date.ts";
 import { db } from "./db.ts";
 import { cardsTable, reviewLogsTable } from "./schema.ts";
 
-/** Count the deck's cards by state, and by due date from `dayRange` on */
-export async function getCardStats({
+/**
+ * Count the deck's cards by state and by due date from `dayRange` on, and its
+ * reviews up to the end of `dayRange` by day and card state, with their
+ * retention
+ */
+export async function getDeckStats({
   deckId,
   dayRange,
 }: {
   deckId: string;
   dayRange: DayRange;
-}): Promise<CardStats> {
-  const [stateRows, dueRows] = await db.batch([
+}): Promise<DeckStats> {
+  const [stateRows, dueRows, reviewRows] = await db.batch([
     selectStateCountsSql({ deckId }),
     selectDueCountsSql({ deckId, dayRange }),
+    selectReviewCountsSql({ deckId, dayRange }),
   ]);
 
   const counts: ReviewCounts = { new: 0, learning: 0, review: 0 };
@@ -33,7 +37,22 @@ export async function getCardStats({
   for (const row of dueRows) {
     due[row.day] = row.count;
   }
-  return { counts, due };
+
+  const days = Array.from({ length: STATS_DAYS }, (): ReviewCounts => ({
+    new: 0,
+    learning: 0,
+    review: 0,
+  }));
+  const retention = { remembered: 0, total: 0 };
+  for (const row of reviewRows) {
+    days[row.day][mapToReviewGroup(row.state)] += row.count;
+    if (row.state === State.Review) {
+      retention.remembered += row.count - row.againCount;
+      retention.total += row.count;
+    }
+  }
+
+  return { cards: { counts, due }, reviews: { days, retention } };
 }
 
 /** The deck's cards counted by state */
@@ -77,20 +96,20 @@ function selectDueCountsSql({
     .groupBy(daySql);
 }
 
-/** Count the deck's reviews up to the end of `dayRange` by day and card state, with their retention */
-export async function getReviewStats({
+/** The deck's reviews counted by day and card state, with their Again ratings, for the `STATS_DAYS` days up to the end of `dayRange` */
+function selectReviewCountsSql({
   deckId,
   dayRange,
 }: {
   deckId: string;
   dayRange: DayRange;
-}): Promise<ReviewStats> {
+}) {
   const start = add24HourDays(dayRange.start, 1 - STATS_DAYS);
   // Today is the last day, even when a clock change makes it 25 hours
   const daySql = sql<number>`min(${sql.raw(String(STATS_DAYS - 1))}, ${getDaysSinceSql(
     { column: reviewLogsTable.reviewedAt, start },
   )})`;
-  const rows = await db
+  return db
     .select({
       day: daySql,
       state: reviewLogsTable.state,
@@ -106,21 +125,6 @@ export async function getReviewStats({
       ),
     )
     .groupBy(daySql, reviewLogsTable.state);
-
-  const days = Array.from({ length: STATS_DAYS }, (): ReviewCounts => ({
-    new: 0,
-    learning: 0,
-    review: 0,
-  }));
-  const retention = { remembered: 0, total: 0 };
-  for (const row of rows) {
-    days[row.day][mapToReviewGroup(row.state)] += row.count;
-    if (row.state === State.Review) {
-      retention.remembered += row.count - row.againCount;
-      retention.total += row.count;
-    }
-  }
-  return { days, retention };
 }
 
 const DAY_SECONDS = 24 * 60 * 60;
