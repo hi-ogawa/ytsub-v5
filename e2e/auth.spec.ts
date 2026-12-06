@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { callApi, setupDb } from "./helper.ts";
+import { createApiClient, setupDb } from "./helper.ts";
 
 test.beforeAll(async () => {
   await setupDb();
@@ -7,9 +7,10 @@ test.beforeAll(async () => {
 
 test.describe("auth endpoints", () => {
   test("unauthenticated API calls return 401", async ({ request }) => {
-    await expect(callApi(request, "videos/listVideos", {})).rejects.toThrow(
-      "401",
-    );
+    const api = createApiClient(request);
+    await expect(api.videos.listVideos({})).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
   });
 
   test("register creates user and sets session cookie", async ({ request }) => {
@@ -25,39 +26,42 @@ test.describe("auth endpoints", () => {
   });
 
   test("register duplicate username returns conflict", async ({ request }) => {
+    const api = createApiClient(request);
     // Register first
-    await callApi(request, "auth/register", {
+    await api.auth.register({
       username: "dupuser",
       password: "testpassword",
     });
     // Try again
     await expect(
-      callApi(request, "auth/register", {
+      api.auth.register({
         username: "dupuser",
         password: "testpassword",
       }),
-    ).rejects.toThrow("409");
+    ).rejects.toMatchObject({ code: "CONFLICT" });
   });
 
   test("login with wrong password returns 401", async ({ request }) => {
+    const api = createApiClient(request);
     // Register first
-    await callApi(request, "auth/register", {
+    await api.auth.register({
       username: "wrongpw",
       password: "testpassword",
     });
     await expect(
-      callApi(request, "auth/login", {
+      api.auth.login({
         username: "wrongpw",
         password: "badpassword",
       }),
-    ).rejects.toThrow("401");
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 
   test("login with correct password sets session cookie", async ({
     request,
   }) => {
+    const api = createApiClient(request);
     // Register first
-    await callApi(request, "auth/register", {
+    await api.auth.register({
       username: "loginuser",
       password: "testpassword",
     });
@@ -71,40 +75,43 @@ test.describe("auth endpoints", () => {
   });
 
   test("authenticated API calls succeed with cookie", async ({ request }) => {
-    await callApi(request, "auth/register", {
+    const api = createApiClient(request);
+    await api.auth.register({
       username: "autheduser",
       password: "testpassword",
     });
 
     // Now API calls should work (Playwright request context keeps cookies)
-    await callApi(request, "videos/listVideos", {});
+    await api.videos.listVideos({});
   });
 
   test("auth check returns status", async ({ request }) => {
+    const api = createApiClient(request);
     // Before login
-    const before = await callApi(request, "auth/check");
+    const before = await api.auth.check();
     expect(before.authenticated).toBe(false);
 
     // Register
-    await callApi(request, "auth/register", {
+    await api.auth.register({
       username: "checkuser",
       password: "testpassword",
     });
 
     // After register
-    const after = await callApi(request, "auth/check");
+    const after = await api.auth.check();
     expect(after.authenticated).toBe(true);
   });
 
   test("login returns token in body", async ({ request }) => {
-    await callApi(request, "auth/register", {
+    const api = createApiClient(request);
+    await api.auth.register({
       username: "tokenuser",
       password: "testpassword",
     });
     // Logout to clear cookie
-    await callApi(request, "auth/logout");
+    await api.auth.logout();
 
-    const body = await callApi(request, "auth/login", {
+    const body = await api.auth.login({
       username: "tokenuser",
       password: "testpassword",
     });
@@ -113,39 +120,42 @@ test.describe("auth endpoints", () => {
   });
 
   test("bearer token auth works for API calls", async ({ request }) => {
-    await callApi(request, "auth/register", {
+    const api = createApiClient(request);
+    await api.auth.register({
       username: "beareruser",
       password: "testpassword",
     });
-    const { token } = await callApi(request, "auth/login", {
+    const { token } = await api.auth.login({
       username: "beareruser",
       password: "testpassword",
     });
 
     // Logout to clear cookie — force bearer-only path
-    await callApi(request, "auth/logout");
+    await api.auth.logout();
 
     // Use bearer token directly
-    await callApi(request, "videos/listVideos", {}, { token });
+    await createApiClient(request, { token }).videos.listVideos({});
   });
 
   test("bearer token auth check works", async ({ request }) => {
-    await callApi(request, "auth/register", {
+    const api = createApiClient(request);
+    await api.auth.register({
       username: "bearercheck",
       password: "testpassword",
     });
-    const { token } = await callApi(request, "auth/login", {
+    const { token } = await api.auth.login({
       username: "bearercheck",
       password: "testpassword",
     });
-    await callApi(request, "auth/logout");
+    await api.auth.logout();
 
-    const body = await callApi(request, "auth/check", {}, { token });
+    const body = await createApiClient(request, { token }).auth.check({});
     expect(body.authenticated).toBe(true);
   });
 
   test("logout clears session", async ({ request }) => {
-    await callApi(request, "auth/register", {
+    const api = createApiClient(request);
+    await api.auth.register({
       username: "logoutuser",
       password: "testpassword",
     });

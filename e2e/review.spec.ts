@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 import {
-  callApi,
+  createApiClient,
   expectReviewCounts,
   login,
   OTHER_YOUTUBE_ID,
@@ -18,17 +18,16 @@ test("review cards from two videos from the deck list", async ({
   page,
   player,
 }) => {
+  const api = createApiClient(page.request);
   await login(page);
   // The review reads each card's bookmark from this device
   await pullVideo(page, SEED_YOUTUBE_ID);
   await pullVideo(page, OTHER_YOUTUBE_ID);
 
-  const videos = await callApi(page.request, "videos/listVideos", {});
+  const videos = await api.videos.listVideos({});
   async function getFirstBookmark(youtubeId: string) {
-    const video = videos.items.find(
-      (item: { youtubeId: string }) => item.youtubeId === youtubeId,
-    );
-    const { items } = await callApi(page.request, "bookmarks/listBookmarks", {
+    const video = videos.items.find((item) => item.youtubeId === youtubeId)!;
+    const { items } = await api.bookmarks.listBookmarks({
       videoId: video.id,
       limit: 1,
     });
@@ -36,11 +35,11 @@ test("review cards from two videos from the deck list", async ({
   }
   const bookmark = await getFirstBookmark(SEED_YOUTUBE_ID);
   const otherBookmark = await getFirstBookmark(OTHER_YOUTUBE_ID);
-  const deck = await callApi(page.request, "decks/createDeck", {
+  const deck = await api.decks.createDeck({
     name: "Korean",
   });
   // New cards come in the order they were created
-  await callApi(page.request, "cards/createCards", {
+  await api.cards.createCards({
     deckId: deck.id,
     bookmarkIds: [bookmark.id, otherBookmark.id],
   });
@@ -172,21 +171,22 @@ test("a deck that doesn't exist shows its error without retries", async ({
 test("the review's menu changes the text size the watch page uses", async ({
   page,
 }) => {
+  const api = createApiClient(page.request);
   await login(page);
   await pullVideo(page, SEED_YOUTUBE_ID);
-  const videos = await callApi(page.request, "videos/listVideos", {});
+  const videos = await api.videos.listVideos({});
   const video = videos.items.find(
-    (item: { youtubeId: string }) => item.youtubeId === SEED_YOUTUBE_ID,
-  );
-  const { items } = await callApi(page.request, "bookmarks/listBookmarks", {
+    (item) => item.youtubeId === SEED_YOUTUBE_ID,
+  )!;
+  const { items } = await api.bookmarks.listBookmarks({
     videoId: video.id,
     limit: 1,
   });
   const bookmark = items[0];
-  const deck = await callApi(page.request, "decks/createDeck", {
+  const deck = await api.decks.createDeck({
     name: "Text size",
   });
-  await callApi(page.request, "cards/createCards", {
+  await api.cards.createCards({
     deckId: deck.id,
     bookmarkIds: [bookmark.id],
   });
