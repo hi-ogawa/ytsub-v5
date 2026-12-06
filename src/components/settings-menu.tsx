@@ -185,7 +185,7 @@ function BookmarksPageItem({
  * Each button keeps the menu open, so the captions behind it resize live
  * while stepping.
  */
-function TextSizeStepper({
+export function TextSizeStepper({
   textSize,
   onSetTextSize,
 }: {
