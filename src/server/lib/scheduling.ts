@@ -85,7 +85,7 @@ interface Queue {
  * are global, so a deleted bookmark's id can come back as another user's
  * bookmark, and only the user's own videos join.
  */
-export function selectCards({ userId }: { userId: number }) {
+export function selectCardsSql({ userId }: { userId: number }) {
   return db
     .select(CARD_COLUMNS)
     .from(cardsTable)
@@ -143,7 +143,7 @@ export async function getQueue({
     eq(cardsTable.state, State.New),
   );
   // The new and review counts stop at today's limits, so they read at most that many rows
-  const countUpTo = (where: typeof newWhere, limit: number) =>
+  const countUpToSql = (where: typeof newWhere, limit: number) =>
     db
       .select({ count: count() })
       .from(
@@ -164,22 +164,22 @@ export async function getQueue({
     [newCard],
   ] = await db.batch([
     db.select({ count: count() }).from(cardsTable).where(learningWhere),
-    countUpTo(reviewWhere, reviewLeft),
-    countUpTo(newWhere, newLeft),
-    selectCards({ userId: deck.userId })
+    countUpToSql(reviewWhere, reviewLeft),
+    countUpToSql(newWhere, newLeft),
+    selectCardsSql({ userId: deck.userId })
       .where(learningStateWhere(State.Learning))
       .orderBy(asc(cardsTable.due))
       .limit(1),
-    selectCards({ userId: deck.userId })
+    selectCardsSql({ userId: deck.userId })
       .where(learningStateWhere(State.Relearning))
       .orderBy(asc(cardsTable.due))
       .limit(1),
-    selectCards({ userId: deck.userId })
+    selectCardsSql({ userId: deck.userId })
       .where(reviewWhere)
       .orderBy(asc(cardsTable.due))
       .limit(1),
     // New cards keep the order they were created in
-    selectCards({ userId: deck.userId })
+    selectCardsSql({ userId: deck.userId })
       .where(newWhere)
       .orderBy(asc(cardsTable.due), sql`${cardsTable}.rowid`)
       .limit(1),
