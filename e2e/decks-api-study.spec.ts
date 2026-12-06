@@ -207,11 +207,10 @@ test("a review counts days from the user's day start", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Today" });
   // Both cards were rated Good half an hour into today, which started an hour
   // ago, and only the day of the next rating differs
-  const dayRange = createDayRange();
-  const time = createTimeHelper(dayRange.start);
+  const time = createTimeHelper(createDayRange().start);
   const { cardIds } = await addCardsWithHistory(rpc, {
     deckId: deck.id,
-    dayStart: dayRange.start,
+    dayStart: time.add(),
     cards: [
       {
         reviews: [
