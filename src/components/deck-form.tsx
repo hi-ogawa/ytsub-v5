@@ -3,7 +3,8 @@ import type { SubmitEvent } from "react";
 import {
   type DeckEdit,
   formatRetentionPercent,
-  formatSteps,
+  formatLearningSteps,
+  parseLearningSteps,
 } from "../lib/scheduling.ts";
 
 const INPUT_CLASS =
@@ -37,8 +38,10 @@ export function DeckForm({
       options: {
         newPerDay: Number(form.get("newPerDay")),
         reviewsPerDay: Number(form.get("reviewsPerDay")),
-        learningSteps: parseSteps(form.get("learningSteps") as string),
-        relearningSteps: parseSteps(form.get("relearningSteps") as string),
+        learningSteps: parseLearningSteps(form.get("learningSteps") as string),
+        relearningSteps: parseLearningSteps(
+          form.get("relearningSteps") as string,
+        ),
         desiredRetention: Number(form.get("retentionPercent")) / 100,
       },
     });
@@ -149,7 +152,7 @@ function StepsInput({ name, steps }: { name: string; steps: string[] }) {
       title="Numbers with m, h, or d, separated by spaces"
       autoComplete="off"
       autoCapitalize="none"
-      defaultValue={formatSteps(steps)}
+      defaultValue={formatLearningSteps(steps)}
       className={INPUT_CLASS}
     />
   );
@@ -173,8 +176,4 @@ function Field({
       {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
-}
-
-function parseSteps(text: string) {
-  return text.split(/\s+/).filter(Boolean);
 }
