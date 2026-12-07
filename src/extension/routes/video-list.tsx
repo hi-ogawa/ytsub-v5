@@ -28,7 +28,7 @@ export function VideoListPage({
       <ExtensionAppHeader
         serverUrl={serverUrl}
         status={
-          sync.authenticated ? (
+          sync.authenticated === undefined ? undefined : sync.authenticated ? (
             usernameQuery.data && (
               <span
                 data-testid="auth-username"

@@ -40,11 +40,14 @@ export function useVideoListSync(storage: CaptionStorage) {
   const [videoIndex] = videoIndexStore.useValue("entries");
 
   const authQuery = useQuery(orpc.auth.check.queryOptions());
-  const authenticated = authQuery.data?.authenticated === true;
+  // undefined until the first auth check settles
+  const authenticated = authQuery.isPending
+    ? undefined
+    : authQuery.data?.authenticated === true;
 
   const serverQuery = useQuery({
     ...orpc.videos.listVideos.queryOptions({ input: { limit: 200 } }),
-    enabled: authenticated,
+    enabled: authenticated === true,
     select: (data) => mergeVideoEntries(videoIndex, data.items),
   });
 
@@ -118,7 +121,7 @@ export function useVideoListSync(storage: CaptionStorage) {
   };
 
   const isPending =
-    authQuery.isLoading || (authenticated && serverQuery.isLoading);
+    authQuery.isLoading || (authenticated === true && serverQuery.isLoading);
   const entries: VideoListEntry[] = serverQuery.data ?? videoIndex;
   const serverError =
     authQuery.error ??
