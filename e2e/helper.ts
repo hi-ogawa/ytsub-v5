@@ -323,6 +323,23 @@ export async function addBookmarks(rpc: TestRpcClient, count: number) {
   );
 }
 
+/**
+ * A new video to import, with a one-second caption row for each `[text1, text2]`
+ * pair in `rows`
+ */
+export function createVideoData(rows: [string, string][]) {
+  return {
+    video: { youtubeId: `video-${uid()}`, title: "V", ...DEFAULT_TRACK_FIELDS },
+    captions: rows.map(([text1, text2], idx) => ({
+      idx,
+      begin: idx,
+      end: idx + 1,
+      text1,
+      text2,
+    })),
+  };
+}
+
 /** Study a deck on one day, `dayRange`, which defaults to a day that started an hour ago */
 export function createStudyHelper(
   rpc: TestRpcClient,
