@@ -8,6 +8,7 @@ pnpm test-e2e e2e/sync.spec.ts         # one file
 pnpm test-e2e --project=app            # one project
 pnpm test-e2e -x                       # stop at the first failure
 E2E_SERVER=dev pnpm test-e2e           # against the dev server
+E2E_TRACE=1 pnpm test-e2e              # enable trace
 pnpm test-youtube                      # real YouTube pages
 ```
 
@@ -37,15 +38,9 @@ The seed videos are the `import.json` files in `scripts/db-seed-json/<id>/`. To 
 
 ## Record Traces
 
-Local runs record traces in `test-results/trace-pack.html`, and CI runs without them. `E2E_TRACE=0` turns tracing off, and `pnpm test-e2e-trace` turns it on. The YouTube tests don't record traces.
+Running `E2E_TRACE=1 pnpm test-e2e` generate trace viewer artifact in `test-results/trace-pack.html`.
 
-To check a UI change while working on it, run one spec on the surface that shows it and open its trace:
-
-```sh
-pnpm test-e2e e2e/ext/caption-panel.spec.ts -g "<pattern>"
-```
-
-On GitHub Actions, a same-repository PR traces the specs it changes on each push, except those under `e2e/youtube`, and links the trace in the PR description. To trace other specs or another branch, run **E2E trace** from the Actions tab or:
+On GitHub Actions, a PR run the specs it changes on each push with trace enabled, and links the trace artifact in the PR description. To trace other specs or another branch, run **E2E trace** from the Actions tab or:
 
 ```sh
 gh workflow run e2e-trace.yml --ref main \
