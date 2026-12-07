@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { Navigate, Outlet, useRouteLoaderData } from "react-router";
-import { RequireSignIn } from "../../components/require-sign-in.tsx";
 import { loadYoutubeIframeApi } from "../../components/youtube-player.tsx";
 
 export async function authLoader() {
@@ -41,5 +40,8 @@ export function AuthLayout() {
     }
   }, [authenticated]);
 
-  return <RequireSignIn authenticated={authenticated} />;
+  if (!authenticated) {
+    return <Navigate to="/login" replace />;
+  }
+  return <Outlet />;
 }
