@@ -254,6 +254,23 @@ test("load, login, logout", async ({ page, extensionId }) => {
   await expect(page.getByTestId("login-dialog")).not.toBeVisible();
   await expect(page.getByTestId("auth-username")).toHaveText("dev");
 
+  // A reload shows no status until the auth check answers
+  let releaseAuthCheck!: () => void;
+  const authCheckHeld = new Promise<void>((resolve) => {
+    releaseAuthCheck = resolve;
+  });
+  await page.route("**/api/auth/check", async (route) => {
+    await authCheckHeld;
+    await route.continue();
+  });
+  await page.reload();
+  await expect(page.getByTestId("header-menu")).toBeVisible();
+  await expect(page.getByTestId("sign-in")).toHaveCount(0);
+  await expect(page.getByTestId("auth-username")).toHaveCount(0);
+  releaseAuthCheck();
+  await expect(page.getByTestId("auth-username")).toHaveText("dev");
+  await page.unroute("**/api/auth/check");
+
   // Logout via menu
   await page.getByTestId("header-menu").click();
   await page.getByTestId("sign-out").click();

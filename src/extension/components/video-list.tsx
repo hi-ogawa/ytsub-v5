@@ -48,7 +48,7 @@ export function ExtensionVideoList({
       <AppHeader
         badge="ext"
         status={
-          sync.authenticated ? (
+          sync.authenticated === undefined ? undefined : sync.authenticated ? (
             usernameQuery.data && (
               <span
                 data-testid="auth-username"
