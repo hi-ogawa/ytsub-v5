@@ -1,3 +1,4 @@
+import { Archive } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import type { VideoListLayout } from "../lib/video-list-preferences.ts";
@@ -35,17 +36,16 @@ export function VideoCard({
         data-testid={`video-card-${youtubeId}`}
         className="flex gap-3 rounded px-2 py-2.5 hover:bg-muted/60"
       >
-        <img
+        <Thumbnail
           src={thumbnailSrc}
-          alt=""
-          loading="lazy"
-          className={`aspect-video w-28 shrink-0 rounded object-cover sm:w-40 ${archived ? "opacity-50" : ""}`}
+          archived={archived}
+          className="w-28 shrink-0 overflow-hidden rounded sm:w-40"
         />
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-start gap-1">
             <h2
               data-testid="video-card-title"
-              className="line-clamp-2 flex-1 text-sm font-medium leading-5 sm:text-base sm:leading-6"
+              className={`line-clamp-2 flex-1 text-sm font-medium leading-5 sm:text-base sm:leading-6 ${archived ? "text-muted-foreground" : ""}`}
             >
               {title}
             </h2>
@@ -81,17 +81,12 @@ export function VideoCard({
       data-testid={`video-card-${youtubeId}`}
       className="flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card shadow-sm transition-all hover:border-ring hover:shadow-md"
     >
-      <img
-        src={thumbnailSrc}
-        alt=""
-        loading="lazy"
-        className={`aspect-video w-full object-cover ${archived ? "opacity-50" : ""}`}
-      />
+      <Thumbnail src={thumbnailSrc} archived={archived} />
       <div className="flex flex-1 flex-col p-4">
         <div className="mb-1 flex items-start gap-1">
           <h2
             data-testid="video-card-title"
-            className="line-clamp-2 flex-1 font-semibold leading-snug"
+            className={`line-clamp-2 flex-1 font-semibold leading-snug ${archived ? "text-muted-foreground" : ""}`}
           >
             {title}
           </h2>
@@ -114,5 +109,32 @@ export function VideoCard({
         </div>
       </div>
     </Link>
+  );
+}
+
+function Thumbnail({
+  src,
+  archived,
+  className,
+}: {
+  src: string;
+  archived: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={`relative ${className ?? ""}`}>
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        className={`aspect-video w-full object-cover ${archived ? "opacity-50" : ""}`}
+      />
+      {archived && (
+        <span className="absolute bottom-1 left-1 flex items-center gap-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-medium text-white">
+          <Archive className="size-3" />
+          Archived
+        </span>
+      )}
+    </div>
   );
 }
