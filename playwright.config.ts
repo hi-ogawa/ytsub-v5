@@ -65,8 +65,9 @@ export default defineConfig({
       name: "youtube",
       testDir: "./e2e",
       grep: /@youtube/,
-      expect: { timeout: 10_000 },
-      use: { actionTimeout: 10_000, navigationTimeout: 30_000 },
+      // A YouTube watch page loads in up to 1.7s, which no other test waits
+      // for. The embed's waits fit the shared 2s timeouts.
+      use: { navigationTimeout: 5000 },
     },
   ],
 });
