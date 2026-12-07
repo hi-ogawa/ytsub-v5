@@ -377,21 +377,21 @@ export const videosRouter = authed.router({
   // Archiving isn't a content edit, so it leaves edited_at alone and
   // the video keeps its place and its sync status
   setArchived: authed
-    .input(z.object({ youtubeId: z.string(), archived: z.boolean() }))
+    .input(z.object({ id: z.number().int(), archived: z.boolean() }))
     .handler(async ({ input, context }) => {
       const [row] = await db
         .update(videosTable)
         .set({ archivedAt: input.archived ? ISO_NOW : null })
         .where(
           and(
-            eq(videosTable.youtubeId, input.youtubeId),
+            eq(videosTable.id, input.id),
             eq(videosTable.userId, context.userId),
           ),
         )
         .returning({ archivedAt: videosTable.archivedAt });
       if (!row) {
         throw new ORPCError("NOT_FOUND", {
-          message: `Video ${input.youtubeId} not found`,
+          message: `Video ${input.id} not found`,
         });
       }
       return row;

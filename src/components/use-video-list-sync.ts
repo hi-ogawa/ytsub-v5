@@ -124,9 +124,9 @@ export function useVideoListSync(storage: CaptionStorage) {
     orpc.videos.setArchived.mutationOptions(),
   );
 
-  const onSetArchived = async (youtubeId: string, archived: boolean) => {
+  const onSetArchived = async (options: { id: number; archived: boolean }) => {
     try {
-      await archiveMutation.mutateAsync({ youtubeId, archived });
+      await archiveMutation.mutateAsync(options);
     } catch {
       // the global mutation toast reports the error
       return;

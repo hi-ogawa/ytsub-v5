@@ -178,10 +178,10 @@ function ListPreview({
       setEntries((current) =>
         current.filter((entry) => entry.youtubeId !== deleted.youtubeId),
       ),
-    onSetArchived: async (youtubeId, archived) =>
+    onSetArchived: async ({ id, archived }) =>
       setEntries((current) =>
         current.map((entry) =>
-          entry.youtubeId === youtubeId
+          entry.serverId === id
             ? {
                 ...entry,
                 archivedAt: archived ? new Date().toISOString() : undefined,

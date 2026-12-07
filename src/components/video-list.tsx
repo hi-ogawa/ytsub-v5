@@ -115,8 +115,14 @@ export function VideoList({
                   <CardMenu
                     entry={entry}
                     onDelete={() => sync.onDelete(entry)}
-                    onSetArchived={(archived) =>
-                      sync.onSetArchived(entry.youtubeId, archived)
+                    onSetArchived={
+                      entry.serverId === undefined
+                        ? undefined
+                        : (archived) =>
+                            sync.onSetArchived({
+                              id: entry.serverId!,
+                              archived,
+                            })
                     }
                   />
                 )
@@ -265,12 +271,9 @@ function CardMenu({
 }: {
   entry: VideoListEntry;
   onDelete: () => void;
-  onSetArchived: (archived: boolean) => void;
+  /** Missing for a video the server doesn't have, which can't be archived */
+  onSetArchived?: (archived: boolean) => void;
 }) {
-  // The server owns the flag, so archiving needs it to have the video
-  const archiveDisabledReason = entry.serverId
-    ? undefined
-    : "Not on the server";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -291,8 +294,8 @@ function CardMenu({
         }}
       >
         <DropdownMenuItem
-          disabled={!!archiveDisabledReason}
-          onClick={() => onSetArchived(!entry.archivedAt)}
+          disabled={!onSetArchived}
+          onClick={() => onSetArchived?.(!entry.archivedAt)}
         >
           {entry.archivedAt ? (
             <ArchiveRestore className="mr-2 size-4" />
@@ -301,9 +304,9 @@ function CardMenu({
           )}
           <span className="flex flex-col">
             {entry.archivedAt ? "Unarchive" : "Archive"}
-            {archiveDisabledReason && (
+            {!onSetArchived && (
               <span className="text-xs text-muted-foreground">
-                {archiveDisabledReason}
+                Not on the server
               </span>
             )}
           </span>

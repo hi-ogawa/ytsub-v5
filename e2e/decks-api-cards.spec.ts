@@ -134,10 +134,7 @@ test("leave archived videos out of a deck's video list", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Korean" });
   const kept = await addBookmarks(rpc, 1);
   const archived = await addBookmarks(rpc, 1);
-  await rpc.videos.setArchived({
-    youtubeId: archived.youtubeId,
-    archived: true,
-  });
+  await rpc.videos.setArchived({ id: archived.videoId, archived: true });
 
   const listed = await rpc.decks.listVideos({ deckId: deck.id });
   expect(listed.items.map((item) => item.youtubeId)).toEqual([kept.youtubeId]);

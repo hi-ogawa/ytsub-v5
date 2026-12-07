@@ -155,10 +155,10 @@ test.describe("archive API", () => {
       video: { youtubeId, title: "V", ...DEFAULT_TRACK_FIELDS },
       captions: [{ idx: 0, begin: 0, end: 1, text1: "가", text2: "a" }],
     };
-    const { editedAt } = await rpc.videos.importVideo(input);
+    const { videoId, editedAt } = await rpc.videos.importVideo(input);
 
     const { archivedAt } = await rpc.videos.setArchived({
-      youtubeId,
+      id: videoId,
       archived: true,
     });
     expect(archivedAt).toEqual(expect.any(String));
@@ -174,14 +174,14 @@ test.describe("archive API", () => {
     const afterPush = await rpc.videos.listVideos({ includeArchived: true });
     expect(afterPush.items).toMatchObject([{ youtubeId, archivedAt }]);
 
-    await rpc.videos.setArchived({ youtubeId, archived: false });
+    await rpc.videos.setArchived({ id: videoId, archived: false });
     const restored = await rpc.videos.listVideos({});
     expect(restored.items).toMatchObject([{ youtubeId, archivedAt: null }]);
   });
 
   test("rejects a video that isn't on the server", async ({ rpc }) => {
     await expect(
-      rpc.videos.setArchived({ youtubeId: `none-${uid()}`, archived: true }),
+      rpc.videos.setArchived({ id: -1, archived: true }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 });
