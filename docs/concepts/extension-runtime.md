@@ -15,15 +15,13 @@ Both worlds share the page's DOM, so the content script finds the frame that the
 
 ## Keep Data on the Extension's Origin
 
-Browser storage belongs to an origin. If the content script stored captions itself, they would land in youtube.com storage, which the bookmarks page and the background can't open. So all data lives in IndexedDB on the extension's origin:
+Browser storage belongs to an origin. If the content script stored captions itself, they would land in youtube.com storage, which the extension pages and the background can't open. So all data lives in IndexedDB on the extension's origin:
 
-- **The bookmarks page and the background** run on the extension's origin, so they open the database directly.
+- **The extension pages and the background** run on the extension's origin, so they open the database directly.
 - **The content script** runs on youtube.com, so it goes through a hidden storage frame. The frame is an extension page in an iframe, so it opens the same database, and it answers storage calls from youtube.com.
 
-YouTube's own scripts share the main world and can call the frame too. They could already read and overwrite this data when it lived in youtube.com storage, so the frame exposes nothing new. The session token isn't in this storage.
+Since YouTube's own scripts share the main world, so non Zamak-owned code can call the frame too. However, since the data is all based on YouTube's data on watch page, we consider this blabla is non issue in terms.
 
 ## Keep Server Calls and Secrets in the Background
 
-The background service worker reads the session token and calls the server for the caption panel, including its sync status checks, pushes, and pulls. The token stays out of the content script, because the content script shares its world with YouTube's own scripts.
-
-The bookmarks page is an extension page, so it reads the token and calls the server itself, without a YouTube tab open.
+The background service worker reads the session token and calls the server for the caption panel UI. The token stays out of the content script and Zamak credentials are not directly avaialable to other scripts on YouTube page.
