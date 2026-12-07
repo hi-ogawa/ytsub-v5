@@ -6,7 +6,7 @@ The extension runs as separate pieces of JavaScript: the content script, the rel
 
 ## Split the Content Script Across Two Worlds
 
-Chrome runs content scripts in an isolated world by default. An isolated script can use the `chrome.*` extension APIs, but it can't see the page's JavaScript globals. A script in the page's main world is the opposite. Both worlds share the page's DOM. The extension needs both, so each YouTube tab runs two scripts:
+Chrome runs content scripts in an isolated world by default. An isolated script shares the page's DOM and can use the `chrome.*` extension APIs, but it can't see the page's JavaScript globals. A script in the page's main world sees those globals but has no extension APIs. The extension needs both, so each YouTube tab runs two scripts:
 
 - **The content script** runs in the main world. It reads YouTube's page config to build subtitle requests, and it renders the caption panel.
 - **The relay** runs in the isolated world. It forwards the content script's calls to the background. It also mounts the storage frame, because only it can build the frame's extension URL. The content script then finds the frame in the shared DOM and talks to it directly.
