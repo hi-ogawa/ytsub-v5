@@ -22,7 +22,7 @@ Test the web app for what only it does: login and registration, the server APIs,
 
 The seed videos are the `import.json` files in `scripts/db-seed-json/<id>/`. To add one, build its `payload.json` as the Zamak skill's [Create a video](../skills/zamak/references/tasks/create-video.md) describes, save it there as `import.json` instead of sending it to the server, and run `pnpm db:seed-gen`.
 
-To check a UI change while working on it, run one spec on the surface that shows the change and open its trace, such as `pnpm test-e2e e2e/ext/caption-panel.spec.ts -g "<pattern>"` for the extension or `pnpm test-e2e e2e/video-viewer.spec.ts -g "<pattern>"` for the web app.
+To check a UI change while working on it, run one spec on the surface that shows the change and open its trace, such as `pnpm test-e2e-trace e2e/ext/caption-panel.spec.ts -g "<pattern>"` for the extension or `pnpm test-e2e-trace e2e/video-viewer.spec.ts -g "<pattern>"` for the web app.
 
 ## Write Tests
 
@@ -56,7 +56,7 @@ When a test opens a YouTube tab after the default `page`, call `page.bringToFron
 
 ## Record Traces
 
-Local runs record traces in `test-results/trace-pack.html` by default. Use `E2E_TRACE=0` to disable tracing or `pnpm test-e2e-trace` to explicitly enable it. CI runs with tracing off by default. Extension tests record traces too. The YouTube tests do not, because they use their own config.
+`pnpm test-e2e-trace` records traces in `test-results/trace-pack.html`. `pnpm test-e2e` and CI run with tracing off. Extension tests record traces too. The YouTube tests do not, because they use their own config.
 
 ## Record Traces on GitHub Actions
 
