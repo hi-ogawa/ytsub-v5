@@ -248,8 +248,6 @@ export const videosRouter = authed.router({
             vssId2: input.video.vssId2,
             updatedAt: DATETIME_NOW,
             editedAt,
-            // archivedAt stays, because the server owns it rather than the
-            // pushed content
           },
         })
         .returning();
