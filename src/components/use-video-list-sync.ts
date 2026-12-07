@@ -43,8 +43,6 @@ export function useVideoListSync(storage: CaptionStorage) {
   const authQuery = useQuery(orpc.auth.check.queryOptions());
   const authenticated = authQuery.data?.authenticated === true;
 
-  // Archived videos are included, because a video missing from the list counts
-  // as deleted on the server
   const serverQuery = useQuery({
     ...orpc.videos.listVideos.queryOptions({
       input: { limit: 200, includeArchived: true },
