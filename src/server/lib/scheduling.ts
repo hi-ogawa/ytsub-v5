@@ -23,7 +23,9 @@ import {
 import { FSRS6_DEFAULT_WEIGHTS, FSRS6Model } from "ts-fsrs/models/fsrs-6";
 import type {
   DayRange,
+  NewCardOrder,
   RatingIntervals,
+  ReviewCardOrder,
   StudyCounts,
 } from "../../lib/scheduling.ts";
 import { count24HourDays, MINUTE_MS } from "../../utils/date.ts";
@@ -195,10 +197,9 @@ export async function getStudyQueue({
       .where(reviewWhereSql)
       .orderBy(asc(cardsTable.due))
       .limit(reviewLeft),
-    // New cards keep the order they were created in
     selectCardsSql({ userId: deck.userId })
       .where(newWhereSql)
-      .orderBy(asc(cardsTable.due), sql`${cardsTable}.rowid`)
+      .orderBy(...orderNewCardsSql(deck.newCardOrder))
       .limit(1),
   ]);
   const counts: StudyCounts = {
@@ -218,7 +219,11 @@ export async function getStudyQueue({
       : counts.new > 0
         ? newCard
         : counts.review > 0
-          ? pickReviewCard({ cards: reviewCards, dayStart: dayRange.start })
+          ? pickReviewCard({
+              cards: reviewCards,
+              order: deck.reviewCardOrder,
+              dayStart: dayRange.start,
+            })
           : // With nothing else left, learn ahead
             learningCard;
   return {
@@ -230,25 +235,51 @@ export async function getStudyQueue({
 }
 
 /**
- * The first of the review cards by due day, then by a hash of the day and the
- * card, which shuffles the cards due on the same day as Anki's default review
- * order does. Cards learned together otherwise come back together in the order
- * they were learned. The hash keeps the order the same through the day, and a
- * reviewed card moves to a later day without disturbing the others.
+ * The sort that picks the next new card, which reads one row from an index of
+ * `(deck_id, state, due)` or `(deck_id, state, id)`
  */
+function orderNewCardsSql(order: NewCardOrder) {
+  switch (order) {
+    case "added": {
+      // A new card is due when it was created
+      return [asc(cardsTable.due), sql`${cardsTable}.rowid`];
+    }
+    case "random": {
+      // Card ids are random UUIDs, so their order is a fixed shuffle that needs
+      // no stored position and holds while cards are added or reviewed. Ids
+      // ordered by time, such as UUID v7, would make this the order added.
+      return [asc(cardsTable.id)];
+    }
+  }
+}
+
+/** The first of the review cards, which come sorted by due time, in the deck's review order */
 function pickReviewCard({
   cards,
+  order,
   dayStart,
 }: {
   cards: CardWithVideo[];
+  order: ReviewCardOrder;
   dayStart: Date;
 }) {
-  const sortable = cards.map((card) => ({
-    card,
-    day: count24HourDays({ from: dayStart, to: new Date(card.due) }),
-    hash: hashString(`${dayStart.toISOString()}:${card.id}`),
-  }));
-  return sortable.sort((a, b) => a.day - b.day || a.hash - b.hash)[0]?.card;
+  switch (order) {
+    case "due": {
+      return cards[0];
+    }
+    case "dueDayRandom": {
+      // By due day, then by a hash of the day and the card, which shuffles the
+      // cards due on the same day as Anki's default review order does. The
+      // hash keeps the order the same through the day, and a reviewed card
+      // moves to a later day without disturbing the others.
+      const sortable = cards.map((card) => ({
+        card,
+        day: count24HourDays({ from: dayStart, to: new Date(card.due) }),
+        hash: hashString(`${dayStart.toISOString()}:${card.id}`),
+      }));
+      return sortable.sort((a, b) => a.day - b.day || a.hash - b.hash)[0]?.card;
+    }
+  }
 }
 
 /** Add how long each rating made at `now` would put the card off */

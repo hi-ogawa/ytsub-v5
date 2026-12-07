@@ -1,5 +1,5 @@
 import { ORPCError } from "@orpc/server";
-import { and, eq } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
 import type { StepUnit } from "ts-fsrs";
 import z from "zod";
 import {
@@ -7,12 +7,20 @@ import {
   type DeckDetails,
   type DeckStats,
   type DeckSummary,
+  REVIEW_CARD_ORDERS,
+  NEW_CARD_ORDERS,
 } from "../../lib/scheduling.ts";
 import { authed } from "../lib/auth.ts";
 import { db } from "../lib/db.ts";
 import { getDeckStats } from "../lib/deck-stats.ts";
 import { getStudyQueue } from "../lib/scheduling.ts";
-import { decksTable, ISO_NOW } from "../lib/schema.ts";
+import {
+  bookmarksTable,
+  cardsTable,
+  decksTable,
+  ISO_NOW,
+  videosTable,
+} from "../lib/schema.ts";
 
 /** A learning step as ts-fsrs takes it, such as `1m`, `10m`, or `1d` */
 const STEP_SCHEMA = z
@@ -27,6 +35,8 @@ const DECK_OPTIONS_SCHEMA = z.object({
   relearningSteps: z.array(STEP_SCHEMA),
   // Anki's allowed range
   desiredRetention: z.number().min(0.7).max(0.99),
+  reviewCardOrder: z.enum(REVIEW_CARD_ORDERS),
+  newCardOrder: z.enum(NEW_CARD_ORDERS),
 });
 
 export const decksRouter = authed.router({
@@ -91,6 +101,8 @@ export const decksRouter = authed.router({
           learningSteps: deck.learningSteps,
           relearningSteps: deck.relearningSteps,
           desiredRetention: deck.desiredRetention,
+          reviewCardOrder: deck.reviewCardOrder,
+          newCardOrder: deck.newCardOrder,
         },
       };
     }),
@@ -160,6 +172,47 @@ export const decksRouter = authed.router({
       });
       return getDeckStats({ deckId: deck.id, dayRange: input.dayRange });
     }),
+
+  listVideos: authed.input(z.object({ deckId: z.string() })).handler(
+    async ({
+      input,
+      context,
+    }): Promise<{
+      items: {
+        videoId: number;
+        youtubeId: string;
+        title: string;
+        bookmarkCount: number;
+        /** A bookmark has at most one card in a deck */
+        cardCount: number;
+      }[];
+    }> => {
+      await getOwnedDeck({ deckId: input.deckId, userId: context.userId });
+      const items = await db
+        .select({
+          videoId: videosTable.id,
+          youtubeId: videosTable.youtubeId,
+          title: videosTable.title,
+          bookmarkCount: count(),
+          // Counting bookmark_id rather than id lets the probe read only the
+          // unique (deck_id, bookmark_id) index
+          cardCount: count(cardsTable.bookmarkId),
+        })
+        .from(videosTable)
+        .innerJoin(bookmarksTable, eq(bookmarksTable.videoId, videosTable.id))
+        .leftJoin(
+          cardsTable,
+          and(
+            eq(cardsTable.deckId, input.deckId),
+            eq(cardsTable.bookmarkId, bookmarksTable.id),
+          ),
+        )
+        .where(eq(videosTable.userId, context.userId))
+        .groupBy(videosTable.id)
+        .orderBy(desc(videosTable.editedAt), desc(videosTable.id));
+      return { items };
+    },
+  ),
 });
 
 /** Get a deck that belongs to the user */

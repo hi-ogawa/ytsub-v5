@@ -7,7 +7,6 @@ import {
   createDayRange,
   createTimeHelper,
   createStudyHelper,
-  getServerReviewLogs,
   rpcTest as test,
   setupDb,
   uid,
@@ -56,11 +55,9 @@ test("a card rated Again comes back within the learn-ahead limit", async ({
   const graduated = await study.rate(cardId, Rating.Good);
   expect(graduated.card).toBeUndefined();
   expect(graduated.counts).toEqual({ new: 0, learning: 0, review: 0 });
-  const { items } = await rpc.cards.listCards({
-    deckId: deck.id,
-  });
-  expect(items[0].state).toBe(State.Review);
-  expect(items[0].reps).toBe(3);
+  const card = await study.getCard(cardId);
+  expect(card.state).toBe(State.Review);
+  expect(card.reps).toBe(3);
 });
 
 test("the new card limit applies to the queue", async ({ rpc }) => {
@@ -146,10 +143,14 @@ test("cards whose bookmark is deleted leave the queue", async ({ rpc }) => {
   expect(queue.counts).toEqual({ new: 0, learning: 0, review: 1 });
 });
 
-test("reviews due today come shuffled, after overdue ones, in an order that holds through the day", async ({
+test("a deck with the random order shuffles reviews due today, after overdue ones, in an order that holds through the day", async ({
   rpc,
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Shuffle" });
+  await rpc.decks.updateDeck({
+    id: deck.id,
+    options: { reviewCardOrder: "dueDayRandom" },
+  });
   const study = createStudyHelper(rpc, { deckId: deck.id });
   // Today's cards are due a minute apart in the order they were learned, and
   // the last card learned is due yesterday
@@ -182,6 +183,66 @@ test("reviews due today come shuffled, after overdue ones, in an order that hold
   expect(order.slice(1)).not.toEqual(today);
 });
 
+test("reviews come by their exact due time by default", async ({ rpc }) => {
+  const deck = await rpc.decks.createDeck({ name: "Due" });
+  const study = createStudyHelper(rpc, { deckId: deck.id });
+  // The cards are due a minute apart in the order they were learned
+  const { cardIds } = await addCards(rpc, {
+    deckId: deck.id,
+    cards: Array.from({ length: 10 }, (_, i) => ({
+      ratings: [Rating.Good, Rating.Good],
+      state: State.Review,
+      due: -(10 - i) * MINUTE_MS,
+    })),
+  });
+
+  let queue = await study.getQueue();
+  const order: string[] = [];
+  while (queue.card) {
+    order.push(queue.card.id);
+    queue = await study.rate(queue.card.id, Rating.Good);
+  }
+  expect(order).toEqual(cardIds);
+});
+
+test("the random order introduces new cards by card id, and the deck can switch back to the order added", async ({
+  rpc,
+}) => {
+  const deck = await rpc.decks.createDeck({ name: "Random" });
+  await rpc.decks.updateDeck({
+    id: deck.id,
+    options: { newCardOrder: "random" },
+  });
+  const study = createStudyHelper(rpc, { deckId: deck.id });
+  const { cardIds } = await addCards(rpc, {
+    deckId: deck.id,
+    cards: Array.from({ length: 10 }, () => ({ state: State.New })),
+  });
+
+  // Easy graduates each new card, so the next new card follows
+  async function studyNewCards(count: number) {
+    const order: string[] = [];
+    for (let i = 0; i < count; i++) {
+      const queue = await study.getQueue();
+      order.push(queue.card!.id);
+      await study.rate(queue.card!.id, Rating.Easy);
+    }
+    return order;
+  }
+
+  const randomOrder = await studyNewCards(5);
+  expect(randomOrder).toEqual(cardIds.toSorted().slice(0, 5));
+  expect(randomOrder).not.toEqual(cardIds.slice(0, 5));
+
+  await rpc.decks.updateDeck({
+    id: deck.id,
+    options: { newCardOrder: "added" },
+  });
+  expect(await studyNewCards(5)).toEqual(
+    cardIds.filter((id) => !randomOrder.includes(id)),
+  );
+});
+
 test("the queue's intervals are what each rating applies", async ({ rpc }) => {
   // On a new card, Easy gives an interval that fuzz moves, and the others
   // follow the deck's steps
@@ -194,11 +255,9 @@ test("the queue's intervals are what each rating applies", async ({ rpc }) => {
     });
     const { card } = await study.getQueue();
     await study.rate(card!.id, rating);
-    const { items } = await rpc.cards.listCards({
-      deckId: deck.id,
-    });
+    const rated = await study.getCard(card!.id);
     expect(card!.intervals[rating]).toBe(
-      Date.parse(items[0].due) - Date.parse(items[0].lastReview!),
+      Date.parse(rated.due) - Date.parse(rated.lastReview!),
     );
   }
 });
@@ -224,21 +283,18 @@ test("a review counts days from the user's day start", async ({ rpc }) => {
       },
     ],
   });
-  await createStudyHelper(rpc, { deckId: deck.id }).rate(
-    cardIds[0],
-    Rating.Good,
-  );
+  const study = createStudyHelper(rpc, { deckId: deck.id });
+  await study.rate(cardIds[0], Rating.Good);
   // A day that started a quarter of an hour ago, after the first review
   await createStudyHelper(rpc, {
     deckId: deck.id,
     dayRange: createDayRange({ startHours: -0.25, endHours: 23.75 }),
   }).rate(cardIds[1], Rating.Good);
-  const { items } = await rpc.cards.listCards({
-    deckId: deck.id,
-  });
-  expect(items[0].scheduledDays).toBe(2);
+  expect((await study.getCard(cardIds[0])).scheduledDays).toBe(2);
   // About 7 days, which fuzz moves
-  expect(items[1].scheduledDays).toBeGreaterThanOrEqual(5);
+  expect(
+    (await study.getCard(cardIds[1])).scheduledDays,
+  ).toBeGreaterThanOrEqual(5);
 });
 
 test("Again keeps a card learning after the deck's steps get shorter", async ({
@@ -262,10 +318,7 @@ test("Again keeps a card learning after the deck's steps get shorter", async ({
   });
 
   await study.rate(cardId, Rating.Again);
-  const { items } = await rpc.cards.listCards({
-    deckId: deck.id,
-  });
-  expect(items[0].state).toBe(State.Learning);
+  expect((await study.getCard(cardId)).state).toBe(State.Learning);
 });
 
 /** Cards in each state the queue serves, with the review logs that led there */
@@ -307,17 +360,13 @@ for (const { name, card, rating } of UNDO_CASES) {
     const {
       cardIds: [cardId],
     } = await addCards(rpc, { deckId: deck.id, cards: [card] });
-    const getState = async () => ({
-      cards: (await rpc.cards.listCards({ deckId: deck.id })).items,
-      logs: await getServerReviewLogs(cardId),
-    });
-    const before = await getState();
+    const before = await study.getCardSnapshot(cardId);
     const queue = await study.getQueue();
 
     await study.rate(cardId, rating);
     const undone = await study.undo(cardId);
 
-    expect(await getState()).toEqual(before);
+    expect(await study.getCardSnapshot(cardId)).toEqual(before);
     expect(undone).toEqual({
       ...queue,
       card: { ...queue.card, intervals: expect.any(Object) },
