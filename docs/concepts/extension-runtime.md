@@ -20,7 +20,7 @@ Browser storage belongs to an origin. If the content script stored captions itse
 - **The extension pages and the background** run on the extension's origin, so they open the database directly.
 - **The content script** runs on youtube.com, so it goes through a hidden storage frame. The frame is an extension page in an iframe, so it opens the same database, and it answers storage calls from youtube.com.
 
-YouTube's own scripts share the main world, so code outside Zamak can call the frame too. This isn't a concern, because the stored data comes from YouTube's own watch pages.
+YouTube's own scripts share the main world, so code outside Zamak can call the frame too. This exposes nothing new, because the caption panel runs in that same world and already holds the captions and bookmarks, so those scripts could reach them anyway.
 
 ## Keep Server Calls and Secrets in the Background
 
