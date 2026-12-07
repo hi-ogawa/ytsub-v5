@@ -2,15 +2,15 @@
 
 ## System Shape
 
-This doc explains how Zamak is built. [Product overview](product.md) explains what it does for a learner.
+This doc explains how Zamak is built.
 
 The system has three parts:
 
-- **The Chrome extension** is the main client and the only part that can fetch videos from YouTube. It keeps captions and bookmarks in the browser and runs without the server.
-- **The server** is a Cloudflare Worker with a D1 (SQLite) database. It serves the web app's pages and the API that both clients call, and it stores each user's videos, captions, and bookmarks. No page renders from it directly. Clients pull data into their own browser storage first.
-- **The web app** is a client on its own origin, served by the server. It needs the server for every page, because each page checks the login first. It keeps pulled videos in its own browser storage and renders the same pages as the extension.
+- **The Chrome extension** is the main client surface that can fetch videos from YouTube running without the server withoug login.
+- **The server** serves the API, and it stores each user data.
+- **The web app** is a client static application. It requires server login. It reuses the same pages as the extension and serves mobile usage where study happens.
 
-No part calls an AI service. The LLM step goes through the user's clipboard, so the caption panel only builds the prompt and parses the answer that the user pastes back.
+The application doesn't integrate with AI service on its own. The LLM step goes through the prompt provided in the application or local harness via skills.
 
 ## Fetch Subtitles Where Only the Extension Can
 
