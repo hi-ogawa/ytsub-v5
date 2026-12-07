@@ -1,11 +1,11 @@
 # E2E Tests
 
-The web app and extension e2e tests are two Playwright projects, `app` and `ext`, in `playwright.config.ts`. The tests against real YouTube pages, for subtitle extraction and the extension's study player, have their own config, `playwright.youtube.config.ts`.
+`playwright.config.ts` has three projects: `app` for the web app, `ext` for the extension, and `youtube` for the tests against real YouTube pages, which cover subtitle extraction and the extension's study player. `pnpm test-e2e` runs `app` and `ext`, and `pnpm test-youtube` runs `youtube`, so CI never depends on YouTube.
 
 ```sh
 pnpm test-e2e                          # web app and extension against the production build preview server
 pnpm test-e2e e2e/sync.spec.ts         # one file
-pnpm test-e2e --project=app            # one project
+pnpm exec playwright test --project=app # one project, after pnpm build-ext for ext
 pnpm test-e2e -x                       # stop at the first failure
 E2E_SERVER=dev pnpm test-e2e           # against the dev server
 E2E_TRACE=1 pnpm test-e2e              # enable trace

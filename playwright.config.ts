@@ -1,5 +1,5 @@
+import net from "node:net";
 import { defineConfig, devices } from "@playwright/test";
-import { getFreePort } from "./e2e/free-port.ts";
 
 const server = process.env.E2E_SERVER ?? "build";
 if (server !== "build" && server !== "dev") {
@@ -57,5 +57,29 @@ export default defineConfig({
       name: "ext",
       testDir: "./e2e/ext",
     },
+    // Real YouTube pages, which only `pnpm test-youtube` runs
+    {
+      name: "youtube",
+      testDir: "./e2e/youtube",
+      expect: { timeout: 10_000 },
+      use: { actionTimeout: 10_000, navigationTimeout: 30_000 },
+    },
   ],
 });
+
+function getFreePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once("error", reject);
+    server.listen(0, () => {
+      const port = (server.address() as net.AddressInfo).port;
+      server.close((error) => {
+        if (error) {
+          reject(error);
+        } else {
+          resolve(port);
+        }
+      });
+    });
+  });
+}
