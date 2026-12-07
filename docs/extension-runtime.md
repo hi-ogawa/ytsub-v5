@@ -53,7 +53,7 @@ So the study page frames a small player page from the server, which runs YouTube
 ![The extension's study page sends cue, play, pause, and seek to the player page it frames, on the server's origin. The player page runs YouTube's IFrame API on the embed it frames, and sends back ready, then the player state, time, and command count.](images/player-page.svg)
 
 - **The study page's player object** stands in for YouTube's player, so the study page uses it the same way in both apps. It sends each command to the player page and answers the study page's reads from the last state the page reported. While the video plays, it moves that position on by the time since the report, so the rows follow without a message every frame. It applies its own seeks and pauses at once, and ignores a report that the page sent before running its latest command, so the line's repeat doesn't seek twice.
-- **The player page** serves only the extension. The server lets only the store and development builds' origins frame it, and the page posts to and takes commands from only the page that frames it. It reports the state whenever YouTube's state changes, after each command, and every quarter second while playing.
+- **The player page** takes commands only from the page that frames it, and posts its reports only to that page. It reports the state whenever YouTube's state changes, after each command, and every quarter second while playing. It holds nothing but the player, so it doesn't check which page frames it. Another site that frames it gets only what YouTube's own IFrame API gives it.
 
 The extension page may play with sound without a tap, and Chrome passes that down to the embed two frames below it.
 

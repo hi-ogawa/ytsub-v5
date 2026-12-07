@@ -38,7 +38,7 @@ pnpm release
 
 The extension on the Chrome Web Store is version 0.2.0. It predates server sync and makes no server calls, so a deploy only needs to work with extension builds made from the repo.
 
-This changes once a version with sign-in is published. From then on, every deploy must keep the API compatible with the published extension, because users get extension updates only after store review, while the server changes on every deploy. The same holds for the player page at `/player/`, which the extension's study page frames: its messages, and the extension ids allowed to frame it, have to keep working with the published extension.
+This changes once a version with sign-in is published. From then on, every deploy must keep the API compatible with the published extension, because users get extension updates only after store review, while the server changes on every deploy. The same holds for the player page at `/player/`, which the extension's study page frames: its messages have to keep working with the published extension.
 
 ## Adding a New Migration
 

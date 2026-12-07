@@ -7,27 +7,17 @@ import {
   type YouTubeEmbedPlayer,
 } from "../lib/youtube-iframe-api.ts";
 
-/**
- * The extension's store and development builds, the only pages this page
- * serves. `public/_headers` lets only them frame it.
- */
-const EXTENSION_ORIGINS = [
-  "chrome-extension://gkonhebhbkfoeggebiipfbblfecdbabn",
-  "chrome-extension://ehpiiciihgfigiocljcmapfenghjhhel",
-];
-
 /** How often the position is sent while playing, which the extension extrapolates between */
 const STATE_INTERVAL_MS = 250;
 
+/**
+ * Relays a YouTube player to whichever page frames this one. The page holds
+ * nothing but the player, so any page may use it, and the state it reports is
+ * only about the videos that page cued.
+ */
 function main() {
-  // Chrome lists the framing page's origin here, and the extension runs only
-  // in Chrome
-  const origin = location.ancestorOrigins[0];
-  if (window.parent === window || !EXTENSION_ORIGINS.includes(origin)) {
-    return;
-  }
   const post = (event: PlayerFrameEvent) =>
-    window.parent.postMessage(event, origin);
+    window.parent.postMessage(event, "*");
   let player: YouTubeEmbedPlayer | undefined;
   let commandCount = 0;
   const postState = () => {
@@ -47,7 +37,8 @@ function main() {
     onReady: (readyPlayer) => {
       player = readyPlayer;
       window.addEventListener("message", (event) => {
-        if (event.source === window.parent && event.origin === origin) {
+        // The embed posts to this page too, and its messages aren't commands
+        if (event.source === window.parent) {
           runCommand(readyPlayer, event.data);
           commandCount++;
           postState();
