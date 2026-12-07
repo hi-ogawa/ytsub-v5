@@ -26,7 +26,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu.tsx";
-import { useOnline } from "./use-online.ts";
 import type { VideoListEntry } from "./use-video-list-sync.ts";
 import type { VideoListSync } from "./use-video-list-sync.ts";
 import { VideoCard } from "./video-card.tsx";
@@ -264,13 +263,10 @@ function CardMenu({
   onDelete: () => void;
   onSetArchived: (archived: boolean) => void;
 }) {
-  const online = useOnline();
   // The server owns the flag, so archiving needs it to have the video
-  const archiveDisabledReason = !online
-    ? "Offline"
-    : !entry.serverId
-      ? "Not on the server"
-      : undefined;
+  const archiveDisabledReason = entry.serverId
+    ? undefined
+    : "Not on the server";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
