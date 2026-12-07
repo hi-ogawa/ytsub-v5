@@ -89,6 +89,11 @@ test("archive hides a video until archived videos are shown", async ({
   await expect(showArchived).toBeVisible();
   await expect(card).not.toBeVisible();
   await showArchived.click();
+  // Archiving isn't a content edit, so the video stays in sync
+  await expect(card.getByTestId("video-sync-badge")).toHaveAttribute(
+    "data-sync-status",
+    "synced",
+  );
   await card.getByTestId("video-card-menu").click();
   await page.getByRole("menuitem", { name: /^Unarchive/ }).click();
   await expect(showArchived).not.toBeVisible();
