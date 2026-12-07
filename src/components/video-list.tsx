@@ -296,11 +296,16 @@ function CardMenu({
         {onSetArchived && (
           <DropdownMenuItem onClick={() => onSetArchived(!entry.archivedAt)}>
             {entry.archivedAt ? (
-              <ArchiveRestore className="mr-2 size-4" />
+              <>
+                <ArchiveRestore className="mr-2 size-4" />
+                Unarchive
+              </>
             ) : (
-              <Archive className="mr-2 size-4" />
+              <>
+                <Archive className="mr-2 size-4" />
+                Archive
+              </>
             )}
-            {entry.archivedAt ? "Unarchive" : "Archive"}
           </DropdownMenuItem>
         )}
         <DropdownMenuItem
