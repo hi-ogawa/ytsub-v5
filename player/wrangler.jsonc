@@ -1,0 +1,12 @@
+// The player page that the extension's study page frames, on its own host and
+// deployed by hand with `pnpm release-player`. docs/deployment.md#player-page
+// covers when to deploy it.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "zamak-player",
+  "workers_dev": true,
+  "compatibility_date": "2026-03-03",
+  "assets": {
+    "directory": "./public",
+  },
+}

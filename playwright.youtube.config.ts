@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { getFreePort } from "./e2e/free-port.ts";
 
 // Separate config for tests against real YouTube pages. Its server serves the
-// player page and the routes behind the extension's study page.
+// routes behind the extension's study page.
 const port = process.env.E2E_PORT
   ? Number(process.env.E2E_PORT)
   : await getFreePort();

@@ -1,6 +1,7 @@
 import path from "node:path";
 import { test as baseTest, chromium, expect } from "@playwright/test";
 import { State } from "ts-fsrs";
+import { PLAYER_URL } from "../../src/extension/lib/framed-player.ts";
 import { gotoVideoList, login } from "../ext/helper";
 import {
   addCards,
@@ -27,7 +28,7 @@ const test = baseTest.extend({
   },
 });
 
-test("the extension's study page plays a YouTube embed through the server's player page", async ({
+test("the extension's study page plays a YouTube embed through the player page", async ({
   context,
   page,
 }) => {
@@ -59,7 +60,7 @@ test("the extension's study page plays a YouTube embed through the server's play
   );
   await expect(page.getByText(bookmark.text, { exact: true })).toBeVisible();
   const embed = page
-    .frameLocator("iframe[src$='/player/']")
+    .frameLocator(`iframe[src='${PLAYER_URL}']`)
     .frameLocator("iframe[src*='youtube.com/embed']");
   await expect(embed.locator("video")).toBeAttached();
   await page.getByRole("button", { name: "Show answer" }).click();

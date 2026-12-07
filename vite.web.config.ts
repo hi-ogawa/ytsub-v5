@@ -16,15 +16,6 @@ export default defineConfig({
         : undefined,
     }),
   ],
-  environments: {
-    client: {
-      build: {
-        rolldownOptions: {
-          input: { index: "index.html", player: "player/index.html" },
-        },
-      },
-    },
-  },
   server: {
     forwardConsole: true,
     cors: {

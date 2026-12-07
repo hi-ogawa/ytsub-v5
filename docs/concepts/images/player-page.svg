@@ -28,7 +28,7 @@
 
   <!-- Player page frame -->
   <rect x="440" y="60" width="520" height="230" rx="6" fill="#fdfaf2" stroke="#a96" stroke-dasharray="5 3"/>
-  <text x="456" y="82" class="t" fill="#875">Player page <tspan class="s" font-weight="normal">(frame, /player/ on the server's origin)</tspan></text>
+  <text x="456" y="82" class="t" fill="#875">Player page <tspan class="s" font-weight="normal">(frame, /v1/ on its own static host)</tspan></text>
   <text x="456" y="104" class="s">answers and obeys only the page that frames it</text>
   <text x="456" y="120" class="s">holds nothing but the player, so any page may frame it</text>
   <text x="456" y="136" class="s">runs YouTube's IFrame API</text>

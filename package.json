@@ -21,6 +21,7 @@
     "test-e2e": "pnpm build-ext && playwright test",
     "test-youtube": "pnpm build-ext && playwright test --config playwright.youtube.config.ts",
     "release": "node scripts/check-commit.ts && wrangler d1 migrations apply DB --remote && wrangler deploy",
+    "release-player": "wrangler deploy --config player/wrangler.jsonc",
     "release-preview": "wrangler d1 migrations apply DB --remote --config wrangler.preview-migrations.jsonc && wrangler preview",
     "types": "wrangler types --no-include-runtime",
     "db:migrate": "CI=true wrangler d1 migrations apply DB --local",

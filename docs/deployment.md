@@ -38,7 +38,17 @@ pnpm release
 
 The extension on the Chrome Web Store is version 0.2.0. It predates server sync and makes no server calls, so a deploy only needs to work with extension builds made from the repo.
 
-This changes once a version with sign-in is published. From then on, every deploy must keep the API compatible with the published extension, because users get extension updates only after store review, while the server changes on every deploy. The same holds for the player page at `/player/`, which the extension's study page frames: its messages have to keep working with the published extension.
+This changes once a version with sign-in is published. From then on, every deploy must keep the API compatible with the published extension, because users get extension updates only after store review, while the server changes on every deploy.
+
+## Player Page
+
+The player page that the extension's study page frames is static files in `player/public/`, served by its own Worker, `zamak-player`, rather than with the app. Nothing deploys it automatically. After changing it, deploy it from a machine logged in with `pnpm wrangler login`:
+
+```sh
+pnpm release-player
+```
+
+Each extension build frames one path, such as `/v1/`, and published extensions keep framing theirs. A change that keeps the messages compatible can replace the files in place. A change that breaks them goes in a new folder, such as `v2/`, deployed before the extension build that frames it, and the old folder stays.
 
 ## Adding a New Migration
 

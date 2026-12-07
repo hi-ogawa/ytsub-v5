@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { State } from "ts-fsrs";
+import { PLAYER_URL } from "../../src/extension/lib/framed-player.ts";
 import {
   addCards,
   createRpcClient,
@@ -12,14 +13,14 @@ import {
 import { mockYouTubePlayer } from "../youtube-player-mock";
 import { gotoVideoList, login, test } from "./helper";
 
-test("study a card in the extension through the server's player page", async ({
+test("study a card in the extension through the player page", async ({
   page,
   extensionId,
 }) => {
   await setupDb({ seed: true });
   // YouTube's script runs in the player page, which the study page frames
   const player = await mockYouTubePlayer(page, {
-    frameSelector: "iframe[src$='/player/']",
+    frameSelector: `iframe[src='${PLAYER_URL}']`,
   });
   const appUrl = `chrome-extension://${extensionId}/app.html`;
 

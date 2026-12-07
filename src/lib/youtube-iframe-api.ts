@@ -1,5 +1,5 @@
-// YouTube's IFrame API, which the web app's pages and the player page run.
-// The extension's pages can't run it and frame the player page instead.
+// YouTube's IFrame API, which the web app's pages run. The extension's pages
+// can't run it and frame the player page instead.
 
 /** The globals through which the IFrame API script and the page meet */
 export interface YouTubeIframeApi {
@@ -20,10 +20,7 @@ export interface YouTubePlayerOptions {
   width?: string;
   height?: string;
   playerVars?: { start?: number; autoplay?: 0 | 1 };
-  events?: {
-    onReady?: () => void;
-    onStateChange?: (event: { data: number }) => void;
-  };
+  events?: { onReady?: () => void };
 }
 
 export interface YouTubeCueOptions {
@@ -82,13 +79,11 @@ export function mountYouTubePlayer({
   element,
   videoId,
   playerVars,
-  onStateChange,
   onReady,
 }: {
   element: HTMLElement;
   videoId?: string;
   playerVars?: YouTubePlayerOptions["playerVars"];
-  onStateChange?: (state: number) => void;
   onReady: (player: YouTubeEmbedPlayer) => void;
 }): { dispose(): void } {
   let disposed = false;
@@ -99,13 +94,7 @@ export function mountYouTubePlayer({
     if (disposed) {
       return;
     }
-    player = await createYouTubePlayer({
-      YT,
-      element,
-      videoId,
-      playerVars,
-      onStateChange,
-    });
+    player = await createYouTubePlayer({ YT, element, videoId, playerVars });
     if (disposed) {
       player.destroy();
       player = undefined;
@@ -130,13 +119,11 @@ function createYouTubePlayer({
   element,
   videoId,
   playerVars,
-  onStateChange,
 }: {
   YT: YouTubeIframeApi["YT"];
   element: HTMLElement;
   videoId?: string;
   playerVars?: YouTubePlayerOptions["playerVars"];
-  onStateChange?: (state: number) => void;
 }): Promise<YouTubeEmbedPlayer> {
   return new Promise((resolve) => {
     const player = new YT.Player(element, {
@@ -146,10 +133,7 @@ function createYouTubePlayer({
       width: "100%",
       height: "100%",
       playerVars,
-      events: {
-        onReady: () => resolve(player),
-        onStateChange: onStateChange && ((event) => onStateChange(event.data)),
-      },
+      events: { onReady: () => resolve(player) },
     });
   });
 }
