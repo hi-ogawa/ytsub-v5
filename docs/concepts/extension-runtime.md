@@ -11,8 +11,6 @@ Chrome runs content scripts in an isolated world by default. An isolated script 
 - **The content script** runs in the main world. It reads YouTube's page config to build subtitle requests, and it renders the caption panel.
 - **The relay** runs in the isolated world. It forwards the content script's calls to the background. It also mounts the storage frame, because only it can build the frame's extension URL. The content script then finds the frame in the shared DOM and talks to it directly.
 
-The two talk through window messages, which never leave the tab. A BroadcastChannel would reach every YouTube tab, which froze the browser with two tabs open in [issue #184](https://github.com/hi-ogawa/ytsub-v5/issues/184).
-
 ## Keep Data on the Extension's Origin
 
 Browser storage belongs to an origin. If the content script stored captions itself, they would land in youtube.com storage, which the bookmarks page and the background can't open. So all data lives in IndexedDB on the extension's origin:
