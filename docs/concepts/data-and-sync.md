@@ -1,16 +1,8 @@
 # Data and Sync
 
-Your captions and bookmarks live in the browser first. The server keeps a copy that you push to and pull from by hand, one video at a time. This doc explains what is stored where, how push and pull move a video, and where the copies can drift apart.
+Your captions and bookmarks live in the browser first. The server keeps a copy that you push to and pull from. This doc explains what is stored where, how push and pull move a video, and where the copies can drift apart.
 
 ![The extension keeps caption sessions and the video index in IndexedDB on its own origin, where YouTube tabs reach it through a hidden frame. The web app keeps the same layout on its own origin. Both push to and pull from the server.](images/data-and-sync.svg)
-
-## Keep Each Video as a Caption Session
-
-A caption session holds everything about one video: its title and channel, the two caption tracks you picked, the merged caption rows, and your bookmarks. Each bookmark points at a caption row and a position in its text, and it carries the translation, etymology, and notes that you or the LLM filled in.
-
-Sessions are stored in IndexedDB, one record per video, and the caption panel saves the whole session after every change. A saved session needs nothing from YouTube, so a video reopens with its captions even when YouTube refuses the request.
-
-Each client keeps its sessions on its own origin. [Extension runtime](extension-runtime.md#keep-data-on-the-extensions-origin) explains how a YouTube tab reaches the extension's.
 
 ## List Videos From a Small Index
 
