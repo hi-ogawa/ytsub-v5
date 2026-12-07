@@ -17,12 +17,12 @@ Existing tools mostly help one word at a time. Language Reactor and similar exte
 
 ## Parts
 
-Zamak has three parts. New videos start in the extension, the server keeps a copy of each user's data, and the web app shows that copy on a phone.
+Zamak has three parts. New videos start in the extension, the web app shows them on a phone, and the server holds the copy that both sync through.
 
-| Part             | Runs on                       | Role                                                                                                                               |
-| ---------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Chrome extension | Desktop Chrome, on YouTube    | The main client, and the only one that can fetch YouTube subtitles ([why](concepts/youtube-subtitle-fetching.md)). No login needed |
-| Server           | Cloudflare Workers            | Serves the API and stores each user's data                                                                                         |
-| Web app          | Any browser, including phones | A static client with the same pages as the extension, behind a login                                                               |
+| Part             | Used by                                                | Role                                                                                                                               |
+| ---------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Chrome extension | You, in desktop Chrome on YouTube                      | The main client, and the only one that can fetch YouTube subtitles ([why](concepts/youtube-subtitle-fetching.md)). No login needed |
+| Web app          | You, in any browser, including phones                  | A static client with the same pages as the extension, behind a login                                                               |
+| Server           | The extension, the web app, and agents through its API | Holds your account and a synced copy of each video, which the others push to and pull from                                         |
 
 Zamak has no AI integration of its own. It provides prompts for any AI chat, and the [Zamak skill](../skills/zamak/SKILL.md) for agent harnesses.
