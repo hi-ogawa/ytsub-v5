@@ -1,74 +1,39 @@
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, LogIn, LogOut, Settings } from "lucide-react";
+import { ExternalLink, LogOut, Settings } from "lucide-react";
 import { useState } from "react";
 import { AppHeader } from "../../components/app-header.tsx";
-import { LoginDialog } from "../../components/login-dialog.tsx";
 import {
   Dialog,
   DialogContent,
   DialogTitle,
 } from "../../components/ui/dialog.tsx";
 import { DropdownMenuItem } from "../../components/ui/dropdown-menu.tsx";
-import { useVideoListSync } from "../../components/use-video-list-sync.ts";
-import { VideoList } from "../../components/video-list.tsx";
-import {
-  type CaptionStorage,
-  videoIndexStore,
-} from "../../lib/caption-storage.ts";
 import { orpc } from "../../lib/rpc-client.ts";
 import { useTheme } from "../../lib/theme.ts";
 import { chromeStorage } from "../lib/chrome-storage.ts";
+import { useAuth } from "./use-auth.ts";
 
-export function ExtensionVideoList({
-  storage,
+declare const __DEV_EXT__: boolean;
+
+export function ExtensionAppHeader({
   serverUrl,
-  isDevelopment,
+  status,
 }: {
-  storage: CaptionStorage;
   serverUrl: string;
-  isDevelopment: boolean;
+  status?: React.ReactNode;
 }) {
-  const [entries] = videoIndexStore.useValue("entries");
-  const usernameQuery = useQuery(
-    chromeStorage.queryOptions<string>("username"),
-  );
+  const authQuery = useQuery(orpc.auth.check.queryOptions());
+  const authenticated = authQuery.data?.authenticated === true;
+  const auth = useAuth();
   const { theme, cycle, Icon } = useTheme();
-  const sync = useVideoListSync(storage);
-  const [showLogin, setShowLogin] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
-  const handleLogout = async () => {
-    await orpc.auth.logout.call({});
-    await chromeStorage.remove(["session-token", "username"]);
-    usernameQuery.refetch();
-    sync.refetch();
-  };
 
   return (
-    <div className="flex h-dvh flex-col">
+    <>
       <AppHeader
+        homeHref="/"
         badge="ext"
-        status={
-          sync.authenticated === undefined ? undefined : sync.authenticated ? (
-            usernameQuery.data && (
-              <span
-                data-testid="auth-username"
-                className="text-xs text-muted-foreground"
-              >
-                {usernameQuery.data}
-              </span>
-            )
-          ) : (
-            <button
-              type="button"
-              data-testid="sign-in"
-              onClick={() => setShowLogin(true)}
-              className="flex items-center gap-1 rounded px-2 py-1 text-sm text-muted-foreground hover:bg-muted"
-            >
-              <LogIn className="size-3" />
-              Sign in to sync
-            </button>
-          )
-        }
+        status={status}
         menuItems={
           <>
             <DropdownMenuItem
@@ -81,7 +46,7 @@ export function ExtensionVideoList({
               <Icon className="size-4" />
               <span className="capitalize">{theme}</span>
             </DropdownMenuItem>
-            {isDevelopment && (
+            {__DEV_EXT__ && (
               <DropdownMenuItem
                 onSelect={() => setAdvancedOpen(true)}
                 className="gap-2"
@@ -90,7 +55,7 @@ export function ExtensionVideoList({
                 Advanced
               </DropdownMenuItem>
             )}
-            {sync.authenticated && (
+            {authenticated && (
               <DropdownMenuItem
                 onSelect={() =>
                   window.open(serverUrl, "_blank", "noopener,noreferrer")
@@ -101,12 +66,12 @@ export function ExtensionVideoList({
                 Open web app
               </DropdownMenuItem>
             )}
-            {sync.authenticated && (
+            {authenticated && (
               <>
                 <div className="my-1 h-px bg-border" />
                 <DropdownMenuItem
                   data-testid="sign-out"
-                  onSelect={handleLogout}
+                  onSelect={auth.logout}
                   className="gap-2"
                 >
                   <LogOut className="size-4" />
@@ -117,55 +82,14 @@ export function ExtensionVideoList({
           </>
         }
       />
-      {isDevelopment && (
+      {__DEV_EXT__ && (
         <AdvancedDialog
           serverUrl={serverUrl}
           open={advancedOpen}
           onOpenChange={setAdvancedOpen}
         />
       )}
-      <LoginDialog
-        open={showLogin}
-        onOpenChange={setShowLogin}
-        onLogin={async (input) => {
-          const { token } = await orpc.auth.login.call(input);
-          await chromeStorage.set({
-            "session-token": token,
-            username: input.username,
-          });
-          usernameQuery.refetch();
-          sync.refetch();
-        }}
-        signUpUrl={new URL("/register", serverUrl).href}
-        description={
-          <>
-            Sync your bookmarks to access them on any device via the{" "}
-            <a
-              href={serverUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary underline"
-            >
-              web app
-            </a>
-            .
-          </>
-        }
-      />
-      <main className="flex-1 overflow-auto">
-        <VideoList
-          entries={entries}
-          videoHref={(id) => `https://www.youtube.com/watch?v=${id}`}
-          sync={sync}
-          emptyState={
-            <p className="text-sm text-muted-foreground">
-              No videos yet. Open a YouTube video and create bookmarks to see
-              them here.
-            </p>
-          }
-        />
-      </main>
-    </div>
+    </>
   );
 }
 

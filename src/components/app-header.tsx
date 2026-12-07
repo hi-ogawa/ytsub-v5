@@ -24,7 +24,7 @@ export function AppHeader({
   status,
   menuItems,
 }: {
-  /** Makes "Zamak" a link, which the extension has nowhere to point */
+  /** Makes "Zamak" a link */
   homeHref?: string;
   /** A label after Zamak or the back link, such as the extension's "ext" */
   badge?: string;
