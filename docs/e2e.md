@@ -3,7 +3,7 @@
 The web app and extension e2e tests are two Playwright projects, `app` and `ext`, in `playwright.config.ts`. The subtitle extraction tests run against real YouTube pages with their own config, `playwright.youtube.config.ts`.
 
 ```sh
-pnpm test-e2e                          # web app and extension
+pnpm test-e2e                          # web app and extension agaist production build preview server
 pnpm test-e2e e2e/sync.spec.ts         # one file
 pnpm test-e2e --project=app            # one project
 pnpm test-e2e -x                       # stop at the first failure
@@ -11,7 +11,7 @@ E2E_SERVER=dev pnpm test-e2e           # against the dev server
 pnpm test-youtube                      # real YouTube pages
 ```
 
-`pnpm test-e2e` builds the extension, then Playwright builds the web app and serves it with `vite preview`, so the tests run the worker that ships. `E2E_SERVER=dev` serves the web app with `pnpm dev` instead and skips that build. Running `pnpm exec playwright test` directly skips the extension build. The tests share one local database, separate from the dev database, so they run one at a time.
+The tests share one local database, separate from the dev database, so they run one at a time.
 
 ## Choose Between the Extension and the Web App
 
