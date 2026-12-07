@@ -32,6 +32,6 @@ The study page plays each card's line in a YouTube embed. The web app controls t
 
 So the study page frames a small player page on an ordinary web origin, which runs YouTube's script and holds the embed. The diagram shows the messages the two exchange with `postMessage`:
 
-![The extension's study page sends cue, play, pause, and seek to the player page it frames, on its own static host. The player page runs YouTube's IFrame API on the embed it frames, and sends back ready, then the player state, time, and command count.](images/player-page.svg)
+![The extension's study page sends calls of YouTube's player functions, such as `cueVideoById` and `playVideo`, to the player page it frames, on its own static host. The player page runs YouTube's IFrame API on the embed it frames, and sends back ready, then the player state, time, and command count.](images/player-page.svg)
 
 The player page is a universal YouTube player for extension pages, not part of the app. It makes no server calls and holds no session or data, so it's one static HTML file, `src/player/index.html`, served by a Worker of its own and framed at a fixed URL in every build. Published extensions keep framing the path they were built with, so a change that breaks the messages goes out at a new path. [Deployment](../deployment.md#player-page) covers deploying it.

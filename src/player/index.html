@@ -39,35 +39,11 @@
 
       function postState(player) {
         post({
-          type: "zamak-player:state",
+          type: "state",
           state: player.getPlayerState(),
           time: player.getCurrentTime(),
           commandCount,
         });
-      }
-
-      function runCommand(player, command) {
-        switch (command.type) {
-          case "zamak-player:cue": {
-            player.cueVideoById({
-              videoId: command.videoId,
-              startSeconds: command.startSeconds,
-            });
-            break;
-          }
-          case "zamak-player:play": {
-            player.playVideo();
-            break;
-          }
-          case "zamak-player:pause": {
-            player.pauseVideo();
-            break;
-          }
-          case "zamak-player:seek": {
-            player.seekTo(command.seconds);
-            break;
-          }
-        }
       }
 
       // Called by YouTube's script once `YT` is usable
@@ -78,9 +54,12 @@
           events: {
             onReady: () => {
               window.addEventListener("message", (event) => {
-                // The embed posts to this page too, and its messages aren't commands
+                // The embed posts to this page too, and its messages aren't
+                // commands. A command names a player function and its
+                // arguments.
                 if (event.source === window.parent) {
-                  runCommand(player, event.data);
+                  const { method, args } = event.data;
+                  player[method](...args);
                   commandCount++;
                   postState(player);
                 }
@@ -90,7 +69,7 @@
                   postState(player);
                 }
               }, STATE_INTERVAL_MS);
-              post({ type: "zamak-player:ready" });
+              post({ type: "ready" });
             },
             onStateChange: () => postState(player),
           },

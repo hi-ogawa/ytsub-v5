@@ -41,8 +41,8 @@
 
   <!-- Messages -->
   <line x1="310" y1="150" x2="438" y2="150" class="line" marker-end="url(#a)"/>
-  <text x="374" y="128" text-anchor="middle" class="c">cue, play,</text>
-  <text x="374" y="142" text-anchor="middle" class="c">pause, seek</text>
+  <text x="374" y="128" text-anchor="middle" class="c">player function</text>
+  <text x="374" y="142" text-anchor="middle" class="c">calls</text>
   <line x1="438" y1="200" x2="312" y2="200" class="line" marker-end="url(#a)"/>
   <text x="374" y="218" text-anchor="middle" class="c">ready; state, time,</text>
   <text x="374" y="232" text-anchor="middle" class="c">command count</text>

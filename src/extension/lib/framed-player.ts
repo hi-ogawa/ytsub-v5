@@ -9,12 +9,8 @@ import type {
  */
 export const PLAYER_URL = "https://zamak-player.hiro18181.workers.dev/";
 
-/** Commands to the player page, one per player function */
-type PlayerFrameCommand =
-  | { type: "zamak-player:cue"; videoId: string; startSeconds?: number }
-  | { type: "zamak-player:play" }
-  | { type: "zamak-player:pause" }
-  | { type: "zamak-player:seek"; seconds: number };
+/** The player functions that the player page calls on the extension's behalf */
+type PlayerFrameMethod = "cueVideoById" | "playVideo" | "pauseVideo" | "seekTo";
 
 /**
  * Events from the player page. `state` is YouTube's player state, `time` the
@@ -23,9 +19,9 @@ type PlayerFrameCommand =
  * command can be told apart.
  */
 type PlayerFrameEvent =
-  | { type: "zamak-player:ready" }
+  | { type: "ready" }
   | {
-      type: "zamak-player:state";
+      type: "state";
       state: number;
       time: number;
       commandCount: number;
@@ -55,9 +51,12 @@ export const mountFramedPlayer: MountYouTubePlayer = ({ element, onReady }) => {
   let receivedAt = performance.now();
   let commandCount = 0;
 
-  function send(command: PlayerFrameCommand) {
+  function send<Method extends PlayerFrameMethod>(
+    method: Method,
+    args: Parameters<YouTubeEmbedPlayer[Method]>,
+  ) {
     commandCount++;
-    frame.contentWindow?.postMessage(command, playerUrl.origin);
+    frame.contentWindow?.postMessage({ method, args }, playerUrl.origin);
   }
 
   function setTime(seconds: number) {
@@ -73,17 +72,17 @@ export const mountFramedPlayer: MountYouTubePlayer = ({ element, onReady }) => {
 
   const player: YouTubeEmbedPlayer = {
     cueVideoById: ({ videoId, startSeconds }) => {
-      send({ type: "zamak-player:cue", videoId, startSeconds });
+      send("cueVideoById", [{ videoId, startSeconds }]);
       setTime(startSeconds ?? 0);
     },
-    playVideo: () => send({ type: "zamak-player:play" }),
+    playVideo: () => send("playVideo", []),
     pauseVideo: () => {
-      send({ type: "zamak-player:pause" });
+      send("pauseVideo", []);
       setTime(getCurrentTime());
       state = PLAYER_STATE.PAUSED;
     },
     seekTo: (seconds) => {
-      send({ type: "zamak-player:seek", seconds });
+      send("seekTo", [seconds]);
       setTime(seconds);
     },
     getCurrentTime,
@@ -99,11 +98,11 @@ export const mountFramedPlayer: MountYouTubePlayer = ({ element, onReady }) => {
       return;
     }
     switch (event.data.type) {
-      case "zamak-player:ready": {
+      case "ready": {
         onReady(player);
         break;
       }
-      case "zamak-player:state": {
+      case "state": {
         if (event.data.commandCount === commandCount) {
           state = event.data.state;
           setTime(event.data.time);
