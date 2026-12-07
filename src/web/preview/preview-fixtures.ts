@@ -29,7 +29,8 @@ export async function createPreviewStorage() {
 
 /**
  * One card per sync badge the list can show. The last one exists only on the
- * server, so it has no session and no bookmark count.
+ * server, so it has no session and no bookmark count, and it is archived, so
+ * the list hides it until shown.
  */
 export function createPreviewListEntries(): VideoListEntry[] {
   const statuses = ["synced", "push", "conflict"] as const;
@@ -40,6 +41,7 @@ export function createPreviewListEntries(): VideoListEntry[] {
     bookmarkCount: data.bookmarks?.length ?? 0,
     editedAt: hoursAgo(index * 20 + 1),
     syncStatus: statuses[index % statuses.length],
+    serverId: index + 1,
   }));
   return [
     ...localEntries,
@@ -49,7 +51,9 @@ export function createPreviewListEntries(): VideoListEntry[] {
         "260302 타이베이콘서트를 마무리하며. | 유연 코스모 라이브 | YooYeon Cosmo LIVE",
       channelName: "주주",
       editedAt: hoursAgo(72),
+      archivedAt: hoursAgo(24),
       syncStatus: "pull",
+      serverId: localEntries.length + 1,
     },
   ];
 }

@@ -146,6 +146,46 @@ test.describe("videos API", () => {
   });
 });
 
+test.describe("archive API", () => {
+  test("archiving leaves a video out of lists until unarchived", async ({
+    rpc,
+  }) => {
+    const youtubeId = `archive-${uid()}`;
+    const input = {
+      video: { youtubeId, title: "V", ...DEFAULT_TRACK_FIELDS },
+      captions: [{ idx: 0, begin: 0, end: 1, text1: "가", text2: "a" }],
+    };
+    const { editedAt } = await rpc.videos.importVideo(input);
+
+    const { archivedAt } = await rpc.videos.setArchived({
+      youtubeId,
+      archived: true,
+    });
+    expect(archivedAt).toEqual(expect.any(String));
+    const listed = await rpc.videos.listVideos({});
+    expect(listed.items.map((v) => v.youtubeId)).not.toContain(youtubeId);
+    expect(listed.total).toBe(0);
+    const all = await rpc.videos.listVideos({ includeArchived: true });
+    // Archiving isn't a content edit
+    expect(all.items).toMatchObject([{ youtubeId, archivedAt, editedAt }]);
+
+    // A push replaces the content and keeps the flag
+    await rpc.videos.importVideo(input);
+    const afterPush = await rpc.videos.listVideos({ includeArchived: true });
+    expect(afterPush.items).toMatchObject([{ youtubeId, archivedAt }]);
+
+    await rpc.videos.setArchived({ youtubeId, archived: false });
+    const restored = await rpc.videos.listVideos({});
+    expect(restored.items).toMatchObject([{ youtubeId, archivedAt: null }]);
+  });
+
+  test("rejects a video that isn't on the server", async ({ rpc }) => {
+    await expect(
+      rpc.videos.setArchived({ youtubeId: `none-${uid()}`, archived: true }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+});
+
 test.describe("importVideo API", () => {
   test("imports video, captions, and bookmarks in one call", async ({
     rpc,

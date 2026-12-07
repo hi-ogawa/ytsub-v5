@@ -1,5 +1,5 @@
 import { ORPCError } from "@orpc/server";
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, isNull } from "drizzle-orm";
 import type { StepUnit } from "ts-fsrs";
 import z from "zod";
 import {
@@ -173,46 +173,60 @@ export const decksRouter = authed.router({
       return getDeckStats({ deckId: deck.id, dayRange: input.dayRange });
     }),
 
-  listVideos: authed.input(z.object({ deckId: z.string() })).handler(
-    async ({
-      input,
-      context,
-    }): Promise<{
-      items: {
-        videoId: number;
-        youtubeId: string;
-        title: string;
-        bookmarkCount: number;
-        /** A bookmark has at most one card in a deck */
-        cardCount: number;
-      }[];
-    }> => {
-      await getOwnedDeck({ deckId: input.deckId, userId: context.userId });
-      const items = await db
-        .select({
-          videoId: videosTable.id,
-          youtubeId: videosTable.youtubeId,
-          title: videosTable.title,
-          bookmarkCount: count(),
-          // Counting bookmark_id rather than id lets the probe read only the
-          // unique (deck_id, bookmark_id) index
-          cardCount: count(cardsTable.bookmarkId),
-        })
-        .from(videosTable)
-        .innerJoin(bookmarksTable, eq(bookmarksTable.videoId, videosTable.id))
-        .leftJoin(
-          cardsTable,
-          and(
-            eq(cardsTable.deckId, input.deckId),
-            eq(cardsTable.bookmarkId, bookmarksTable.id),
-          ),
-        )
-        .where(eq(videosTable.userId, context.userId))
-        .groupBy(videosTable.id)
-        .orderBy(desc(videosTable.editedAt), desc(videosTable.id));
-      return { items };
-    },
-  ),
+  listVideos: authed
+    .input(
+      z.object({
+        deckId: z.string(),
+        includeArchived: z.boolean().optional().default(false),
+      }),
+    )
+    .handler(
+      async ({
+        input,
+        context,
+      }): Promise<{
+        items: {
+          videoId: number;
+          youtubeId: string;
+          title: string;
+          bookmarkCount: number;
+          /** A bookmark has at most one card in a deck */
+          cardCount: number;
+        }[];
+      }> => {
+        await getOwnedDeck({ deckId: input.deckId, userId: context.userId });
+        const items = await db
+          .select({
+            videoId: videosTable.id,
+            youtubeId: videosTable.youtubeId,
+            title: videosTable.title,
+            bookmarkCount: count(),
+            // Counting bookmark_id rather than id lets the probe read only the
+            // unique (deck_id, bookmark_id) index
+            cardCount: count(cardsTable.bookmarkId),
+          })
+          .from(videosTable)
+          .innerJoin(bookmarksTable, eq(bookmarksTable.videoId, videosTable.id))
+          .leftJoin(
+            cardsTable,
+            and(
+              eq(cardsTable.deckId, input.deckId),
+              eq(cardsTable.bookmarkId, bookmarksTable.id),
+            ),
+          )
+          .where(
+            and(
+              eq(videosTable.userId, context.userId),
+              input.includeArchived
+                ? undefined
+                : isNull(videosTable.archivedAt),
+            ),
+          )
+          .groupBy(videosTable.id)
+          .orderBy(desc(videosTable.editedAt), desc(videosTable.id));
+        return { items };
+      },
+    ),
 });
 
 /** Get a deck that belongs to the user */

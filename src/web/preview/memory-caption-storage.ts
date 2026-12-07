@@ -26,6 +26,8 @@ export class MemoryCaptionStorage implements CaptionStorage {
 
   markSynced: CaptionStorage["markSynced"] = async () => {};
 
+  saveArchivedAt: CaptionStorage["saveArchivedAt"] = async () => {};
+
   getVideoIndexEntry: CaptionStorage["getVideoIndexEntry"] = async () =>
     undefined;
 

@@ -1,5 +1,7 @@
 import {
   AlertTriangle,
+  Archive,
+  ArchiveRestore,
   ArrowDownToLine,
   ArrowUpFromLine,
   Bookmark,
@@ -24,6 +26,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu.tsx";
+import { useOnline } from "./use-online.ts";
 import type { VideoListEntry } from "./use-video-list-sync.ts";
 import type { VideoListSync } from "./use-video-list-sync.ts";
 import { VideoCard } from "./video-card.tsx";
@@ -42,9 +45,13 @@ export function BookmarksPage({
   const displayEntries: VideoListEntry[] = sync?.isPending
     ? []
     : (sync?.entries ?? entries);
-  const sorted = [...displayEntries].sort((a, b) =>
-    getLatestEditedAt(b).localeCompare(getLatestEditedAt(a)),
-  );
+  const [showArchived, setShowArchived] = useState(false);
+  const archivedCount = displayEntries.filter(
+    (entry) => entry.archivedAt,
+  ).length;
+  const sorted = displayEntries
+    .filter((entry) => showArchived || !entry.archivedAt)
+    .sort((a, b) => getLatestEditedAt(b).localeCompare(getLatestEditedAt(a)));
   const [savedLayout, setLayout] = videoListPreferences.useValue("layout");
   // Below the width where the grid gets a second column, a card fills the
   // screen, so the list is the better start
@@ -62,12 +69,23 @@ export function BookmarksPage({
           <Loader2 className="size-4 animate-spin text-muted-foreground" />
         )}
         <div className="flex-1" />
+        {archivedCount > 0 && (
+          <ArchivedSwitch
+            count={archivedCount}
+            pressed={showArchived}
+            onChange={setShowArchived}
+          />
+        )}
         <LayoutSwitch layout={layout} onChange={setLayout} />
       </div>
       {sync?.serverError && (
         <ServerErrorNotice message={sync.serverError.message} />
       )}
-      {sorted.length === 0 && !sync?.isPending ? (
+      {sorted.length === 0 && archivedCount > 0 ? (
+        <p className="text-sm text-muted-foreground">
+          All videos are archived.
+        </p>
+      ) : sorted.length === 0 && !sync?.isPending ? (
         (emptyState ?? (
           <p className="text-sm text-muted-foreground">
             No bookmarked videos yet. Open a YouTube video and create bookmarks
@@ -90,11 +108,15 @@ export function BookmarksPage({
               href={videoHref(entry.youtubeId)}
               title={entry.title}
               channelName={entry.channelName}
+              archived={!!entry.archivedAt}
               titleRight={
                 sync && (
                   <CardMenu
                     entry={entry}
                     onDelete={() => sync.onDelete(entry)}
+                    onSetArchived={(archived) =>
+                      sync.onSetArchived(entry.youtubeId, archived)
+                    }
                   />
                 )
               }
@@ -179,6 +201,32 @@ function LayoutSwitch({
   );
 }
 
+function ArchivedSwitch({
+  count,
+  pressed,
+  onChange,
+}: {
+  count: number;
+  pressed: boolean;
+  onChange: (pressed: boolean) => void;
+}) {
+  const label = `Show ${count} archived video${count === 1 ? "" : "s"}`;
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      aria-pressed={pressed}
+      data-testid="show-archived"
+      className={`flex items-center gap-1 rounded-md border border-border px-2 py-1.5 text-xs ${pressed ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+      onClick={() => onChange(!pressed)}
+    >
+      <Archive className="size-4" />
+      {count}
+    </button>
+  );
+}
+
 function BookmarkCount({ count }: { count?: number }) {
   const label =
     count === undefined
@@ -212,10 +260,19 @@ function EditTime({ time }: { time: string }) {
 function CardMenu({
   entry,
   onDelete,
+  onSetArchived,
 }: {
   entry: VideoListEntry;
   onDelete: () => void;
+  onSetArchived: (archived: boolean) => void;
 }) {
+  const online = useOnline();
+  // The server owns the flag, so archiving needs it to have the video
+  const archiveDisabledReason = !online
+    ? "Offline"
+    : !entry.serverId
+      ? "Not on the server"
+      : undefined;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -235,6 +292,24 @@ function CardMenu({
           event.stopPropagation();
         }}
       >
+        <DropdownMenuItem
+          disabled={!!archiveDisabledReason}
+          onClick={() => onSetArchived(!entry.archivedAt)}
+        >
+          {entry.archivedAt ? (
+            <ArchiveRestore className="mr-2 size-4" />
+          ) : (
+            <Archive className="mr-2 size-4" />
+          )}
+          <span className="flex flex-col">
+            {entry.archivedAt ? "Unarchive" : "Archive"}
+            {archiveDisabledReason && (
+              <span className="text-xs text-muted-foreground">
+                {archiveDisabledReason}
+              </span>
+            )}
+          </span>
+        </DropdownMenuItem>
         <DropdownMenuItem
           className="text-destructive focus:text-destructive"
           onClick={() => {

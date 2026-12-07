@@ -4,6 +4,19 @@ Your captions and bookmarks live in the browser first. The server keeps a copy t
 
 ![The extension keeps caption sessions and the video index in IndexedDB on its own origin, where YouTube tabs reach it through a hidden frame. The web app keeps the same layout on its own origin. Both push to and pull from the server.](images/data-and-sync.svg)
 
+## Separate Content From Library State
+
+The app's data is of two kinds, and each has one owner:
+
+- **Content is local-first.** A video's captions, bookmarks, and own fields, such as its title, are edited on a device, often offline, and move between devices as a whole video, decided by its edit time. The rest of this doc is about content.
+- **Library and study state is owned by the server.** Decks, cards, review logs, and whether a video is archived live on the server, and devices read them from there. They refer to content by ids that stay the same across push and pull, such as a bookmark's id or a video's YouTube ID, so replacing a video's content keeps them.
+
+Library state needs the content it refers to on the server. A card needs its bookmark pushed, and archiving needs the video pushed.
+
+Archiving a video sets it aside, such as one with bookmarks that will never be studied, and shows why library state stays out of the content. Syncing the flag with the content would give the video a new edit time, which moves it to the top of the bookmarks page, the opposite of setting it aside, and each change would take a whole-video push. So archiving changes neither the edit time nor the sync status, and a push or pull keeps it. It affects only lists, and an archived video's cards stay in review.
+
+The bookmarks page lists videos from the local video index, so each index entry keeps the archive time the server last reported, and every refresh of the list from the server overwrites it. The page then hides archived videos at once, even when the server can't be reached, while the server stays the owner. Archive and Unarchive write to the server, so they need a connection and a video the server has.
+
 ## Keep Each Video as a Caption Session
 
 A caption session holds everything about one video: its title and channel, the two caption tracks you picked, the merged caption rows, and your bookmarks. Each bookmark points at a caption row and a position in its text, and it carries the translation, etymology, and notes that you or the LLM filled in.

@@ -2,6 +2,7 @@ import { withUseValue } from "../components/use-store-value.ts";
 import { createStore } from "../utils/store.ts";
 import type { MergedCaption } from "./caption-merge.ts";
 import type { ExtensionBookmark } from "./extension-bookmarks.ts";
+import type { ServerVideo } from "./video-data.ts";
 
 export interface PersistedCaptionSession {
   youtubeId: string;
@@ -27,6 +28,11 @@ export type VideoIndexEntry = {
   editedAt: string;
   /** editedAt at the last push or pull */
   syncedEditedAt?: string;
+  /**
+   * When the video was archived, as the server last reported it. The server
+   * owns the flag, and the copy here lets the list filter offline.
+   */
+  archivedAt?: string;
 };
 
 export type StorageNotice = { type: "videoIndex"; entries: VideoIndexEntry[] };
@@ -55,6 +61,13 @@ export interface CaptionStorage {
   ensureVideoIndexEntry(youtubeId: string): Promise<void>;
   deleteVideo(youtubeId: string): Promise<void>;
   markSynced(options: { youtubeId: string; editedAt: string }): Promise<void>;
+  /**
+   * Copies each video's archive time from the server's video list to its index
+   * entry, and clears it from entries the list doesn't have.
+   */
+  saveArchivedAt(
+    serverVideos: Pick<ServerVideo, "youtubeId" | "archivedAt">[],
+  ): Promise<void>;
   getVideoIndexEntry(youtubeId: string): Promise<VideoIndexEntry | undefined>;
   listVideoIndex(): Promise<VideoIndexEntry[]>;
   subscribe(listener: StorageListener): () => void;

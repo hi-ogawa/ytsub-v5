@@ -9,6 +9,7 @@ export function VideoCard({
   title,
   titleRight,
   channelName,
+  archived,
   bookmarkCount,
   editTime,
   syncBadge,
@@ -19,6 +20,7 @@ export function VideoCard({
   title: string;
   titleRight?: ReactNode;
   channelName: string;
+  archived: boolean;
   bookmarkCount: ReactNode;
   editTime: ReactNode;
   syncBadge?: ReactNode;
@@ -37,7 +39,7 @@ export function VideoCard({
           src={thumbnailSrc}
           alt=""
           loading="lazy"
-          className="aspect-video w-28 shrink-0 rounded object-cover sm:w-40"
+          className={`aspect-video w-28 shrink-0 rounded object-cover sm:w-40 ${archived ? "opacity-50" : ""}`}
         />
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-start gap-1">
@@ -83,7 +85,7 @@ export function VideoCard({
         src={thumbnailSrc}
         alt=""
         loading="lazy"
-        className="aspect-video w-full object-cover"
+        className={`aspect-video w-full object-cover ${archived ? "opacity-50" : ""}`}
       />
       <div className="flex flex-1 flex-col p-4">
         <div className="mb-1 flex items-start gap-1">

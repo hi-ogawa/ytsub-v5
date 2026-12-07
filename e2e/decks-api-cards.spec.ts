@@ -130,6 +130,27 @@ test("list each video's bookmarks and cards in a deck", async ({ rpc }) => {
   ]);
 });
 
+test("leave archived videos out of a deck's video list", async ({ rpc }) => {
+  const deck = await rpc.decks.createDeck({ name: "Korean" });
+  const kept = await addBookmarks(rpc, 1);
+  const archived = await addBookmarks(rpc, 1);
+  await rpc.videos.setArchived({
+    youtubeId: archived.youtubeId,
+    archived: true,
+  });
+
+  const listed = await rpc.decks.listVideos({ deckId: deck.id });
+  expect(listed.items.map((item) => item.youtubeId)).toEqual([kept.youtubeId]);
+  const all = await rpc.decks.listVideos({
+    deckId: deck.id,
+    includeArchived: true,
+  });
+  expect(all.items.map((item) => item.youtubeId)).toEqual([
+    archived.youtubeId,
+    kept.youtubeId,
+  ]);
+});
+
 test("delete a card", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Korean" });
   const { created } = await rpc.cards.createCards({

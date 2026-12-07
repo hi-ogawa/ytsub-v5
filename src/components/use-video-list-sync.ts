@@ -26,6 +26,7 @@ export type VideoListEntry = {
    */
   bookmarkCount?: number;
   editedAt: string;
+  archivedAt?: string;
   syncStatus?: ComputedSyncState;
   serverId?: number;
   serverEditedAt?: string;
@@ -42,8 +43,16 @@ export function useVideoListSync(storage: CaptionStorage) {
   const authQuery = useQuery(orpc.auth.check.queryOptions());
   const authenticated = authQuery.data?.authenticated === true;
 
+  // Archived videos are included, because a video missing from the list counts
+  // as deleted on the server
+  const listInput = { limit: 200, includeArchived: true };
   const serverQuery = useQuery({
-    ...orpc.videos.listVideos.queryOptions({ input: { limit: 200 } }),
+    queryKey: orpc.videos.listVideos.queryKey({ input: listInput }),
+    queryFn: async () => {
+      const data = await orpc.videos.listVideos.call(listInput);
+      await storage.saveArchivedAt(data.items);
+      return data;
+    },
     enabled: authenticated,
     select: (data) => mergeVideoEntries(videoIndex, data.items),
   });
@@ -117,6 +126,20 @@ export function useVideoListSync(storage: CaptionStorage) {
     }
   };
 
+  const archiveMutation = useMutation(
+    orpc.videos.setArchived.mutationOptions(),
+  );
+
+  const onSetArchived = async (youtubeId: string, archived: boolean) => {
+    try {
+      await archiveMutation.mutateAsync({ youtubeId, archived });
+    } catch {
+      // the global mutation toast reports the error
+      return;
+    }
+    await serverQuery.refetch();
+  };
+
   const isPending =
     authQuery.isLoading || (authenticated && serverQuery.isLoading);
   const entries: VideoListEntry[] = serverQuery.data ?? videoIndex;
@@ -134,6 +157,7 @@ export function useVideoListSync(storage: CaptionStorage) {
     onPull,
     onPush,
     onDelete,
+    onSetArchived,
     refetch: async () => {
       const result = await authQuery.refetch();
       if (result.data?.authenticated) {
@@ -164,6 +188,7 @@ function mergeVideoEntries(
       editedAt: local.editedAt,
       serverId: server?.id,
       serverEditedAt: server?.editedAt,
+      archivedAt: server?.archivedAt ?? undefined,
       syncStatus: status,
     });
   }
@@ -177,6 +202,7 @@ function mergeVideoEntries(
         editedAt: server.editedAt,
         serverId: server.id,
         serverEditedAt: server.editedAt,
+        archivedAt: server.archivedAt ?? undefined,
         syncStatus: "pull",
       });
     }
