@@ -51,16 +51,20 @@ export default defineConfig({
     {
       name: "app",
       testDir: "./e2e",
-      testIgnore: ["e2e/ext/**", "e2e/youtube/**"],
+      testIgnore: ["e2e/ext/**"],
+      grepInvert: /@youtube/,
     },
     {
       name: "ext",
       testDir: "./e2e/ext",
+      grepInvert: /@youtube/,
     },
-    // Real YouTube pages, which only `pnpm test-youtube` runs
+    // Tests tagged @youtube, wherever they live, run against real YouTube
+    // pages, so only `pnpm test-youtube` runs them
     {
       name: "youtube",
-      testDir: "./e2e/youtube",
+      testDir: "./e2e",
+      grep: /@youtube/,
       expect: { timeout: 10_000 },
       use: { actionTimeout: 10_000, navigationTimeout: 30_000 },
     },
