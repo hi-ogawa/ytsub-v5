@@ -10,8 +10,6 @@ Each video carries the time its content was last edited. The side that makes an 
 
 ![](images/edit-time.svg)
 
-The bookmarks page lists the most recently edited videos first. Syncing never changes the edit time, so it never moves a card, and every device lists the videos in the same order.
-
 ## Decide the Sync Direction by Comparing Edit Times
 
 Each push or pull also records the edit time it synced. The sync status asks whether each side's edit time still equals that recorded one:
