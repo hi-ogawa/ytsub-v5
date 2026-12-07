@@ -70,6 +70,41 @@ test("delete a video", async ({ rpc }) => {
   ).toBeNull();
 });
 
+test("archiving leaves a video out of lists until unarchived", async ({
+  rpc,
+}) => {
+  const data = createVideoData([["가", "a"]]);
+  const { youtubeId } = data.video;
+  const { videoId, editedAt } = await rpc.videos.importVideo(data);
+
+  const { archivedAt } = await rpc.videos.setArchived({
+    id: videoId,
+    archived: true,
+  });
+  expect(archivedAt).toEqual(expect.any(String));
+  const listed = await rpc.videos.listVideos({});
+  expect(listed.items).toEqual([]);
+  expect(listed.total).toBe(0);
+  const all = await rpc.videos.listVideos({ includeArchived: true });
+  // Archiving isn't a content edit
+  expect(all.items).toMatchObject([{ youtubeId, archivedAt, editedAt }]);
+
+  // A push replaces the content and keeps the flag
+  await rpc.videos.importVideo(data);
+  const afterPush = await rpc.videos.listVideos({ includeArchived: true });
+  expect(afterPush.items).toMatchObject([{ youtubeId, archivedAt }]);
+
+  await rpc.videos.setArchived({ id: videoId, archived: false });
+  const restored = await rpc.videos.listVideos({});
+  expect(restored.items).toMatchObject([{ youtubeId, archivedAt: null }]);
+});
+
+test("archiving rejects a video that isn't on the server", async ({ rpc }) => {
+  await expect(
+    rpc.videos.setArchived({ id: -1, archived: true }),
+  ).rejects.toMatchObject({ code: "NOT_FOUND" });
+});
+
 test("update one caption row", async ({ rpc }) => {
   const data = createVideoData([
     ["안녕하세요", "Hello"],
