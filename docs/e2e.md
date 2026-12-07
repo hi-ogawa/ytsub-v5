@@ -1,6 +1,6 @@
 # E2E Tests
 
-The web app and extension e2e tests are two Playwright projects, `app` and `ext`, in `playwright.config.ts`. The subtitle extraction tests run against real YouTube pages with their own config, `playwright.youtube.config.ts`.
+The web app and extension e2e tests are two Playwright projects, `app` and `ext`, in `playwright.config.ts`. The tests against real YouTube pages, for subtitle extraction and the extension's study player, have their own config, `playwright.youtube.config.ts`.
 
 ```sh
 pnpm test-e2e                          # web app and extension
@@ -10,7 +10,7 @@ E2E_SERVER=dev pnpm test-e2e           # against the dev server
 pnpm test-youtube                      # real YouTube pages
 ```
 
-`pnpm test-e2e` builds the extension into `dist/extension/`, then runs Playwright. Playwright builds the web app and serves it with `vite preview`, so the tests run the worker that ships. Set `E2E_SERVER=dev` to serve the web app with `pnpm dev` instead, which skips the web app build. Both servers persist local state to `.wrangler/state/e2e`, separate from the dev database. Playwright runs one test at a time (`workers: 1`), because the database tests share that state and `setupDb()` clears it.
+`pnpm test-e2e` builds the extension into `dist/extension/` with the development key, so it has the id that the server's player page lets frame it, then runs Playwright. Playwright builds the web app and serves it with `vite preview`, so the tests run the worker that ships. Set `E2E_SERVER=dev` to serve the web app with `pnpm dev` instead, which skips the web app build. Both servers persist local state to `.wrangler/state/e2e`, separate from the dev database. Playwright runs one test at a time (`workers: 1`), because the database tests share that state and `setupDb()` clears it.
 
 ## Choose Between the Extension and the Web App
 
@@ -44,6 +44,8 @@ Extension tests load `dist/extension/`, which `pnpm test-e2e` builds, into a rea
 - `createBookmarkAt(host, { index, start, end })` selects part of a caption inside the panel's shadow root and bookmarks it.
 
 The tests never load the real youtube.com. The `context` fixture serves `https://www.youtube.com/**` from a route handler in `e2e/ext/youtube-mock.ts`. Chrome injects content scripts by URL, so the mocked watch page still gets them. The page has only what the content script reads, and the player API and caption tracks come from the fixtures in `scripts/youtube-json/<id>/`, so `youtubeId` must be one of those. Every other youtube.com request is aborted. `pnpm test-youtube` covers changes to the real page and API.
+
+The study page's YouTube player runs in the server's player page, which the study page frames. `mockYouTubePlayer(page, { frameSelector: "iframe[src$='/player/']" })` replaces YouTube's script in that frame with the mock player that the web app's tests use. `pnpm test-youtube` builds the extension and serves the web app the same way as `pnpm test-e2e`, and plays a real embed through the player page.
 
 A push or pull test needs only the video list. To give push a session, create a bookmark in the content script panel rather than writing to IndexedDB, so the video reaches the video list through the same path as in real use. `seedVideoIndex(page, entries)` writes index entries alone, for tests about the list and its sync badges.
 

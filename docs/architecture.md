@@ -27,6 +27,8 @@ The extension and the web app render the same two pages from shared components:
 
 The login and register pages are shared too. They take each surface's way of keeping the session, a cookie in the web app and a token in `chrome.storage` in the extension. `app.html` routes with the web app's paths in its URL's hash, so `app.html#/login` is the web app's `/login`.
 
+The deck, study, and stats pages are shared as well, at `/decks` and the paths under it, and both apps show them only signed in. The study page plays each card's line in a YouTube embed. An extension page can't run YouTube's player script, so the extension frames a player page from the server that runs it, as [Play the Study Page's Embed Through the Server's Player Page](extension-runtime.md#play-the-study-pages-embed-through-the-servers-player-page) explains.
+
 The pages differ where the two surfaces do. The web app can't fetch from YouTube, so its caption panel only opens a session already pulled from the server, and it has no controls for building a new one:
 
 |                                              | 🧩 Extension               | 🌐 Web app                 |
@@ -37,6 +39,7 @@ The pages differ where the two surfaces do. The web app can't fetch from YouTube
 | Starts a new session                         | ✅                         | ❌ pull first              |
 | Floating, resizable panel                    | ✅                         | ❌ fixed beside the player |
 | Player                                       | ▶️ YouTube's video element | 📺 YouTube embed           |
+| Study page's player                          | 📺 through the server      | 📺 YouTube embed           |
 | Runs on phones                               | ❌                         | ✅                         |
 | Bookmarks, AI prompts, export, push and pull | ✅                         | ✅                         |
 

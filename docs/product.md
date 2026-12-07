@@ -31,10 +31,10 @@ The LLM step works through the clipboard on purpose. It works with any model and
 
 Each setup adds to the one before it:
 
-| Setup                         | What you get                                                                                                                                                                             | What it needs    |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| Extension only                | Study, bookmarks, the AI workflow, and the video list, all saved in the browser                                                                                                          | Nothing          |
-| Extension + account           | Push a video to the server or pull it back, one video at a time, to back it up or move it to another browser with the extension. The video list shows which videos need a push or a pull | A sign-in        |
-| Extension + account + web app | Review synced videos with their captions and bookmarks on a device without the extension, such as a phone                                                                                | The same sign-in |
+| Setup                         | What you get                                                                                                                                                                                                                                                           | What it needs    |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Extension only                | Study, bookmarks, the AI workflow, and the video list, all saved in the browser                                                                                                                                                                                        | Nothing          |
+| Extension + account           | Push a video to the server or pull it back, one video at a time, to back it up or move it to another browser with the extension. The video list shows which videos need a push or a pull. Study your decks' cards in the extension's tab, each playing its word's line | A sign-in        |
+| Extension + account + web app | Review synced videos with their captions and bookmarks on a device without the extension, such as a phone                                                                                                                                                              | The same sign-in |
 
 The web app can't fetch new videos from YouTube. It only shows videos you pushed, or ones an agent [created from YouTube subtitles](../skills/zamak/references/tasks/create-video.md).

@@ -38,6 +38,23 @@ The background service worker holds no UI. It handles calls from the content scr
 
 When the caption panel opens, and again when [its sync status](data-and-sync.md#push-and-pull-whole-videos) needs a fresh check, the content script asks the background for the video's sync status. The background reads the session token from `chrome.storage.local`, calls the server, and returns whether you're signed in and when the server last changed the video. The token stays out of the content script, which shares its world with YouTube's own scripts. A push from the panel also goes through the background, which reads the session from the database and sends it to the server. A pull from the panel only fetches the session through the background, and the panel applies it to the session it holds. [Data and sync](data-and-sync.md) describes what push and pull do with the data.
 
-## Run the Video List as an Extension Page
+## Run the Video List and the Decks as an Extension Page
 
 The video list is an extension page, so it has the `chrome.*` APIs and the database directly, and needs no relay. It calls the server itself for signing in, listing the server's videos, pushing, pulling, and deleting, and it adds the session token from `chrome.storage.local` to each request. A YouTube tab doesn't need to be open for any of it.
+
+Signed in, the same page shows the deck, study, and stats pages. They call the server for decks and cards the same way, and the study page reads each card's captions and bookmark from the database, so a card's video has to be pulled first.
+
+## Play the Study Page's Embed Through the Server's Player Page
+
+The study page plays each card's line in a YouTube embed. The web app runs YouTube's IFrame API script in its own page to control the embed, but an extension page runs only scripts from its own package. An embed framed directly from the extension page fails too, because extension pages send no `Referer` and YouTube refuses an embed without one.
+
+So the study page frames a small player page from the server, which runs YouTube's script and holds the embed. The two talk with `postMessage`:
+
+![The extension's study page sends cue, play, pause, and seek to the player page it frames, on the server's origin. The player page runs YouTube's IFrame API on the embed it frames, and sends back ready, then the player state, time, and command count.](images/player-page.svg)
+
+- **The study page's player object** stands in for YouTube's player, so the study page uses it the same way in both apps. It sends each command to the player page and answers the study page's reads from the last state the page reported. While the video plays, it moves that position on by the time since the report, so the rows follow without a message every frame. It applies its own seeks and pauses at once, and ignores a report that the page sent before running its latest command, so the line's repeat doesn't seek twice.
+- **The player page** serves only the extension. The server lets only the store and development builds' origins frame it, and the page posts to and takes commands from only the page that frames it. It reports the state whenever YouTube's state changes, after each command, and every quarter second while playing.
+
+The extension page may play with sound without a tap, and Chrome passes that down to the embed two frames below it.
+
+The player page deploys with the server, while published extensions keep the version they were built with, so the messages have to keep working across both. [Deployment](deployment.md#extension-compatibility) covers that.
