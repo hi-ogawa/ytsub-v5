@@ -7,10 +7,10 @@ import {
   type CaptionStorage,
   videoIndexStore,
 } from "../../lib/caption-storage.ts";
+import { ExtensionAppHeader } from "../components/app-header.tsx";
 import { chromeStorage } from "../lib/chrome-storage.ts";
-import { ExtensionAppHeader } from "./app-header.tsx";
 
-export function ExtensionVideoList({
+export function VideoListPage({
   storage,
   serverUrl,
 }: {

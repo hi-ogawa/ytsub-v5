@@ -1,16 +1,18 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createHashRouter, Outlet, RouterProvider } from "react-router";
+import { createHashRouter, RouterProvider } from "react-router";
 import { Toaster } from "sonner";
 import { idbCaptionStorage } from "../lib/caption-storage-idb.ts";
 import { videoIndexStore } from "../lib/caption-storage.ts";
 import { createAppQueryClient } from "../lib/query-client.ts";
 import { setRpcConfig } from "../lib/rpc-client.ts";
-import { ExtensionAuthPage } from "./components/auth-page.tsx";
-import { ExtensionVideoList } from "./components/video-list.tsx";
 import { chromeStorage } from "./lib/chrome-storage.ts";
 import { getServerUrl } from "./lib/server-url.ts";
+import { LoginPage } from "./routes/login.tsx";
+import { RegisterPage } from "./routes/register.tsx";
+import { RootLayout } from "./routes/root.tsx";
+import { VideoListPage } from "./routes/video-list.tsx";
 import "../styles.css";
 
 const queryClient = createAppQueryClient({
@@ -51,28 +53,21 @@ async function main() {
 function createAppRouter(serverUrl: string) {
   return createHashRouter([
     {
-      element: (
-        <div className="flex h-dvh flex-col">
-          <Outlet />
-        </div>
-      ),
+      Component: RootLayout,
       children: [
         {
           path: "/",
           element: (
-            <ExtensionVideoList
-              storage={idbCaptionStorage}
-              serverUrl={serverUrl}
-            />
+            <VideoListPage storage={idbCaptionStorage} serverUrl={serverUrl} />
           ),
         },
         {
           path: "/login",
-          element: <ExtensionAuthPage mode="login" serverUrl={serverUrl} />,
+          element: <LoginPage serverUrl={serverUrl} />,
         },
         {
           path: "/register",
-          element: <ExtensionAuthPage mode="register" serverUrl={serverUrl} />,
+          element: <RegisterPage serverUrl={serverUrl} />,
         },
       ],
     },
