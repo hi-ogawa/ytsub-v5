@@ -47,7 +47,7 @@
 ## Tests
 
 - CI runs the full e2e suite on every push to a PR. `pnpm test-e2e` builds the extension and the web app and runs every spec, so a local run is a quick smoke check, such as one targeted spec with `pnpm test-e2e "<file>" -g "<pattern>"`.
-- The web app serves the bookmarks page and the viewer at `/_preview` with static client-only data, so a UI change can be seen on any build without a server, data, or login.
+- The web app serves the video list and the viewer at `/_preview` with static client-only data, so a UI change can be seen on any build without a server, data, or login.
 - A new test belongs where the repo already tests that kind of code and a regression would be visible to a user. Internal shapes, such as which fields saved data carries, aren't tested when a regression would break nothing.
 - When an existing test fails, its expectation is checked from first principles first. The implementation doesn't bend to keep an incorrect test passing.
 - E2E timeouts come from measurement. The relevant wait is measured with `createCheckpoint()` from `e2e/helper.ts`. Playwright's default timeout is preferred when it comfortably covers the measured duration, and a custom timeout leaves reasonable headroom, with the measured duration noted beside it.

@@ -1,6 +1,6 @@
 # Extension Runtime
 
-The extension runs as separate pieces of JavaScript: the content script, the relay, the storage frame, the background, and the bookmarks page. Each one can do things the others can't, so most features need several of them to work together. This doc explains what each piece is for and how they send messages to each other.
+The extension runs as separate pieces of JavaScript: the content script, the relay, the storage frame, the background, and the extension page. Each one can do things the others can't, so most features need several of them to work together. This doc explains what each piece is for and how they send messages to each other.
 
 ![](images/extension-runtime.svg)
 

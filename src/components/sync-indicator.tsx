@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import type { CaptionPanelRuntime } from "../lib/caption-panel-runtime.ts";
 import type { SyncStatus } from "../lib/sync.ts";
-import type { BookmarksPageTarget } from "./caption-panel.tsx";
+import type { VideoListPageTarget } from "./caption-panel.tsx";
 import { syncStateDisplay } from "./sync-state.tsx";
 import { Tooltip } from "./ui/tooltip.tsx";
 
@@ -13,15 +13,15 @@ import { Tooltip } from "./ui/tooltip.tsx";
 export function SyncIndicator({
   sync,
   runtime,
-  bookmarksPageTarget,
+  videoListPageTarget,
 }: {
   sync: SyncStatus;
   runtime: CaptionPanelRuntime;
-  bookmarksPageTarget: BookmarksPageTarget;
+  videoListPageTarget: VideoListPageTarget;
 }) {
   const { state } = sync;
   const { icon, label, tone, hint } = syncStateDisplay(state);
-  const action = getSyncAction({ sync, runtime, bookmarksPageTarget });
+  const action = getSyncAction({ sync, runtime, videoListPageTarget });
   const description = action && hint ? `${label}: ${hint}` : label;
   const className = [
     "flex shrink-0 rounded border p-0.5",
@@ -73,11 +73,11 @@ export function SyncIndicator({
 function getSyncAction({
   sync,
   runtime,
-  bookmarksPageTarget,
+  videoListPageTarget,
 }: {
   sync: SyncStatus;
   runtime: CaptionPanelRuntime;
-  bookmarksPageTarget: BookmarksPageTarget;
+  videoListPageTarget: VideoListPageTarget;
 }):
   | { type: "handler"; onClick: () => void }
   | { type: "link"; href: string }
@@ -91,12 +91,12 @@ function getSyncAction({
     case "pull": {
       return { type: "handler", onClick: () => onPull(runtime) };
     }
-    // The bookmarks page resolves conflicts and holds sign-in.
+    // The video list resolves conflicts and holds sign-in.
     case "conflict":
     case "unauthenticated": {
-      return bookmarksPageTarget.type === "link"
-        ? bookmarksPageTarget
-        : { type: "handler", onClick: bookmarksPageTarget.onOpen };
+      return videoListPageTarget.type === "link"
+        ? videoListPageTarget
+        : { type: "handler", onClick: videoListPageTarget.onOpen };
     }
     case "synced":
     case "error": {

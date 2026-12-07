@@ -58,7 +58,7 @@ Features:
 • Floating action button to toggle the panel on/off
 • Bookmark caption lines — select text to create bookmarks with notes
 • Bookmark editor — review and edit bookmarks with AI prompt support (copy context to clipboard, paste into your favorite LLM)
-• Bookmarks page — click the extension icon to see all videos with bookmarks
+• Video list — click the extension icon to see all your videos
 • Settings dropdown — configure caption alignment, auto-scroll, and export data
 • Adapts to YouTube's dark and light theme automatically
 • Works with both manual and auto-generated YouTube subtitles
@@ -66,7 +66,7 @@ Features:
 • Optional sign-in — sync bookmarks to the cloud across devices (no account required for local-only use)
 
 How it works:
-When you visit a YouTube video, Zamak fetches the available subtitle tracks and displays them in a side-by-side panel overlaid on the page. The panel syncs with video playback in real time. Select any text to bookmark it, then use the built-in editor to add translations and notes — or copy an AI prompt to get help from your favorite LLM. Click the Zamak icon to see all your bookmarked videos at a glance.
+When you visit a YouTube video, Zamak fetches the available subtitle tracks and displays them in a side-by-side panel overlaid on the page. The panel syncs with video playback in real time. Select any text to bookmark it, then use the built-in editor to add translations and notes — or copy an AI prompt to get help from your favorite LLM. Click the Zamak icon to see all your videos at a glance.
 
 Supported: Any YouTube video with subtitles. Works best with videos that have two or more language tracks, but also supports auto-translated captions for single-language videos.
 
@@ -104,7 +104,7 @@ English
 
 1. The extension panel open on a YouTube video with dual subtitles visible
 2. Close-up of the caption panel showing two language columns
-3. The bookmarks page (full tab, opened via extension icon click) showing a list of bookmarked videos
+3. The video list (full tab, opened via extension icon click) showing a list of videos
 
 ## Privacy
 
@@ -123,10 +123,10 @@ English
 - **Host permission justification** (`https://www.youtube.com/*`):
 
   ```
-  The content script injects a dual-language subtitle panel into YouTube watch pages. It reads the video's subtitle tracks through YouTube's in-page player API and displays them side by side for language learners. Captions and bookmarks are stored in the extension's own IndexedDB, which the YouTube page reaches through a hidden extension frame. The scripts run only on youtube.com. The bookmarks page optionally calls the project's own server for sign-in and bookmark sync with standard CORS requests.
+  The content script injects a dual-language subtitle panel into YouTube watch pages. It reads the video's subtitle tracks through YouTube's in-page player API and displays them side by side for language learners. Captions and bookmarks are stored in the extension's own IndexedDB, which the YouTube page reaches through a hidden extension frame. The scripts run only on youtube.com. The extension page optionally calls the project's own server for sign-in and bookmark sync with standard CORS requests.
   ```
 
-- **Remote code**: No. All JavaScript is bundled in the extension package, with no external script tags, no `eval()`, and no remote Wasm. The bookmarks page loads a Google Fonts stylesheet from `fonts.googleapis.com`.
+- **Remote code**: No. All JavaScript is bundled in the extension package, with no external script tags, no `eval()`, and no remote Wasm. The extension page loads a Google Fonts stylesheet from `fonts.googleapis.com`.
 
 - **Data use disclosures**: describe what the extension handles, as [Data and sync](concepts/data-and-sync.md) and [Extension runtime](concepts/extension-runtime.md) explain it, and check it against the code before each submission:
   - Subtitle requests send the video ID and language to YouTube.

@@ -21,8 +21,8 @@ export const bgRpcHandlers = {
     };
   },
 
-  async openBookmarks() {
-    chrome.tabs.create({ url: "bookmarks.html" });
+  async openVideoList() {
+    chrome.tabs.create({ url: "app.html" });
   },
 
   /**
@@ -76,9 +76,9 @@ async function main() {
 
   registerRpcHandlers(bgRpcHandlers);
 
-  // Open bookmarks page in a new tab when extension icon is clicked.
+  // Open the video list in a new tab when extension icon is clicked.
   chrome.action.onClicked.addListener(() => {
-    chrome.tabs.create({ url: "bookmarks.html" });
+    chrome.tabs.create({ url: "app.html" });
   });
 }
 

@@ -38,7 +38,7 @@ On GitHub Actions, a PR runs the specs it changes on each push with tracing enab
 ```sh
 gh workflow run e2e-trace.yml --ref main \
   -f ref=my-branch \
-  -f tests='e2e/sync.spec.ts e2e/ext/bookmarks-page.spec.ts'
+  -f tests='e2e/sync.spec.ts e2e/ext/video-list.spec.ts'
 ```
 
 Separate file filters with spaces, and add `-f grep='push'` to filter by test title.

@@ -12,7 +12,7 @@ import type { SyncState } from "../lib/sync.ts";
 
 /**
  * How a sync state looks and reads on every surface that shows it, so the
- * caption panel and the bookmarks page agree. `tone` decides whether it looks
+ * caption panel and the video list agree. `tone` decides whether it looks
  * like a button, and `hint` says what clicking it does, for surfaces that act
  * on that state.
  */
