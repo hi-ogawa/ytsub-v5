@@ -19,10 +19,10 @@ export function ExtensionAuthPage({
       <ExtensionAppHeader serverUrl={serverUrl} />
       <AuthPage
         mode={mode}
-        signIn={async (credentials, { returnPath }) => {
+        signIn={async (credentials) => {
           const { token } = await orpc.auth[mode].call(credentials);
           await session.save({ token, username: credentials.username });
-          navigate(returnPath, { replace: true });
+          navigate("/", { replace: true });
         }}
       />
     </>

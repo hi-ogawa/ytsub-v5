@@ -1,7 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
-import { Link, useLocation } from "react-router";
+import { Link } from "react-router";
 import { LoginForm } from "./login-form.tsx";
-import { useReturnPath } from "./require-sign-in.tsx";
 
 interface Credentials {
   username: string;
@@ -34,20 +33,14 @@ export function AuthPage({
   aside,
 }: {
   mode: keyof typeof MODES;
-  /** Logs in or registers with the credentials, then goes to `returnPath` */
-  signIn: (
-    credentials: Credentials,
-    options: { returnPath: string },
-  ) => Promise<void>;
+  /** Logs in or registers with the credentials, then goes to `/` */
+  signIn: (credentials: Credentials) => Promise<void>;
   /** A panel beside the form, which shows only on a wide screen */
   aside?: React.ReactNode;
 }) {
   const text = MODES[mode];
-  const returnPath = useReturnPath();
-  const { search } = useLocation();
   const mutation = useMutation({
-    mutationFn: (credentials: Credentials) =>
-      signIn(credentials, { returnPath }),
+    mutationFn: signIn,
     meta: { toastOnError: false },
   });
 
@@ -71,10 +64,7 @@ export function AuthPage({
             footer={
               <p className="text-center text-sm text-muted-foreground">
                 {text.switchPrompt}{" "}
-                <Link
-                  to={{ pathname: text.switchPath, search }}
-                  className="text-primary underline"
-                >
+                <Link to={text.switchPath} className="text-primary underline">
                   {text.switchLabel}
                 </Link>
               </p>
