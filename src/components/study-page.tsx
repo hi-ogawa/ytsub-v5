@@ -33,6 +33,10 @@ import {
   type RatingIntervals,
   type StudySource,
 } from "../lib/scheduling.ts";
+import type {
+  MountYouTubePlayer,
+  YouTubeEmbedPlayer,
+} from "../lib/youtube-iframe-api.ts";
 import { getLangCodeFromVssId, getLangNameFromVssId } from "../lib/youtube.ts";
 import { formatDuration } from "../utils/duration.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
@@ -47,10 +51,7 @@ import {
 } from "./ui/dropdown-menu.tsx";
 import { useKeyboardShortcuts } from "./use-keyboard-shortcuts.ts";
 import { useScrollOverflow } from "./use-scroll-overflow.ts";
-import {
-  useYouTubePlayer,
-  type YouTubeEmbedPlayer,
-} from "./youtube-player.tsx";
+import { useMountedPlayer } from "./youtube-player.tsx";
 
 /** Caption rows shown on each side of the word's row */
 const CONTEXT_ROWS = 10;
@@ -82,6 +83,7 @@ const RATINGS: {
 export function StudyPage({
   source,
   storage,
+  mountPlayer,
   deckId,
   decksHref,
   videoListHref,
@@ -91,6 +93,7 @@ export function StudyPage({
 }: {
   source: StudySource;
   storage: CaptionStorage;
+  mountPlayer: MountYouTubePlayer;
   deckId: string;
   decksHref: string;
   /** Where a video missing from this device is pulled */
@@ -117,7 +120,7 @@ export function StudyPage({
   });
   const [undoableCardId, setUndoableCardId] = useState<string>();
   const [showBack, setShowBack] = useState(false);
-  const { ref: playerElementRef, player } = useYouTubePlayer();
+  const { ref: playerElementRef, player } = useMountedPlayer(mountPlayer);
   const rateMutation = useMutation({
     ...queries.rateCard.mutationOptions(),
     onMutate: () => player?.pauseVideo(),

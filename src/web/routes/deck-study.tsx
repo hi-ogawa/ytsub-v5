@@ -3,6 +3,7 @@ import { StudyPage } from "../../components/study-page.tsx";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import { orpc } from "../../lib/rpc-client.ts";
 import { getTodayRange } from "../../lib/scheduling.ts";
+import { mountYouTubePlayer } from "../../lib/youtube-iframe-api.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 
 export function DeckStudyPage({ storage }: { storage: CaptionStorage }) {
@@ -29,6 +30,7 @@ export function DeckStudyPage({ storage }: { storage: CaptionStorage }) {
           }),
       }}
       storage={storage}
+      mountPlayer={mountYouTubePlayer}
       deckId={deckId!}
       decksHref="/decks"
       videoListHref="/"

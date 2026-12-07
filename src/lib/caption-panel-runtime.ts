@@ -1,4 +1,3 @@
-import type { YouTubePlayer } from "../components/youtube-player.tsx";
 import { startAnimationFrameLoop } from "../utils/animation-frame-loop.ts";
 import { RestartableTask } from "../utils/restartable-task.ts";
 import { createStore } from "../utils/store.ts";
@@ -14,6 +13,7 @@ import type {
 } from "./caption-storage.ts";
 import type { ExtensionBookmark } from "./extension-bookmarks.ts";
 import type { ImportVideoInput } from "./video-data.ts";
+import type { YouTubePlayer } from "./youtube-iframe-api.ts";
 import {
   type Json3File,
   type YouTubeCaptionTrack,

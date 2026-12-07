@@ -5,13 +5,11 @@ import {
   CaptionPanel,
 } from "../../components/caption-panel.tsx";
 import { useKeyboardShortcuts } from "../../components/use-keyboard-shortcuts.ts";
-import {
-  type YouTubePlayer,
-  useYouTubePlayer,
-} from "../../components/youtube-player.tsx";
+import { useYouTubePlayer } from "../../components/youtube-player.tsx";
 import { CaptionPanelRuntime } from "../../lib/caption-panel-runtime.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import type { UseSync } from "../../lib/sync.ts";
+import type { YouTubePlayer } from "../../lib/youtube-iframe-api.ts";
 import { useWebSync } from "../components/use-web-sync.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 

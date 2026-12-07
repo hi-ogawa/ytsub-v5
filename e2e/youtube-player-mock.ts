@@ -4,7 +4,7 @@ import type {
   YouTubeEmbedPlayer,
   YouTubeIframeApi,
   YouTubePlayerOptions,
-} from "../src/components/youtube-player.tsx";
+} from "../src/lib/youtube-iframe-api.ts";
 
 /**
  * Replace the web app's embedded YouTube player with one that only records
