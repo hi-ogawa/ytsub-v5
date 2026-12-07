@@ -47,8 +47,8 @@
   <text x="760" y="152" text-anchor="middle" class="s">holds the token, calls the server</text>
 
   <rect x="620" y="230" width="280" height="80" rx="6" class="piece"/>
-  <text x="760" y="254" text-anchor="middle" class="t">Video list</text>
-  <text x="760" y="272" text-anchor="middle" class="c">extension page</text>
+  <text x="760" y="254" text-anchor="middle" class="t">Extension page</text>
+  <text x="760" y="272" text-anchor="middle" class="c">app.html</text>
   <text x="760" y="292" text-anchor="middle" class="s">lists videos, signs in, syncs</text>
 
   <line x1="554" y1="130" x2="616" y2="130" class="line" marker-end="url(#a)"/>

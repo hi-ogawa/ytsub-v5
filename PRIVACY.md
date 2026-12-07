@@ -15,7 +15,7 @@ All data is stored locally on your device:
 ## What the extension transmits
 
 - **YouTube subtitle requests** — video ID and language code are sent to YouTube's own timedtext API to fetch subtitle tracks. This is a direct request to YouTube, not to any third-party server.
-- **Google Fonts CSS** — the video list loads a stylesheet from fonts.googleapis.com. No scripts are loaded externally.
+- **Google Fonts CSS** — the extension page loads a stylesheet from fonts.googleapis.com. No scripts are loaded externally.
 
 ## What the extension does NOT do
 
