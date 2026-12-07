@@ -71,6 +71,35 @@ test("a failed server delete keeps the local copy", async ({ page }) => {
   );
 });
 
+test("archive hides a video until archived videos are shown", async ({
+  page,
+}) => {
+  await setupDb({ seed: true });
+  await login(page);
+  await pullVideo(page, SEED_YOUTUBE_ID);
+
+  const card = page.getByTestId(`video-card-${SEED_YOUTUBE_ID}`);
+  const showArchived = page.getByTestId("show-archived");
+  await card.getByTestId("video-card-menu").click();
+  await page.getByRole("menuitem", { name: /^Archive/ }).click();
+  await expect(card).not.toBeVisible();
+  await expect(showArchived).toHaveText("1 archived");
+
+  await page.reload();
+  await expect(showArchived).toBeVisible();
+  await expect(card).not.toBeVisible();
+  await showArchived.click();
+  // Archiving isn't a content edit, so the video stays in sync
+  await expect(card.getByTestId("video-sync-badge")).toHaveAttribute(
+    "data-sync-status",
+    "synced",
+  );
+  await card.getByTestId("video-card-menu").click();
+  await page.getByRole("menuitem", { name: /^Unarchive/ }).click();
+  await expect(showArchived).not.toBeVisible();
+  await expect(card).toBeVisible();
+});
+
 test("layout starts as a list on a phone and remembers the switch", async ({
   page,
 }) => {

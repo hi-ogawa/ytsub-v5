@@ -12,7 +12,7 @@ curl -s -X POST https://zamak.hiro18181.workers.dev/api/videos/getFullSession \
   -d '{"json": {"youtubeId": "iPBMBwYAyw4"}}' | jq .json
 ```
 
-`videos/listVideos` and `bookmarks/listBookmarks` return `{ items, total }` and take `limit` (default 20) and `offset`.
+`videos/listVideos` and `bookmarks/listBookmarks` return `{ items, total }` and take `limit` (default 20) and `offset`. `videos/listVideos` leaves out archived videos unless it takes `includeArchived: true`, as [Archive a Video](#archive-a-video) describes.
 
 ## Log In
 
@@ -31,7 +31,7 @@ The response also sets a `session` cookie with the same token, but URL-encoded. 
 
 For analysis across videos, keep the fetched videos in one shared place, so later sessions can reuse them instead of fetching the whole library again. Save each `getFullSession` result as `~/.local/share/zamak/videos/<youtubeId>.json`, unchanged.
 
-A video's `editedAt` changes only when its content changes. The side that makes the edit sets it from its own clock, so an edit through this API takes the server's time. `videos/listVideos` returns it for every video. So before reading a local file, compare its `video.editedAt` with the one from `listVideos`, and fetch the video again only when they differ or the file is missing. A local video that `listVideos` no longer returns was deleted on the server.
+A video's `editedAt` changes only when its content changes. The side that makes the edit sets it from its own clock, so an edit through this API takes the server's time. `videos/listVideos` returns it for every video. So before reading a local file, compare its `video.editedAt` with the one from `listVideos` with `includeArchived: true`, and fetch the video again only when they differ or the file is missing. A local video that this list no longer returns was deleted on the server.
 
 To change a video, read it with `getFullSession` first, as the next section describes, rather than from the local copy.
 
@@ -102,6 +102,14 @@ ko-orig	a.ko
 
 A yt-dlp code can stand for several tracks. Here `ko` covers the Korean ASR track and the translation of the English track into Korean, so take the id from this output rather than guessing it from the code.
 
+## Archive a Video
+
+A user archives a video to set it aside, such as one with bookmarks that will never be studied. Archiving affects only lists, so the video's cards stay in review.
+
+- `videos/setArchived { id, archived }` sets or clears the flag and returns `{ archivedAt }`. It rejects a video the server doesn't have with `NOT_FOUND`.
+- Archiving isn't a content edit, so it leaves `editedAt` alone, and `importVideo` keeps the flag.
+- `videos/listVideos` and `decks/listVideos` leave archived videos out unless they take `includeArchived: true`. `videos/listVideos` returns each video's `archivedAt`, which is `null` for a video that isn't archived.
+
 ## Manage Decks and Cards
 
 A deck holds spaced repetition cards, one per bookmark.
@@ -111,7 +119,7 @@ Decks:
 - `decks/listDecks { dayRange: { start, end } }` returns each deck's `id`, `name`, and its `counts` of new, learning, and review cards left for `dayRange`, a pair of ISO timestamps that covers the user's today, from 04:00 to 04:00 the next day in their time zone, such as `{ "start": "2026-01-14T19:00:00.000Z", "end": "2026-01-15T19:00:00.000Z" }` for January 15 in Seoul.
 - `decks/createDeck { name }` creates a deck with the default options.
 - `decks/getDeck { id, dayRange }` returns the deck's `name`, `options`, and `counts`, where `dayRange` and `counts` are the same as in `listDecks`.
-- `decks/listVideos { deckId }` returns `{ items }` with every video that has at least one bookmark, all at once and most recently edited first, with its `videoId`, `youtubeId`, `title`, `bookmarkCount`, and `cardCount`, the number of its bookmarks that have a card in the deck. A video with fewer cards than bookmarks has bookmarks to add, which `cards/createCards` with all of the video's bookmark ids does.
+- `decks/listVideos { deckId, includeArchived? }` returns `{ items }` with every video that has at least one bookmark and isn't archived, all at once and most recently edited first, with its `videoId`, `youtubeId`, `title`, `bookmarkCount`, and `cardCount`, the number of its bookmarks that have a card in the deck. A video with fewer cards than bookmarks has bookmarks to add, which `cards/createCards` with all of the video's bookmark ids does.
 - `decks/updateDeck { id, name?, options? }` renames the deck or changes the options it is given, and keeps the rest.
 - `decks/deleteDeck { id }` deletes the deck with its cards and their review history, which can't be restored.
 
