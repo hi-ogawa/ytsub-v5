@@ -19,7 +19,6 @@
     "lint-dead-code": "fallow dead-code --unused-exports --unused-types",
     "test": "vitest",
     "test-e2e": "pnpm build-ext && playwright test",
-    "test-e2e-trace": "E2E_TRACE=1 pnpm test-e2e",
     "test-youtube": "playwright test --config playwright.youtube.config.ts",
     "release": "node scripts/check-commit.ts && wrangler d1 migrations apply DB --remote && wrangler deploy",
     "release-preview": "wrangler d1 migrations apply DB --remote --config wrangler.preview-migrations.jsonc && wrangler preview",
