@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import {
-  type VideoListTarget,
+  type VideoListPageTarget,
   CaptionPanel,
 } from "../../components/caption-panel.tsx";
 import { useKeyboardShortcuts } from "../../components/use-keyboard-shortcuts.ts";
@@ -27,7 +27,7 @@ export function VideoViewerPage({ storage }: { storage: CaptionStorage }) {
             youtubeId={youtubeId}
             startTime={getStartTime(searchParams)}
             useSync={({ youtubeId }) => useWebSync({ storage, youtubeId })}
-            videoListTarget={{ type: "link", href: "/" }}
+            videoListPageTarget={{ type: "link", href: "/" }}
           />
         ) : (
           <div className="flex h-full items-center justify-center">
@@ -44,13 +44,13 @@ export function VideoViewer({
   youtubeId,
   startTime,
   useSync,
-  videoListTarget,
+  videoListPageTarget,
 }: {
   storage: CaptionStorage;
   youtubeId: string;
   startTime?: number;
   useSync: UseSync;
-  videoListTarget: VideoListTarget;
+  videoListPageTarget: VideoListPageTarget;
 }) {
   // Where a browser blocks autoplay, as mobile browsers do on a page opened
   // from a link, the player waits paused there until the first tap.
@@ -81,7 +81,7 @@ export function VideoViewer({
           startTime={startTime}
           player={player}
           useSync={useSync}
-          videoListTarget={videoListTarget}
+          videoListPageTarget={videoListPageTarget}
         />
       </div>
     </div>
@@ -103,14 +103,14 @@ function ViewerCaptionPanel({
   startTime,
   player,
   useSync,
-  videoListTarget,
+  videoListPageTarget,
 }: {
   storage: CaptionStorage;
   youtubeId: string;
   startTime?: number;
   player?: YouTubePlayer;
   useSync: UseSync;
-  videoListTarget: VideoListTarget;
+  videoListPageTarget: VideoListPageTarget;
 }) {
   const [runtime] = useState(
     () => new CaptionPanelRuntime({ storage, youtubeId, startTime }),
@@ -121,7 +121,7 @@ function ViewerCaptionPanel({
       runtime={runtime}
       player={player}
       useSync={useSync}
-      videoListTarget={videoListTarget}
+      videoListPageTarget={videoListPageTarget}
     />
   );
 }

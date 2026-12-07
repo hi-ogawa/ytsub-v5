@@ -23,7 +23,7 @@ import { TrackPicker } from "./track-picker.tsx";
  * own route, while a YouTube page can't link to the extension's page, so the
  * extension opens it through a handler.
  */
-export type VideoListTarget =
+export type VideoListPageTarget =
   | { type: "link"; href: string }
   | { type: "handler"; onOpen: () => void };
 
@@ -31,12 +31,12 @@ export function CaptionPanel({
   runtime,
   player,
   useSync,
-  videoListTarget,
+  videoListPageTarget,
 }: {
   runtime: CaptionPanelRuntime;
   player?: YouTubePlayer;
   useSync: UseSync;
-  videoListTarget: VideoListTarget;
+  videoListPageTarget: VideoListPageTarget;
 }) {
   const restoreQuery = useQuery({
     queryKey: ["caption-panel-restore", runtime.youtubeId],
@@ -83,7 +83,7 @@ export function CaptionPanel({
         state={state}
         session={state.session}
         useSync={useSync}
-        videoListTarget={videoListTarget}
+        videoListPageTarget={videoListPageTarget}
       />
     );
   }
@@ -208,13 +208,13 @@ function CaptionPanelWithSession({
   state,
   session,
   useSync,
-  videoListTarget,
+  videoListPageTarget,
 }: {
   runtime: CaptionPanelRuntime;
   state: CaptionPanelState;
   session: CaptionSession;
   useSync: UseSync;
-  videoListTarget: VideoListTarget;
+  videoListPageTarget: VideoListPageTarget;
 }) {
   const [autoScroll, setAutoScroll] =
     captionPanelPreferences.useValue("autoScroll");
@@ -250,7 +250,7 @@ function CaptionPanelWithSession({
         <SyncIndicator
           sync={sync}
           runtime={runtime}
-          videoListTarget={videoListTarget}
+          videoListPageTarget={videoListPageTarget}
         />
         <SettingsDropdown
           runtime={runtime}
@@ -260,7 +260,7 @@ function CaptionPanelWithSession({
           onSetAutoScroll={setAutoScroll}
           textSize={textSize}
           onSetTextSize={setTextSize}
-          videoListTarget={videoListTarget}
+          videoListPageTarget={videoListPageTarget}
         />
       </div>
       {sync.error ? (
