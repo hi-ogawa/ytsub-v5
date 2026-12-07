@@ -45,14 +45,10 @@ export function useVideoListSync(storage: CaptionStorage) {
 
   // Archived videos are included, because a video missing from the list counts
   // as deleted on the server
-  const listInput = { limit: 200, includeArchived: true };
   const serverQuery = useQuery({
-    queryKey: orpc.videos.listVideos.queryKey({ input: listInput }),
-    queryFn: async () => {
-      const data = await orpc.videos.listVideos.call(listInput);
-      await storage.saveArchivedAt(data.items);
-      return data;
-    },
+    ...orpc.videos.listVideos.queryOptions({
+      input: { limit: 200, includeArchived: true },
+    }),
     enabled: authenticated,
     select: (data) => mergeVideoEntries(videoIndex, data.items),
   });

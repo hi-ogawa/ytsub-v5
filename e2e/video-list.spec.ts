@@ -71,7 +71,7 @@ test("a failed server delete keeps the local copy", async ({ page }) => {
   );
 });
 
-test("archive hides a video, also while the server can't be reached", async ({
+test("archive hides a video until archived videos are shown", async ({
   page,
 }) => {
   await setupDb({ seed: true });
@@ -85,25 +85,9 @@ test("archive hides a video, also while the server can't be reached", async ({
   await expect(card).not.toBeVisible();
   await expect(showArchived).toHaveAccessibleName("Show 1 archived video");
 
-  // The list falls back to the local index, which keeps the flag. The clock
-  // skips the query's retries.
-  await page.clock.install();
-  await page.route("**/api/videos/listVideos", (route) => route.abort());
   await page.reload();
-  await expect(async () => {
-    await page.clock.fastForward(4000);
-    await expect(page.getByRole("alert")).toBeVisible({ timeout: 100 });
-  }).toPass({ intervals: [100] });
   await expect(showArchived).toBeVisible();
   await expect(card).not.toBeVisible();
-  await showArchived.click();
-  await card.getByTestId("video-card-menu").click();
-  await expect(
-    page.getByRole("menuitem", { name: /^Unarchive/ }),
-  ).toBeDisabled();
-
-  await page.unroute("**/api/videos/listVideos");
-  await page.reload();
   await showArchived.click();
   await card.getByTestId("video-card-menu").click();
   await page.getByRole("menuitem", { name: /^Unarchive/ }).click();

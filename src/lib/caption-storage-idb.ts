@@ -88,7 +88,6 @@ class IdbCaptionStorage implements CaptionStorage {
           toVideoIndexEntry(session, {
             editedAt: syncedEditedAt ?? new Date().toISOString(),
             syncedEditedAt: syncedEditedAt ?? existing?.syncedEditedAt,
-            archivedAt: existing?.archivedAt,
           }),
         );
         return videos.getAll();
@@ -158,35 +157,6 @@ class IdbCaptionStorage implements CaptionStorage {
     this.notify({ type: "videoIndex", entries });
   };
 
-  saveArchivedAt: CaptionStorage["saveArchivedAt"] = async (serverVideos) => {
-    const archivedAtById = new Map(
-      serverVideos.map((video) => [
-        video.youtubeId,
-        video.archivedAt ?? undefined,
-      ]),
-    );
-    const entries = await transact(
-      ["videos"],
-      "readwrite",
-      async ({ videos }) => {
-        // Every list refresh calls this, so an unchanged index writes nothing
-        // and notifies no one
-        let changed = false;
-        for (const entry of await videos.getAll()) {
-          const archivedAt = archivedAtById.get(entry.youtubeId);
-          if (entry.archivedAt !== archivedAt) {
-            videos.put({ ...entry, archivedAt });
-            changed = true;
-          }
-        }
-        return changed ? videos.getAll() : undefined;
-      },
-    );
-    if (entries) {
-      this.notify({ type: "videoIndex", entries });
-    }
-  };
-
   getVideoIndexEntry: CaptionStorage["getVideoIndexEntry"] = (youtubeId) =>
     transact(["videos"], "readonly", ({ videos }) => videos.get(youtubeId));
 
@@ -211,13 +181,13 @@ export const idbCaptionStorage = new IdbCaptionStorage();
 
 function toVideoIndexEntry(
   session: PersistedCaptionSession,
-  fields: Pick<VideoIndexEntry, "editedAt" | "syncedEditedAt" | "archivedAt">,
+  times: { editedAt: string; syncedEditedAt?: string },
 ): VideoIndexEntry {
   return {
     youtubeId: session.youtubeId,
     title: session.title,
     channelName: session.channelName,
     bookmarkCount: session.bookmarks.length,
-    ...fields,
+    ...times,
   };
 }
