@@ -277,6 +277,7 @@ test("sign up from the extension", async ({ page, extensionId }) => {
   await page.reload();
   await expect(page.locator("h1")).toHaveText("Sign up");
   await page.getByRole("link", { name: "Zamak" }).click();
+  await expect(page).toHaveURL(/#\/$/);
   await expect(page.getByTestId("sign-in")).toBeVisible();
 
   await page.getByTestId("sign-in").click();
@@ -284,6 +285,7 @@ test("sign up from the extension", async ({ page, extensionId }) => {
   await page.getByPlaceholder("Username").fill("newuser");
   await page.getByPlaceholder("Password").fill("newpassword");
   await page.getByTestId("login-submit").click();
+  await expect(page).toHaveURL(/#\/$/);
   await expect(page.getByTestId("auth-username")).toHaveText("newuser");
 });
 
