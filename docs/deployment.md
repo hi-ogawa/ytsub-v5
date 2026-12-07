@@ -42,13 +42,13 @@ This changes once a version with sign-in is published. From then on, every deplo
 
 ## Player Page
 
-The player page that the extension's study page frames is static files in `src/player/`, served by its own Worker, `zamak-player`, rather than with the app. Nothing deploys it automatically. After changing it, deploy it from a machine logged in with `pnpm wrangler login`:
+The player page that the extension's study page frames is one static HTML file, `src/player/index.html`, served by its own Worker, `zamak-player`, rather than with the app. Nothing deploys it automatically. After changing it, deploy it from a machine logged in with `pnpm wrangler login`:
 
 ```sh
 pnpm release-player
 ```
 
-Each extension build frames one path, such as `/v1/`, and published extensions keep framing theirs. A change that keeps the messages compatible can replace the files in place. A change that breaks them goes in a new folder, such as `v2/`, deployed before the extension build that frames it, and the old folder stays.
+Published extensions keep framing the page they were built with. A change that keeps the messages compatible can replace it in place. A change that breaks them goes out at a new path, such as `src/player/v2/index.html`, deployed before the extension build that frames it, and the old page stays.
 
 ## Adding a New Migration
 
