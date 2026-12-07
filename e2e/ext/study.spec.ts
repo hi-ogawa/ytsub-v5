@@ -122,7 +122,8 @@ test.describe("against real YouTube", { tag: "@youtube" }, () => {
     const embed = page
       .frameLocator(`iframe[src='${PLAYER_URL}']`)
       .frameLocator("iframe[src*='youtube.com/embed']");
-    await expect(embed.locator("video")).toBeAttached();
+    // The embed appeared in 0.4-1s over 10 runs, and once took over 2s
+    await expect(embed.locator("video")).toBeAttached({ timeout: 5000 });
     await page.getByRole("button", { name: "Show answer" }).click();
 
     await expect
