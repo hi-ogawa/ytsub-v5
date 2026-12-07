@@ -282,6 +282,8 @@ test("sign up from the extension", async ({ page, extensionId }) => {
 
   await page.getByTestId("sign-in").click();
   await page.getByRole("link", { name: "Sign up" }).click();
+  // The login page's form stays until the register page replaces it
+  await expect(page.locator("h1")).toHaveText("Sign up");
   await page.getByPlaceholder("Username").fill("newuser");
   await page.getByPlaceholder("Password").fill("newpassword");
   await page.getByTestId("login-submit").click();
