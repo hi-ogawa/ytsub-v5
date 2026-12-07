@@ -22,7 +22,7 @@ export const bgRpcHandlers = {
   },
 
   async openVideoList() {
-    chrome.tabs.create({ url: "videos.html" });
+    chrome.tabs.create({ url: "app.html" });
   },
 
   /**
@@ -78,7 +78,7 @@ async function main() {
 
   // Open the video list in a new tab when extension icon is clicked.
   chrome.action.onClicked.addListener(() => {
-    chrome.tabs.create({ url: "videos.html" });
+    chrome.tabs.create({ url: "app.html" });
   });
 }
 

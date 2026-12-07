@@ -64,7 +64,7 @@ export async function gotoVideoList(page: Page, extensionId: string) {
       });
       // Override server URL for via chrome.storage.local
       await seedChromeStorage(page.context(), { serverUrl: SERVER_URL });
-      await page.goto(`chrome-extension://${extensionId}/videos.html`);
+      await page.goto(`chrome-extension://${extensionId}/app.html`);
     },
     { box: true },
   );

@@ -37,7 +37,7 @@ To check a UI change while working on it, run one spec on the surface that shows
 Extension tests load `dist/extension/`, which `pnpm test-e2e` builds, into a real Chromium instance. Running `pnpm exec playwright test` directly skips that build. They use their own fixtures in `e2e/ext/helper.ts`:
 
 - The `test` fixture launches Chromium with `--load-extension` and provides `context`, `extensionId`, and `page`.
-- `gotoVideoList(page, extensionId)` opens `chrome-extension://<id>/videos.html` with the test server URL.
+- `gotoVideoList(page, extensionId)` opens `chrome-extension://<id>/app.html` with the test server URL.
 - `seedChromeStorage(context, data)` seeds `chrome.storage.local` through the service worker.
 - `login(page)` logs in through the extension's video list. It is a different helper from the web app `login`.
 - `openPanelWithTracks(context, youtubeId)` opens a watch page with the caption panel showing the ko and en tracks, and returns the page and the panel's shadow host. `openYouTubeTab(context, youtubeId)` opens the watch page alone, for tests that start with the panel closed.
