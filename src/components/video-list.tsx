@@ -271,7 +271,6 @@ function CardMenu({
 }: {
   entry: VideoListEntry;
   onDelete: () => void;
-  /** Missing for a video the server doesn't have, which can't be archived */
   onSetArchived?: (archived: boolean) => void;
 }) {
   return (
