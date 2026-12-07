@@ -13,10 +13,13 @@ const SERVER_URL = `http://localhost:${process.env.E2E_PORT}`;
 
 // https://playwright.dev/docs/chrome-extensions
 export const test = baseTest.extend<{
+  /** Whether the context serves YouTube from `mockYouTube`, which tests against real YouTube turn off */
+  mockYouTube: boolean;
   context: BrowserContext;
   extensionId: string;
 }>({
-  context: async ({}, use) => {
+  mockYouTube: [true, { option: true }],
+  context: async ({ mockYouTube: shouldMockYouTube }, use) => {
     const extensionPath = path.resolve("dist/extension");
     const context = await chromium.launchPersistentContext("", {
       channel: "chromium",
@@ -30,7 +33,9 @@ export const test = baseTest.extend<{
         height: 800,
       },
     });
-    await mockYouTube(context);
+    if (shouldMockYouTube) {
+      await mockYouTube(context);
+    }
     await use(context);
     await context.close();
   },

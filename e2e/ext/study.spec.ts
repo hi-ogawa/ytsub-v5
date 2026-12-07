@@ -1,5 +1,4 @@
-import path from "node:path";
-import { test as baseTest, chromium, expect } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { State } from "ts-fsrs";
 import { PLAYER_URL } from "../../src/extension/lib/framed-player.ts";
 import {
@@ -88,31 +87,15 @@ test("study a card in the extension through the player page", async ({
   await expect(page).toHaveURL(`${appUrl}#/login`);
 });
 
-// The helper's context mocks YouTube, so this test launches the extension
-// without it
-const realYouTubeTest = baseTest.extend({
-  context: async ({}, use) => {
-    const extensionPath = path.resolve("dist/extension");
-    const context = await chromium.launchPersistentContext("", {
-      channel: "chromium",
-      args: [
-        `--disable-extensions-except=${extensionPath}`,
-        `--load-extension=${extensionPath}`,
-      ],
-    });
-    await use(context);
-    await context.close();
-  },
-});
+// The helper's YouTube mock would block the real embed
+test.describe("against real YouTube", { tag: "@youtube" }, () => {
+  test.use({ mockYouTube: false });
 
-realYouTubeTest(
-  "the extension's study page plays a real YouTube embed through the player page",
-  { tag: "@youtube" },
-  async ({ context, page }) => {
+  test("the extension's study page plays a real YouTube embed through the player page", async ({
+    page,
+    extensionId,
+  }) => {
     await setupDb({ seed: true });
-    let [serviceWorker] = context.serviceWorkers();
-    serviceWorker ??= await context.waitForEvent("serviceworker");
-    const extensionId = serviceWorker.url().split("/")[2];
 
     await gotoVideoList(page, extensionId);
     await login(page);
@@ -150,5 +133,5 @@ realYouTubeTest(
         })),
       )
       .toEqual({ playing: true, muted: false });
-  },
-);
+  });
+});
