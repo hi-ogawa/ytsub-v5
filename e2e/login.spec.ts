@@ -84,3 +84,18 @@ test("navigate between login and register", async ({ page }) => {
   await expect(page).toHaveURL("/login");
   await expect(page.locator("h1")).toHaveText("Log in");
 });
+
+test("login returns to the page that asked for it", async ({ page }) => {
+  await page.goto("/decks");
+  await expect(page).toHaveURL("/login?returnTo=%2Fdecks");
+
+  // Going to sign up keeps the return path
+  await page.getByRole("link", { name: "Sign up" }).click();
+  await expect(page).toHaveURL("/register?returnTo=%2Fdecks");
+  await page.getByRole("link", { name: "Login" }).click();
+
+  await page.getByPlaceholder("Username").fill("dev");
+  await page.getByPlaceholder("Password").fill("devpassword");
+  await page.getByRole("button", { name: "Login" }).click();
+  await expect(page).toHaveURL("/decks");
+});

@@ -25,6 +25,8 @@ The extension and the web app render the same two pages from shared components:
 - **The caption panel** shows dual captions and handles bookmarking and the AI workflow. The extension draws it over YouTube's video page inside a shadow root. The web app shows it at `/videos/:id` next to an embedded player.
 - **The video list** shows your videos with their sync status. The extension opens it as `app.html` in a full tab when you click its icon. The web app serves it at `/`.
 
+The login and register pages are shared too. They take each surface's way of keeping the session, a cookie in the web app and a token in `chrome.storage` in the extension. `app.html` routes with the web app's paths in its URL's hash, so `app.html#/login` is the web app's `/login`.
+
 The pages differ where the two surfaces do. The web app can't fetch from YouTube, so its caption panel only opens a session already pulled from the server, and it has no controls for building a new one:
 
 |                                              | 🧩 Extension               | 🌐 Web app                 |

@@ -239,25 +239,47 @@ test("load, login, logout", async ({ page, extensionId }) => {
   await expect(page.locator("text=Zamak")).toBeVisible();
   await expect(page.getByText("No videos yet")).toBeVisible();
 
-  // Open login dialog — invalid login shows error
+  // Open the login page — invalid login shows error
   await page.getByTestId("sign-in").click();
-  await expect(page.getByTestId("login-dialog")).toBeVisible();
+  await expect(page).toHaveURL(/#\/login$/);
   await page.getByPlaceholder("Username").fill("nobody");
   await page.getByPlaceholder("Password").fill("wrongpassword");
   await page.getByTestId("login-submit").click();
   await expect(page.getByTestId("login-error")).toBeVisible();
 
-  // Valid login closes dialog and shows username
+  // Valid login goes back to the video list and shows username
   await page.getByPlaceholder("Username").fill("dev");
   await page.getByPlaceholder("Password").fill("devpassword");
   await page.getByTestId("login-submit").click();
-  await expect(page.getByTestId("login-dialog")).not.toBeVisible();
+  await expect(page).toHaveURL(/#\/$/);
   await expect(page.getByTestId("auth-username")).toHaveText("dev");
 
   // Logout via menu
   await page.getByTestId("header-menu").click();
   await page.getByTestId("sign-out").click();
   await expect(page.getByTestId("sign-in")).toBeVisible();
+});
+
+test("sign up from the extension", async ({ page, extensionId }) => {
+  await setupDb({ seed: true });
+  await gotoVideoList(page, extensionId);
+
+  await page.getByTestId("sign-in").click();
+  await page.getByRole("link", { name: "Sign up" }).click();
+  await expect(page).toHaveURL(/#\/register$/);
+
+  // The page stays across a reload, and "Zamak" goes back to the video list
+  await page.reload();
+  await expect(page.locator("h1")).toHaveText("Sign up");
+  await page.getByRole("link", { name: "Zamak" }).click();
+  await expect(page.getByTestId("sign-in")).toBeVisible();
+
+  await page.getByTestId("sign-in").click();
+  await page.getByRole("link", { name: "Sign up" }).click();
+  await page.getByPlaceholder("Username").fill("newuser");
+  await page.getByPlaceholder("Password").fill("newpassword");
+  await page.getByTestId("login-submit").click();
+  await expect(page.getByTestId("auth-username")).toHaveText("newuser");
 });
 
 test("delete removes video from list", async ({ page, extensionId }) => {
