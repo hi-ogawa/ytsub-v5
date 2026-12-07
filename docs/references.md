@@ -2,6 +2,8 @@
 
 ## Prior Repositories
 
+Zamak is the fifth version of this project. Earlier versions stopped working when YouTube restricted its APIs (v3).
+
 ### ytsub (v1) — archived
 
 - **Repo**: https://github.com/hi-ogawa/ytsub
@@ -26,7 +28,7 @@
 - **What**: Full-stack app with DB (PlanetScale), auth, Knex migrations. Deployed on Vercel.
 - **Note**: Shutdown when PlanetScale closed hobby plan.
 
-### ytsub-v4 — active
+### ytsub-v4 — archived
 
 - **Repo**: https://github.com/hi-ogawa/ytsub-v4
 - **Language**: TypeScript (pnpm)

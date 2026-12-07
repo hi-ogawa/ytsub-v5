@@ -31,8 +31,8 @@ test("register then login as new user", async ({ page }) => {
   await page.getByPlaceholder("Password").fill("newpassword");
   await page.getByRole("button", { name: "Sign up" }).click();
   await expect(page).toHaveURL("/");
-  // New user should see empty bookmarks page
-  await expect(page.getByText("No bookmarked videos yet")).toBeVisible();
+  // New user should see empty video list
+  await expect(page.getByText("No videos yet")).toBeVisible();
 
   // Logout
   await page.getByTestId("header-menu").click();
@@ -69,7 +69,7 @@ test("login with wrong then correct password", async ({ page }) => {
   await page.getByPlaceholder("Password").fill("devpassword");
   await page.getByRole("button", { name: "Login" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.locator("h1")).toHaveText("Bookmarked Videos");
+  await expect(page.locator("h1")).toHaveText("Videos");
   // Regression: login form must not reappear after successful login
   await expect(page.getByPlaceholder("Username")).not.toBeVisible();
 });

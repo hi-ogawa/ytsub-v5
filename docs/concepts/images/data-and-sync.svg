@@ -24,7 +24,7 @@
   <text x="170" y="128" text-anchor="middle" class="s">video index: title, bookmark count,</text>
   <text x="170" y="144" text-anchor="middle" class="s">last change, last sync times</text>
   <text x="170" y="190" text-anchor="middle" class="s">YouTube tabs reach it through a hidden</text>
-  <text x="170" y="206" text-anchor="middle" class="s">extension frame. The bookmarks page and</text>
+  <text x="170" y="206" text-anchor="middle" class="s">extension frame. The extension page and</text>
   <text x="170" y="222" text-anchor="middle" class="s">the background open it directly.</text>
 
   <!-- Server -->

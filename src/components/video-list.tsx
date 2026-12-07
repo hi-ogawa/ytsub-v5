@@ -31,7 +31,7 @@ import type { VideoListEntry } from "./use-video-list-sync.ts";
 import type { VideoListSync } from "./use-video-list-sync.ts";
 import { VideoCard } from "./video-card.tsx";
 
-export function BookmarksPage({
+export function VideoList({
   entries,
   videoHref,
   sync,
@@ -49,6 +49,8 @@ export function BookmarksPage({
   const archivedCount = displayEntries.filter(
     (entry) => entry.archivedAt,
   ).length;
+  // Sort by the latest edit time on either side, including the server's, so a
+  // video stays in place when it is pulled.
   const sorted = displayEntries
     .filter((entry) => showArchived || !entry.archivedAt)
     .sort((a, b) => getLatestEditedAt(b).localeCompare(getLatestEditedAt(a)));
@@ -64,7 +66,7 @@ export function BookmarksPage({
       <div
         className={`${layout === "list" ? "mb-2" : "mb-6"} flex items-center gap-2`}
       >
-        <h1 className="text-2xl font-bold">Bookmarked Videos</h1>
+        <h1 className="text-2xl font-bold">Videos</h1>
         {sync?.isPending && (
           <Loader2 className="size-4 animate-spin text-muted-foreground" />
         )}
@@ -88,8 +90,8 @@ export function BookmarksPage({
       ) : sorted.length === 0 && !sync?.isPending ? (
         (emptyState ?? (
           <p className="text-sm text-muted-foreground">
-            No bookmarked videos yet. Open a YouTube video and create bookmarks
-            to see them here.
+            No videos yet. Open a YouTube video and create bookmarks to see them
+            here.
           </p>
         ))
       ) : (
@@ -143,10 +145,6 @@ export function BookmarksPage({
   );
 }
 
-/**
- * The last edit anywhere, so a video edited elsewhere moves up before it is
- * pulled
- */
 function getLatestEditedAt(entry: VideoListEntry) {
   return entry.serverEditedAt && entry.serverEditedAt > entry.editedAt
     ? entry.serverEditedAt

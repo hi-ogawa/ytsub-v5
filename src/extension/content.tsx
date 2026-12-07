@@ -76,9 +76,9 @@ function mountOverlay({
             useSync={({ youtubeId }) =>
               useExtensionSync({ storage, bgRpc, youtubeId })
             }
-            bookmarksPageTarget={{
+            videoListPageTarget={{
               type: "handler",
-              onOpen: () => bgRpc.openBookmarks(),
+              onOpen: () => bgRpc.openVideoList(),
             }}
           />
         </QueryClientProvider>

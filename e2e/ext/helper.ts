@@ -43,8 +43,8 @@ export const test = baseTest.extend<{
   },
 });
 
-/** Navigate to bookmarks page with server URL override */
-export async function gotoBookmarks(page: Page, extensionId: string) {
+/** Navigate to the video list with server URL override */
+export async function gotoVideoList(page: Page, extensionId: string) {
   await test.step(
     "Go to bookmarks",
     async () => {
@@ -64,7 +64,7 @@ export async function gotoBookmarks(page: Page, extensionId: string) {
       });
       // Override server URL for via chrome.storage.local
       await seedChromeStorage(page.context(), { serverUrl: SERVER_URL });
-      await page.goto(`chrome-extension://${extensionId}/bookmarks.html`);
+      await page.goto(`chrome-extension://${extensionId}/app.html`);
     },
     { box: true },
   );
@@ -199,7 +199,7 @@ export async function createBookmarkAt(
   );
 }
 
-/** Log in via the extension bookmarks page UI */
+/** Log in via the extension video list UI */
 export async function login(page: Page, options?: { username?: string }) {
   await test.step(
     "Log in",
