@@ -1,6 +1,12 @@
 # YouTube Subtitle Fetching
 
-The extension fetches YouTube subtitles by spoofing mobile client headers (iOS, Android) on the `youtubei/v1/player` API. The trick comes from [yt-dlp](https://github.com/yt-dlp/yt-dlp). YouTube regularly rotates its anti-bot measures, and yt-dlp tracks and adapts to those changes. When YouTube breaks our fetching, yt-dlp usually has the new workaround already, so we follow it.
+## Fetch From a YouTube Page
+
+Only a script running on a youtube.com page can get subtitles. The page's origin lets it call YouTube's internal APIs without CORS errors, and the page holds the values that the API calls need. A server or the web app has neither, so new videos come from the extension. A local agent harness can also add a video without the extension by fetching the subtitles with yt-dlp and sending them to the server API.
+
+## Follow yt-dlp's Workarounds
+
+YouTube requires a proof-of-origin token for subtitles requested by its web client. The extension avoids it by spoofing mobile client headers (iOS, Android) on the `youtubei/v1/player` API. The trick comes from [yt-dlp](https://github.com/yt-dlp/yt-dlp). YouTube regularly rotates its anti-bot measures, and yt-dlp tracks and adapts to those changes. When YouTube breaks our fetching, yt-dlp usually has the new workaround already, so we follow it.
 
 ## Read the Workarounds From yt-dlp's Source
 

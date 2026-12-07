@@ -1,5 +1,5 @@
 // Typed RPC from the content script to the background, through the relay.
-// docs/extension-runtime.md explains how the calls flow.
+// docs/concepts/extension-runtime.md explains how the calls flow.
 
 // --- Wire format ---
 
@@ -19,7 +19,7 @@ type RpcResponse = {
 // --- MAIN ↔ ISOLATED world messaging ---
 
 // Window messages, not a BroadcastChannel, so RPC stays inside one tab.
-// See docs/extension-runtime.md.
+// See docs/concepts/extension-runtime.md.
 
 const RPC_CHANNEL = "zamak:rpc";
 
