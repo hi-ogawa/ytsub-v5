@@ -83,7 +83,7 @@ test("archive hides a video until archived videos are shown", async ({
   await card.getByTestId("video-card-menu").click();
   await page.getByRole("menuitem", { name: /^Archive/ }).click();
   await expect(card).not.toBeVisible();
-  await expect(showArchived).toHaveAccessibleName("Show 1 archived video");
+  await expect(showArchived).toHaveText("1 archived");
 
   await page.reload();
   await expect(showArchived).toBeVisible();

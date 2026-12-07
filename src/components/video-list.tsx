@@ -207,19 +207,14 @@ function ArchivedSwitch({
   pressed: boolean;
   onChange: (pressed: boolean) => void;
 }) {
-  const label = `Show ${count} archived video${count === 1 ? "" : "s"}`;
   return (
     <button
       type="button"
-      title={label}
-      aria-label={label}
-      aria-pressed={pressed}
       data-testid="show-archived"
-      className={`flex items-center gap-1 rounded-md border border-border px-2 py-1.5 text-xs ${pressed ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+      className="rounded-md border border-border px-2.5 py-2 text-xs text-muted-foreground hover:text-foreground"
       onClick={() => onChange(!pressed)}
     >
-      <Archive className="size-4" />
-      {count}
+      {pressed ? "Hide archived" : `${count} archived`}
     </button>
   );
 }
