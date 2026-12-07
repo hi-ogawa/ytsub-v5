@@ -293,24 +293,16 @@ function CardMenu({
           event.stopPropagation();
         }}
       >
-        <DropdownMenuItem
-          disabled={!onSetArchived}
-          onClick={() => onSetArchived?.(!entry.archivedAt)}
-        >
-          {entry.archivedAt ? (
-            <ArchiveRestore className="mr-2 size-4" />
-          ) : (
-            <Archive className="mr-2 size-4" />
-          )}
-          <span className="flex flex-col">
-            {entry.archivedAt ? "Unarchive" : "Archive"}
-            {!onSetArchived && (
-              <span className="text-xs text-muted-foreground">
-                Not on the server
-              </span>
+        {onSetArchived && (
+          <DropdownMenuItem onClick={() => onSetArchived(!entry.archivedAt)}>
+            {entry.archivedAt ? (
+              <ArchiveRestore className="mr-2 size-4" />
+            ) : (
+              <Archive className="mr-2 size-4" />
             )}
-          </span>
-        </DropdownMenuItem>
+            {entry.archivedAt ? "Unarchive" : "Archive"}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           className="text-destructive focus:text-destructive"
           onClick={() => {
