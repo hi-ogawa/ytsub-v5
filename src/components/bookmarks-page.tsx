@@ -42,6 +42,8 @@ export function BookmarksPage({
   const displayEntries: VideoListEntry[] = sync?.isPending
     ? []
     : (sync?.entries ?? entries);
+  // Sort videos by the latest edit time (with server data),
+  // this ensures the video entry to not jump around on pull.
   const sorted = [...displayEntries].sort((a, b) =>
     getLatestEditedAt(b).localeCompare(getLatestEditedAt(a)),
   );
@@ -121,10 +123,6 @@ export function BookmarksPage({
   );
 }
 
-/**
- * The last edit anywhere, so a video edited elsewhere moves up before it is
- * pulled
- */
 function getLatestEditedAt(entry: VideoListEntry) {
   return entry.serverEditedAt && entry.serverEditedAt > entry.editedAt
     ? entry.serverEditedAt

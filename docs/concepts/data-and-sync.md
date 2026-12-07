@@ -4,13 +4,9 @@ Your captions and bookmarks live in the browser first. The server keeps a copy t
 
 ![](images/data-and-sync.svg)
 
-## List Videos From a Small Index
-
-Opening every session just to draw the bookmarks page would be slow, so the same database also keeps a video index, one small entry per listed video. An entry holds what the list shows, such as the title and bookmark count, and the edit times that decide its sync status. Saving a session updates its entry in the same transaction, so the two never disagree.
-
 ## Give Each Video an Edit Time That Travels With It
 
-Each video carries the time its content was last edited. The side that makes an edit sets it from its own clock: the browser for edits in the app, the server for edits made through its API. Push and pull copy it unchanged, like the captions and bookmarks, so every copy of a video has the same edit time.
+Each video carries the time its content was last edited. The side that makes an edit sets it from its own clock, for example, the browser for edits in the app, or the server for edits made through its API. Push and pull copy it unchanged, so every copy of a video has the same edit time.
 
 ![](images/edit-time.svg)
 
