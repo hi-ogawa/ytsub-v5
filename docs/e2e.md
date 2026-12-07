@@ -3,7 +3,7 @@
 The web app and extension e2e tests are two Playwright projects, `app` and `ext`, in `playwright.config.ts`. The subtitle extraction tests run against real YouTube pages with their own config, `playwright.youtube.config.ts`.
 
 ```sh
-pnpm test-e2e                          # web app and extension agaist production build preview server
+pnpm test-e2e                          # web app and extension against the production build preview server
 pnpm test-e2e e2e/sync.spec.ts         # one file
 pnpm test-e2e --project=app            # one project
 pnpm test-e2e -x                       # stop at the first failure
@@ -12,9 +12,9 @@ E2E_TRACE=1 pnpm test-e2e              # enable trace
 pnpm test-youtube                      # real YouTube pages
 ```
 
-## YouTube dependency
+## YouTube Dependency
 
-The extension tests use a mocked YouTube watch page and the web app tests get a mock iframe player to avoid real YouTube player dependency.
+The extension tests use a mocked YouTube watch page and the web app tests get a mock iframe player to avoid a dependency on the real YouTube player.
 
 ## Database
 
@@ -31,9 +31,9 @@ The seed videos are the `import.json` files in `scripts/db-seed-json/<id>/`. To 
 
 ## Record Traces
 
-Running `E2E_TRACE=1 pnpm test-e2e` generate trace viewer artifact in `test-results/trace-pack.html`.
+Running `E2E_TRACE=1 pnpm test-e2e` generates a trace viewer artifact in `test-results/trace-pack.html`.
 
-On GitHub Actions, a PR run the specs it changes on each push with trace enabled, and links the trace artifact in the PR description. To trace other specs or another branch, run **E2E trace** from the Actions tab or:
+On GitHub Actions, a PR runs the specs it changes on each push with tracing enabled, and links the trace artifact in the PR description. To trace other specs or another branch, run **E2E trace** from the Actions tab or:
 
 ```sh
 gh workflow run e2e-trace.yml --ref main \
