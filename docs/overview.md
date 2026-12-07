@@ -1,6 +1,6 @@
-# Product Overview
+# Overview
 
-Zamak turns YouTube videos into vocabulary study. This doc explains the problem it solves and how a learner uses it.
+Zamak turns YouTube videos into vocabulary study.
 
 ## Turn Watching Into Active Learning
 
@@ -15,4 +15,12 @@ Existing tools mostly help one word at a time. Language Reactor and similar exte
 3. **Fill vocabulary notes with an AI.** Zamak provides a prompt, which you can copy directly into any AI chat, such as Claude, ChatGPT, or Gemini, and then paste the generated answer back into the app. The AI adds a translation, the etymology, and usage notes to each bookmark.
 4. **Study** your bookmarks through spaced repetition by adding them to a deck.
 
-Zamak doesn't have direct AI integration. It relies on a general AI chat or an agent harness, and provides prompts and the [Zamak skill](../skills/zamak/SKILL.md), which describes the tasks.
+## Parts
+
+| Part             | Role                                                                                                              | Needs          |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------- | -------------- |
+| Chrome extension | The main client, and the only one that can fetch YouTube subtitles ([why](concepts/youtube-subtitle-fetching.md)) | Nothing        |
+| Server           | Serves the API and stores each user's data                                                                        | —              |
+| Web app          | A static client with the same pages as the extension, for studying on a phone                                     | A server login |
+
+Zamak has no AI integration of its own. It provides prompts for any AI chat, and the [Zamak skill](../skills/zamak/SKILL.md) for agent harnesses.
