@@ -3,7 +3,7 @@ import { orpc } from "../../lib/rpc-client.ts";
 import { chromeStorage } from "../lib/chrome-storage.ts";
 
 /** Keeps the session token in `chrome.storage`, which the RPC client sends */
-export function useSession() {
+export function useAuth() {
   const queryClient = useQueryClient();
 
   async function refresh() {
@@ -16,7 +16,7 @@ export function useSession() {
   }
 
   return {
-    async save({ token, username }: { token: string; username: string }) {
+    async saveToken({ token, username }: { token: string; username: string }) {
       await chromeStorage.set({ "session-token": token, username });
       await refresh();
     },

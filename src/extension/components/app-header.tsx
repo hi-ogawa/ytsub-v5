@@ -11,7 +11,7 @@ import { DropdownMenuItem } from "../../components/ui/dropdown-menu.tsx";
 import { orpc } from "../../lib/rpc-client.ts";
 import { useTheme } from "../../lib/theme.ts";
 import { chromeStorage } from "../lib/chrome-storage.ts";
-import { useSession } from "./use-session.ts";
+import { useAuth } from "./use-auth.ts";
 
 declare const __DEV_EXT__: boolean;
 
@@ -24,7 +24,7 @@ export function ExtensionAppHeader({
 }) {
   const authQuery = useQuery(orpc.auth.check.queryOptions());
   const authenticated = authQuery.data?.authenticated === true;
-  const session = useSession();
+  const auth = useAuth();
   const { theme, cycle, Icon } = useTheme();
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
@@ -71,7 +71,7 @@ export function ExtensionAppHeader({
                 <div className="my-1 h-px bg-border" />
                 <DropdownMenuItem
                   data-testid="sign-out"
-                  onSelect={session.logout}
+                  onSelect={auth.logout}
                   className="gap-2"
                 >
                   <LogOut className="size-4" />
