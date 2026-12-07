@@ -14,8 +14,14 @@ import type {
  *
  * The player's box shows its video, position, state, and play count, so trace snapshots
  * show what the app asked of it between assertions.
+ *
+ * The player runs in the page, or in the frame that `frameSelector` finds,
+ * such as the player page that the extension frames.
  */
-export async function mockYouTubePlayer(page: Page) {
+export async function mockYouTubePlayer(
+  page: Page,
+  options?: { frameSelector?: string },
+) {
   await page.context().route("https://www.youtube.com/**", async (route) => {
     if (new URL(route.request().url()).pathname === "/iframe_api") {
       await route.fulfill({
@@ -27,18 +33,26 @@ export async function mockYouTubePlayer(page: Page) {
     }
   });
 
+  const getFrame = async () =>
+    options?.frameSelector
+      ? (await page.locator(options.frameSelector).elementHandle())!
+          .contentFrame()
+          .then((frame) => frame!)
+      : page.mainFrame();
+
   return {
     makeReady: async () => {
+      const frame = await getFrame();
       // The app creates the player once the API script loads
-      await page.waitForFunction(() => window.__e2e_youtubePlayer?.ready);
-      await page.evaluate(() => window.__e2e_youtubePlayer.ready!());
+      await frame.waitForFunction(() => window.__e2e_youtubePlayer?.ready);
+      await frame.evaluate(() => window.__e2e_youtubePlayer.ready!());
     },
-    getPlayCount: () =>
-      page.evaluate(() => window.__e2e_youtubePlayer.playCount),
-    getIsPlaying: () =>
-      page.evaluate(() => window.__e2e_youtubePlayer.isPlaying),
-    getLastCue: () =>
-      page.evaluate(() => window.__e2e_youtubePlayer.cues.at(-1)),
+    getPlayCount: async () =>
+      (await getFrame()).evaluate(() => window.__e2e_youtubePlayer.playCount),
+    getIsPlaying: async () =>
+      (await getFrame()).evaluate(() => window.__e2e_youtubePlayer.isPlaying),
+    getLastCue: async () =>
+      (await getFrame()).evaluate(() => window.__e2e_youtubePlayer.cues.at(-1)),
   };
 }
 

@@ -10,9 +10,16 @@ export type PlayerFrameCommand =
   | { type: "zamak-player:seek"; seconds: number };
 
 /**
- * Events from the player page. `state` is YouTube's player state, and `time`
- * the playback position when the page sent it.
+ * Events from the player page. `state` is YouTube's player state, `time` the
+ * playback position when the page sent it, and `commandCount` how many
+ * commands the page had run by then, so the extension can tell a state sent
+ * before its latest command.
  */
 export type PlayerFrameEvent =
   | { type: "zamak-player:ready" }
-  | { type: "zamak-player:state"; state: number; time: number };
+  | {
+      type: "zamak-player:state";
+      state: number;
+      time: number;
+      commandCount: number;
+    };

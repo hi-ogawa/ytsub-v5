@@ -29,12 +29,14 @@ function main() {
   const post = (event: PlayerFrameEvent) =>
     window.parent.postMessage(event, origin);
   let player: YouTubeEmbedPlayer | undefined;
+  let commandCount = 0;
   const postState = () => {
     if (player) {
       post({
         type: "zamak-player:state",
         state: player.getPlayerState(),
         time: player.getCurrentTime(),
+        commandCount,
       });
     }
   };
@@ -47,6 +49,8 @@ function main() {
       window.addEventListener("message", (event) => {
         if (event.source === window.parent && event.origin === origin) {
           runCommand(readyPlayer, event.data);
+          commandCount++;
+          postState();
         }
       });
       setInterval(() => {
