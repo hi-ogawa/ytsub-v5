@@ -12,12 +12,14 @@ Each video carries the time its content was last edited. The side that makes an 
 
 ## Decide the Sync Direction by Comparing Edit Times
 
-Each push or pull also records the edit time it synced. The sync status asks whether each side's edit time still equals that recorded one:
+Each push or pull records the edit time it synced. To decide the sync status, the app compares each side's current edit time with that synced one:
 
-- **Did the local session change?** Its edit time differs from the synced one.
-- **Did the server's copy change?** The server's edit time differs from the synced one.
+- If neither differs, the video is synced.
+- If only the local edit time differs, it needs a push.
+- If only the server's differs, it needs a pull.
+- If both differ, it's a conflict.
 
-Every edit sets a new edit time, and sync copies edit times exactly, so a difference always means an edit. Nothing checks which time is later, so clocks that disagree can't change the answer.
+Every edit sets a new edit time, and sync copies edit times exactly, so a difference always means an edit. Nothing checks which time is later, so clocks that disagree can't change the answer. The diagram also covers videos that are missing from one side.
 
 ![](images/sync-state.svg)
 
