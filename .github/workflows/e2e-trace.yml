@@ -75,8 +75,7 @@ jobs:
             echo "::error::Provide at least one test filter."
             exit 1
           fi
-          # A changed spec may hold only @youtube tests, which test-e2e leaves out.
-          pnpm test-e2e "${test_filters[@]}" --grep "$TEST_GREP" --pass-with-no-tests
+          pnpm test-e2e "${test_filters[@]}" --grep "$TEST_GREP"
       - uses: actions/upload-artifact@v7
         id: upload
         if: always() && hashFiles('test-results/trace-pack.html') != ''

@@ -1,6 +1,6 @@
 # E2E Tests
 
-`playwright.config.ts` has three Playwright projects. `app` and `ext` are the web app and extension e2e tests, which run against a local server. `youtube` runs the tests tagged `@youtube` against real YouTube pages, which `app` and `ext` leave out. The tag, rather than a folder, selects them, so a test that needs real YouTube sits beside the tests of the code it covers, such as the subtitle extraction tests in `e2e/ext/subtitle-extraction.spec.ts`. `E2E_SERVER=none` skips the server and its database setup, so `pnpm test-youtube` sets it, and `pnpm test-e2e` names the `app` and `ext` projects so CI never reaches real YouTube.
+`playwright.config.ts` has three Playwright projects. `app` and `ext` are the web app and extension e2e tests, which run against a local server. `youtube` holds the subtitle extraction tests, which run against real YouTube pages. `E2E_SERVER=none` skips the server and its database setup, so `pnpm test-youtube` sets it, and `pnpm test-e2e` names the `app` and `ext` projects so CI never reaches real YouTube.
 
 ```sh
 pnpm test-e2e                            # web app and extension against the production build preview server
@@ -14,7 +14,7 @@ pnpm test-youtube                        # real YouTube pages
 
 ## YouTube Dependency
 
-The extension tests use a mocked YouTube watch page and the web app tests get a mock iframe player to avoid a dependency on the real YouTube player. A test that needs real YouTube carries `{ tag: "@youtube" }`, so only `pnpm test-youtube` runs it.
+The extension tests use a mocked YouTube watch page and the web app tests get a mock iframe player to avoid a dependency on the real YouTube player.
 
 ## Database
 

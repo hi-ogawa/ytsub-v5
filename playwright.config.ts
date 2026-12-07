@@ -62,19 +62,15 @@ export default defineConfig({
     {
       name: "app",
       testDir: "./e2e",
-      testIgnore: ["e2e/ext/**"],
-      grepInvert: /@youtube/,
+      testIgnore: ["e2e/ext/**", "e2e/youtube/**"],
     },
     {
       name: "ext",
       testDir: "./e2e/ext",
-      grepInvert: /@youtube/,
     },
     {
-      // Runs the tests tagged @youtube, wherever they live, against real YouTube pages.
       name: "youtube",
-      testDir: "./e2e",
-      grep: /@youtube/,
+      testDir: "./e2e/youtube",
       expect: {
         timeout: 10_000,
       },
