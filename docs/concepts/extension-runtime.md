@@ -6,10 +6,12 @@ The extension runs as separate pieces of JavaScript: the content script, the rel
 
 ## Split the Content Script Across Two Worlds
 
-Chrome runs content scripts in an isolated world by default. An isolated script shares the page's DOM and can use the `chrome.*` extension APIs, but it can't see the page's JavaScript globals. A script in the page's main world sees those globals but has no extension APIs. The extension needs both, so each YouTube tab runs two scripts:
+Each YouTube tab runs two scripts, because no single script can do both jobs:
 
-- **The content script** runs in the main world. It reads YouTube's page config to build subtitle requests, and it renders the caption panel.
-- **The relay** runs in the isolated world. It forwards the content script's calls to the background. It also mounts the storage frame, because only it can build the frame's extension URL. The content script then finds the frame in the shared DOM and talks to it directly.
+- **The content script** reads YouTube's page config, `window.ytcfg`, to build subtitle requests, and it renders the caption panel on the watch page. Page globals are visible only from the page's main world, so it runs there.
+- **The relay** forwards the content script's calls to the background and builds the storage frame's extension URL. Both need the `chrome.*` APIs, which exist only in Chrome's isolated world, so it runs there.
+
+Both worlds share the page's DOM, so the content script finds the frame that the relay mounts and talks to it directly. The two scripts talk through window messages, which never leave the tab. A BroadcastChannel would reach every YouTube tab, which froze the browser with two tabs open in [issue #184](https://github.com/hi-ogawa/ytsub-v5/issues/184).
 
 ## Keep Data on the Extension's Origin
 
