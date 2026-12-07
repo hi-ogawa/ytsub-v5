@@ -12,29 +12,22 @@ E2E_TRACE=1 pnpm test-e2e              # enable trace
 pnpm test-youtube                      # real YouTube pages
 ```
 
+## YouTube dependency
+
+The extension tests use a mocked YouTube watch page and the web app tests get a mock iframe player to avoid real YouTube player dependency.
+
+## Database
+
 The tests share one local database, separate from the dev database, so they run one at a time.
-
-## Choose Between the Extension and the Web App
-
-[Architecture overview](architecture.md#share-one-ui-across-the-extension-and-the-web-app) lists what each surface can do, which decides where a test can run.
-
-| Test in        | What                                                                     | Setup                                                                                                         |
-| -------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `e2e/ext/`     | The caption panel, the bookmarks page, and push and pull from either one | Fixtures in `e2e/ext/helper.ts`. No login or server state unless the test syncs                               |
-| `e2e/` (`app`) | Login, the server APIs, and the viewer for pulled videos                 | `test` from `e2e/helper.ts`, `setupDb({ seed: true })`, `login(page)`, and a pull before opening a video page |
-
-No test loads the real youtube.com. The extension tests get a mocked watch page with only what the content script reads, and its caption tracks come from `scripts/youtube-json/<id>/`, so the video must be one of those. The web app tests get a mock player from the `test` fixture in `e2e/helper.ts`. `pnpm test-youtube` covers the real page and API.
 
 The seed videos are the `import.json` files in `scripts/db-seed-json/<id>/`. To add one, build its `payload.json` as the Zamak skill's [Create a video](../skills/zamak/references/tasks/create-video.md) describes, save it there as `import.json`, and run `pnpm db:seed-gen`.
 
 ## Write Tests
 
-- Keep the structure flat. Don't nest `test.describe`, and call `setupDb()` and `login()` inline in each test.
 - Prefer one rich flow test over several thin tests with one assertion each, because each test pays for its own navigation.
 - Wrap a helper that performs page actions or calls the server in `test.step(name, fn, { box: true })`, so traces show it as one named step and a failure points at the spec line that called it.
-- Scope selectors to a `data-testid` or a panel container, because text can repeat across the page. Prefer `getByTestId`, then `getByRole` scoped to a container, then page-wide `getByText`.
+- Scope selectors when similar text repeats across the page. Prefer `getByTestId`, then `getByRole` scoped to a container, then page-wide `getByText`.
 - Assert UI state through ARIA or `data-*` attributes, not styling classes, so a restyle doesn't break a test. When a component lacks the attribute, add it to the component.
-- Create a bookmark in the caption panel rather than writing to IndexedDB, so the video reaches the bookmarks page the same way it does in real use.
 
 ## Record Traces
 
