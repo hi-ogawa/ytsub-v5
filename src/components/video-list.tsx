@@ -73,7 +73,7 @@ export function VideoList({
         {archivedCount > 0 && (
           <ArchivedSwitch
             count={archivedCount}
-            pressed={showArchived}
+            checked={showArchived}
             onChange={setShowArchived}
           />
         )}
@@ -200,21 +200,30 @@ function LayoutSwitch({
 
 function ArchivedSwitch({
   count,
-  pressed,
+  checked,
   onChange,
 }: {
   count: number;
-  pressed: boolean;
-  onChange: (pressed: boolean) => void;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
 }) {
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={checked}
       data-testid="show-archived"
-      className="rounded-md border border-border px-2.5 py-2 text-xs text-muted-foreground hover:text-foreground"
-      onClick={() => onChange(!pressed)}
+      className="flex items-center gap-2 rounded-md border border-border px-2.5 py-2 text-xs text-muted-foreground hover:text-foreground"
+      onClick={() => onChange(!checked)}
     >
-      {pressed ? "Hide archived" : `${count} archived`}
+      {count} archived
+      <span
+        className={`flex h-4 w-7 items-center rounded-full p-0.5 transition-colors ${checked ? "bg-primary" : "bg-muted-foreground/40"}`}
+      >
+        <span
+          className={`size-3 rounded-full bg-background transition-transform ${checked ? "translate-x-3" : ""}`}
+        />
+      </span>
     </button>
   );
 }
