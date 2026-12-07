@@ -39,4 +39,4 @@ CI builds the extension on every push. The latest build from `main` is always at
 
 ## Check a Change Without Reloading
 
-An e2e spec loads the built extension into Chromium on a mocked YouTube page, so it can show a panel change without reloading anything by hand. Run one spec, such as `pnpm test-e2e e2e/ext/caption-panel.spec.ts -g "<pattern>"`, and open its trace in `test-results/trace-pack.html`. [E2E tests](e2e.md) covers running and writing specs.
+An e2e spec loads the built extension into Chromium on a mocked YouTube page, so it can show a panel change without reloading anything by hand. Run one spec, such as `pnpm test-e2e-trace e2e/ext/caption-panel.spec.ts -g "<pattern>"`, and open its trace in `test-results/trace-pack.html`. [E2E tests](e2e.md) covers running and writing specs.
