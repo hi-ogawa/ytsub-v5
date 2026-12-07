@@ -10,9 +10,9 @@ Existing tools mostly help one word at a time. Language Reactor and similar exte
 
 ## Study a Video
 
-1. **Watch** a video with two caption tracks side by side with the language you're learning and a translation. When the auto caption quality is bad, let AI to correct via promopt.
+1. **Watch** a video with two caption tracks side by side with the language you're learning and a translation. When the auto caption quality is bad, let the AI correct it via a prompt.
 2. **Bookmark** words and phrases by selecting them in a caption. Or skip this step and let the AI pick the interesting vocabulary for you.
-3. **Fill vocabulary notes with an AI.** Zamak provides a prompt, which can be directly copied into any AI chat, such as Claude, ChatGPT, or Gemini, and paste the generates answer back into the app. The AI adds a translation, the etymology, and usage notes to each bookmark.
-4. **Study** your bookmarks through spaced repetition by adding them to deck.
+3. **Fill vocabulary notes with an AI.** Zamak provides a prompt, which you can copy directly into any AI chat, such as Claude, ChatGPT, or Gemini, and then paste the generated answer back into the app. The AI adds a translation, the etymology, and usage notes to each bookmark.
+4. **Study** your bookmarks through spaced repetition by adding them to a deck.
 
-Zamak doesn't have direct AI integration and it relies on general AI chat or agent harness to work through by providing prompts and the [Zamak skill](../skills/zamak/SKILL.md) which describes the tasks.
+Zamak doesn't have direct AI integration. It relies on a general AI chat or an agent harness, and provides prompts and the [Zamak skill](../skills/zamak/SKILL.md), which describes the tasks.
