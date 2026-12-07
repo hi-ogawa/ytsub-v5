@@ -5,7 +5,7 @@ import {
   useFabOpen,
 } from "../../components/caption-panel-fab.tsx";
 import {
-  type VideoListTarget,
+  type VideoListPageTarget,
   CaptionPanel,
 } from "../../components/caption-panel.tsx";
 import { ResizablePanel } from "../../components/resizable-panel.tsx";
@@ -20,12 +20,12 @@ export function CaptionOverlay({
   storage,
   youtubeId,
   useSync,
-  videoListTarget,
+  videoListPageTarget,
 }: {
   storage: CaptionStorage;
   youtubeId: string;
   useSync: UseSync;
-  videoListTarget: VideoListTarget;
+  videoListPageTarget: VideoListPageTarget;
 }) {
   const [open, toggleOpen] = useFabOpen(youtubeId);
   const [panelWidth, setPanelWidth] =
@@ -50,7 +50,7 @@ export function CaptionOverlay({
             storage={storage}
             youtubeId={youtubeId}
             useSync={useSync}
-            videoListTarget={videoListTarget}
+            videoListPageTarget={videoListPageTarget}
           />
         </ResizablePanel>
       )}
@@ -63,12 +63,12 @@ function ExtensionViewer({
   storage,
   youtubeId,
   useSync,
-  videoListTarget,
+  videoListPageTarget,
 }: {
   storage: CaptionStorage;
   youtubeId: string;
   useSync: UseSync;
-  videoListTarget: VideoListTarget;
+  videoListPageTarget: VideoListPageTarget;
 }) {
   const queryClient = useQueryClient();
   const [player] = useState(() => getVideoPlayer());
@@ -95,7 +95,7 @@ function ExtensionViewer({
       runtime={runtime}
       player={player}
       useSync={useSync}
-      videoListTarget={videoListTarget}
+      videoListPageTarget={videoListPageTarget}
     />
   );
 }
