@@ -11,7 +11,7 @@ Each YouTube tab runs two scripts, because no single script can do both jobs:
 - **The content script** reads YouTube's page config, `window.ytcfg`, to build subtitle requests, and it renders the caption panel on the watch page. Page globals are visible only from the page's main world, so it runs there.
 - **The relay** forwards the content script's calls to the background and builds the storage frame's extension URL. Both need the `chrome.*` APIs, which exist only in Chrome's isolated world, so it runs there.
 
-Both worlds share the page's DOM, so the content script finds the frame that the relay mounts and talks to it directly. The two scripts talk through window messages, which never leave the tab. A BroadcastChannel would reach every YouTube tab, which froze the browser with two tabs open in [issue #184](https://github.com/hi-ogawa/ytsub-v5/issues/184).
+Both worlds share the page's DOM, so the content script finds the frame that the relay mounts and talks to it directly.
 
 ## Keep Data on the Extension's Origin
 
