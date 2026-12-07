@@ -31,7 +31,7 @@ The viewer only opens pulled videos, so it shows "No session available" until st
 2. Open a YouTube video and click the "Show captions" button to open the panel.
 3. After each change, wait for the rebuild, click reload on the extension card in `chrome://extensions`, and then reload the YouTube tab.
 
-The dev build is named `Zamak-dev [<branch> <commit> <time>]`, so the extension card shows when it was last built. To sync, sign in from the video list, which opens when you click the extension's icon.
+The dev build is named `Zamak-dev [<branch> <commit> <time>]`, so the extension card shows when it was last built. To sync, sign in from the extension page, which opens when you click the extension's icon.
 
 ## Try a CI Build
 

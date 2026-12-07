@@ -123,10 +123,10 @@ English
 - **Host permission justification** (`https://www.youtube.com/*`):
 
   ```
-  The content script injects a dual-language subtitle panel into YouTube watch pages. It reads the video's subtitle tracks through YouTube's in-page player API and displays them side by side for language learners. Captions and bookmarks are stored in the extension's own IndexedDB, which the YouTube page reaches through a hidden extension frame. The scripts run only on youtube.com. The video list optionally calls the project's own server for sign-in and bookmark sync with standard CORS requests.
+  The content script injects a dual-language subtitle panel into YouTube watch pages. It reads the video's subtitle tracks through YouTube's in-page player API and displays them side by side for language learners. Captions and bookmarks are stored in the extension's own IndexedDB, which the YouTube page reaches through a hidden extension frame. The scripts run only on youtube.com. The extension page optionally calls the project's own server for sign-in and bookmark sync with standard CORS requests.
   ```
 
-- **Remote code**: No. All JavaScript is bundled in the extension package, with no external script tags, no `eval()`, and no remote Wasm. The video list loads a Google Fonts stylesheet from `fonts.googleapis.com`.
+- **Remote code**: No. All JavaScript is bundled in the extension package, with no external script tags, no `eval()`, and no remote Wasm. The extension page loads a Google Fonts stylesheet from `fonts.googleapis.com`.
 
 - **Data use disclosures**: describe what the extension handles, as [Data and sync](concepts/data-and-sync.md) and [Extension runtime](concepts/extension-runtime.md) explain it, and check it against the code before each submission:
   - Subtitle requests send the video ID and language to YouTube.
