@@ -23,6 +23,14 @@ Every edit sets a new edit time, and sync copies edit times exactly, so a differ
 
 ## Keep Library State on the Server
 
-Captions, bookmarks, and a video's own fields, such as its title, are content. They're edited on a device, often offline, and move between devices as a whole video, as described above. Decks, cards, review logs, and whether a video is archived are library state, which the server owns and devices read from it. Library state refers to content by ids that push and pull keep, such as a bookmark's id, so replacing a video's content keeps its cards. It also needs that content on the server, so a card needs its bookmark pushed, and archiving needs the video pushed.
+Only content syncs by edit time. Library state belongs to the server alone. The table compares the two:
 
-Archiving shows why the two stay apart. If the archived flag synced with the content, archiving would give the video a new edit time, which moves it to the top of the video list, the opposite of setting it aside. So archiving changes neither the edit time nor the sync status, and an archived video's cards stay in review. The video list hides archived videos by the archive time the server last reported, so it still hides them offline, while archiving and unarchiving need a connection.
+|                   | Content                                  | Library state                                              |
+| ----------------- | ---------------------------------------- | ---------------------------------------------------------- |
+| What it includes  | Captions, bookmarks, and a video's title | Decks, cards, review logs, and whether a video is archived |
+| Where it's edited | On a device, often offline               | On the server, which devices read from                     |
+| How it moves      | Push and pull of a whole video           | Each change is written to the server directly              |
+
+Library state points at content by ids that push and pull keep, such as a bookmark's id, so a card survives when its video is pulled again. It needs that content on the server first, so adding a card needs its bookmark pushed.
+
+Archiving shows why the two stay apart. If the archived flag synced as content, archiving would give the video a new edit time and move it to the top of the video list, the opposite of setting it aside. So archiving leaves the edit time and the sync status alone.
