@@ -1,5 +1,5 @@
 // The watch page reaches extension-origin storage through a hidden extension
-// frame. docs/extension-runtime.md explains the bridge.
+// frame. docs/concepts/extension-runtime.md explains the bridge.
 
 import type {
   CaptionStorage,

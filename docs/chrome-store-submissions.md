@@ -128,7 +128,7 @@ English
 
 - **Remote code**: No. All JavaScript is bundled in the extension package, with no external script tags, no `eval()`, and no remote Wasm. The bookmarks page loads a Google Fonts stylesheet from `fonts.googleapis.com`.
 
-- **Data use disclosures**: describe what the extension handles, as [Data and sync](data-and-sync.md) and [Extension runtime](extension-runtime.md) explain it, and check it against the code before each submission:
+- **Data use disclosures**: describe what the extension handles, as [Data and sync](concepts/data-and-sync.md) and [Extension runtime](concepts/extension-runtime.md) explain it, and check it against the code before each submission:
   - Subtitle requests send the video ID and language to YouTube.
   - Captions, bookmarks, translations, and notes stay in the extension's IndexedDB. Display preferences stay in youtube.com localStorage.
   - Signing in is optional. It sends the username, password, and bookmark data to the project's own server, and keeps a session token in `chrome.storage.local`.

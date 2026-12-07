@@ -1,4 +1,4 @@
-// ISOLATED world content script. docs/extension-runtime.md explains its role.
+// ISOLATED world content script. docs/concepts/extension-runtime.md explains its role.
 
 import { setupRpcRelay } from "./lib/extension-rpc.ts";
 import { STORAGE_FRAME_ID, STORAGE_FRAME_PATH } from "./lib/storage-bridge.ts";
