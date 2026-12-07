@@ -59,6 +59,8 @@ The user may ask a fresh session to check bookmarks that another session filled 
 
 A deck holds spaced repetition cards, one per bookmark, and the server schedules when each card comes up for review. Decks are only on the server.
 
+A card's front shows the bookmark's text as the row has it, and its back plays the row's line on repeat with the rows around it, and shows translation, etymology, and notes.
+
 The app has screens for decks but none for creating cards, so the user asks an agent for those, such as "make cards for this video's bookmarks". [Manage Decks and Cards](references/server-api.md#manage-decks-and-cards) has the calls. A card needs its bookmark on the server, so the user has to push the video first.
 
 ## Read and Write Data
