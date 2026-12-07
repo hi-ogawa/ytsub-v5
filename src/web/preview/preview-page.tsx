@@ -178,7 +178,7 @@ function ListPreview({
       setEntries((current) =>
         current.filter((entry) => entry.youtubeId !== deleted.youtubeId),
       ),
-    onSetArchived: async ({ id, archived }) =>
+    onSetArchived: ({ id, archived }) =>
       setEntries((current) =>
         current.map((entry) =>
           entry.serverId === id

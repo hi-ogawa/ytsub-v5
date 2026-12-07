@@ -120,19 +120,10 @@ export function useVideoListSync(storage: CaptionStorage) {
     }
   };
 
-  const archiveMutation = useMutation(
-    orpc.videos.setArchived.mutationOptions(),
-  );
-
-  const onSetArchived = async (options: { id: number; archived: boolean }) => {
-    try {
-      await archiveMutation.mutateAsync(options);
-    } catch {
-      // the global mutation toast reports the error
-      return;
-    }
-    await serverQuery.refetch();
-  };
+  const archiveMutation = useMutation({
+    ...orpc.videos.setArchived.mutationOptions(),
+    onSuccess: () => serverQuery.refetch(),
+  });
 
   const isPending =
     authQuery.isLoading || (authenticated && serverQuery.isLoading);
@@ -151,7 +142,7 @@ export function useVideoListSync(storage: CaptionStorage) {
     onPull,
     onPush,
     onDelete,
-    onSetArchived,
+    onSetArchived: archiveMutation.mutate,
     refetch: async () => {
       const result = await authQuery.refetch();
       if (result.data?.authenticated) {
