@@ -6,8 +6,8 @@
 
 ## Concepts
 
-- [Extension runtime](concepts/extension-runtime.md): the content script, relay, background, and bookmarks page, the channels between them, and why the background goes through a YouTube tab.
-- [Data and sync](concepts/data-and-sync.md): caption sessions and the video index in each origin's storage, how sync status is decided, what push and pull replace, and where copies drift apart.
+- [Extension runtime](concepts/extension-runtime.md): the content script, relay, storage frame, background, and bookmarks page, and why data and the session token live where they do.
+- [Data and sync](concepts/data-and-sync.md): where captions and bookmarks are stored, the edit time each video carries, and how sync status is decided.
 - [YouTube subtitle fetching](concepts/youtube-subtitle-fetching.md): why only the extension can fetch subtitles, how it follows yt-dlp's workarounds, and what to check when YouTube breaks it.
 
 ## Guides
