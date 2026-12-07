@@ -17,7 +17,7 @@ Each push or pull records the edit time it synced. To decide the sync status, th
 - **Did the local session change?** Its edit time differs from the synced one.
 - **Did the server's copy change?** The server's edit time differs from the synced one.
 
-Every edit sets a new edit time, and sync copies edit times exactly, so a difference always means an edit. Nothing checks which time is later, so clocks that disagree can't change the answer. The diagram shows the status each pair of answers leads to, including for videos missing from one side.
+Every edit sets a new edit time, and sync copies edit times exactly, so a difference always means an edit. The diagram shows the status each pair of answers leads to.
 
 ![](images/sync-state.svg)
 
