@@ -42,7 +42,7 @@ This changes once a version with sign-in is published. From then on, every deplo
 
 ## Player Page
 
-The player page that the extension's study page frames is static files in `player/public/`, served by its own Worker, `zamak-player`, rather than with the app. Nothing deploys it automatically. After changing it, deploy it from a machine logged in with `pnpm wrangler login`:
+The player page that the extension's study page frames is static files in `src/player/`, served by its own Worker, `zamak-player`, rather than with the app. Nothing deploys it automatically. After changing it, deploy it from a machine logged in with `pnpm wrangler login`:
 
 ```sh
 pnpm release-player

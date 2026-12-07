@@ -5,7 +5,7 @@ import type {
 
 /**
  * The player page, on its own static host. docs/concepts/extension-runtime.md
- * describes it, and player/public/v1/player.js is its side of the messages.
+ * describes it, and src/player/v1/player.js is its side of the messages.
  */
 export const PLAYER_URL = "https://zamak-player.hiro18181.workers.dev/v1/";
 
