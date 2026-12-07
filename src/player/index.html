@@ -28,10 +28,15 @@
       /** How often the position is sent while playing, which the framing page projects forward between */
       const STATE_INTERVAL_MS = 250;
 
-      /** YouTube's `YT.PlayerState.PLAYING` */
-      const PLAYING = 1;
+      /** YouTube's `YT.PlayerState` values that this page reads */
+      const PLAYER_STATE = { UNSTARTED: -1, PLAYING: 1 };
 
       let commandCount = 0;
+      // A cue switches videos asynchronously, and a play that arrives before
+      // the switch ends is dropped, so commands wait until the cue's state
+      // change other than UNSTARTED
+      let cueing = false;
+      const heldCommands = [];
 
       function post(event) {
         window.parent.postMessage(event, "*");
@@ -58,23 +63,37 @@
                 // commands. A command names a player function and its
                 // arguments.
                 if (event.source === window.parent) {
-                  const { method, args } = event.data;
-                  player[method](...args);
-                  commandCount++;
-                  postState(player);
+                  heldCommands.push(event.data);
+                  runCommands(player);
                 }
               });
               setInterval(() => {
-                if (player.getPlayerState() === PLAYING) {
+                if (player.getPlayerState() === PLAYER_STATE.PLAYING) {
                   postState(player);
                 }
               }, STATE_INTERVAL_MS);
               post({ type: "ready" });
             },
-            onStateChange: () => postState(player),
+            onStateChange: (event) => {
+              if (event.data !== PLAYER_STATE.UNSTARTED) {
+                cueing = false;
+              }
+              postState(player);
+              runCommands(player);
+            },
           },
         });
       };
+
+      function runCommands(player) {
+        while (!cueing && heldCommands.length > 0) {
+          const { method, args } = heldCommands.shift();
+          player[method](...args);
+          cueing = method === "cueVideoById";
+          commandCount++;
+          postState(player);
+        }
+      }
     </script>
     <script src="https://www.youtube.com/iframe_api"></script>
   </body>

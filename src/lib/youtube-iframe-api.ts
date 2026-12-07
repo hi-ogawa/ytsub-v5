@@ -20,7 +20,10 @@ export interface YouTubePlayerOptions {
   width?: string;
   height?: string;
   playerVars?: { start?: number; autoplay?: 0 | 1 };
-  events?: { onReady?: () => void };
+  events?: {
+    onReady?: () => void;
+    onStateChange?: (event: { data: number }) => void;
+  };
 }
 
 export interface YouTubeCueOptions {

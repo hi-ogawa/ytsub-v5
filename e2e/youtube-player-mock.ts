@@ -82,6 +82,7 @@ function installIframeApi() {
   youtubeWindow.YT = {
     Player: class implements YouTubeEmbedPlayer {
       private element: HTMLElement;
+      private events: YouTubePlayerOptions["events"];
       private isReady = false;
       private videoId?: string;
       private currentTime: number;
@@ -92,6 +93,7 @@ function installIframeApi() {
           throw new Error("Invalid video id");
         }
         this.element = element;
+        this.events = options.events;
         this.videoId = options.videoId;
         this.currentTime = options.playerVars?.start ?? 0;
         element.style.cssText +=
@@ -130,6 +132,8 @@ function installIframeApi() {
         this.videoId = cue.videoId;
         this.currentTime = cue.startSeconds ?? 0;
         this.render();
+        // As the real API does once the new video is cued (YT.PlayerState.CUED 5)
+        setTimeout(() => this.events?.onStateChange?.({ data: 5 }));
       }
       getCurrentTime() {
         return this.currentTime;
