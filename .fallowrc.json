@@ -5,6 +5,7 @@
     "src/extension/app.tsx",
     "src/extension/background.ts",
     "src/extension/relay.ts",
+    "src/web/player.ts",
     "scripts/**/*.ts"
   ]
 }

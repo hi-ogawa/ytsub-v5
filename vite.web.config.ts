@@ -20,7 +20,7 @@ export default defineConfig({
     client: {
       build: {
         rolldownOptions: {
-          input: { index: "index.html", player: "player.html" },
+          input: { index: "index.html", player: "player/index.html" },
         },
       },
     },

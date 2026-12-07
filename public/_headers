@@ -1,3 +1,3 @@
 # The extension's store and development builds frame the player page
-/player
+/player/
   Content-Security-Policy: frame-ancestors chrome-extension://gkonhebhbkfoeggebiipfbblfecdbabn chrome-extension://ehpiiciihgfigiocljcmapfenghjhhel
