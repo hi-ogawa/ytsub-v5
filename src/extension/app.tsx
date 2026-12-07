@@ -11,7 +11,7 @@ import { chromeStorage } from "./lib/chrome-storage.ts";
 import { getServerUrl } from "./lib/server-url.ts";
 import { LoginPage } from "./routes/login.tsx";
 import { RegisterPage } from "./routes/register.tsx";
-import { RootLayout } from "./routes/root.tsx";
+import { GuestLayout, RootLayout } from "./routes/root.tsx";
 import { VideoListPage } from "./routes/video-list.tsx";
 import "../styles.css";
 
@@ -62,12 +62,17 @@ function createAppRouter(serverUrl: string) {
           ),
         },
         {
-          path: "/login",
-          element: <LoginPage serverUrl={serverUrl} />,
-        },
-        {
-          path: "/register",
-          element: <RegisterPage serverUrl={serverUrl} />,
+          Component: GuestLayout,
+          children: [
+            {
+              path: "/login",
+              element: <LoginPage serverUrl={serverUrl} />,
+            },
+            {
+              path: "/register",
+              element: <RegisterPage serverUrl={serverUrl} />,
+            },
+          ],
         },
       ],
     },

@@ -254,6 +254,11 @@ test("load, login, logout", async ({ page, extensionId }) => {
   await expect(page).toHaveURL(/#\/$/);
   await expect(page.getByTestId("auth-username")).toHaveText("dev");
 
+  // Signed in, the login page goes back to the video list
+  await page.goto(`chrome-extension://${extensionId}/app.html#/login`);
+  await expect(page).toHaveURL(/#\/$/);
+  await expect(page.getByTestId("auth-username")).toHaveText("dev");
+
   // Logout via menu
   await page.getByTestId("header-menu").click();
   await page.getByTestId("sign-out").click();
