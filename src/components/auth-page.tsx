@@ -26,21 +26,21 @@ const MODES = {
   },
 };
 
-/** The `/login` and `/register` pages, which sign in with the host's action */
+/** The `/login` and `/register` pages, which leave what a submit does to the host */
 export function AuthPage({
   mode,
-  signIn,
+  onSubmit,
   aside,
 }: {
   mode: keyof typeof MODES;
-  /** Logs in or registers with the credentials, then goes to `/` */
-  signIn: (credentials: Credentials) => Promise<void>;
+  /** Logs in or registers with the credentials, keeps the session, and goes to `/` */
+  onSubmit: (credentials: Credentials) => Promise<void>;
   /** A panel beside the form, which shows only on a wide screen */
   aside?: React.ReactNode;
 }) {
   const text = MODES[mode];
   const mutation = useMutation({
-    mutationFn: signIn,
+    mutationFn: onSubmit,
     meta: { toastOnError: false },
   });
 

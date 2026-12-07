@@ -13,7 +13,7 @@ export function LoginPage({ serverUrl }: { serverUrl: string }) {
       <ExtensionAppHeader serverUrl={serverUrl} />
       <AuthPage
         mode="login"
-        signIn={async (credentials) => {
+        onSubmit={async (credentials) => {
           const { token } = await orpc.auth.login.call(credentials);
           await session.save({ token, username: credentials.username });
           navigate("/", { replace: true });

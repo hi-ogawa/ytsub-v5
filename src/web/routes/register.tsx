@@ -10,7 +10,7 @@ export function RegisterPage() {
       <AuthPage
         mode="register"
         aside={<MarketingPanel />}
-        signIn={async (credentials) => {
+        onSubmit={async (credentials) => {
           await orpc.auth.register.call(credentials);
           // A full load runs the root loader again with the new session
           window.location.href = "/";
