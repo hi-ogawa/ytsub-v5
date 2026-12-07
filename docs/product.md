@@ -1,6 +1,6 @@
 # Product Overview
 
-Zamak turns YouTube videos into vocabulary study. This doc explains the problem it solves and how a learner uses it. [Architecture overview](architecture.md) explains how it's built.
+Zamak turns YouTube videos into vocabulary study. This doc explains the problem it solves and how a learner uses it.
 
 ## Turn Watching Into Active Learning
 
