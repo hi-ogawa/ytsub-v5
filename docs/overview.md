@@ -19,10 +19,10 @@ Existing tools mostly help one word at a time. Language Reactor and similar exte
 
 Zamak has three parts. New videos start in the extension, the server keeps a copy of each user's data, and the web app shows that copy on a phone.
 
-| Part             | Role                                                                                                              | Needs          |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------- | -------------- |
-| Chrome extension | The main client, and the only one that can fetch YouTube subtitles ([why](concepts/youtube-subtitle-fetching.md)) | Nothing        |
-| Server           | Serves the API and stores each user's data                                                                        | —              |
-| Web app          | A static client with the same pages as the extension, for studying on a phone                                     | A server login |
+| Part             | Runs on                       | Role                                                                                                                               |
+| ---------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Chrome extension | Desktop Chrome, on YouTube    | The main client, and the only one that can fetch YouTube subtitles ([why](concepts/youtube-subtitle-fetching.md)). No login needed |
+| Server           | Cloudflare Workers            | Serves the API and stores each user's data                                                                                         |
+| Web app          | Any browser, including phones | A static client with the same pages as the extension, behind a login                                                               |
 
 Zamak has no AI integration of its own. It provides prompts for any AI chat, and the [Zamak skill](../skills/zamak/SKILL.md) for agent harnesses.
