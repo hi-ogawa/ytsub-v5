@@ -17,10 +17,10 @@ The seed data has two users, both with the password `devpassword`. `dev` owns th
 
 ## Work on the Web App
 
-The web app reloads on every save, so it is the fastest way to see a change to the bookmarks page or the caption panel.
+The web app reloads on every save, so it is the fastest way to see a change to the video list or the caption panel.
 
 1. Open http://localhost:5173/ and log in as `dev`.
-2. On the bookmarks page, click a seed video's sync badge to pull it.
+2. On the video list, click a seed video's sync badge to pull it.
 3. Click the video to open it in the viewer at `/videos/:id`.
 
 The viewer only opens pulled videos, so it shows "No session available" until step 2. It can't fetch from YouTube, so it also has no track picker and can't start a new session. Use the extension for those.
@@ -31,7 +31,7 @@ The viewer only opens pulled videos, so it shows "No session available" until st
 2. Open a YouTube video and click the "Show captions" button to open the panel.
 3. After each change, wait for the rebuild, click reload on the extension card in `chrome://extensions`, and then reload the YouTube tab.
 
-The dev build is named `Zamak-dev [<branch> <commit> <time>]`, so the extension card shows when it was last built. To sync, sign in from the bookmarks page, which opens when you click the extension's icon.
+The dev build is named `Zamak-dev [<branch> <commit> <time>]`, so the extension card shows when it was last built. To sync, sign in from the video list, which opens when you click the extension's icon.
 
 ## Try a CI Build
 

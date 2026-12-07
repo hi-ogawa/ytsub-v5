@@ -19,11 +19,11 @@ import { TrackPicker } from "./track-picker.tsx";
 import type { YouTubePlayer } from "./youtube-player.tsx";
 
 /**
- * How the caption panel opens the bookmarks page. The web app links to its
+ * How the caption panel opens the video list. The web app links to its
  * own route, while a YouTube page can't link to the extension's page, so the
  * extension opens it through a handler.
  */
-export type BookmarksPageTarget =
+export type VideoListTarget =
   | { type: "link"; href: string }
   | { type: "handler"; onOpen: () => void };
 
@@ -31,12 +31,12 @@ export function CaptionPanel({
   runtime,
   player,
   useSync,
-  bookmarksPageTarget,
+  videoListTarget,
 }: {
   runtime: CaptionPanelRuntime;
   player?: YouTubePlayer;
   useSync: UseSync;
-  bookmarksPageTarget: BookmarksPageTarget;
+  videoListTarget: VideoListTarget;
 }) {
   const restoreQuery = useQuery({
     queryKey: ["caption-panel-restore", runtime.youtubeId],
@@ -83,7 +83,7 @@ export function CaptionPanel({
         state={state}
         session={state.session}
         useSync={useSync}
-        bookmarksPageTarget={bookmarksPageTarget}
+        videoListTarget={videoListTarget}
       />
     );
   }
@@ -160,7 +160,7 @@ function CaptionPanelNotStored({
       <p className="px-4 text-center">
         This video isn't on this device yet. Pull it from its card on the{" "}
         <Link to="/" className="text-primary underline">
-          bookmarks page
+          video list
         </Link>
         .
       </p>
@@ -208,13 +208,13 @@ function CaptionPanelWithSession({
   state,
   session,
   useSync,
-  bookmarksPageTarget,
+  videoListTarget,
 }: {
   runtime: CaptionPanelRuntime;
   state: CaptionPanelState;
   session: CaptionSession;
   useSync: UseSync;
-  bookmarksPageTarget: BookmarksPageTarget;
+  videoListTarget: VideoListTarget;
 }) {
   const [autoScroll, setAutoScroll] =
     captionPanelPreferences.useValue("autoScroll");
@@ -250,7 +250,7 @@ function CaptionPanelWithSession({
         <SyncIndicator
           sync={sync}
           runtime={runtime}
-          bookmarksPageTarget={bookmarksPageTarget}
+          videoListTarget={videoListTarget}
         />
         <SettingsDropdown
           runtime={runtime}
@@ -260,7 +260,7 @@ function CaptionPanelWithSession({
           onSetAutoScroll={setAutoScroll}
           textSize={textSize}
           onSetTextSize={setTextSize}
-          bookmarksPageTarget={bookmarksPageTarget}
+          videoListTarget={videoListTarget}
         />
       </div>
       {sync.error ? (

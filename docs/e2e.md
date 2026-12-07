@@ -16,7 +16,7 @@ pnpm test-youtube                      # real YouTube pages
 
 [Architecture overview](architecture.md#share-one-ui-across-the-extension-and-the-web-app) lists what each surface can do, which decides where a test can run.
 
-Test the caption panel and the bookmarks page in the extension project, `e2e/ext`, because desktop users run them there and bookmarks are created there. These tests need no login or server state unless they sync.
+Test the caption panel and the video list in the extension project, `e2e/ext`, because desktop users run them there and bookmarks are created there. These tests need no login or server state unless they sync.
 
 Test the web app for what only it does: login and registration, the server APIs, and the viewer for pulled videos that phones use. These tests need a user in the database. Call `setupDb({ seed: true })` and then `login(page)`, because login needs the seed user. `setupDb()` writes to SQLite directly and takes about 0.15s. The web viewer shows only pulled videos, so call `pullVideo(page, youtubeId)` on the video list before opening one. Every logged-in page loads the YouTube player API, so a spec that opens web app pages imports `test` from `e2e/helper.ts`, which gives each test a mock player and keeps it off `www.youtube.com`. A test that controls the player takes it as the `player` fixture.
 
@@ -37,17 +37,17 @@ To check a UI change while working on it, run one spec on the surface that shows
 Extension tests load `dist/extension/`, which `pnpm test-e2e` builds, into a real Chromium instance. Running `pnpm exec playwright test` directly skips that build. They use their own fixtures in `e2e/ext/helper.ts`:
 
 - The `test` fixture launches Chromium with `--load-extension` and provides `context`, `extensionId`, and `page`.
-- `gotoBookmarks(page, extensionId)` opens `chrome-extension://<id>/bookmarks.html` with the test server URL.
+- `gotoVideoList(page, extensionId)` opens `chrome-extension://<id>/videos.html` with the test server URL.
 - `seedChromeStorage(context, data)` seeds `chrome.storage.local` through the service worker.
-- `login(page)` logs in through the extension bookmarks page. It is a different helper from the web app `login`.
+- `login(page)` logs in through the extension's video list. It is a different helper from the web app `login`.
 - `openPanelWithTracks(context, youtubeId)` opens a watch page with the caption panel showing the ko and en tracks, and returns the page and the panel's shadow host. `openYouTubeTab(context, youtubeId)` opens the watch page alone, for tests that start with the panel closed.
 - `createBookmarkAt(host, { index, start, end })` selects part of a caption inside the panel's shadow root and bookmarks it.
 
 The tests never load the real youtube.com. The `context` fixture serves `https://www.youtube.com/**` from a route handler in `e2e/ext/youtube-mock.ts`. Chrome injects content scripts by URL, so the mocked watch page still gets them. The page has only what the content script reads, and the player API and caption tracks come from the fixtures in `scripts/youtube-json/<id>/`, so `youtubeId` must be one of those. Every other youtube.com request is aborted. `pnpm test-youtube` covers changes to the real page and API.
 
-A push or pull test needs only the bookmarks page. To give push a session, create a bookmark in the content script panel rather than writing to IndexedDB, so the video reaches the bookmarks page through the same path as in real use. `seedVideoIndex(page, entries)` writes index entries alone, for tests about the list and its sync badges.
+A push or pull test needs only the video list. To give push a session, create a bookmark in the content script panel rather than writing to IndexedDB, so the video reaches the video list through the same path as in real use. `seedVideoIndex(page, entries)` writes index entries alone, for tests about the list and its sync badges.
 
-When a test opens a YouTube tab after the default `page`, call `page.bringToFront()` before using the bookmarks page, because clicks in a background tab can stall.
+When a test opens a YouTube tab after the default `page`, call `page.bringToFront()` before using the video list, because clicks in a background tab can stall.
 
 ## Iterate on Failures
 
@@ -67,7 +67,7 @@ To trace existing specs that the PR does not change, or test a branch manually:
 ```sh
 gh workflow run e2e-trace.yml --ref main \
   -f ref=my-branch \
-  -f tests='e2e/sync.spec.ts e2e/ext/bookmarks-page.spec.ts'
+  -f tests='e2e/sync.spec.ts e2e/ext/video-list.spec.ts'
 ```
 
 Separate test file filters with spaces. A filter can match specs in both the web app and extension projects. Add `-f grep='push'` to filter by test title. You can also run **E2E trace** from the repository's Actions tab.

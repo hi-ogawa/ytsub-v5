@@ -58,7 +58,7 @@ Features:
 • Floating action button to toggle the panel on/off
 • Bookmark caption lines — select text to create bookmarks with notes
 • Bookmark editor — review and edit bookmarks with AI prompt support (copy context to clipboard, paste into your favorite LLM)
-• Bookmarks page — click the extension icon to see all videos with bookmarks
+• Video list — click the extension icon to see all your videos
 • Settings dropdown — configure caption alignment, auto-scroll, and export data
 • Adapts to YouTube's dark and light theme automatically
 • Works with both manual and auto-generated YouTube subtitles
@@ -66,7 +66,7 @@ Features:
 • Optional sign-in — sync bookmarks to the cloud across devices (no account required for local-only use)
 
 How it works:
-When you visit a YouTube video, Zamak fetches the available subtitle tracks and displays them in a side-by-side panel overlaid on the page. The panel syncs with video playback in real time. Select any text to bookmark it, then use the built-in editor to add translations and notes — or copy an AI prompt to get help from your favorite LLM. Click the Zamak icon to see all your bookmarked videos at a glance.
+When you visit a YouTube video, Zamak fetches the available subtitle tracks and displays them in a side-by-side panel overlaid on the page. The panel syncs with video playback in real time. Select any text to bookmark it, then use the built-in editor to add translations and notes — or copy an AI prompt to get help from your favorite LLM. Click the Zamak icon to see all your videos at a glance.
 
 Supported: Any YouTube video with subtitles. Works best with videos that have two or more language tracks, but also supports auto-translated captions for single-language videos.
 
@@ -104,7 +104,7 @@ English
 
 1. The extension panel open on a YouTube video with dual subtitles visible
 2. Close-up of the caption panel showing two language columns
-3. The bookmarks page (full tab, opened via extension icon click) showing a list of bookmarked videos
+3. The video list (full tab, opened via extension icon click) showing a list of videos
 
 ## Privacy
 
@@ -117,18 +117,18 @@ English
 - **Permissions justification** (`storage`):
 
   ```
-  The extension uses chrome.storage.local to store a lightweight index of videos where the user has bookmarked caption lines (for the bookmarks page), and optionally an authentication token and username when the user signs in to sync bookmarks.
+  The extension uses chrome.storage.local to store a lightweight index of videos where the user has bookmarked caption lines (for the video list), and optionally an authentication token and username when the user signs in to sync bookmarks.
   ```
 
 - **Host permission justification** (for `https://www.youtube.com/*` content script match):
 
   ```
-  The content script injects a dual-language subtitle panel into YouTube watch pages. It reads the video's existing subtitle tracks via YouTube's in-page player API and displays them side by side for language learners. A second content script (ISOLATED world) relays bookmark metadata from the page to extension storage so the bookmarks page can list bookmarked videos. The scripts only run on youtube.com and do not access any other hosts. The bookmarks page (extension page, not content script) optionally communicates with the project's server (ytsub-v5.hiroshi.workers.dev) for user authentication and bookmark sync via standard CORS fetch — no host permissions are required for this.
+  The content script injects a dual-language subtitle panel into YouTube watch pages. It reads the video's existing subtitle tracks via YouTube's in-page player API and displays them side by side for language learners. A second content script (ISOLATED world) relays bookmark metadata from the page to extension storage so the video list can show those videos. The scripts only run on youtube.com and do not access any other hosts. The video list (extension page, not content script) optionally communicates with the project's server (ytsub-v5.hiroshi.workers.dev) for user authentication and bookmark sync via standard CORS fetch — no host permissions are required for this.
   ```
 
-- **Remote code**: No — all JS is bundled in the extension package, no external script tags, no eval(), no remote Wasm. The bookmarks page loads Google Fonts CSS from `fonts.googleapis.com` (stylesheet only, not script).
+- **Remote code**: No — all JS is bundled in the extension package, no external script tags, no eval(), no remote Wasm. The video list loads Google Fonts CSS from `fonts.googleapis.com` (stylesheet only, not script).
 
-- **Data use disclosures**: The extension transmits video ID and selected language to YouTube's timedtext API when fetching subtitles. Local storage on youtube.com includes: track selection preferences (`zamak:selected-tracks`, `zamak:preferred-langs`), theme preference (`zamak:theme`), video bookmark index (`zamak:video-index`), and full caption sessions with bookmarks in IndexedDB (`zamak` database — stores caption text, bookmark text, translations, notes). The video index metadata is also synced to `chrome.storage.local` so the bookmarks page can read it cross-origin. When the user opts in by signing in, the bookmarks page sends authentication credentials (username/password) and bookmark data to the project's own server (`zamak.hiro18181.workers.dev`) for sync. An auth token is stored in `chrome.storage.local`. No data is sent to any third-party server. No analytics or tracking.
+- **Data use disclosures**: The extension transmits video ID and selected language to YouTube's timedtext API when fetching subtitles. Local storage on youtube.com includes: track selection preferences (`zamak:selected-tracks`, `zamak:preferred-langs`), theme preference (`zamak:theme`), video bookmark index (`zamak:video-index`), and full caption sessions with bookmarks in IndexedDB (`zamak` database — stores caption text, bookmark text, translations, notes). The video index metadata is also synced to `chrome.storage.local` so the video list can read it cross-origin. When the user opts in by signing in, the video list sends authentication credentials (username/password) and bookmark data to the project's own server (`zamak.hiro18181.workers.dev`) for sync. An auth token is stored in `chrome.storage.local`. No data is sent to any third-party server. No analytics or tracking.
 
 - **Privacy policy**: A privacy policy is required since the extension now handles authentication credentials (opt-in). It should state that credentials are only used for authentication, bookmark data is synced to the project's own server, and no data is shared with third parties. Per Chrome's [User Data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), extensions that handle user data must disclose this.
 
@@ -139,11 +139,11 @@ Chrome Web Store defines "user data" broadly as "information provided by a user 
 Zamak's data handling:
 
 1. **Fetches subtitles** from YouTube's timedtext API — transmits video ID and language code to YouTube's server
-2. **Loads Google Fonts CSS** from `fonts.googleapis.com` / `fonts.gstatic.com` — stylesheet request on bookmarks page only (not script)
+2. **Loads Google Fonts CSS** from `fonts.googleapis.com` / `fonts.gstatic.com` — stylesheet request on the video list only (not script)
 3. **Stores in localStorage** (youtube.com origin) — track selection preferences, theme preference, video bookmark index
 4. **Stores in IndexedDB** (youtube.com origin, `zamak` database) — full caption sessions including merged caption text and bookmarks (selected text, translations, etymology, notes)
 5. **Stores in chrome.storage.local** — video index (title, channel, bookmark count, timestamp) synced from localStorage via relay for cross-origin access; optionally auth token and username when signed in
-6. **Syncs bookmarks** (opt-in) — when signed in, the bookmarks page sends credentials and bookmark data to the project's own server (`zamak.hiro18181.workers.dev`) via CORS fetch. No host permissions needed.
+6. **Syncs bookmarks** (opt-in) — when signed in, the video list sends credentials and bookmark data to the project's own server (`zamak.hiro18181.workers.dev`) via CORS fetch. No host permissions needed.
 7. **Does not transmit** data to any third-party servers — only to YouTube's own domain, Google Fonts, and the project's own server (opt-in sync)
 8. **Does not collect** browsing history or any sensitive categories listed in Chrome's [Privacy Policies](https://developer.chrome.com/docs/webstore/program-policies/privacy). Authentication credentials are only transmitted when the user explicitly signs in.
 
@@ -154,9 +154,9 @@ This data handling is closely related to the extension's single stated purpose, 
 - No host permissions — server communication uses standard CORS fetch from extension pages
 - Content script match pattern: `https://www.youtube.com/*` (content scripts only, no server calls)
 - Content scripts: MAIN world (subtitle panel) + ISOLATED world (relay for bookmark sync)
-- Background service worker: stores video index received from relay + opens bookmarks tab on icon click (`chrome.action.onClicked`)
-- Bookmarks page opens as a full tab (not a popup) — manifest has `"action": {}` with no `default_popup`
-- Bookmarks page: login/logout UI, optional bookmark sync with project server, loads Google Fonts CSS externally (stylesheet, not code)
+- Background service worker: stores video index received from relay + opens the video list on icon click (`chrome.action.onClicked`)
+- The video list opens as a full tab (not a popup) — manifest has `"action": {}` with no `default_popup`
+- Video list: login/logout UI, optional bookmark sync with project server, loads Google Fonts CSS externally (stylesheet, not code)
 - IndexedDB used on youtube.com origin for caption session + bookmark persistence
 
 ## Test Instructions
@@ -171,7 +171,7 @@ The submission form asks for test credentials "if login, authentication, or spec
 - [x] Add `storage` permission justification
 - [x] Update privacy disclosures for auth/sync
 - [ ] Add privacy policy (required for auth handling)
-- [ ] Take new screenshots (including bookmarks page, bookmark editor, settings dropdown)
+- [ ] Take new screenshots (including the video list, bookmark editor, settings dropdown)
 - [ ] Build and zip: `pnpm build-ext`
 - [ ] Upload and submit for review
 - [ ] Confirm approval

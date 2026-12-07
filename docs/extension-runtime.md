@@ -2,7 +2,7 @@
 
 The extension runs as five separate pieces of JavaScript. Each one can do things the others can't, so most features need several of them to work together. This doc explains what each piece is for and how they send messages to each other.
 
-![Each YouTube tab runs the content script and the relay, and the relay mounts a hidden storage frame from the extension. The content script calls the background through the relay, and reads and writes storage through the frame, which sends change notices back. The frame, the bookmarks page, and the background all open the same IndexedDB on the extension's origin.](images/extension-runtime.svg)
+![Each YouTube tab runs the content script and the relay, and the relay mounts a hidden storage frame from the extension. The content script calls the background through the relay, and reads and writes storage through the frame, which sends change notices back. The frame, the video list, and the background all open the same IndexedDB on the extension's origin.](images/extension-runtime.svg)
 
 ## Split the Content Script Across Two Worlds
 
@@ -17,9 +17,9 @@ The two worlds can't call each other's functions, so they send each other window
 
 ## Keep Data on the Extension's Origin
 
-Browser storage belongs to an origin. If the content script stored captions itself, they would land in youtube.com storage, which the bookmarks page and the background can't open. So the extension keeps sessions and the video index in IndexedDB on its own origin, and every piece reaches the same database:
+Browser storage belongs to an origin. If the content script stored captions itself, they would land in youtube.com storage, which the video list and the background can't open. So the extension keeps sessions and the video index in IndexedDB on its own origin, and every piece reaches the same database:
 
-- **The bookmarks page and the background** run on the extension's origin, so they open the database directly.
+- **The video list and the background** run on the extension's origin, so they open the database directly.
 - **The content script** runs on youtube.com, so it goes through a hidden storage frame. The frame is a page from the extension, loaded in an iframe, so it runs on the extension's origin and opens the same database. Chrome gives an extension frame the same storage as the extension's own pages when the extension has host permission for the site around it.
 
 The main world has no `chrome.runtime` to build the frame's URL, so the relay mounts the frame. The two load in either order. The frame announces itself when it starts, and the content script sends a hello that the frame answers, so the content script finds the frame whichever loads first. After that, the content script sends each read or write to the frame with `postMessage`, and the frame posts the result back. Both sides check the other's origin on every message. The frame answers only youtube.com, and it calls whichever storage method a message names, so a method added to the storage reaches the content script without any wiring. The session token isn't in this storage, so the frame never offers it. YouTube's own scripts share the main world and can call the frame too, but they could already read the youtube.com storage that held this data before, and they could already overwrite any session through the writes the caption panel needs, so serving the rest of the storage exposes nothing new.
@@ -38,6 +38,6 @@ The background service worker holds no UI. It handles calls from the content scr
 
 When the caption panel opens, and again when [its sync status](data-and-sync.md#push-and-pull-whole-videos) needs a fresh check, the content script asks the background for the video's sync status. The background reads the session token from `chrome.storage.local`, calls the server, and returns whether you're signed in and when the server last changed the video. The token stays out of the content script, which shares its world with YouTube's own scripts. A push from the panel also goes through the background, which reads the session from the database and sends it to the server. A pull from the panel only fetches the session through the background, and the panel applies it to the session it holds. [Data and sync](data-and-sync.md) describes what push and pull do with the data.
 
-## Run the Bookmarks Page as an Extension Page
+## Run the Video List as an Extension Page
 
-The bookmarks page is an extension page, so it has the `chrome.*` APIs and the database directly, and needs no relay. It calls the server itself for signing in, listing the server's videos, pushing, pulling, and deleting, and it adds the session token from `chrome.storage.local` to each request. A YouTube tab doesn't need to be open for any of it.
+The video list is an extension page, so it has the `chrome.*` APIs and the database directly, and needs no relay. It calls the server itself for signing in, listing the server's videos, pushing, pulling, and deleting, and it adds the session token from `chrome.storage.local` to each request. A YouTube tab doesn't need to be open for any of it.

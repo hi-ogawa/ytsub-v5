@@ -7,7 +7,7 @@ import { idbCaptionStorage } from "../lib/caption-storage-idb.ts";
 import { videoIndexStore } from "../lib/caption-storage.ts";
 import { createAppQueryClient } from "../lib/query-client.ts";
 import { setRpcConfig } from "../lib/rpc-client.ts";
-import { ExtensionBookmarksPage } from "./components/bookmarks-page.tsx";
+import { ExtensionVideoList } from "./components/video-list.tsx";
 import { chromeStorage } from "./lib/chrome-storage.ts";
 import { getServerUrl } from "./lib/server-url.ts";
 import "../styles.css";
@@ -42,7 +42,7 @@ async function main() {
     <StrictMode>
       <MemoryRouter>
         <QueryClientProvider client={queryClient}>
-          <ExtensionBookmarksPage
+          <ExtensionVideoList
             storage={idbCaptionStorage}
             serverUrl={serverUrl}
             isDevelopment={__DEV_EXT__}

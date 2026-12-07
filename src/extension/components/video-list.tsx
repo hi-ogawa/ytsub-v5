@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, LogIn, LogOut, Settings } from "lucide-react";
 import { useState } from "react";
 import { AppHeader } from "../../components/app-header.tsx";
-import { BookmarksPage } from "../../components/bookmarks-page.tsx";
 import { LoginDialog } from "../../components/login-dialog.tsx";
 import {
   Dialog,
@@ -11,6 +10,7 @@ import {
 } from "../../components/ui/dialog.tsx";
 import { DropdownMenuItem } from "../../components/ui/dropdown-menu.tsx";
 import { useVideoListSync } from "../../components/use-video-list-sync.ts";
+import { VideoList } from "../../components/video-list.tsx";
 import {
   type CaptionStorage,
   videoIndexStore,
@@ -19,7 +19,7 @@ import { orpc } from "../../lib/rpc-client.ts";
 import { useTheme } from "../../lib/theme.ts";
 import { chromeStorage } from "../lib/chrome-storage.ts";
 
-export function ExtensionBookmarksPage({
+export function ExtensionVideoList({
   storage,
   serverUrl,
   isDevelopment,
@@ -153,14 +153,14 @@ export function ExtensionBookmarksPage({
         }
       />
       <main className="flex-1 overflow-auto">
-        <BookmarksPage
+        <VideoList
           entries={entries}
           videoHref={(id) => `https://www.youtube.com/watch?v=${id}`}
           sync={sync}
           emptyState={
             <p className="text-sm text-muted-foreground">
-              No bookmarked videos yet. Open a YouTube video and create
-              bookmarks to see them here.
+              No videos yet. Open a YouTube video and create bookmarks to see
+              them here.
             </p>
           }
         />

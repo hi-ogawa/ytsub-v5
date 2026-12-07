@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Link, useLoaderData, useSearchParams } from "react-router";
-import { BookmarksPage } from "../../components/bookmarks-page.tsx";
 import { DeckPage } from "../../components/deck-page.tsx";
 import { DecksPage } from "../../components/decks-page.tsx";
 import { StatsPage } from "../../components/stats-page.tsx";
 import { StudyPage } from "../../components/study-page.tsx";
 import type { VideoListSync } from "../../components/use-video-list-sync.ts";
+import { VideoList } from "../../components/video-list.tsx";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import type { SyncStatus } from "../../lib/sync.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
@@ -181,7 +181,7 @@ function ListPreview({
     refetch: async () => {},
   };
 
-  return <BookmarksPage entries={[]} videoHref={videoHref} sync={sync} />;
+  return <VideoList entries={[]} videoHref={videoHref} sync={sync} />;
 }
 
 function WatchPreview({
@@ -208,7 +208,7 @@ function WatchPreview({
       youtubeId={youtubeId}
       startTime={startTime}
       useSync={() => sync}
-      bookmarksPageTarget={{ type: "link", href: listHref }}
+      videoListTarget={{ type: "link", href: listHref }}
     />
   );
 }

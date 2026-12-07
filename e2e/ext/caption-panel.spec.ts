@@ -127,7 +127,7 @@ test("a session's tracks that the list lacks show as options", async ({
   // The video has no named Korean track, and English has its own track, so the
   // list builds no translation into it
   const extensionPage = await context.newPage();
-  await extensionPage.goto(`chrome-extension://${extensionId}/bookmarks.html`);
+  await extensionPage.goto(`chrome-extension://${extensionId}/videos.html`);
   await extensionPage.evaluate(async (youtubeId) => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open("zamak");

@@ -12,11 +12,11 @@ The caption panel creates a session the first time captions load for a video, an
 
 A new session is saved before the panel shows it, so picking two tracks is enough for the video to reopen with them, even with no bookmarks yet. When the panel opens, it reads the saved session and asks YouTube for the video's caption tracks at the same time. The saved session needs nothing from YouTube, so it shows even when YouTube refuses the request, and only a video with nothing saved has to wait for the tracks.
 
-Browser storage belongs to an origin. The extension keeps its sessions on its own origin, where the bookmarks page, the background, and every YouTube tab can reach them ([Extension runtime](extension-runtime.md) explains how a YouTube tab gets there). The web app keeps its sessions on its own origin.
+Browser storage belongs to an origin. The extension keeps its sessions on its own origin, where the video list, the background, and every YouTube tab can reach them ([Extension runtime](extension-runtime.md) explains how a YouTube tab gets there). The web app keeps its sessions on its own origin.
 
 ## List Videos From a Small Index
 
-Opening every session just to draw the bookmarks page would be slow, so the same database also keeps a video index, one entry per video. An entry holds a video's title, channel, and bookmark count, the time its content was last edited, and what that time was at its last push or pull.
+Opening every session just to draw the video list would be slow, so the same database also keeps a video index, one entry per video. An entry holds a video's title, channel, and bookmark count, the time its content was last edited, and what that time was at its last push or pull.
 
 Saving a session updates its index entry in the same transaction, so the two never disagree. A video gets an entry once it has a bookmark, and keeps it at zero bookmarks so that deleting the last one can still be pushed. Until then, its session is stored but the video isn't listed anywhere. A pull adds the entry even with no bookmarks, so the pulled video shows up in the list. So does a push from the caption panel, which first gives the video a video index entry, so captions can reach the server before any bookmarks are picked, such as right after fixing them. Each entry is its own record, so two pages that change different videos at once never overwrite each other.
 
@@ -26,7 +26,7 @@ Each video carries the time its content was last edited. The side that makes an 
 
 ![Device A edits at 10:00 and pushes at 10:30. The server keeps the edit time 10:00. Device B, whose clock is three minutes behind, pulls and keeps the edit time 10:00. The edit time is the same on every side, and B's clock never stamps it.](images/edit-time.svg)
 
-The bookmarks page lists the most recently edited videos first, by the later of the local and server edit times, and shows that time on each card. A video edited elsewhere moves up as soon as the list sees the server's newer time, before it is pulled. Syncing never changes the edit time, so it never moves a card, and every device lists the videos in the same order. Sorting compares times from different clocks, so devices whose clocks disagree can swap two videos edited within that difference. Only the order of those two cards changes.
+The video list shows the most recently edited videos first, by the later of the local and server edit times, and shows that time on each card. A video edited elsewhere moves up as soon as the list sees the server's newer time, before it is pulled. Syncing never changes the edit time, so it never moves a card, and every device lists the videos in the same order. Sorting compares times from different clocks, so devices whose clocks disagree can swap two videos edited within that difference. Only the order of those two cards changes.
 
 ## Decide the Sync Direction by Comparing Edit Times
 
@@ -52,14 +52,14 @@ The answers decide the status:
 
 Push and pull always move a whole video, and the receiving side replaces its copy. A push sends the session to the server, which replaces that video's captions and bookmarks. A pull fetches the server's copy and replaces the local session. Either one then records the synced edit time in the index.
 
-The bookmarks page pushes and pulls directly, in both the extension and the web app. The caption panel does too in the web app. In the extension, the panel asks the background, which holds the session token. A pull from the panel only fetches the session, and the panel applies it itself. The web app's caption panel can't fetch subtitles, so it shows only stored sessions, and for a video that is on the server but not yet on the device, it offers to pull it.
+The video list pushes and pulls directly, in both the extension and the web app. The caption panel does too in the web app. In the extension, the panel asks the background, which holds the session token. A pull from the panel only fetches the session, and the panel applies it itself. The web app's caption panel can't fetch subtitles, so it shows only stored sessions, and for a video that is on the server but not yet on the device, it offers to pull it.
 
-In both clients, a pull from the caption panel shows the pulled copy at once, without a reload. A conflict in the panel opens the bookmarks page, where you pick which copy to keep.
+In both clients, a pull from the caption panel shows the pulled copy at once, without a reload. A conflict in the panel opens the video list, where you pick which copy to keep.
 
 The caption panel shows the sync status in its header. A local edit updates it at once from the stored edit times. The panel asks the server when it opens, each time its tab regains focus, after a push or pull, and when you click Synced. It never polls on a timer. So the status can miss a server edit made while the tab stays focused, and a push from the panel checks the server again first. If the server changed, the push stops instead of replacing the other device's edits. The panel says why under its header, and the status turns into a conflict.
 
 ## Know Where an Open Page Can Fall Behind
 
-Each page keeps what it shows of the video index in memory and updates it after its own writes. Writes from other pages show up after a reload. So a second YouTube tab keeps the sync status it loaded, and an open bookmarks page doesn't show what a YouTube tab saves, such as a pull.
+Each page keeps what it shows of the video index in memory and updates it after its own writes. Writes from other pages show up after a reload. So a second YouTube tab keeps the sync status it loaded, and an open video list doesn't show what a YouTube tab saves, such as a pull.
 
-The caption panel also holds its session in memory while you work, and reads the stored copy only when it opens. If another page saves that video's session while the panel is open, such as a pull from the bookmarks page or an edit in another tab, the panel keeps showing its older copy, and its next edit saves that copy over the newer one.
+The caption panel also holds its session in memory while you work, and reads the stored copy only when it opens. If another page saves that video's session while the panel is open, such as a pull from the video list or an edit in another tab, the panel keeps showing its older copy, and its next edit saves that copy over the newer one.

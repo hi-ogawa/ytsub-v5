@@ -1,6 +1,6 @@
 import { ExternalLink } from "lucide-react";
-import { BookmarksPage } from "../../components/bookmarks-page.tsx";
 import { useVideoListSync } from "../../components/use-video-list-sync.ts";
+import { VideoList } from "../../components/video-list.tsx";
 import {
   type CaptionStorage,
   videoIndexStore,
@@ -17,7 +17,7 @@ export function VideoListPage({ storage }: { storage: CaptionStorage }) {
     <>
       <WebAppHeader homeHref="/" decksHref="/decks" authenticated />
       <main className="flex-1 overflow-auto">
-        <BookmarksPage
+        <VideoList
           entries={entries}
           videoHref={(id) => `/videos/${id}`}
           sync={sync}
@@ -31,7 +31,7 @@ export function VideoListPage({ storage }: { storage: CaptionStorage }) {
 function WebAppEmptyState() {
   return (
     <div className="space-y-3 text-sm text-muted-foreground">
-      <p>No bookmarked videos yet.</p>
+      <p>No videos yet.</p>
       <p>
         Install the{" "}
         <a
