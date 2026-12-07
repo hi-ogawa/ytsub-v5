@@ -36,7 +36,7 @@ export function AuthPage({
   /** Logs in or registers with the credentials, keeps the session, and goes to `/` */
   onSubmit: (credentials: Credentials) => Promise<void>;
   /** A panel beside the form, which shows only on a wide screen */
-  aside: React.ReactNode;
+  aside?: React.ReactNode;
 }) {
   const text = MODES[mode];
   const mutation = useMutation({
@@ -51,7 +51,9 @@ export function AuthPage({
         <div className="w-full max-w-xs space-y-4">
           <div>
             <h1 className="text-xl font-bold">{text.title}</h1>
-            <p className="mt-1 text-sm text-muted-foreground lg:hidden">
+            <p
+              className={`mt-1 text-sm text-muted-foreground ${aside ? "lg:hidden" : ""}`}
+            >
               Zamak — YouTube dual subs for language learners
             </p>
           </div>
