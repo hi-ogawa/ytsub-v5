@@ -1,5 +1,5 @@
 import { ORPCError } from "@orpc/server";
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, isNull, sql } from "drizzle-orm";
 import z from "zod";
 import {
   type ServerSession,
@@ -177,6 +177,7 @@ export const videosRouter = authed.router({
       z.object({
         limit: z.number().int().optional().default(20),
         offset: z.number().int().optional().default(0),
+        includeArchived: z.boolean().optional().default(false),
       }),
     )
     .handler(
@@ -184,7 +185,10 @@ export const videosRouter = authed.router({
         input,
         context,
       }): Promise<{ items: ServerVideo[]; total: number }> => {
-        const whereSql = eq(videosTable.userId, context.userId);
+        const whereSql = and(
+          eq(videosTable.userId, context.userId),
+          input.includeArchived ? undefined : isNull(videosTable.archivedAt),
+        );
         const [total] = await db
           .select({ count: count() })
           .from(videosTable)
@@ -368,6 +372,29 @@ export const videosRouter = authed.router({
         )
         .get();
       return video ? { editedAt: video.editedAt } : null;
+    }),
+
+  // Archiving isn't a content edit, so it leaves edited_at alone and
+  // the video keeps its place and its sync status
+  setArchived: authed
+    .input(z.object({ id: z.number().int(), archived: z.boolean() }))
+    .handler(async ({ input, context }) => {
+      const [row] = await db
+        .update(videosTable)
+        .set({ archivedAt: input.archived ? ISO_NOW : null })
+        .where(
+          and(
+            eq(videosTable.id, input.id),
+            eq(videosTable.userId, context.userId),
+          ),
+        )
+        .returning({ archivedAt: videosTable.archivedAt });
+      if (!row) {
+        throw new ORPCError("NOT_FOUND", {
+          message: `Video ${input.id} not found`,
+        });
+      }
+      return row;
     }),
 
   deleteVideo: authed

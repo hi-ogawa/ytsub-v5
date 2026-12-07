@@ -178,6 +178,17 @@ function ListPreview({
       setEntries((current) =>
         current.filter((entry) => entry.youtubeId !== deleted.youtubeId),
       ),
+    onSetArchived: ({ id, archived }) =>
+      setEntries((current) =>
+        current.map((entry) =>
+          entry.serverId === id
+            ? {
+                ...entry,
+                archivedAt: archived ? new Date().toISOString() : undefined,
+              }
+            : entry,
+        ),
+      ),
     refetch: async () => {},
   };
 

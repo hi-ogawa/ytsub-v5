@@ -1,5 +1,7 @@
 import {
   AlertTriangle,
+  Archive,
+  ArchiveRestore,
   ArrowDownToLine,
   ArrowUpFromLine,
   Bookmark,
@@ -42,11 +44,15 @@ export function VideoList({
   const displayEntries: VideoListEntry[] = sync?.isPending
     ? []
     : (sync?.entries ?? entries);
+  const [showArchived, setShowArchived] = useState(false);
+  const archivedCount = displayEntries.filter(
+    (entry) => entry.archivedAt,
+  ).length;
   // Sort by the latest edit time on either side, including the server's, so a
   // video stays in place when it is pulled.
-  const sorted = [...displayEntries].sort((a, b) =>
-    getLatestEditedAt(b).localeCompare(getLatestEditedAt(a)),
-  );
+  const sorted = displayEntries
+    .filter((entry) => showArchived || !entry.archivedAt)
+    .sort((a, b) => getLatestEditedAt(b).localeCompare(getLatestEditedAt(a)));
   const [savedLayout, setLayout] = videoListPreferences.useValue("layout");
   // Below the width where the grid gets a second column, a card fills the
   // screen, so the list is the better start
@@ -64,12 +70,23 @@ export function VideoList({
           <Loader2 className="size-4 animate-spin text-muted-foreground" />
         )}
         <div className="flex-1" />
+        {archivedCount > 0 && (
+          <ArchivedSwitch
+            count={archivedCount}
+            checked={showArchived}
+            onChange={setShowArchived}
+          />
+        )}
         <LayoutSwitch layout={layout} onChange={setLayout} />
       </div>
       {sync?.serverError && (
         <ServerErrorNotice message={sync.serverError.message} />
       )}
-      {sorted.length === 0 && !sync?.isPending ? (
+      {sorted.length === 0 && archivedCount > 0 ? (
+        <p className="text-sm text-muted-foreground">
+          All videos are archived.
+        </p>
+      ) : sorted.length === 0 && !sync?.isPending ? (
         (emptyState ?? (
           <p className="text-sm text-muted-foreground">
             No videos yet. Open a YouTube video and create bookmarks to see them
@@ -92,11 +109,21 @@ export function VideoList({
               href={videoHref(entry.youtubeId)}
               title={entry.title}
               channelName={entry.channelName}
+              archived={!!entry.archivedAt}
               titleRight={
                 sync && (
                   <CardMenu
                     entry={entry}
                     onDelete={() => sync.onDelete(entry)}
+                    onSetArchived={
+                      entry.serverId === undefined
+                        ? undefined
+                        : (archived) =>
+                            sync.onSetArchived({
+                              id: entry.serverId!,
+                              archived,
+                            })
+                    }
                   />
                 )
               }
@@ -177,6 +204,36 @@ function LayoutSwitch({
   );
 }
 
+function ArchivedSwitch({
+  count,
+  checked,
+  onChange,
+}: {
+  count: number;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      data-testid="show-archived"
+      className="flex items-center gap-2 rounded-md border border-border px-2.5 py-2 text-xs text-muted-foreground hover:text-foreground"
+      onClick={() => onChange(!checked)}
+    >
+      {count} archived
+      <span
+        className={`flex h-4 w-7 items-center rounded-full p-0.5 transition-colors ${checked ? "bg-primary" : "bg-muted-foreground/40"}`}
+      >
+        <span
+          className={`size-3 rounded-full bg-background transition-transform ${checked ? "translate-x-3" : ""}`}
+        />
+      </span>
+    </button>
+  );
+}
+
 function BookmarkCount({ count }: { count?: number }) {
   const label =
     count === undefined
@@ -210,9 +267,11 @@ function EditTime({ time }: { time: string }) {
 function CardMenu({
   entry,
   onDelete,
+  onSetArchived,
 }: {
   entry: VideoListEntry;
   onDelete: () => void;
+  onSetArchived?: (archived: boolean) => void;
 }) {
   return (
     <DropdownMenu>
@@ -233,6 +292,21 @@ function CardMenu({
           event.stopPropagation();
         }}
       >
+        {onSetArchived && (
+          <DropdownMenuItem onClick={() => onSetArchived(!entry.archivedAt)}>
+            {entry.archivedAt ? (
+              <>
+                <ArchiveRestore className="mr-2 size-4" />
+                Unarchive
+              </>
+            ) : (
+              <>
+                <Archive className="mr-2 size-4" />
+                Archive
+              </>
+            )}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           className="text-destructive focus:text-destructive"
           onClick={() => {
