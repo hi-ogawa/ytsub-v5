@@ -208,7 +208,7 @@ function WatchPreview({
       youtubeId={youtubeId}
       startTime={startTime}
       useSync={() => sync}
-      videoListTarget={{ type: "link", href: listHref }}
+      videoListPageTarget={{ type: "link", href: listHref }}
     />
   );
 }

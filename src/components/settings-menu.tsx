@@ -23,7 +23,7 @@ import type { YouTubeCaptionTrack } from "../lib/youtube.ts";
 import { downloadText } from "../utils/download-text.ts";
 import { openFilePicker } from "../utils/open-file-picker.ts";
 import { AiPromptCopy } from "./ai-prompt-menu.tsx";
-import type { VideoListTarget } from "./caption-panel.tsx";
+import type { VideoListPageTarget } from "./caption-panel.tsx";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,7 +39,7 @@ export function SettingsDropdown({
   onSetAutoScroll,
   textSize,
   onSetTextSize,
-  videoListTarget,
+  videoListPageTarget,
 }: {
   runtime: CaptionPanelRuntime;
   session: CaptionSession;
@@ -48,7 +48,7 @@ export function SettingsDropdown({
   onSetAutoScroll: (value: boolean | ((prev: boolean) => boolean)) => void;
   textSize: number;
   onSetTextSize: (value: number) => void;
-  videoListTarget: VideoListTarget;
+  videoListPageTarget: VideoListPageTarget;
 }) {
   const hasBookmarks = session.bookmarks.length > 0;
 
@@ -88,7 +88,7 @@ export function SettingsDropdown({
           Auto-scroll
         </DropdownMenuItem>
         <div className="my-1 h-px bg-border" />
-        <VideoListMenuItem videoListTarget={videoListTarget}>
+        <VideoListMenuItem videoListPageTarget={videoListPageTarget}>
           <ExternalLink className="mr-2 size-4" />
           Open video list
         </VideoListMenuItem>
@@ -157,23 +157,23 @@ export function SettingsDropdown({
  * modifier-click, and the hover URL work.
  */
 function VideoListMenuItem({
-  videoListTarget,
+  videoListPageTarget,
   children,
 }: {
-  videoListTarget: VideoListTarget;
+  videoListPageTarget: VideoListPageTarget;
   children: ReactNode;
 }) {
-  switch (videoListTarget.type) {
+  switch (videoListPageTarget.type) {
     case "link": {
       return (
         <DropdownMenuItem asChild>
-          <Link to={videoListTarget.href}>{children}</Link>
+          <Link to={videoListPageTarget.href}>{children}</Link>
         </DropdownMenuItem>
       );
     }
     case "handler": {
       return (
-        <DropdownMenuItem onSelect={videoListTarget.onOpen}>
+        <DropdownMenuItem onSelect={videoListPageTarget.onOpen}>
           {children}
         </DropdownMenuItem>
       );

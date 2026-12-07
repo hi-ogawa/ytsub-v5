@@ -76,7 +76,7 @@ function mountOverlay({
             useSync={({ youtubeId }) =>
               useExtensionSync({ storage, bgRpc, youtubeId })
             }
-            videoListTarget={{
+            videoListPageTarget={{
               type: "handler",
               onOpen: () => bgRpc.openVideoList(),
             }}
