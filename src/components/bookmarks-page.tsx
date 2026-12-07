@@ -42,8 +42,8 @@ export function BookmarksPage({
   const displayEntries: VideoListEntry[] = sync?.isPending
     ? []
     : (sync?.entries ?? entries);
-  // Sort videos by the latest edit time (with server data),
-  // this ensures the video entry to not jump around on pull.
+  // Sort by the latest edit time on either side, including the server's, so a
+  // video stays in place when it is pulled.
   const sorted = [...displayEntries].sort((a, b) =>
     getLatestEditedAt(b).localeCompare(getLatestEditedAt(a)),
   );

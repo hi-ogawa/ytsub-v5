@@ -6,7 +6,7 @@ Your captions and bookmarks live in the browser first. The server keeps a copy t
 
 ## Give Each Video an Edit Time That Travels With It
 
-Each video carries the time its content was last edited. The side that makes an edit sets it from its own clock, for example, the browser for edits in the app, or the server for edits made through its API. Push and pull copy it unchanged, so every copy of a video has the same edit time.
+Each video carries the time its content was last edited. The side that makes an edit sets it from its own clock, which is the browser for edits in the app and the server for edits made through its API. Push and pull copy it unchanged, so every copy of a video has the same edit time.
 
 ![](images/edit-time.svg)
 
