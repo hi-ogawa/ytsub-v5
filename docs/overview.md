@@ -17,6 +17,8 @@ Existing tools mostly help one word at a time. Language Reactor and similar exte
 
 ## Parts
 
+Zamak has three parts. New videos start in the extension, the server keeps a copy of each user's data, and the web app shows that copy on a phone.
+
 | Part             | Role                                                                                                              | Needs          |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------- | -------------- |
 | Chrome extension | The main client, and the only one that can fetch YouTube subtitles ([why](concepts/youtube-subtitle-fetching.md)) | Nothing        |
