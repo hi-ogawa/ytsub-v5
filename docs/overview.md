@@ -15,7 +15,7 @@ Existing tools mostly help one word at a time. Language Reactor and similar exte
 3. **Fill vocabulary notes with an AI.** Zamak provides a prompt, which you can copy directly into any AI chat, such as Claude, ChatGPT, or Gemini, and then paste the generated answer back into the app. The AI adds a translation, the etymology, and usage notes to each bookmark.
 4. **Study** your bookmarks through spaced repetition by adding them to a deck.
 
-## Parts
+## How It's Built
 
 Zamak has three parts. New videos start in the extension, the web app shows them on a phone, and the server holds the copy that both sync through.
 
