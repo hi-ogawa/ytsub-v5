@@ -20,17 +20,3 @@ Each push or pull records the edit time it synced. To decide the sync status, th
 Every edit sets a new edit time, and sync copies edit times exactly, so a difference always means an edit. The diagram shows the status each pair of answers leads to.
 
 ![](images/sync-state.svg)
-
-## Push and Pull Whole Videos
-
-Push and pull always move a whole video, and the receiving side replaces its copy. A push sends the session to the server, which replaces that video's captions and bookmarks. A pull fetches the server's copy and replaces the local session. Either one then records the synced edit time in the index.
-
-Both the bookmarks page and the caption panel push and pull. In the extension, the panel goes through the background, as [Extension runtime](extension-runtime.md#keep-server-calls-and-secrets-in-the-background) explains. A conflict opens the bookmarks page, where you pick which copy to keep.
-
-## Know Where an Open Page Can Fall Behind
-
-Each page keeps what it shows of the video index in memory and updates it after its own writes. Writes from other pages show up after a reload.
-
-The caption panel also holds its session in memory while you work, and reads the stored copy only when it opens. If another page saves that video's session while the panel is open, the panel keeps showing its older copy, and its next edit saves that copy over the newer one.
-
-The panel checks the server's edit time at moments such as opening and regaining focus, and never polls on a timer. So its status can miss a server edit, and a push from the panel checks the server again first. If the server changed, the push stops instead of replacing the other device's edits.
