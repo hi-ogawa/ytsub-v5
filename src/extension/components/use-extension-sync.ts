@@ -7,7 +7,7 @@ import type { RpcClient } from "../lib/extension-rpc.ts";
 /**
  * Per-video sync for the caption panel on YouTube. The content script never
  * holds the session token, so it reaches the server through the background
- * (docs/extension-runtime.md).
+ * (docs/concepts/extension-runtime.md).
  */
 export function useExtensionSync({
   storage,

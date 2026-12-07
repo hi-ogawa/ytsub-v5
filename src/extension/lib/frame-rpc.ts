@@ -1,5 +1,5 @@
 // Typed calls from a page to an extension frame it embeds, plus events from the
-// frame back to the page. docs/extension-runtime.md explains the storage frame
+// frame back to the page. docs/concepts/extension-runtime.md explains the storage frame
 // that uses it.
 
 type FrameMessage =

@@ -14,9 +14,7 @@ const port = process.env.E2E_PORT
   : await getFreePort();
 process.env.E2E_PORT = String(port);
 
-const traceEnabled =
-  process.env.E2E_TRACE === "1" ||
-  (!process.env.CI && process.env.E2E_TRACE !== "0");
+const traceEnabled = process.env.E2E_TRACE === "1";
 
 export default defineConfig({
   workers: 1,

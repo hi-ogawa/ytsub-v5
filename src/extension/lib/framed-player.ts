@@ -12,7 +12,7 @@ const PLAYER_STATE = { UNSTARTED: -1, PLAYING: 1, PAUSED: 2 };
 
 /**
  * Mounts players that frame the server's player page, because an extension
- * page can't run YouTube's IFrame API. docs/extension-runtime.md describes the
+ * page can't run YouTube's IFrame API. docs/concepts/extension-runtime.md describes the
  * page and its messages.
  */
 export function createFramedPlayerMount(serverUrl: string): MountYouTubePlayer {
