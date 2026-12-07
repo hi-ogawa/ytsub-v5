@@ -56,6 +56,7 @@ export const videosTable = sqliteTable(
     // utcDatetime assumes the second-precision format of datetime('now').
     // TODO: write the other timestamps in this format too, and drop utcDatetime.
     editedAt: text("edited_at").notNull(),
+    archivedAt: text("archived_at"),
   },
   (t) => [
     unique().on(t.userId, t.youtubeId),

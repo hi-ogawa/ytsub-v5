@@ -57,6 +57,7 @@ export interface ServerVideo {
   vssId1: string;
   vssId2: string;
   editedAt: string;
+  archivedAt: string | null;
 }
 
 /** A whole video as the server returns it for a pull */
