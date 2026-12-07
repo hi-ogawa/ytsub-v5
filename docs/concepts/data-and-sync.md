@@ -2,8 +2,6 @@
 
 Your captions and bookmarks live in the browser first. The server keeps a copy that you push to and pull from. This doc explains what is stored where, how push and pull move a video, and where the copies can drift apart.
 
-Decks, cards, review logs, and whether a video is archived live only on the server, and devices read and write them there, so nothing below applies to them. They point at content by ids that push and pull keep, such as a bookmark's id.
-
 ![](images/data-and-sync.svg)
 
 ## Give Each Video an Edit Time That Travels With It
