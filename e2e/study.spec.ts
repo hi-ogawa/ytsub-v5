@@ -9,6 +9,7 @@ import {
   pullVideo,
   setupDb,
   test,
+  uid,
 } from "./helper.ts";
 
 test.beforeAll(async () => {
@@ -153,6 +154,63 @@ test("study cards from two videos from the deck list", async ({
   await deckLink.click();
   await header.getByRole("link", { name: "Back to decks" }).click();
   await expect(page).toHaveURL("/decks");
+});
+
+test("a card whose video isn't on this device pulls it from the study page", async ({
+  page,
+}) => {
+  const rpc = createRpcClient(page.request);
+  await login(page);
+  const [bookmark] = await getVideoBookmarks(rpc, {
+    youtubeId: SEED_YOUTUBE_ID,
+    limit: 1,
+  });
+  const deck = await rpc.decks.createDeck({ name: `Deck ${uid()}` });
+  await addCards(rpc, {
+    deckId: deck.id,
+    cards: [{ bookmarkId: bookmark.id }],
+  });
+
+  await page.goto(`/decks/${deck.id}/study`);
+  await expect(
+    page.getByText("This card's bookmark isn't on this device yet."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Download", exact: true }).click();
+  await expect(page.getByText(bookmark.text, { exact: true })).toBeVisible();
+});
+
+test("a card added on another device pulls this device's stale copy from the study page", async ({
+  page,
+}) => {
+  const rpc = createRpcClient(page.request);
+  await login(page);
+  await pullVideo(page, OTHER_YOUTUBE_ID);
+  const [bookmark] = await getVideoBookmarks(rpc, {
+    youtubeId: OTHER_YOUTUBE_ID,
+    limit: 1,
+  });
+  // Another device adds a bookmark on a line that already has one
+  const id = crypto.randomUUID();
+  const text = `word-${uid()}`;
+  await rpc.bookmarks.createBookmarks({
+    bookmarks: [
+      {
+        id,
+        videoId: bookmark.videoId,
+        captionId: bookmark.captionId!,
+        text,
+      },
+    ],
+  });
+  const deck = await rpc.decks.createDeck({ name: `Deck ${uid()}` });
+  await addCards(rpc, { deckId: deck.id, cards: [{ bookmarkId: id }] });
+
+  await page.goto(`/decks/${deck.id}/study`);
+  await expect(
+    page.getByText("This card's bookmark isn't on this device yet."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Download", exact: true }).click();
+  await expect(page.getByText(text, { exact: true })).toBeVisible();
 });
 
 test("a deck that doesn't exist shows its error without retries", async ({
