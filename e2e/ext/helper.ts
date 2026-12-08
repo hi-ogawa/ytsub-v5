@@ -40,6 +40,11 @@ export const test = baseTest.extend<{
       },
     });
     await mockYouTube(context);
+    // app.html's Google Fonts stylesheet blocks the parser at the classic
+    // script after it, so a stalled request leaves the page blank.
+    await context.route("https://fonts.googleapis.com/**", (route) =>
+      route.fulfill({ contentType: "text/css", body: "" }),
+    );
     await use(context);
     await context.close();
   },
