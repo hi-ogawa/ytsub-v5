@@ -24,6 +24,7 @@ import {
 import { authed } from "../lib/auth.ts";
 import { db } from "../lib/db.ts";
 import { getDeckStats } from "../lib/deck-stats.ts";
+import { slicePage } from "../lib/paging.ts";
 import { getStudyQueue } from "../lib/scheduling.ts";
 import {
   bookmarksTable,
@@ -200,15 +201,20 @@ export const decksRouter = authed.router({
       z.object({
         deckId: z.string(),
         since: TIMESTAMP_SCHEMA.optional(),
-        // The last log of the previous page
-        after: z.object({ reviewedAt: z.string(), id: z.string() }).optional(),
+        cursor: z.object({ reviewedAt: z.string(), id: z.string() }).optional(),
         limit: z.number().int().min(1).max(1000).optional().default(500),
       }),
     )
     .handler(
-      async ({ input, context }): Promise<{ items: ReviewLogItem[] }> => {
+      async ({
+        input,
+        context,
+      }): Promise<{
+        items: ReviewLogItem[];
+        nextCursor?: { reviewedAt: string; id: string };
+      }> => {
         await getOwnedDeck({ deckId: input.deckId, userId: context.userId });
-        const items = await db
+        const logRows = await db
           .select(REVIEW_LOG_COLUMNS)
           .from(reviewLogsTable)
           .where(
@@ -216,13 +222,18 @@ export const decksRouter = authed.router({
               eq(reviewLogsTable.deckId, input.deckId),
               input.since &&
                 gte(reviewLogsTable.reviewedAt, input.since.toISOString()),
-              input.after &&
-                sql`(${reviewLogsTable.reviewedAt}, ${reviewLogsTable.id}) > (${input.after.reviewedAt}, ${input.after.id})`,
+              input.cursor &&
+                sql`(${reviewLogsTable.reviewedAt}, ${reviewLogsTable.id}) > (${input.cursor.reviewedAt}, ${input.cursor.id})`,
             ),
           )
           .orderBy(reviewLogsTable.reviewedAt, reviewLogsTable.id)
-          .limit(input.limit);
-        return { items };
+          .limit(input.limit + 1);
+        const { rows, nextCursor } = slicePage({
+          rows: logRows,
+          limit: input.limit,
+          getCursor: (log) => ({ reviewedAt: log.reviewedAt, id: log.id }),
+        });
+        return { items: rows, nextCursor };
       },
     ),
 

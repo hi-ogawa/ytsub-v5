@@ -60,13 +60,12 @@ test("review logs page in review order from a time on", async ({ rpc }) => {
     deckId: deck.id,
     limit: 3,
   });
-  const lastLog = firstPage.items.at(-1)!;
   const secondPage = await rpc.decks.listReviewLogs({
     deckId: deck.id,
     limit: 3,
-    after: { reviewedAt: lastLog.reviewedAt, id: lastLog.id },
+    cursor: firstPage.nextCursor,
   });
-  expect(secondPage.items).toHaveLength(1);
+  expect(secondPage.nextCursor).toBeUndefined();
   const logs = [...firstPage.items, ...secondPage.items];
   expect(logs.map((log) => [log.cardId, log.rating])).toEqual([
     [first, Rating.Good],
@@ -97,4 +96,5 @@ test("review logs page in review order from a time on", async ({ rpc }) => {
     since: time.add({ days: -1 }),
   });
   expect(recent.items.map((log) => log.id)).toEqual([logs[2].id, logs[3].id]);
+  expect(recent.nextCursor).toBeUndefined();
 });
