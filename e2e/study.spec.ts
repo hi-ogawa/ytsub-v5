@@ -9,7 +9,6 @@ import {
   pullVideo,
   setupDb,
   test,
-  uid,
 } from "./helper.ts";
 
 test.beforeAll(async () => {
@@ -165,7 +164,7 @@ test("a card whose video isn't on this device pulls it from the study page", asy
     youtubeId: SEED_YOUTUBE_ID,
     limit: 1,
   });
-  const deck = await rpc.decks.createDeck({ name: `Deck ${uid()}` });
+  const deck = await rpc.decks.createDeck({ name: "Not on this device" });
   await addCards(rpc, {
     deckId: deck.id,
     cards: [{ bookmarkId: bookmark.id }],
@@ -191,7 +190,7 @@ test("a card added on another device pulls this device's stale copy from the stu
   });
   // Another device adds a bookmark on a line that already has one
   const id = crypto.randomUUID();
-  const text = `word-${uid()}`;
+  const text = "added on another device";
   await rpc.bookmarks.createBookmarks({
     bookmarks: [
       {
@@ -202,7 +201,7 @@ test("a card added on another device pulls this device's stale copy from the stu
       },
     ],
   });
-  const deck = await rpc.decks.createDeck({ name: `Deck ${uid()}` });
+  const deck = await rpc.decks.createDeck({ name: "Added on another device" });
   await addCards(rpc, { deckId: deck.id, cards: [{ bookmarkId: id }] });
 
   await page.goto(`/decks/${deck.id}/study`);
