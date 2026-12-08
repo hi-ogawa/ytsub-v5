@@ -1,29 +1,22 @@
 import { expect } from "@playwright/test";
 import {
   addBookmarks,
-  createRpcClient,
   getOffsetFromListCenter,
   pullVideo,
+  registerUser,
   setupDb,
   test,
-  uid,
 } from "./helper.ts";
 
 test.beforeAll(async () => {
   await setupDb();
 });
 
-test.beforeEach(async ({ page }) => {
-  await createRpcClient(page.request).auth.register({
-    username: `viewer-${uid()}`,
-    password: "testpassword",
-  });
-});
-
 test("pulled video opens in the viewer with its bookmarks and session-only settings", async ({
   page,
 }) => {
-  const video = await addBookmarks(createRpcClient(page.request), 3);
+  const rpc = await registerUser(page);
+  const video = await addBookmarks(rpc, 3);
   await page.goto("/");
   await pullVideo(page, video.youtubeId);
   await page.goto(`/videos/${video.youtubeId}`);
@@ -55,7 +48,8 @@ test("pulled video opens in the viewer with its bookmarks and session-only setti
 test("?t link marks and shows its caption before the player plays", async ({
   page,
 }) => {
-  const video = await addBookmarks(createRpcClient(page.request), 40);
+  const rpc = await registerUser(page);
+  const video = await addBookmarks(rpc, 40);
   await page.goto("/");
   await pullVideo(page, video.youtubeId);
   // Row 30 runs from 31s to 32s
@@ -68,7 +62,8 @@ test("?t link marks and shows its caption before the player plays", async ({
 });
 
 test("k plays and pauses the video", async ({ page, player }) => {
-  const video = await addBookmarks(createRpcClient(page.request), 3);
+  const rpc = await registerUser(page);
+  const video = await addBookmarks(rpc, 3);
   await page.goto("/");
   await pullVideo(page, video.youtubeId);
   await page.goto(`/videos/${video.youtubeId}`);
@@ -103,7 +98,8 @@ test("k plays and pauses the video", async ({ page, player }) => {
 });
 
 test("server-only video downloads in the viewer", async ({ page }) => {
-  const video = await addBookmarks(createRpcClient(page.request), 3);
+  const rpc = await registerUser(page);
+  const video = await addBookmarks(rpc, 3);
   await page.goto("/");
   await page.getByTestId(`video-card-${video.youtubeId}`).click();
   await expect(page).toHaveURL(`/videos/${video.youtubeId}`);

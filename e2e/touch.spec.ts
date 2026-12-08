@@ -1,11 +1,10 @@
 import { expect } from "@playwright/test";
 import {
   addBookmarks,
-  createRpcClient,
   pullVideo,
+  registerUser,
   setupDb,
   test,
-  uid,
 } from "./helper.ts";
 
 test.use({ hasTouch: true });
@@ -14,11 +13,7 @@ test("dropdown toggles on tap but not on a scroll that starts on its trigger", a
   page,
 }) => {
   await setupDb();
-  const rpc = createRpcClient(page.request);
-  await rpc.auth.register({
-    username: `touch-${uid()}`,
-    password: "testpassword",
-  });
+  const rpc = await registerUser(page);
   const video = await addBookmarks(rpc, 1);
   await page.goto("/");
   await pullVideo(page, video.youtubeId);

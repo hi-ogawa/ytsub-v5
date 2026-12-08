@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { addBookmarks, createRpcClient, setupDb, test, uid } from "./helper.ts";
+import { addBookmarks, registerUser, setupDb, test } from "./helper.ts";
 
 test.beforeAll(async () => {
   await setupDb();
@@ -8,11 +8,7 @@ test.beforeAll(async () => {
 test("header logo navigates back, logout redirects to login", async ({
   page,
 }) => {
-  const rpc = createRpcClient(page.request);
-  await rpc.auth.register({
-    username: `header-${uid()}`,
-    password: "testpassword",
-  });
+  const rpc = await registerUser(page);
   const video = await addBookmarks(rpc, 1);
   await page.goto("/");
 
@@ -32,10 +28,7 @@ test("header logo navigates back, logout redirects to login", async ({
 });
 
 test("shows toast on mutation error", async ({ page }) => {
-  await createRpcClient(page.request).auth.register({
-    username: `header-${uid()}`,
-    password: "testpassword",
-  });
+  await registerUser(page);
   await page.goto("/");
 
   // Intercept logout API and return 500

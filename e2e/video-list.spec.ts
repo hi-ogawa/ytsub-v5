@@ -1,28 +1,21 @@
 import { expect } from "@playwright/test";
 import {
   addBookmarks,
-  createRpcClient,
   pullVideo,
+  registerUser,
   setupDb,
   test,
-  uid,
 } from "./helper.ts";
 
 test.beforeAll(async () => {
   await setupDb();
 });
 
-test.beforeEach(async ({ page }) => {
-  await createRpcClient(page.request).auth.register({
-    username: `video-list-${uid()}`,
-    password: "testpassword",
-  });
-});
-
 test("video card shows thumbnail and channel, clicking navigates to viewer", async ({
   page,
 }) => {
-  const video = await addBookmarks(createRpcClient(page.request), 1);
+  const rpc = await registerUser(page);
+  const video = await addBookmarks(rpc, 1);
   await page.goto("/");
 
   const card = page.getByRole("link", { name: new RegExp(video.title) });
@@ -40,7 +33,8 @@ test("video card shows thumbnail and channel, clicking navigates to viewer", asy
 });
 
 test("cancel then confirm delete video", async ({ page }) => {
-  const video = await addBookmarks(createRpcClient(page.request), 1);
+  const rpc = await registerUser(page);
+  const video = await addBookmarks(rpc, 1);
   await page.goto("/");
 
   const card = page.getByTestId(`video-card-${video.youtubeId}`);
@@ -59,7 +53,8 @@ test("cancel then confirm delete video", async ({ page }) => {
 });
 
 test("a failed server delete keeps the local copy", async ({ page }) => {
-  const video = await addBookmarks(createRpcClient(page.request), 1);
+  const rpc = await registerUser(page);
+  const video = await addBookmarks(rpc, 1);
   await page.goto("/");
   await pullVideo(page, video.youtubeId);
 
@@ -89,7 +84,8 @@ test("a failed server delete keeps the local copy", async ({ page }) => {
 test("archive hides a video until archived videos are shown", async ({
   page,
 }) => {
-  const video = await addBookmarks(createRpcClient(page.request), 1);
+  const rpc = await registerUser(page);
+  const video = await addBookmarks(rpc, 1);
   await page.goto("/");
   await pullVideo(page, video.youtubeId);
 
@@ -118,7 +114,8 @@ test("archive hides a video until archived videos are shown", async ({
 test("layout starts as a list on a phone and remembers the switch", async ({
   page,
 }) => {
-  const video = await addBookmarks(createRpcClient(page.request), 1);
+  const rpc = await registerUser(page);
+  const video = await addBookmarks(rpc, 1);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
 
@@ -139,6 +136,7 @@ test("a layout switch in one tab reaches the other open tabs", async ({
   page,
   context,
 }) => {
+  await registerUser(page);
   await page.goto("/");
   const other = await context.newPage();
   await other.goto("/");
