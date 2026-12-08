@@ -59,6 +59,8 @@ test("pages of review logs add up to one read, even when a page ends between log
     ],
   });
 
+  // One read returns only this deck's logs, ordered by reviewedAt, then id,
+  // with every column but deckId
   const all = await rpc.decks.listReviewLogs({ deckId: deck.id });
   expect(all.items.map((log) => log.cardId)).toEqual([
     first,
@@ -66,7 +68,6 @@ test("pages of review logs add up to one read, even when a page ends between log
     expect.any(String),
     expect.any(String),
   ]);
-  // Ordered by reviewedAt, then id
   expect(all.items).toEqual(
     all.items.toSorted(
       (a, b) =>
@@ -81,6 +82,9 @@ test("pages of review logs add up to one read, even when a page ends between log
   });
   expect(all.items[0]).not.toHaveProperty("deckId");
 
+  // Paging is correct when the pages return exactly what one read does: every
+  // log once, in order. The first page ends between the two tied logs, where
+  // a cursor on reviewedAt alone would skip or repeat one
   const firstPage = await rpc.decks.listReviewLogs({
     deckId: deck.id,
     limit: 3,
@@ -90,15 +94,13 @@ test("pages of review logs add up to one read, even when a page ends between log
     limit: 3,
     cursor: firstPage.nextCursor,
   });
-  // The first page ends between the two tied logs
   expect(firstPage.items.at(-1)!.reviewedAt).toBe(
     secondPage.items[0].reviewedAt,
   );
-  // Paging is correct when the pages return exactly what one read does: every
-  // log once, in order, even where a page ends between tied logs
   expect([...firstPage.items, ...secondPage.items]).toEqual(all.items);
   expect(secondPage.nextCursor).toBeUndefined();
 
+  // since returns the logs from that time on, the two tied ones here
   const recent = await rpc.decks.listReviewLogs({
     deckId: deck.id,
     since: time.add({ days: -1 }),
