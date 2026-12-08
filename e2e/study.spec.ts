@@ -161,34 +161,30 @@ test("study cards from two videos from the deck list", async ({
   await expect(page).toHaveURL("/decks");
 });
 
-test.describe(() => {
-  // Local noon, far from the day's rollover at 4am, so a card due in half an
-  // hour is due today
-  const offset = 12 - new Date().getUTCHours();
-  test.use({
-    timezoneId: `Etc/GMT${offset > 0 ? "-" : "+"}${Math.abs(offset)}`,
+test("the finish screen says when the next learning card comes back", async ({
+  page,
+}) => {
+  const rpc = createRpcClient(page.request);
+  await login(page);
+  const deck = await rpc.decks.createDeck({ name: "Learning later" });
+  await addCards(rpc, {
+    deckId: deck.id,
+    cards: [
+      { state: State.Learning, due: 32 * MINUTE_MS },
+      { state: State.Relearning, due: 2 * HOUR_MS },
+    ],
+  });
+  // The day rolls over twelve hours from now, so the cards due within the
+  // next few hours are due today
+  await page.addInitScript(() => {
+    globalThis.__e2e_rolloverHour = (new Date().getHours() + 12) % 24;
   });
 
-  test("the finish screen says when the next learning card comes back", async ({
-    page,
-  }) => {
-    const rpc = createRpcClient(page.request);
-    await login(page);
-    const deck = await rpc.decks.createDeck({ name: "Learning later" });
-    await addCards(rpc, {
-      deckId: deck.id,
-      cards: [
-        { state: State.Learning, due: 32 * MINUTE_MS },
-        { state: State.Relearning, due: 2 * HOUR_MS },
-      ],
-    });
-
-    // The next card comes back once it's within the 20 minute learn-ahead limit
-    await page.goto(`/decks/${deck.id}/study`);
-    await expect(page.getByTestId("study-finished")).toContainText(
-      "2 learning cards come back later today, the next in 12 minutes.",
-    );
-  });
+  // The next card comes back once it's within the 20 minute learn-ahead limit
+  await page.goto(`/decks/${deck.id}/study`);
+  await expect(page.getByTestId("study-finished")).toContainText(
+    "2 learning cards come back later today, the next in 12 minutes.",
+  );
 });
 
 test("a deck that doesn't exist shows its error without retries", async ({

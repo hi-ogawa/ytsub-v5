@@ -214,8 +214,15 @@ export function formatRetentionPercent(retention: number) {
 /** The hour a review day starts, as in Anki, so a late night counts as the day before */
 const ROLLOVER_HOUR = 4;
 
+declare global {
+  /** The rollover hour e2e tests set, standing in for a setting the app doesn't have yet */
+  var __e2e_rolloverHour: number | undefined;
+}
+
 export function getTodayRange(): DayRangeInput {
-  return getDayRange(new Date(), { rolloverHour: ROLLOVER_HOUR });
+  return getDayRange(new Date(), {
+    rolloverHour: globalThis.__e2e_rolloverHour ?? ROLLOVER_HOUR,
+  });
 }
 
 /**
