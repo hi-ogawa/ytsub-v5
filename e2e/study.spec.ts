@@ -5,11 +5,8 @@ import {
   addCards,
   createRpcClient,
   expectStudyCounts,
-  getVideoBookmarks,
   login,
-  OTHER_YOUTUBE_ID,
   pullVideo,
-  SEED_YOUTUBE_ID,
   setupDb,
   test,
 } from "./helper.ts";
@@ -24,18 +21,15 @@ test("study cards from two videos from the deck list", async ({
 }) => {
   const rpc = createRpcClient(page.request);
   await login(page);
+  const video = await addBookmarks(rpc, 1);
+  const otherVideo = await addBookmarks(rpc, 1);
+  const [bookmark] = video.bookmarks;
+  const [otherBookmark] = otherVideo.bookmarks;
+  await page.reload();
   // The study page reads each card's bookmark from this device
-  await pullVideo(page, SEED_YOUTUBE_ID);
-  await pullVideo(page, OTHER_YOUTUBE_ID);
+  await pullVideo(page, video.youtubeId);
+  await pullVideo(page, otherVideo.youtubeId);
 
-  const [bookmark] = await getVideoBookmarks(rpc, {
-    youtubeId: SEED_YOUTUBE_ID,
-    limit: 1,
-  });
-  const [otherBookmark] = await getVideoBookmarks(rpc, {
-    youtubeId: OTHER_YOUTUBE_ID,
-    limit: 1,
-  });
   // New cards come in the order they were created
   const deck = await rpc.decks.createDeck({ name: "Korean" });
   await addCards(rpc, {
@@ -106,7 +100,7 @@ test("study cards from two videos from the deck list", async ({
   ).toBeVisible();
   await expect
     .poll(async () => (await player.getLastCue())?.videoId)
-    .toBe(OTHER_YOUTUBE_ID);
+    .toBe(otherVideo.youtubeId);
   // k does nothing on the front, and Enter shows the answer
   await page.keyboard.press("k");
   await page.keyboard.press("Enter");
@@ -220,11 +214,10 @@ test("the study page's menu changes the text size the watch page uses", async ({
 }) => {
   const rpc = createRpcClient(page.request);
   await login(page);
-  await pullVideo(page, SEED_YOUTUBE_ID);
-  const [bookmark] = await getVideoBookmarks(rpc, {
-    youtubeId: SEED_YOUTUBE_ID,
-    limit: 1,
-  });
+  const video = await addBookmarks(rpc, 1);
+  const [bookmark] = video.bookmarks;
+  await page.reload();
+  await pullVideo(page, video.youtubeId);
   const deck = await rpc.decks.createDeck({ name: "Text size" });
   await addCards(rpc, {
     deckId: deck.id,
@@ -255,7 +248,7 @@ test("the study page's menu changes the text size the watch page uses", async ({
   await expect(front).toHaveCSS("font-size", "34px");
 
   // The watch page shares the setting
-  await page.goto(`/videos/${SEED_YOUTUBE_ID}`);
+  await page.goto(`/videos/${video.youtubeId}`);
   await expect(page.locator("[data-index='0'] [data-side='0']")).toHaveCSS(
     "font-size",
     "16px",
