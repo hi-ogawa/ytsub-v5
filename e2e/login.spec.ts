@@ -1,8 +1,8 @@
-import { expect } from "@playwright/test";
-import { setupDb, test } from "./helper.ts";
+import { type APIRequestContext, expect } from "@playwright/test";
+import { createRpcClient, setupDb, test, uid } from "./helper.ts";
 
 test.beforeAll(async () => {
-  await setupDb({ seed: true });
+  await setupDb();
 });
 
 test("redirects to /login when not authenticated", async ({ page }) => {
@@ -46,18 +46,19 @@ test("register then login as new user", async ({ page }) => {
   await expect(page).toHaveURL("/");
 });
 
-test("register duplicate username shows error", async ({ page }) => {
+test("register duplicate username shows error", async ({ page, request }) => {
+  const username = await registerLoggedOut(request);
   await page.goto("/register");
-  // "dev" already exists from seed
-  await page.getByPlaceholder("Username").fill("dev");
+  await page.getByPlaceholder("Username").fill(username);
   await page.getByPlaceholder("Password").fill("somepassword");
   await page.getByRole("button", { name: "Sign up" }).click();
   await expect(page.getByText("Registration failed")).toBeVisible();
 });
 
-test("login with wrong then correct password", async ({ page }) => {
+test("login with wrong then correct password", async ({ page, request }) => {
+  const username = await registerLoggedOut(request);
   await page.goto("/login");
-  await page.getByPlaceholder("Username").fill("dev");
+  await page.getByPlaceholder("Username").fill(username);
   await page.getByPlaceholder("Password").fill("wrong");
   await page.getByRole("button", { name: "Login" }).click();
   await expect(page.getByText("Invalid username or password")).toBeVisible();
@@ -66,7 +67,7 @@ test("login with wrong then correct password", async ({ page }) => {
     page.locator("[data-sonner-toast][data-type='error']"),
   ).not.toBeVisible();
 
-  await page.getByPlaceholder("Password").fill("devpassword");
+  await page.getByPlaceholder("Password").fill("testpassword");
   await page.getByRole("button", { name: "Login" }).click();
   await expect(page).toHaveURL("/");
   await expect(page.locator("h1")).toHaveText("Videos");
@@ -84,3 +85,16 @@ test("navigate between login and register", async ({ page }) => {
   await expect(page).toHaveURL("/login");
   await expect(page.locator("h1")).toHaveText("Log in");
 });
+
+/**
+ * Register a user through `request`, which doesn't share the page's cookies, so
+ * the page stays logged out. The password is "testpassword".
+ */
+async function registerLoggedOut(request: APIRequestContext) {
+  const username = `login-${uid()}`;
+  await createRpcClient(request).auth.register({
+    username,
+    password: "testpassword",
+  });
+  return username;
+}
