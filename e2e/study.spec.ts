@@ -4,6 +4,7 @@ import {
   addBookmarks,
   addCards,
   createRpcClient,
+  editOnServer,
   expectStudyCounts,
   getVideoBookmarks,
   login,
@@ -174,12 +175,8 @@ test("a card whose video isn't on this device pulls it from the study page", asy
   });
 
   await page.goto(`/decks/${deck.id}/study`);
-  const syncStatus = page.getByTestId("sync-status");
-  await expect(syncStatus).toHaveAttribute("data-sync-state", "pull");
   await page.getByRole("button", { name: "Download", exact: true }).click();
   await expect(page.getByText("단어0", { exact: true })).toBeVisible();
-  // The front shows the sync status only when it needs action
-  await expect(syncStatus).toBeHidden();
 });
 
 test("a card added on another device pulls this device's stale copy from the study page", async ({
@@ -206,9 +203,33 @@ test("a card added on another device pulls this device's stale copy from the stu
   await addCards(rpc, { deckId: deck.id, cards: [{ bookmarkId: id }] });
 
   await page.goto(`/decks/${deck.id}/study`);
-  // The sync status above the card pulls too
-  await page.getByTestId("sync-status").click();
+  await page.getByRole("button", { name: "Download", exact: true }).click();
   await expect(page.getByText("word0", { exact: true })).toBeVisible();
+});
+
+test("a card whose video is stale shows its sync status on the front, which pulls it", async ({
+  page,
+}) => {
+  const rpc = createRpcClient(page.request);
+  await login(page);
+  const { youtubeId, bookmarkIds } = await addBookmarks(rpc, 1);
+  await pullVideo(page, youtubeId);
+  await editOnServer(youtubeId);
+  const deck = await rpc.decks.createDeck({ name: "Stale" });
+  await addCards(rpc, {
+    deckId: deck.id,
+    cards: [{ bookmarkId: bookmarkIds[0] }],
+  });
+
+  await page.goto(`/decks/${deck.id}/study`);
+  await expect(page.getByText("단어0", { exact: true })).toBeVisible();
+  const syncStatus = page.getByTestId("sync-status");
+  await expect(syncStatus).toHaveAttribute("data-sync-state", "pull");
+  await syncStatus.click();
+  // The front shows the sync status only when it needs action
+  await expect(syncStatus).toBeHidden();
+  await page.getByRole("button", { name: "Show answer" }).click();
+  await expect(syncStatus).toHaveAttribute("data-sync-state", "synced");
 });
 
 test("a deck that doesn't exist shows its error without retries", async ({

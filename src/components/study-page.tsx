@@ -79,8 +79,8 @@ const RATINGS: {
  * Studies a deck's queue one card at a time. The front shows the word, and the
  * back plays the word's caption line on repeat with the rows around it and the
  * bookmark's fields. Cards come from the source, while captions and bookmarks
- * come from the local session, which the sync status above the card pulls when
- * the server's copy is newer.
+ * come from the local session, which the card pulls when the server's copy is
+ * newer.
  */
 export function StudyPage({
   source,
@@ -322,68 +322,31 @@ function StudySession({
           />
         </div>
       </div>
-      <div
-        className={`relative flex min-h-0 flex-1 flex-col ${showBack ? "lg:w-100 lg:flex-none lg:rounded lg:border" : ""}`}
-      >
-        {showBack ? (
-          <div className="flex flex-none items-center gap-1 border-y lg:border-t-0">
-            <span className="flex-1 px-2 py-1 text-sm text-muted-foreground lg:py-1.5">
-              {session &&
-                `${getLangNameFromVssId(session.vssId1)} · ${getLangNameFromVssId(session.vssId2)}`}
-            </span>
-            <SyncIndicator
-              sync={sync}
-              runtime={runtime}
-              videoListPageTarget={{ type: "link", href: videoListHref }}
-            />
-            <StudyMenu />
-          </div>
-        ) : (
-          // The front is a recall prompt, so the sync status shows there only
-          // when it needs action, floating so the word doesn't move
-          sync.state !== "synced" &&
-          sync.state !== "checking" && (
-            <div className="absolute top-1.5 right-1.5 z-10">
-              <SyncIndicator
-                sync={sync}
-                runtime={runtime}
-                videoListPageTarget={{ type: "link", href: videoListHref }}
-              />
-            </div>
-          )
-        )}
-        {sync.error && (
-          <div
-            className="flex-none border-b py-1 pr-9 pl-2 text-xs text-destructive"
-            data-testid="sync-error"
-          >
-            {sync.error}
-          </div>
-        )}
-        {restoreQuery.error ? (
-          <StudyMessage error>{String(restoreQuery.error)}</StudyMessage>
-        ) : restoring ? (
-          <StudyMessage>Loading…</StudyMessage>
-        ) : !session || !bookmark ? (
-          <StudyMissingBookmark
-            sync={sync}
-            runtime={runtime}
-            videoListHref={videoListHref}
-          />
-        ) : (
-          <StudyCardView
-            card={card}
-            runtime={runtime}
-            session={session}
-            bookmark={bookmark}
-            showBack={showBack}
-            onShowBack={onShowBack}
-            isPending={isPending}
-            onRate={onRate}
-            viewerHref={viewerHref}
-          />
-        )}
-      </div>
+      {restoreQuery.error ? (
+        <StudyMessage error>{String(restoreQuery.error)}</StudyMessage>
+      ) : restoring ? (
+        <StudyMessage>Loading…</StudyMessage>
+      ) : !session || !bookmark ? (
+        <StudyMissingBookmark
+          sync={sync}
+          runtime={runtime}
+          videoListHref={videoListHref}
+        />
+      ) : (
+        <StudyCardView
+          card={card}
+          runtime={runtime}
+          sync={sync}
+          session={session}
+          bookmark={bookmark}
+          showBack={showBack}
+          onShowBack={onShowBack}
+          isPending={isPending}
+          onRate={onRate}
+          videoListHref={videoListHref}
+          viewerHref={viewerHref}
+        />
+      )}
     </div>
   );
 }
@@ -419,6 +382,11 @@ function StudyMissingBookmark({
             >
               {sync.state === "syncing" ? "Downloading…" : "Download"}
             </button>
+            {sync.error && (
+              <p className="text-xs text-destructive" data-testid="sync-error">
+                {sync.error}
+              </p>
+            )}
           </div>
         </StudyMessage>
       );
@@ -443,22 +411,26 @@ function StudyMissingBookmark({
 function StudyCardView({
   card,
   runtime,
+  sync,
   session,
   bookmark,
   showBack,
   onShowBack,
   isPending,
   onRate,
+  videoListHref,
   viewerHref,
 }: {
   card: StudyCard;
   runtime: CaptionPanelRuntime;
+  sync: SyncStatus;
   session: CaptionSession;
   bookmark: ExtensionBookmark;
   showBack: boolean;
   onShowBack: () => void;
   isPending: boolean;
   onRate: (rating: Grade) => void;
+  videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
   // Mobile browsers play with sound only from a tap, so the reveal plays the
@@ -485,8 +457,46 @@ function StudyCardView({
       : { Enter: isPending ? undefined : onShowAnswer },
   );
 
+  const syncIndicator = (
+    <SyncIndicator
+      sync={sync}
+      runtime={runtime}
+      videoListPageTarget={{ type: "link", href: videoListHref }}
+    />
+  );
+  const syncError = sync.error && (
+    <p className="text-xs text-destructive" data-testid="sync-error">
+      {sync.error}
+    </p>
+  );
+
   return (
-    <>
+    <div
+      className={`relative flex min-h-0 flex-1 flex-col ${showBack ? "lg:w-100 lg:flex-none lg:rounded lg:border" : ""}`}
+    >
+      {showBack ? (
+        <div className="flex-none border-y lg:border-t-0">
+          <div className="flex items-center gap-1">
+            <span className="flex-1 px-2 py-1 text-sm text-muted-foreground lg:py-1.5">
+              {getLangNameFromVssId(session.vssId1)} ·{" "}
+              {getLangNameFromVssId(session.vssId2)}
+            </span>
+            {syncIndicator}
+            <StudyMenu />
+          </div>
+          {syncError && <div className="px-2 pb-1">{syncError}</div>}
+        </div>
+      ) : (
+        // The front is a recall prompt, so the sync status shows there only
+        // when it needs action, floating so the word doesn't move
+        sync.state !== "synced" &&
+        sync.state !== "checking" && (
+          <div className="absolute top-1.5 right-1.5 flex flex-col items-end gap-1">
+            {syncIndicator}
+            {syncError}
+          </div>
+        )
+      )}
       {showBack ? (
         <StudyBack
           key={card.id}
@@ -524,7 +534,7 @@ function StudyCardView({
           </button>
         )}
       </div>
-    </>
+    </div>
   );
 }
 
