@@ -24,7 +24,7 @@ import { FSRS6_DEFAULT_WEIGHTS, FSRS6Model } from "ts-fsrs/models/fsrs-6";
 import {
   type DayRange,
   LEARN_AHEAD_MS,
-  type LearningLater,
+  type UpcomingLearning,
   type NewCardOrder,
   type RatingIntervals,
   type ReviewCardOrder,
@@ -81,7 +81,7 @@ type CardWithRatingIntervals = CardWithVideo & { intervals: RatingIntervals };
 interface StudyQueue {
   card?: CardWithRatingIntervals;
   counts: StudyCounts;
-  learningLater?: LearningLater;
+  upcomingLearning?: UpcomingLearning;
 }
 
 /** Select cards with their video, for `CARD_COLUMNS` */
@@ -184,18 +184,18 @@ export async function getStudyQueue({
       .orderBy(...orderNewCardsSql(deck.newCardOrder))
       .limit(1),
   ]);
-  // The cards come sorted by due time, so the later ones follow those due within the limit
-  const learningAhead = learningCards.filter(
+  // The cards come sorted by due time, so the upcoming ones follow those due within the limit
+  const learnAheadCards = learningCards.filter(
     (card) => card.due < learnAheadEnd,
   );
-  const learningLater = learningCards.slice(learningAhead.length);
+  const upcomingCards = learningCards.slice(learnAheadCards.length);
   const counts: StudyCounts = {
     new: newCount.count,
-    learning: learningAhead.length,
+    learning: learnAheadCards.length,
     review: reviewCards.length,
   };
 
-  const learningCard = learningAhead[0];
+  const learningCard = learnAheadCards[0];
   const card =
     // Learning cards come first once they're due
     learningCard && learningCard.due <= now.toISOString()
@@ -215,9 +215,9 @@ export async function getStudyQueue({
       card &&
       attachRatingIntervals({ card, deck, dayStart: dayRange.start, now }),
     counts,
-    learningLater: learningLater[0] && {
-      count: learningLater.length,
-      nextDue: learningLater[0].due,
+    upcomingLearning: upcomingCards[0] && {
+      count: upcomingCards.length,
+      nextDue: upcomingCards[0].due,
     },
   };
 }

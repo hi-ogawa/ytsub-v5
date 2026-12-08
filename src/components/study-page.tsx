@@ -29,7 +29,7 @@ import {
 } from "../lib/extension-bookmarks.ts";
 import {
   LEARN_AHEAD_MS,
-  type LearningLater,
+  type UpcomingLearning,
   mapToCardStageType,
   type StudyCard,
   type RatingIntervals,
@@ -196,8 +196,8 @@ export function StudyPage({
       ) : (
         <StudyFinished
           decksHref={decksHref}
-          learningLater={queue.learningLater}
-          onLearningReady={() => queueQuery.refetch()}
+          upcomingLearning={queue.upcomingLearning}
+          onNextCardReady={() => queueQuery.refetch()}
         />
       )}
     </div>
@@ -226,22 +226,22 @@ function StudyMessage({
  */
 function StudyFinished({
   decksHref,
-  learningLater,
-  onLearningReady,
+  upcomingLearning,
+  onNextCardReady,
 }: {
   decksHref: string;
-  learningLater?: LearningLater;
-  onLearningReady: () => void;
+  upcomingLearning?: UpcomingLearning;
+  onNextCardReady: () => void;
 }) {
-  const readyAt =
-    learningLater && Date.parse(learningLater.nextDue) - LEARN_AHEAD_MS;
+  const nextCardReadyAt =
+    upcomingLearning && Date.parse(upcomingLearning.nextDue) - LEARN_AHEAD_MS;
   // Fetches the queue again when the countdown ends
   useEffect(() => {
-    if (readyAt !== undefined) {
-      const timeout = setTimeout(onLearningReady, readyAt - Date.now());
+    if (nextCardReadyAt !== undefined) {
+      const timeout = setTimeout(onNextCardReady, nextCardReadyAt - Date.now());
       return () => clearTimeout(timeout);
     }
-  }, [readyAt]);
+  }, [nextCardReadyAt]);
 
   return (
     <div
@@ -253,10 +253,10 @@ function StudyFinished({
         You've finished this deck for now
       </div>
       <div className="text-sm text-muted-foreground">
-        {learningLater && readyAt !== undefined
-          ? learningLater.count === 1
-            ? `1 learning card comes back ${formatTimeUntil(readyAt - Date.now())}.`
-            : `${learningLater.count} learning cards come back later today, the next ${formatTimeUntil(readyAt - Date.now())}.`
+        {upcomingLearning && nextCardReadyAt !== undefined
+          ? upcomingLearning.count === 1
+            ? `1 learning card comes back ${formatTimeUntil(nextCardReadyAt - Date.now())}.`
+            : `${upcomingLearning.count} learning cards come back later today, the next ${formatTimeUntil(nextCardReadyAt - Date.now())}.`
           : "More cards come due later."}
       </div>
       <Link

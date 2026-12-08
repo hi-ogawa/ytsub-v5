@@ -52,7 +52,7 @@ export const LEARN_AHEAD_MS = 20 * MINUTE_MS;
  * The learning and relearning cards due later today, past the learn-ahead
  * limit, which the queue's counts leave out until they come within it
  */
-export type LearningLater = { count: number; nextDue: string };
+export type UpcomingLearning = { count: number; nextDue: string };
 
 /**
  * The next card, absent once today's queue is finished, with today's counts
@@ -61,7 +61,7 @@ export type LearningLater = { count: number; nextDue: string };
 export type StudyQueueState = {
   card?: StudyCard;
   counts: StudyCounts;
-  learningLater?: LearningLater;
+  upcomingLearning?: UpcomingLearning;
 };
 
 export type DeckSummary = { id: string; name: string; counts: StudyCounts };

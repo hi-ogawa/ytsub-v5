@@ -43,7 +43,7 @@ type FixtureCard = Omit<StudyCard, "intervals"> & { step: number };
 type FixtureDeck = DeckEdit & {
   queue: FixtureCard[];
   /** Learning cards due later today, the next coming within the learn-ahead limit in 12 minutes */
-  learningLaterCount?: number;
+  upcomingLearningCount?: number;
 };
 
 /** The server's defaults for a new deck */
@@ -87,11 +87,11 @@ export async function createPreviewStudySource(options: {
       queue: [],
     },
     {
-      id: "learning-later",
+      id: "upcoming-learning",
       name: "Learning later today",
       options: DEFAULT_OPTIONS,
       queue: [],
-      learningLaterCount: 2,
+      upcomingLearningCount: 2,
     },
     {
       id: "not-on-device",
@@ -162,12 +162,12 @@ export async function createPreviewStudySource(options: {
     },
     getStudyQueue: async ({ deckId }) => {
       await delay();
-      const { queue, learningLaterCount } = findDeck(deckId);
+      const { queue, upcomingLearningCount } = findDeck(deckId);
       return {
         ...getStudyQueueState(queue),
-        learningLater: learningLaterCount
+        upcomingLearning: upcomingLearningCount
           ? {
-              count: learningLaterCount,
+              count: upcomingLearningCount,
               nextDue: new Date(
                 Date.now() + LEARN_AHEAD_MS + 12 * MINUTE_MS,
               ).toISOString(),
