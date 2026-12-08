@@ -49,15 +49,6 @@ export const rpcTest = baseTest.extend<{ rpc: TestRpcClient }>({
   },
 });
 
-/**
- * Billlie's "cloud palace", which has manual ko and en subtitles, in the YouTube
- * fixtures (`scripts/youtube-json`) that the extension tests' watch page serves
- */
-export const FIXTURE_YOUTUBE_ID = "7GU_VQfgMT0";
-
-/** A second video in the YouTube fixtures */
-export const OTHER_FIXTURE_YOUTUBE_ID = "DtK-CkwNHSY";
-
 // Write to miniflare's D1 sqlite file directly instead of going through
 // wrangler CLI (0.15s vs 2s per call). WAL mode lets this run alongside the
 // dev server, but writers still take turns, so `.timeout` waits out a write
@@ -269,16 +260,12 @@ export async function addCardsWithHistory(
  * no line's time is a default 0. A `youtubeId` such as a YouTube fixture's gives
  * the server a copy of the video the extension opens.
  */
-export async function addBookmarks(
-  rpc: TestRpcClient,
-  count: number,
-  options: { youtubeId?: string } = {},
-) {
+export async function addBookmarks(rpc: TestRpcClient, count: number) {
   return await test.step(
     `Add ${count} bookmarks`,
     async () => {
       const key = uid();
-      const youtubeId = options.youtubeId ?? `cards-${key}`;
+      const youtubeId = `cards-${key}`;
       const title = `title-${key}`;
       const channelName = `channel-${key}`;
       const bookmarks = Array.from({ length: count }, (_, i) => ({

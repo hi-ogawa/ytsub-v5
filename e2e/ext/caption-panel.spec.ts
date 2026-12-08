@@ -1,38 +1,34 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Locator } from "@playwright/test";
-import { OTHER_FIXTURE_YOUTUBE_ID, FIXTURE_YOUTUBE_ID } from "../helper";
 import {
   createBookmarkAt,
+  createYouTubeId,
   openPanelWithTracks,
   openYouTubeTab,
   test,
 } from "./helper";
+import { getMockCaptionText, MOCK_ROW_COUNT } from "./youtube-mock";
 
 test("FAB toggles the panel and keeps its state per video across reloads", async ({
   context,
 }) => {
-  const { ytPage, host } = await openPanelWithTracks(
-    context,
-    FIXTURE_YOUTUBE_ID,
-  );
+  const { ytPage, host, youtubeId } = await openPanelWithTracks(context);
   await expect(host.locator("[data-index='5']")).toBeVisible();
   const row = host.locator("[data-index='0']");
   await expect(row.locator("text=/\\d+:\\d{2} – \\d+:\\d{2}/")).toBeVisible();
   const cols = row.locator("[data-side]");
   await expect(cols).toHaveCount(2);
-  await expect(cols.nth(0)).not.toHaveText("");
-  await expect(cols.nth(1)).not.toHaveText("");
+  await expect(cols.nth(0)).toHaveText(getMockCaptionText("ko", 0));
+  await expect(cols.nth(1)).toHaveText(getMockCaptionText("en", 0));
 
   // The panel reopens with its tracks after a reload
   await ytPage.reload();
   await expect(host.locator("[data-index='0']")).toBeVisible();
 
   // Another video starts closed, and the first one stays open
-  await ytPage.goto(
-    `https://www.youtube.com/watch?v=${OTHER_FIXTURE_YOUTUBE_ID}`,
-  );
+  await ytPage.goto(`https://www.youtube.com/watch?v=${createYouTubeId()}`);
   await expect(host.getByTitle("Show captions")).toBeVisible();
-  await ytPage.goto(`https://www.youtube.com/watch?v=${FIXTURE_YOUTUBE_ID}`);
+  await ytPage.goto(`https://www.youtube.com/watch?v=${youtubeId}`);
   await expect(host.getByTitle("Hide captions")).toBeVisible();
 
   await host.getByTitle("Hide captions").click();
@@ -44,10 +40,7 @@ test("FAB toggles the panel and keeps its state per video across reloads", async
 test("clicking a row seeks to its start and plays, and clicking the current row pauses", async ({
   context,
 }) => {
-  const { ytPage, host } = await openPanelWithTracks(
-    context,
-    FIXTURE_YOUTUBE_ID,
-  );
+  const { ytPage, host } = await openPanelWithTracks(context);
   const video = ytPage.locator("video");
   const isPaused = () =>
     video.evaluate((element: HTMLVideoElement) => element.paused);
@@ -57,7 +50,7 @@ test("clicking a row seeks to its start and plays, and clicking the current row 
   const row = host.locator("[data-index='2']");
   await row.click();
   await expect.poll(isPaused).toBe(false);
-  expect(await getCurrentTime()).toBe(35.597);
+  expect(await getCurrentTime()).toBe(6);
 
   await expect(row).toHaveAttribute("aria-current", "true");
   await row.click();
@@ -69,10 +62,7 @@ test("clicking a row seeks to its start and plays, and clicking the current row 
 test("repeat replays a row from its start until another row is clicked", async ({
   context,
 }) => {
-  const { ytPage, host } = await openPanelWithTracks(
-    context,
-    FIXTURE_YOUTUBE_ID,
-  );
+  const { ytPage, host } = await openPanelWithTracks(context);
   const video = ytPage.locator("video");
   const isPaused = () =>
     video.evaluate((element: HTMLVideoElement) => element.paused);
@@ -85,25 +75,25 @@ test("repeat replays a row from its start until another row is clicked", async (
       time,
     );
 
-  // Row 2 spans 35.597–38.206
+  // Row 2 spans 6–8
   const repeat = host.locator("[data-index='2']").getByTitle("Repeat");
   await repeat.click();
   await expect(repeat).toHaveAttribute("aria-pressed", "true");
   await expect.poll(isPaused).toBe(false);
-  expect(await getCurrentTime()).toBe(35.597);
+  expect(await getCurrentTime()).toBe(6);
 
-  await setCurrentTime(38.206);
-  await expect.poll(getCurrentTime).toBe(35.597);
+  await setCurrentTime(8);
+  await expect.poll(getCurrentTime).toBe(6);
 
   await host.locator("[data-index='3']").click();
   await expect(repeat).toHaveAttribute("aria-pressed", "false");
-  expect(await getCurrentTime()).toBe(38.206);
+  expect(await getCurrentTime()).toBe(8);
 });
 
 test("track selection: default empty, select tracks, switch language", async ({
   context,
 }) => {
-  const ytPage = await openYouTubeTab(context, FIXTURE_YOUTUBE_ID);
+  const { ytPage } = await openYouTubeTab(context);
   const host = ytPage.locator("#zamak-host");
   await host.getByTestId("caption-fab").click();
 
@@ -124,19 +114,17 @@ test("track selection: default empty, select tracks, switch language", async ({
   await selects.nth(1).selectOption(".en");
   await expect(host.locator("[data-index='0']")).toBeVisible();
 
-  const firstRowText = await host.locator("[data-index='0']").textContent();
+  const secondColumn = host.locator("[data-index='0'] [data-side='1']");
+  await expect(secondColumn).toHaveText(getMockCaptionText("en", 0));
   await selects.nth(1).selectOption(".ja");
-  await expect(host.locator("[data-index='0']")).not.toHaveText(firstRowText!);
+  await expect(secondColumn).toHaveText(getMockCaptionText("ja", 0));
 });
 
 test("a session's tracks that the list lacks show as options", async ({
   context,
   extensionId,
 }) => {
-  const { ytPage, host } = await openPanelWithTracks(
-    context,
-    FIXTURE_YOUTUBE_ID,
-  );
+  const { ytPage, host, youtubeId } = await openPanelWithTracks(context);
 
   // The video has no named Korean track, and English has its own track, so the
   // list builds no translation into it
@@ -163,7 +151,7 @@ test("a session's tracks that the list lacks show as options", async ({
       transaction.onerror = () => reject(transaction.error);
     });
     db.close();
-  }, FIXTURE_YOUTUBE_ID);
+  }, youtubeId);
 
   await ytPage.reload();
   const selects = host.getByTestId("track-picker").locator("select");
@@ -180,10 +168,7 @@ test("a session's tracks that the list lacks show as options", async ({
 });
 
 test("auto-scroll toggle persists across reload", async ({ context }) => {
-  const { ytPage, host } = await openPanelWithTracks(
-    context,
-    FIXTURE_YOUTUBE_ID,
-  );
+  const { ytPage, host } = await openPanelWithTracks(context);
   const autoScrollItem = host.locator("[data-checked]");
 
   await host.getByTitle("Settings").click();
@@ -205,10 +190,7 @@ test("auto-scroll toggle persists across reload", async ({ context }) => {
 test("text size setting resizes captions and persists across reload", async ({
   context,
 }) => {
-  const { ytPage, host } = await openPanelWithTracks(
-    context,
-    FIXTURE_YOUTUBE_ID,
-  );
+  const { ytPage, host } = await openPanelWithTracks(context);
   const caption = host.locator("[data-index='0'] [data-side='0']");
   await expect(caption).toHaveCSS("font-size", "14px");
   await expect(caption).toHaveCSS("line-height", "20px");
@@ -225,69 +207,54 @@ test("text size setting resizes captions and persists across reload", async ({
   await expect(caption).toHaveCSS("font-size", "16px");
 
   // The bookmark popover follows it a step smaller, and bookmark cards follow it
-  await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
+  await createBookmarkAt(host, { index: 0, start: 0, end: 5 });
   await host.getByTestId("bookmark-highlight").click();
   await expect(
-    host.getByTestId("bookmark-popover").getByText("꼬집어", { exact: true }),
+    host.getByTestId("bookmark-popover").getByText("ko-0a", { exact: true }),
   ).toHaveCSS("font-size", "14px");
   await ytPage.keyboard.press("Escape");
   await host.getByRole("tab", { name: /Bookmarks/ }).click();
   await expect(
-    host.locator("[data-bookmark-id]").getByText("꼬집어", { exact: true }),
+    host.locator("[data-bookmark-id]").getByText("ko-0a", { exact: true }),
   ).toHaveCSS("font-size", "16px");
 });
 
 test("export downloads the video data", async ({ context }) => {
-  const { ytPage, host } = await openPanelWithTracks(
-    context,
-    FIXTURE_YOUTUBE_ID,
-  );
+  const { ytPage, host, youtubeId } = await openPanelWithTracks(context);
 
   await host.getByTitle("Settings").click();
   const [download] = await Promise.all([
     ytPage.waitForEvent("download"),
     host.getByText("Export video data").click(),
   ]);
-  expect(download.suggestedFilename()).toBe(
-    `zamak-video-${FIXTURE_YOUTUBE_ID}.json`,
-  );
+  expect(download.suggestedFilename()).toBe(`zamak-video-${youtubeId}.json`);
 
   const content = await readFile(await download.path(), "utf8");
   const data = JSON.parse(content);
   expect(data).toMatchObject({
     video: {
-      youtubeId: FIXTURE_YOUTUBE_ID,
-      title: "Billlie | 'cloud palace' 𝐁efore sunrise live",
-      channelName: "Billlie",
-      channelId: "UCyc9sUCxELTDK9vELO5Fzeg",
-      duration: 210,
+      youtubeId,
+      title: `title-${youtubeId}`,
+      channelName: `channel-${youtubeId}`,
+      channelId: `channel-id-${youtubeId}`,
+      duration: (MOCK_ROW_COUNT + 1) * 2,
     },
     bookmarks: [],
   });
-  expect(data.captions).toHaveLength(56);
+  expect(data.captions).toHaveLength(MOCK_ROW_COUNT);
   expect(data.captions[0]).toEqual({
     idx: 0,
-    begin: 25.714,
-    end: 29.621,
-    text1: "꼬집어 봐 뜬 꿈인 것 같아",
-    text2: "am I awake? or am I still dreaming",
-  });
-  expect(data.captions[55]).toEqual({
-    idx: 55,
-    begin: 197.448,
-    end: 201.542,
-    text1: "날 부른 이름 듣고 있으니까",
-    text2: "I’m hearing my name you left in the wind",
+    begin: 2,
+    end: 4,
+    text1: getMockCaptionText("ko", 0),
+    text2: getMockCaptionText("en", 0),
   });
 });
 
 test("importing edited exported video data applies the edits", async ({
   context,
 }) => {
-  const { ytPage, host } = await openPanelWithTracks(
-    context,
-    FIXTURE_YOUTUBE_ID,
-  );
+  const { ytPage, host } = await openPanelWithTracks(context);
 
   await host.getByTitle("Settings").click();
   const [download] = await Promise.all([
@@ -295,8 +262,12 @@ test("importing edited exported video data applies the edits", async ({
     host.getByText("Export video data").click(),
   ]);
   const data = JSON.parse(await readFile(await download.path(), "utf8"));
-  data.captions[0].text1 = "바뀐 첫 줄";
-  data.bookmarks.push({ text: "바뀐", captionIdx: 0, translation: "changed" });
+  data.captions[0].text1 = "edited-0a edited-0b";
+  data.bookmarks.push({
+    text: "edited-0a",
+    captionIdx: 0,
+    translation: "translation-0a",
+  });
 
   const dialogs: string[] = [];
   ytPage.on("dialog", (dialog) => {
@@ -310,17 +281,16 @@ test("importing edited exported video data applies the edits", async ({
   await host.getByTitle("Settings").click();
   await host.getByText("Import video data").click();
   await expect.poll(() => dialogs.at(-1)).toContain("added 1 bookmarks");
-  await expect(host.locator("[data-index='0']")).toContainText("바뀐 첫 줄");
+  await expect(host.locator("[data-index='0']")).toContainText(
+    "edited-0a edited-0b",
+  );
   await expect(
     host.locator("[data-index='0']").getByTestId("bookmark-highlight"),
-  ).toHaveText("바뀐");
+  ).toHaveText("edited-0a");
 });
 
 test("panel left edge can be dragged to resize", async ({ context }) => {
-  const { ytPage, host } = await openPanelWithTracks(
-    context,
-    FIXTURE_YOUTUBE_ID,
-  );
+  const { ytPage, host } = await openPanelWithTracks(context);
   const panel = host.getByTestId("resizable-panel");
   expect(await getWidth(panel)).toBe(400);
 
@@ -346,10 +316,7 @@ async function getWidth(locator: Locator) {
 test("saved session keeps the track dropdowns while tracks load", async ({
   context,
 }) => {
-  const { ytPage, host } = await openPanelWithTracks(
-    context,
-    FIXTURE_YOUTUBE_ID,
-  );
+  const { ytPage, host } = await openPanelWithTracks(context);
   const { promise: release, resolve: releaseRequest } =
     Promise.withResolvers<void>();
   await context.route(
@@ -377,10 +344,7 @@ test("saved session keeps the track dropdowns while tracks load", async ({
 test("saved captions show when YouTube refuses the player API request", async ({
   context,
 }) => {
-  const { ytPage, host } = await openPanelWithTracks(
-    context,
-    FIXTURE_YOUTUBE_ID,
-  );
+  const { ytPage, host } = await openPanelWithTracks(context);
   await context.route("https://www.youtube.com/youtubei/v1/player", (route) =>
     route.fulfill({
       json: {
@@ -401,9 +365,7 @@ test("saved captions show when YouTube refuses the player API request", async ({
   await expect(host.getByText("Korean · English")).toBeVisible();
 
   // A video with nothing saved has only the error to show
-  await ytPage.goto(
-    `https://www.youtube.com/watch?v=${OTHER_FIXTURE_YOUTUBE_ID}`,
-  );
+  await ytPage.goto(`https://www.youtube.com/watch?v=${createYouTubeId()}`);
   await host.getByTestId("caption-fab").click();
   await expect(host.getByText("LOGIN_REQUIRED")).toBeVisible();
   await expect(host.locator("[data-index]")).toHaveCount(0);
