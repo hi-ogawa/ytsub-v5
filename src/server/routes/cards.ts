@@ -1,7 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
-import type { Grade } from "ts-fsrs";
+import type { Grade, State } from "ts-fsrs";
 import z from "zod";
 import {
   type CardListItem,
@@ -293,6 +293,31 @@ export const cardsRouter = authed.router({
         db.insert(reviewLogsTable).values(log),
       ]);
       return getStudyQueue({ deck, dayRange: input.dayRange, now });
+    }),
+
+  /**
+   * Put a card in a state and due time directly, without a review or a log,
+   * such as for tests that need a card that reviews would take days to reach
+   */
+  setCardSchedule: authed
+    .input(
+      z.object({
+        id: z.string(),
+        // Learning, Review, and Relearning
+        state: z.number().int().min(1).max(3),
+        due: TIMESTAMP_SCHEMA,
+      }),
+    )
+    .handler(async ({ input, context }): Promise<void> => {
+      await getOwnedCard({ cardId: input.id, userId: context.userId });
+      await db
+        .update(cardsTable)
+        .set({
+          state: input.state as State,
+          due: input.due.toISOString(),
+          updatedAt: new Date().toISOString(),
+        })
+        .where(eq(cardsTable.id, input.id));
     }),
 
   undoRating: authed
