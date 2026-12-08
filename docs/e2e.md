@@ -20,7 +20,9 @@ The extension tests use a mocked YouTube watch page and the web app tests get a 
 
 The tests share one local database, separate from the dev database, so they run one at a time.
 
-The seed videos are the `import.json` files in `scripts/db-seed-json/<id>/`. To add one, build its `payload.json` as the Zamak skill's [Create a video](../skills/zamak/references/tasks/create-video.md) describes, save it there as `import.json`, and run `pnpm db:seed-gen`.
+## Test Data
+
+A test that needs server data creates it through the API under its own user, instead of relying on shared seed data.
 
 ## Write Tests
 

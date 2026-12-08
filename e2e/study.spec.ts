@@ -4,30 +4,29 @@ import { HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
   addBookmarks,
   addCards,
-  createRpcClient,
   editOnServer,
   expectStudyCounts,
-  login,
   pullVideo,
+  registerUser,
   setupDb,
   test,
 } from "./helper.ts";
 
 test.beforeAll(async () => {
-  await setupDb({ seed: true });
+  await setupDb();
 });
 
 test("study cards from two videos from the deck list", async ({
   page,
   player,
+  rpc,
 }) => {
-  const rpc = createRpcClient(page.request);
-  await login(page);
+  await registerUser(rpc);
   const video = await addBookmarks(rpc, 1);
   const otherVideo = await addBookmarks(rpc, 1);
   const [bookmark] = video.bookmarks;
   const [otherBookmark] = otherVideo.bookmarks;
-  await page.reload();
+  await page.goto("/");
   // The study page reads each card's bookmark from this device
   await pullVideo(page, video.youtubeId);
   await pullVideo(page, otherVideo.youtubeId);
@@ -159,9 +158,9 @@ test("study cards from two videos from the deck list", async ({
 
 test("the finish screen says when the next learning card comes back", async ({
   page,
+  rpc,
 }) => {
-  const rpc = createRpcClient(page.request);
-  await login(page);
+  await registerUser(rpc);
   const deck = await rpc.decks.createDeck({ name: "Learning later" });
   await addCards(rpc, {
     deckId: deck.id,
@@ -185,9 +184,9 @@ test("the finish screen says when the next learning card comes back", async ({
 
 test("a card whose video isn't on this device pulls it from the study page", async ({
   page,
+  rpc,
 }) => {
-  const rpc = createRpcClient(page.request);
-  await login(page);
+  await registerUser(rpc);
   const { bookmarkIds, bookmarks } = await addBookmarks(rpc, 1);
   const deck = await rpc.decks.createDeck({ name: "Not on this device" });
   await addCards(rpc, {
@@ -204,11 +203,11 @@ test("a card whose video isn't on this device pulls it from the study page", asy
 
 test("a card added on another device pulls this device's stale copy from the study page", async ({
   page,
+  rpc,
 }) => {
-  const rpc = createRpcClient(page.request);
-  await login(page);
+  await registerUser(rpc);
   const { videoId, youtubeId } = await addBookmarks(rpc, 1);
-  await page.reload();
+  await page.goto("/");
   await pullVideo(page, youtubeId);
   // Another device adds a bookmark, so this device's copy is stale
   const id = crypto.randomUUID();
@@ -225,11 +224,11 @@ test("a card added on another device pulls this device's stale copy from the stu
 
 test("a card whose video is stale shows its sync status on the front, which pulls it", async ({
   page,
+  rpc,
 }) => {
-  const rpc = createRpcClient(page.request);
-  await login(page);
+  await registerUser(rpc);
   const { youtubeId, bookmarkIds, bookmarks } = await addBookmarks(rpc, 1);
-  await page.reload();
+  await page.goto("/");
   await pullVideo(page, youtubeId);
   await editOnServer(youtubeId);
   const deck = await rpc.decks.createDeck({ name: "Stale" });
@@ -250,8 +249,9 @@ test("a card whose video is stale shows its sync status on the front, which pull
 
 test("a deck that doesn't exist shows its error without retries", async ({
   page,
+  rpc,
 }) => {
-  await login(page);
+  await registerUser(rpc);
   // Three retries would delay the error by about 7s, past the default timeout
   await page.goto("/decks/unknown/study");
   await expect(page.getByText("Deck unknown not found")).toBeVisible();
@@ -259,12 +259,12 @@ test("a deck that doesn't exist shows its error without retries", async ({
 
 test("the study page's menu changes the text size the watch page uses", async ({
   page,
+  rpc,
 }) => {
-  const rpc = createRpcClient(page.request);
-  await login(page);
+  await registerUser(rpc);
   const video = await addBookmarks(rpc, 1);
   const [bookmark] = video.bookmarks;
-  await page.reload();
+  await page.goto("/");
   await pullVideo(page, video.youtubeId);
   const deck = await rpc.decks.createDeck({ name: "Text size" });
   await addCards(rpc, {

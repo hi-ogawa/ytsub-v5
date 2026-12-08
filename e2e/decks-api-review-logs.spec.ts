@@ -4,9 +4,9 @@ import {
   addCardsWithHistory,
   createDayRange,
   createTimeHelper,
+  registerUser,
   rpcTest as test,
   setupDb,
-  uid,
 } from "./helper.ts";
 
 test.beforeAll(async () => {
@@ -14,10 +14,7 @@ test.beforeAll(async () => {
 });
 
 test.beforeEach(async ({ rpc }) => {
-  await rpc.auth.register({
-    username: `decks-${uid()}`,
-    password: "testpassword",
-  });
+  await registerUser(rpc);
 });
 
 test("pages of review logs add up to one read, even when a page ends between logs at the same time", async ({
