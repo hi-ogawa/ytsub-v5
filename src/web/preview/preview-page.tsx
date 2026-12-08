@@ -71,10 +71,10 @@ export function Component() {
         <StudyPage
           source={studySource}
           storage={storage}
-          useSync={({ youtubeId }) => createPreviewSync(youtubeId)}
           deckId={deckId}
           decksHref={getPageHref({ page: "decks" })}
           videoListHref={getPageHref({ page: "list" })}
+          useSync={({ youtubeId }) => createPreviewSync(youtubeId)}
           viewerHref={getWatchHref}
           renderHeader={(parts) => (
             <WebAppHeader

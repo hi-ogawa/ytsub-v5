@@ -376,8 +376,8 @@ function StudySession({
 }
 
 /**
- * The way past a card whose bookmark isn't in this device's copy of its video
- * depends on which copy changed since the last sync.
+ * A card whose bookmark isn't in this device's copy of its video. The study
+ * page only downloads, and the video list settles every other sync state.
  */
 function StudyMissingBookmark({
   sync,
@@ -388,12 +388,6 @@ function StudyMissingBookmark({
   runtime: CaptionPanelRuntime;
   videoListHref: string;
 }) {
-  const videoListLink = (
-    <Link to={videoListHref} className="text-accent underline">
-      the video list
-    </Link>
-  );
-
   switch (sync.state) {
     case "checking": {
       return <StudyMessage>Loading…</StudyMessage>;
@@ -416,35 +410,15 @@ function StudyMissingBookmark({
         </StudyMessage>
       );
     }
-    case "conflict": {
-      return (
-        <StudyMessage>
-          <span>
-            This card's bookmark isn't on this device, and both this device's
-            copy of its video and the server's have changed. Choose which copy
-            to keep from {videoListLink}.
-          </span>
-        </StudyMessage>
-      );
-    }
-    case "push":
-    case "empty": {
-      return (
-        <StudyMessage>
-          <span>
-            This card's bookmark isn't in this device's copy of its video, which
-            has edits that aren't uploaded yet. Upload them from {videoListLink}
-            .
-          </span>
-        </StudyMessage>
-      );
-    }
     default: {
       return (
         <StudyMessage>
           <span>
-            This card's bookmark isn't on this device. Pull its video from{" "}
-            {videoListLink} to study it.
+            This card's bookmark isn't on this device. Open{" "}
+            <Link to={videoListHref} className="text-accent underline">
+              the video list
+            </Link>{" "}
+            to sync it.
           </span>
         </StudyMessage>
       );
