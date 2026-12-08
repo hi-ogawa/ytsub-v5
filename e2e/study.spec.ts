@@ -4,6 +4,7 @@ import {
   addBookmarks,
   addCards,
   createRpcClient,
+  editOnServer,
   expectStudyCounts,
   login,
   pullVideo,
@@ -195,6 +196,31 @@ test("a card added on another device pulls this device's stale copy from the stu
   await expect(page.getByText("word0", { exact: true })).toBeVisible();
 });
 
+test("a card whose video is stale shows its sync status on the front, which pulls it", async ({
+  page,
+}) => {
+  const rpc = createRpcClient(page.request);
+  await login(page);
+  const { youtubeId, bookmarkIds, bookmarks } = await addBookmarks(rpc, 1);
+  await page.reload();
+  await pullVideo(page, youtubeId);
+  await editOnServer(youtubeId);
+  const deck = await rpc.decks.createDeck({ name: "Stale" });
+  await addCards(rpc, {
+    deckId: deck.id,
+    cards: [{ bookmarkId: bookmarkIds[0] }],
+  });
+
+  await page.goto(`/decks/${deck.id}/study`);
+  await expect(
+    page.getByText(bookmarks[0].text, { exact: true }),
+  ).toBeVisible();
+  const syncStatus = page.getByTestId("sync-status");
+  await expect(syncStatus).toHaveAttribute("data-sync-state", "pull");
+  await syncStatus.click();
+  await expect(syncStatus).toHaveAttribute("data-sync-state", "synced");
+});
+
 test("a deck that doesn't exist shows its error without retries", async ({
   page,
 }) => {
@@ -239,7 +265,10 @@ test("the study page's menu changes the text size the watch page uses", async ({
   await page.keyboard.press("Escape");
 
   // The front keeps its size
-  await page.getByRole("button", { name: "Again" }).click();
+  await page
+    .getByTestId("rating-bar")
+    .getByRole("button", { name: "Again" })
+    .click();
   await expect(front).toHaveCSS("font-size", "34px");
 
   // The watch page shares the setting
