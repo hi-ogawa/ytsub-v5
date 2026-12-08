@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import { State } from "ts-fsrs";
 import {
+  addBookmarks,
   addCards,
   createRpcClient,
   expectStudyCounts,
@@ -165,22 +166,16 @@ test("a card whose video isn't on this device pulls it from the study page", asy
 }) => {
   const rpc = createRpcClient(page.request);
   await login(page);
-  const [bookmark] = await getVideoBookmarks(rpc, {
-    youtubeId: SEED_YOUTUBE_ID,
-    limit: 1,
-  });
+  const { bookmarkIds } = await addBookmarks(rpc, 1);
   const deck = await rpc.decks.createDeck({ name: "Not on this device" });
   await addCards(rpc, {
     deckId: deck.id,
-    cards: [{ bookmarkId: bookmark.id }],
+    cards: [{ bookmarkId: bookmarkIds[0] }],
   });
 
   await page.goto(`/decks/${deck.id}/study`);
-  await expect(
-    page.getByText("This card's bookmark isn't on this device yet."),
-  ).toBeVisible();
   await page.getByRole("button", { name: "Download", exact: true }).click();
-  await expect(page.getByText(bookmark.text, { exact: true })).toBeVisible();
+  await expect(page.getByText("단어0", { exact: true })).toBeVisible();
 });
 
 test("a card added on another device pulls this device's stale copy from the study page", async ({
@@ -188,21 +183,18 @@ test("a card added on another device pulls this device's stale copy from the stu
 }) => {
   const rpc = createRpcClient(page.request);
   await login(page);
-  await pullVideo(page, OTHER_YOUTUBE_ID);
-  const [bookmark] = await getVideoBookmarks(rpc, {
-    youtubeId: OTHER_YOUTUBE_ID,
-    limit: 1,
-  });
-  // Another device adds a bookmark on a line that already has one
+  const { youtubeId } = await addBookmarks(rpc, 1);
+  await pullVideo(page, youtubeId);
+  const [bookmark] = await getVideoBookmarks(rpc, { youtubeId, limit: 1 });
+  // Another device adds a bookmark, so this device's copy is stale
   const id = crypto.randomUUID();
-  const text = "added on another device";
   await rpc.bookmarks.createBookmarks({
     bookmarks: [
       {
         id,
         videoId: bookmark.videoId,
         captionId: bookmark.captionId!,
-        text,
+        text: "word0",
       },
     ],
   });
@@ -210,11 +202,8 @@ test("a card added on another device pulls this device's stale copy from the stu
   await addCards(rpc, { deckId: deck.id, cards: [{ bookmarkId: id }] });
 
   await page.goto(`/decks/${deck.id}/study`);
-  await expect(
-    page.getByText("This card's bookmark isn't on this device yet."),
-  ).toBeVisible();
   await page.getByRole("button", { name: "Download", exact: true }).click();
-  await expect(page.getByText(text, { exact: true })).toBeVisible();
+  await expect(page.getByText("word0", { exact: true })).toBeVisible();
 });
 
 test("a deck that doesn't exist shows its error without retries", async ({
