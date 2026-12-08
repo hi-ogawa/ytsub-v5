@@ -44,8 +44,22 @@ export type StudyCard = {
   intervals: RatingIntervals;
 };
 
-/** The next card, absent once today's queue is finished, with today's counts */
-export type StudyQueueState = { card?: StudyCard; counts: StudyCounts };
+/**
+ * The learning and relearning cards due later today, past the learn-ahead
+ * limit, which the queue's counts leave out until they come within it, with
+ * when the queue hands out the next one
+ */
+export type UpcomingLearning = { count: number; nextReadyAt: string };
+
+/**
+ * The next card, absent once today's queue is finished, with today's counts
+ * and, when there are any, the learning cards due later today
+ */
+export type StudyQueueState = {
+  card?: StudyCard;
+  counts: StudyCounts;
+  upcomingLearning?: UpcomingLearning;
+};
 
 export type DeckSummary = { id: string; name: string; counts: StudyCounts };
 
@@ -200,8 +214,15 @@ export function formatRetentionPercent(retention: number) {
 /** The hour a review day starts, as in Anki, so a late night counts as the day before */
 const ROLLOVER_HOUR = 4;
 
+declare global {
+  /** The rollover hour e2e tests set, standing in for a setting the app doesn't have yet */
+  var __e2e_rolloverHour: number | undefined;
+}
+
 export function getTodayRange(): DayRangeInput {
-  return getDayRange(new Date(), { rolloverHour: ROLLOVER_HOUR });
+  return getDayRange(new Date(), {
+    rolloverHour: globalThis.__e2e_rolloverHour ?? ROLLOVER_HOUR,
+  });
 }
 
 /**
