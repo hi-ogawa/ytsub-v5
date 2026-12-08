@@ -56,6 +56,26 @@ test("create and list decks and cards", async ({ rpc }) => {
   ]);
 });
 
+test("cards page in creation order", async ({ rpc }) => {
+  const deck = await rpc.decks.createDeck({ name: "Korean" });
+  const { bookmarkIds } = await addBookmarks(rpc, 3);
+  await rpc.cards.createCards({ deckId: deck.id, bookmarkIds });
+
+  const firstPage = await rpc.cards.listCards({ deckId: deck.id, limit: 2 });
+  const secondPage = await rpc.cards.listCards({
+    deckId: deck.id,
+    limit: 2,
+    cursor: firstPage.nextCursor,
+  });
+  expect(firstPage.items.map((card) => card.bookmarkId)).toEqual(
+    bookmarkIds.slice(0, 2),
+  );
+  expect(secondPage.items.map((card) => card.bookmarkId)).toEqual(
+    bookmarkIds.slice(2),
+  );
+  expect(secondPage.nextCursor).toBeUndefined();
+});
+
 test("a bookmark that already has a card in the deck is skipped", async ({
   rpc,
 }) => {

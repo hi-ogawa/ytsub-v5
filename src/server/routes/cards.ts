@@ -16,6 +16,7 @@ import {
   ID_BATCH_SIZE,
   REVIEW_LOG_BATCH_SIZE,
 } from "../lib/db.ts";
+import { slicePage } from "../lib/paging.ts";
 import {
   attachRatingIntervals,
   createScheduler,
@@ -23,6 +24,7 @@ import {
   replayReviews,
   revertReview,
   scheduleReview,
+  selectCardsWithSortKeySql,
   selectCardsSql,
 } from "../lib/scheduling.ts";
 import {
@@ -183,17 +185,45 @@ export const cardsRouter = authed.router({
     .input(
       z.object({
         deckId: z.string(),
+        cursor: z
+          .object({ createdAt: z.string(), rowid: z.number().int() })
+          .optional(),
         limit: z.number().int().min(1).max(1000).optional().default(100),
       }),
     )
-    .handler(async ({ input, context }): Promise<{ items: CardListItem[] }> => {
-      await getOwnedDeck({ deckId: input.deckId, userId: context.userId });
-      const items = await selectCardsSql({ userId: context.userId })
-        .where(eq(cardsTable.deckId, input.deckId))
-        .orderBy(cardsTable.createdAt, sql`${cardsTable}.rowid`)
-        .limit(input.limit);
-      return { items };
-    }),
+    .handler(
+      async ({
+        input,
+        context,
+      }): Promise<{
+        items: CardListItem[];
+        nextCursor?: { createdAt: string; rowid: number };
+      }> => {
+        await getOwnedDeck({ deckId: input.deckId, userId: context.userId });
+        const cardRows = await selectCardsWithSortKeySql({
+          userId: context.userId,
+        })
+          .where(
+            and(
+              eq(cardsTable.deckId, input.deckId),
+              input.cursor &&
+                sql`(${cardsTable.createdAt}, ${cardsTable}.rowid) > (${input.cursor.createdAt}, ${input.cursor.rowid})`,
+            ),
+          )
+          .orderBy(cardsTable.createdAt, sql`${cardsTable}.rowid`)
+          .limit(input.limit + 1);
+        const { rows, nextCursor } = slicePage({
+          rows: cardRows,
+          limit: input.limit,
+          getCursor: (card) => ({
+            createdAt: card.createdAt,
+            rowid: card.rowid,
+          }),
+        });
+        const items = rows.map(({ createdAt, rowid, ...card }) => card);
+        return { items, nextCursor };
+      },
+    ),
 
   getStudyQueue: authed
     .input(z.object({ deckId: z.string(), dayRange: DAY_RANGE_SCHEMA }))
@@ -292,7 +322,7 @@ export const cardsRouter = authed.router({
           .where(eq(cardsTable.id, card.id)),
         db.delete(reviewLogsTable).where(eq(reviewLogsTable.id, log.id)),
       ]);
-      const { counts } = await getStudyQueue({
+      const { counts, upcomingLearning } = await getStudyQueue({
         deck,
         dayRange: input.dayRange,
         now,
@@ -312,6 +342,7 @@ export const cardsRouter = authed.router({
             now,
           }),
         counts,
+        upcomingLearning,
       };
     }),
 });
