@@ -20,7 +20,9 @@ test.beforeEach(async ({ rpc }) => {
   });
 });
 
-test("review logs page in review order from a time on", async ({ rpc }) => {
+test("pages of review logs add up to one read, even when a page ends between logs at the same time", async ({
+  rpc,
+}) => {
   const dayRange = createDayRange();
   const time = createTimeHelper(dayRange.start);
   const deck = await rpc.decks.createDeck({ name: "Logs" });
@@ -40,7 +42,8 @@ test("review logs page in review order from a time on", async ({ rpc }) => {
       {
         reviews: [
           { rating: Rating.Easy, reviewedAt: time.add({ days: -2 }) },
-          // At the same time as the first card's second review
+          // At the same time as the first card's second review, so the logs
+          // tie on reviewedAt
           { rating: Rating.Hard, reviewedAt: time.add({ days: -1 }) },
         ],
       },
@@ -56,6 +59,28 @@ test("review logs page in review order from a time on", async ({ rpc }) => {
     ],
   });
 
+  const all = await rpc.decks.listReviewLogs({ deckId: deck.id });
+  expect(all.items.map((log) => log.cardId)).toEqual([
+    first,
+    second,
+    expect.any(String),
+    expect.any(String),
+  ]);
+  // Ordered by reviewedAt, then id
+  expect(all.items).toEqual(
+    all.items.toSorted(
+      (a, b) =>
+        a.reviewedAt.localeCompare(b.reviewedAt) || a.id.localeCompare(b.id),
+    ),
+  );
+  expect(all.items[0]).toMatchObject({
+    rating: Rating.Good,
+    reviewedAt: time.add({ days: -3 }),
+    state: State.New,
+    stateAfter: State.Learning,
+  });
+  expect(all.items[0]).not.toHaveProperty("deckId");
+
   const firstPage = await rpc.decks.listReviewLogs({
     deckId: deck.id,
     limit: 3,
@@ -65,36 +90,16 @@ test("review logs page in review order from a time on", async ({ rpc }) => {
     limit: 3,
     cursor: firstPage.nextCursor,
   });
+  // The first page ends between the two tied logs
+  expect(firstPage.items.at(-1)!.reviewedAt).toBe(
+    secondPage.items[0].reviewedAt,
+  );
+  expect([...firstPage.items, ...secondPage.items]).toEqual(all.items);
   expect(secondPage.nextCursor).toBeUndefined();
-  const logs = [...firstPage.items, ...secondPage.items];
-  expect(logs.map((log) => [log.cardId, log.rating])).toEqual([
-    [first, Rating.Good],
-    [second, Rating.Easy],
-    expect.anything(),
-    expect.anything(),
-  ]);
-  // Logs at the same time follow their ids
-  const tied = logs.slice(2);
-  expect(tied.map((log) => log.id)).toEqual(
-    tied.map((log) => log.id).toSorted(),
-  );
-  expect(tied.map((log) => [log.cardId, log.rating])).toEqual(
-    expect.arrayContaining([
-      [first, Rating.Again],
-      [second, Rating.Hard],
-    ]),
-  );
-  expect(logs[0]).toMatchObject({
-    reviewedAt: time.add({ days: -3 }),
-    state: State.New,
-    stateAfter: State.Learning,
-  });
-  expect(logs[0]).not.toHaveProperty("deckId");
 
   const recent = await rpc.decks.listReviewLogs({
     deckId: deck.id,
     since: time.add({ days: -1 }),
   });
-  expect(recent.items.map((log) => log.id)).toEqual([logs[2].id, logs[3].id]);
-  expect(recent.nextCursor).toBeUndefined();
+  expect(recent.items).toEqual(all.items.slice(2));
 });
