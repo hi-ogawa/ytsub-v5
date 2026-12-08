@@ -226,9 +226,6 @@ test("a card whose video is stale shows its sync status on the front, which pull
   const syncStatus = page.getByTestId("sync-status");
   await expect(syncStatus).toHaveAttribute("data-sync-state", "pull");
   await syncStatus.click();
-  // The front shows the sync status only when it needs action
-  await expect(syncStatus).toBeHidden();
-  await page.getByRole("button", { name: "Show answer" }).click();
   await expect(syncStatus).toHaveAttribute("data-sync-state", "synced");
 });
 

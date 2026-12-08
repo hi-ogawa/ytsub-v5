@@ -487,15 +487,11 @@ function StudyCardView({
           {syncError && <div className="px-2 pb-1">{syncError}</div>}
         </div>
       ) : (
-        // The front is a recall prompt, so the sync status shows there only
-        // when it needs action, floating so the word doesn't move
-        sync.state !== "synced" &&
-        sync.state !== "checking" && (
-          <div className="absolute top-1.5 right-1.5 flex flex-col items-end gap-1">
-            {syncIndicator}
-            {syncError}
-          </div>
-        )
+        // Floating, so the front keeps its word centered
+        <div className="absolute top-1.5 right-1.5 flex flex-col items-end gap-1">
+          {syncIndicator}
+          {syncError}
+        </div>
       )}
       {showBack ? (
         <StudyBack
