@@ -70,6 +70,8 @@ test("learning cards due later today come apart from the queue's counts", async 
     deckId: deck.id,
     cards: [
       { state: State.Learning, due: -MINUTE_MS },
+      // The relearning card comes first but is due later, so the next one is
+      // picked by due time across both states
       { state: State.Relearning, due: 2 * HOUR_MS },
       { state: State.Learning, due: 30 * MINUTE_MS },
       // Tomorrow, past the day's end
