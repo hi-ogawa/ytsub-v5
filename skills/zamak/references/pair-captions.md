@@ -164,6 +164,8 @@ So the Korean text is fixed first, using the English and the other manual tracks
 
 A manual track can mix speech with the editor's on-screen captions, such as `[...]` notes, name cards, title cards, and the lyrics of background music. The ASR can also miss short lines entirely. So some English rows have no Korean speech behind them, and such a row can stay with its English alone or be dropped, depending on what it holds.
 
+When a cue holds speech together with a bracketed editor note, keep the note in brackets in `text2`. The note often carries the joke or the context that the line relies on, and the brackets keep it from reading as speech.
+
 Sometimes a binned row's English timing is off from when its line was spoken. The ASR words show this, because each one keeps the start time it has against the audio. So the ASR start time of a row's first word tells when the line actually begins. When that word starts 0.5s or more before the English `begin`, the word's start time is the better `begin` for the row. The row keeps its English `end`, and the previous row's `end` moves back to the new `begin`, because rows must not overlap.
 
 Finding a row's first word among the ASR words is not always direct:
