@@ -1,10 +1,10 @@
 import { expect } from "@playwright/test";
 import {
   createVideoData,
+  registerUser,
   rpcTest as test,
   setupDb,
   type TestRpcClient,
-  uid,
 } from "./helper.ts";
 
 test.beforeAll(async () => {
@@ -12,10 +12,7 @@ test.beforeAll(async () => {
 });
 
 test.beforeEach(async ({ rpc }) => {
-  await rpc.auth.register({
-    username: `import-${uid()}`,
-    password: "testpassword",
-  });
+  await registerUser(rpc);
 });
 
 test("a push that only changes bookmarks points them at the stored rows", async ({

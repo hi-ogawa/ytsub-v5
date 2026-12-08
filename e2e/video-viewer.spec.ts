@@ -14,8 +14,9 @@ test.beforeAll(async () => {
 
 test("pulled video opens in the viewer with its bookmarks and session-only settings", async ({
   page,
+  rpc,
 }) => {
-  const rpc = await registerUser(page);
+  await registerUser(rpc);
   const video = await addBookmarks(rpc, 3);
   await page.goto("/");
   await pullVideo(page, video.youtubeId);
@@ -47,8 +48,9 @@ test("pulled video opens in the viewer with its bookmarks and session-only setti
 
 test("?t link marks and shows its caption before the player plays", async ({
   page,
+  rpc,
 }) => {
-  const rpc = await registerUser(page);
+  await registerUser(rpc);
   const video = await addBookmarks(rpc, 40);
   await page.goto("/");
   await pullVideo(page, video.youtubeId);
@@ -61,8 +63,8 @@ test("?t link marks and shows its caption before the player plays", async ({
   await expect(page.locator("[data-index='0']")).not.toBeInViewport();
 });
 
-test("k plays and pauses the video", async ({ page, player }) => {
-  const rpc = await registerUser(page);
+test("k plays and pauses the video", async ({ page, player, rpc }) => {
+  await registerUser(rpc);
   const video = await addBookmarks(rpc, 3);
   await page.goto("/");
   await pullVideo(page, video.youtubeId);
@@ -97,8 +99,8 @@ test("k plays and pauses the video", async ({ page, player }) => {
   await expect.poll(() => player.getIsPlaying()).toBe(false);
 });
 
-test("server-only video downloads in the viewer", async ({ page }) => {
-  const rpc = await registerUser(page);
+test("server-only video downloads in the viewer", async ({ page, rpc }) => {
+  await registerUser(rpc);
   const video = await addBookmarks(rpc, 3);
   await page.goto("/");
   await page.getByTestId(`video-card-${video.youtubeId}`).click();

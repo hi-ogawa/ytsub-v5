@@ -13,8 +13,9 @@ test.beforeAll(async () => {
 
 test("video card shows thumbnail and channel, clicking navigates to viewer", async ({
   page,
+  rpc,
 }) => {
-  const rpc = await registerUser(page);
+  await registerUser(rpc);
   const video = await addBookmarks(rpc, 1);
   await page.goto("/");
 
@@ -32,8 +33,8 @@ test("video card shows thumbnail and channel, clicking navigates to viewer", asy
   await expect(page).toHaveURL(`/videos/${video.youtubeId}`);
 });
 
-test("cancel then confirm delete video", async ({ page }) => {
-  const rpc = await registerUser(page);
+test("cancel then confirm delete video", async ({ page, rpc }) => {
+  await registerUser(rpc);
   const video = await addBookmarks(rpc, 1);
   await page.goto("/");
 
@@ -52,8 +53,8 @@ test("cancel then confirm delete video", async ({ page }) => {
   await expect(card).not.toBeVisible();
 });
 
-test("a failed server delete keeps the local copy", async ({ page }) => {
-  const rpc = await registerUser(page);
+test("a failed server delete keeps the local copy", async ({ page, rpc }) => {
+  await registerUser(rpc);
   const video = await addBookmarks(rpc, 1);
   await page.goto("/");
   await pullVideo(page, video.youtubeId);
@@ -83,8 +84,9 @@ test("a failed server delete keeps the local copy", async ({ page }) => {
 
 test("archive hides a video until archived videos are shown", async ({
   page,
+  rpc,
 }) => {
-  const rpc = await registerUser(page);
+  await registerUser(rpc);
   const video = await addBookmarks(rpc, 1);
   await page.goto("/");
   await pullVideo(page, video.youtubeId);
@@ -113,8 +115,9 @@ test("archive hides a video until archived videos are shown", async ({
 
 test("layout starts as a list on a phone and remembers the switch", async ({
   page,
+  rpc,
 }) => {
-  const rpc = await registerUser(page);
+  await registerUser(rpc);
   const video = await addBookmarks(rpc, 1);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -135,8 +138,9 @@ test("layout starts as a list on a phone and remembers the switch", async ({
 test("a layout switch in one tab reaches the other open tabs", async ({
   page,
   context,
+  rpc,
 }) => {
-  await registerUser(page);
+  await registerUser(rpc);
   await page.goto("/");
   const other = await context.newPage();
   await other.goto("/");

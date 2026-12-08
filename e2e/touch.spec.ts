@@ -11,9 +11,10 @@ test.use({ hasTouch: true });
 
 test("dropdown toggles on tap but not on a scroll that starts on its trigger", async ({
   page,
+  rpc,
 }) => {
   await setupDb();
-  const rpc = await registerUser(page);
+  await registerUser(rpc);
   const video = await addBookmarks(rpc, 1);
   await page.goto("/");
   await pullVideo(page, video.youtubeId);
