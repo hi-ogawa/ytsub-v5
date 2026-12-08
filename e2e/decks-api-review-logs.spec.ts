@@ -94,6 +94,8 @@ test("pages of review logs add up to one read, even when a page ends between log
   expect(firstPage.items.at(-1)!.reviewedAt).toBe(
     secondPage.items[0].reviewedAt,
   );
+  // Paging is correct when the pages return exactly what one read does: every
+  // log once, in order, even where a page ends between tied logs
   expect([...firstPage.items, ...secondPage.items]).toEqual(all.items);
   expect(secondPage.nextCursor).toBeUndefined();
 
