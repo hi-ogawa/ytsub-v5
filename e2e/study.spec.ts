@@ -1,15 +1,14 @@
 import { expect } from "@playwright/test";
 import { State } from "ts-fsrs";
 import {
+  addBookmarks,
   addCards,
   createRpcClient,
-  createVideoData,
   expectStudyCounts,
   login,
   pullVideo,
   setupDb,
   test,
-  type TestRpcClient,
 } from "./helper.ts";
 
 test.beforeAll(async () => {
@@ -22,12 +21,8 @@ test("study cards from two videos from the deck list", async ({
 }) => {
   const rpc = createRpcClient(page.request);
   await login(page);
-  const video = await addVideo(rpc, {
-    bookmarks: [{ text: "구름", translation: "cloud" }],
-  });
-  const otherVideo = await addVideo(rpc, {
-    bookmarks: [{ text: "바다", translation: "sea" }],
-  });
+  const video = await addBookmarks(rpc, 1);
+  const otherVideo = await addBookmarks(rpc, 1);
   const [bookmark] = video.bookmarks;
   const [otherBookmark] = otherVideo.bookmarks;
   await page.reload();
@@ -174,9 +169,7 @@ test("the study page's menu changes the text size the watch page uses", async ({
 }) => {
   const rpc = createRpcClient(page.request);
   await login(page);
-  const video = await addVideo(rpc, {
-    bookmarks: [{ text: "구름", translation: "cloud" }],
-  });
+  const video = await addBookmarks(rpc, 1);
   const [bookmark] = video.bookmarks;
   await page.reload();
   await pullVideo(page, video.youtubeId);
@@ -216,34 +209,3 @@ test("the study page's menu changes the text size the watch page uses", async ({
     "16px",
   );
 });
-
-/**
- * Import a made-up video with a caption row for each of `bookmarks`, after a
- * first row without one. A line that starts after 0s keeps the check of the
- * player's cue against the viewer link's `t` from passing on defaults.
- */
-async function addVideo(
-  rpc: TestRpcClient,
-  { bookmarks }: { bookmarks: { text: string; translation: string }[] },
-) {
-  return await test.step(
-    "Add a video",
-    async () => {
-      const data = createVideoData([
-        ["시작", "Start"],
-        ...bookmarks.map(({ text }): [string, string] => [
-          `${text}를 봐요`,
-          "Look at it",
-        ]),
-      ]);
-      const created = bookmarks.map((bookmark, i) => ({
-        ...bookmark,
-        id: crypto.randomUUID(),
-        captionIdx: i + 1,
-      }));
-      await rpc.videos.importVideo({ ...data, bookmarks: created });
-      return { youtubeId: data.video.youtubeId, bookmarks: created };
-    },
-    { box: true },
-  );
-}

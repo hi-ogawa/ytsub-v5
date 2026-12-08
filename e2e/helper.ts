@@ -269,35 +269,40 @@ export async function addCardsWithHistory(
   );
 }
 
-/** Add a new video with `count` bookmarks */
+/**
+ * Add a new video with `count` bookmarks, one per caption row. Each value names
+ * its field and the video, such as `text-<key>-0`, so values don't repeat across
+ * videos. The rows start at 1s, so no line's time is a default 0.
+ */
 export async function addBookmarks(rpc: TestRpcClient, count: number) {
   return await test.step(
     `Add ${count} bookmarks`,
     async () => {
-      const youtubeId = `cards-${uid()}`;
-      const bookmarkIds = Array.from({ length: count }, () =>
-        crypto.randomUUID(),
-      );
+      const key = uid();
+      const youtubeId = `cards-${key}`;
+      const bookmarks = Array.from({ length: count }, (_, i) => ({
+        id: crypto.randomUUID(),
+        text: `text-${key}-${i}`,
+        translation: `translation-${key}-${i}`,
+        captionIdx: i,
+      }));
       const { videoId } = await rpc.videos.importVideo({
         video: {
           youtubeId,
           title: "V",
           ...DEFAULT_TRACK_FIELDS,
         },
-        captions: bookmarkIds.map((_, i) => ({
+        captions: bookmarks.map((bookmark, i) => ({
           idx: i,
-          begin: i,
-          end: i + 1,
-          text1: `단어${i}`,
-          text2: `word${i}`,
+          begin: i + 1,
+          end: i + 2,
+          text1: `row-${i} ${bookmark.text}`,
+          text2: `row-${i}`,
         })),
-        bookmarks: bookmarkIds.map((id, i) => ({
-          id,
-          text: `단어${i}`,
-          captionIdx: i,
-        })),
+        bookmarks,
       });
-      return { videoId, youtubeId, bookmarkIds };
+      const bookmarkIds = bookmarks.map((bookmark) => bookmark.id);
+      return { videoId, youtubeId, bookmarkIds, bookmarks };
     },
     { box: true },
   );
