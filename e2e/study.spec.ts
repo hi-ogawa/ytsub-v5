@@ -160,7 +160,7 @@ test("a card whose video isn't on this device pulls it from the study page", asy
 }) => {
   const rpc = createRpcClient(page.request);
   await login(page);
-  const { bookmarkIds } = await addBookmarks(rpc, 1);
+  const { bookmarkIds, bookmarks } = await addBookmarks(rpc, 1);
   const deck = await rpc.decks.createDeck({ name: "Not on this device" });
   await addCards(rpc, {
     deckId: deck.id,
@@ -169,7 +169,9 @@ test("a card whose video isn't on this device pulls it from the study page", asy
 
   await page.goto(`/decks/${deck.id}/study`);
   await page.getByRole("button", { name: "Download", exact: true }).click();
-  await expect(page.getByText("단어0", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(bookmarks[0].text, { exact: true }),
+  ).toBeVisible();
 });
 
 test("a card added on another device pulls this device's stale copy from the study page", async ({
@@ -177,20 +179,13 @@ test("a card added on another device pulls this device's stale copy from the stu
 }) => {
   const rpc = createRpcClient(page.request);
   await login(page);
-  const { youtubeId } = await addBookmarks(rpc, 1);
+  const { videoId, youtubeId } = await addBookmarks(rpc, 1);
+  await page.reload();
   await pullVideo(page, youtubeId);
-  const [bookmark] = await getVideoBookmarks(rpc, { youtubeId, limit: 1 });
   // Another device adds a bookmark, so this device's copy is stale
   const id = crypto.randomUUID();
   await rpc.bookmarks.createBookmarks({
-    bookmarks: [
-      {
-        id,
-        videoId: bookmark.videoId,
-        captionId: bookmark.captionId!,
-        text: "word0",
-      },
-    ],
+    bookmarks: [{ id, videoId, text: "word0" }],
   });
   const deck = await rpc.decks.createDeck({ name: "Added on another device" });
   await addCards(rpc, { deckId: deck.id, cards: [{ bookmarkId: id }] });
