@@ -22,7 +22,9 @@ test.beforeEach(async ({ rpc }) => {
 
 test("import cards with their review history", async ({ rpc }) => {
   const deck = await rpc.decks.createDeck({ name: "Import" });
-  const [reviewed, first, second, existing] = await addBookmarks(rpc, 4);
+  const {
+    bookmarkIds: [reviewed, first, second, existing],
+  } = await addBookmarks(rpc, 4);
   await rpc.cards.createCards({
     deckId: deck.id,
     bookmarkIds: [existing],
@@ -129,7 +131,7 @@ test("import more cards and reviews than one statement's variables hold", async 
   rpc,
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Large" });
-  const bookmarkIds = await addBookmarks(rpc, 30);
+  const { bookmarkIds } = await addBookmarks(rpc, 30);
   const time = createTimeHelper("2026-01-10T04:00:00+09:00");
   const result = await rpc.cards.importCards({
     deckId: deck.id,
@@ -154,7 +156,9 @@ test("imported reviews count days from the user's day start", async ({
   rpc,
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Seoul" });
-  const [sameDay, nextDay] = await addBookmarks(rpc, 2);
+  const {
+    bookmarkIds: [sameDay, nextDay],
+  } = await addBookmarks(rpc, 2);
   await rpc.cards.importCards({
     deckId: deck.id,
     dayStart: "2026-01-10T04:00:00+09:00",

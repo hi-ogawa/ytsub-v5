@@ -48,7 +48,7 @@ export default defineConfig({
         copyPublicDir: false,
         rolldownOptions: {
           input: {
-            bookmarks: "./src/extension/bookmarks.html",
+            app: "./src/extension/app.html",
             "storage-frame": "./src/extension/storage-frame.html",
           },
         },
@@ -112,7 +112,7 @@ export default defineConfig({
       const outDir = builder.environments.client.config.build.outDir;
 
       // Move html
-      for (const page of ["bookmarks.html", "storage-frame.html"]) {
+      for (const page of ["app.html", "storage-frame.html"]) {
         cpSync(resolve(outDir, "src/extension", page), resolve(outDir, page));
       }
       rmSync(resolve(outDir, "src"), { force: true, recursive: true });

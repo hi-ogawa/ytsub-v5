@@ -225,7 +225,9 @@ export async function addCards(
     async () => {
       const missingCount = cards.filter((card) => !card.bookmarkId).length;
       const madeUpIds =
-        missingCount > 0 ? await addBookmarks(rpc, missingCount) : [];
+        missingCount > 0
+          ? (await addBookmarks(rpc, missingCount)).bookmarkIds
+          : [];
       const bookmarkIds = cards.map(
         (card) => card.bookmarkId ?? madeUpIds.shift()!,
       );
@@ -272,7 +274,7 @@ export async function addCardsWithHistory(
   return await test.step(
     `Add ${cards.length} cards with history`,
     async () => {
-      const bookmarkIds = await addBookmarks(rpc, cards.length);
+      const { bookmarkIds } = await addBookmarks(rpc, cards.length);
       const { created } = await rpc.cards.importCards({
         deckId,
         dayStart,
@@ -287,38 +289,55 @@ export async function addCardsWithHistory(
   );
 }
 
-/** Add `count` bookmarks on a new video and return their ids */
-export async function addBookmarks(
-  rpc: TestRpcClient,
-  count: number,
-): Promise<string[]> {
+/** Add a new video with `count` bookmarks */
+export async function addBookmarks(rpc: TestRpcClient, count: number) {
   return await test.step(
     `Add ${count} bookmarks`,
     async () => {
-      const ids = Array.from({ length: count }, () => crypto.randomUUID());
-      await rpc.videos.importVideo({
+      const youtubeId = `cards-${uid()}`;
+      const bookmarkIds = Array.from({ length: count }, () =>
+        crypto.randomUUID(),
+      );
+      const { videoId } = await rpc.videos.importVideo({
         video: {
-          youtubeId: `cards-${uid()}`,
+          youtubeId,
           title: "V",
           ...DEFAULT_TRACK_FIELDS,
         },
-        captions: ids.map((_, i) => ({
+        captions: bookmarkIds.map((_, i) => ({
           idx: i,
           begin: i,
           end: i + 1,
           text1: `단어${i}`,
           text2: `word${i}`,
         })),
-        bookmarks: ids.map((id, i) => ({
+        bookmarks: bookmarkIds.map((id, i) => ({
           id,
           text: `단어${i}`,
           captionIdx: i,
         })),
       });
-      return ids;
+      return { videoId, youtubeId, bookmarkIds };
     },
     { box: true },
   );
+}
+
+/**
+ * A new video to import, with a one-second caption row for each `[text1, text2]`
+ * pair in `rows`
+ */
+export function createVideoData(rows: [string, string][]) {
+  return {
+    video: { youtubeId: `video-${uid()}`, title: "V", ...DEFAULT_TRACK_FIELDS },
+    captions: rows.map(([text1, text2], idx) => ({
+      idx,
+      begin: idx,
+      end: idx + 1,
+      text1,
+      text2,
+    })),
+  };
 }
 
 /** Study a deck on one day, `dayRange`, which defaults to a day that started an hour ago */
@@ -329,6 +348,15 @@ export function createStudyHelper(
     dayRange = createDayRange(),
   }: { deckId: string; dayRange?: DayRangeInput },
 ) {
+  const getCard = (cardId: string) =>
+    test.step(
+      "Get the card",
+      async () => {
+        const { items } = await rpc.cards.listCards({ deckId });
+        return items.find((card) => card.id === cardId)!;
+      },
+      { box: true },
+    );
   return {
     getQueue: () =>
       test.step(
@@ -340,6 +368,16 @@ export function createStudyHelper(
       test.step(
         "Rate a card",
         () => rpc.cards.rateCard({ id: cardId, rating, dayRange }),
+        { box: true },
+      ),
+    getCard,
+    getCardSnapshot: (cardId: string) =>
+      test.step(
+        "Get the card and its review logs",
+        async () => ({
+          card: await getCard(cardId),
+          logs: await getServerReviewLogs(cardId),
+        }),
         { box: true },
       ),
     undo: (cardId: string) =>

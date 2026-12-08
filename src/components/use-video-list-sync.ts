@@ -26,6 +26,7 @@ export type VideoListEntry = {
    */
   bookmarkCount?: number;
   editedAt: string;
+  archivedAt?: string;
   syncStatus?: ComputedSyncState;
   serverId?: number;
   serverEditedAt?: string;
@@ -43,7 +44,9 @@ export function useVideoListSync(storage: CaptionStorage) {
   const authenticated = authQuery.data?.authenticated === true;
 
   const serverQuery = useQuery({
-    ...orpc.videos.listVideos.queryOptions({ input: { limit: 200 } }),
+    ...orpc.videos.listVideos.queryOptions({
+      input: { limit: 200, includeArchived: true },
+    }),
     enabled: authenticated,
     select: (data) => mergeVideoEntries(videoIndex, data.items),
   });
@@ -117,6 +120,11 @@ export function useVideoListSync(storage: CaptionStorage) {
     }
   };
 
+  const archiveMutation = useMutation({
+    ...orpc.videos.setArchived.mutationOptions(),
+    onSuccess: () => serverQuery.refetch(),
+  });
+
   const isPending =
     authQuery.isLoading || (authenticated && serverQuery.isLoading);
   const entries: VideoListEntry[] = serverQuery.data ?? videoIndex;
@@ -134,6 +142,7 @@ export function useVideoListSync(storage: CaptionStorage) {
     onPull,
     onPush,
     onDelete,
+    onSetArchived: archiveMutation.mutate,
     refetch: async () => {
       const result = await authQuery.refetch();
       if (result.data?.authenticated) {
@@ -164,6 +173,7 @@ function mergeVideoEntries(
       editedAt: local.editedAt,
       serverId: server?.id,
       serverEditedAt: server?.editedAt,
+      archivedAt: server?.archivedAt ?? undefined,
       syncStatus: status,
     });
   }
@@ -177,6 +187,7 @@ function mergeVideoEntries(
         editedAt: server.editedAt,
         serverId: server.id,
         serverEditedAt: server.editedAt,
+        archivedAt: server.archivedAt ?? undefined,
         syncStatus: "pull",
       });
     }

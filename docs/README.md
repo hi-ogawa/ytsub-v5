@@ -2,14 +2,13 @@
 
 ## Overview
 
-- [Product overview](product.md): the problem Zamak solves, the four study steps, and the three setups: extension only, with an account, and with the web app.
-- [Architecture overview](architecture.md): the extension, server, and web app, why only the extension can fetch subtitles, and the UI they share.
-- [Extension runtime](extension-runtime.md): the content script, relay, background, and bookmarks page, the channels between them, and why the background goes through a YouTube tab.
-- [Data and sync](data-and-sync.md): caption sessions and the video index in each origin's storage, how sync status is decided, what push and pull replace, and where copies drift apart.
+- [Overview](overview.md): the problem Zamak solves, how a learner studies a video, and the extension, server, and web app.
 
 ## Concepts
 
-- [YouTube subtitle fetching](concepts/youtube-subtitle-fetching.md): how the extension follows yt-dlp's workarounds to fetch subtitles, and what to check when YouTube breaks it.
+- [Extension runtime](concepts/extension-runtime.md): the content script, relay, storage frame, background, and extension page, and why data and the session token live where they do.
+- [Data and sync](concepts/data-and-sync.md): where captions and bookmarks are stored, the edit time each video carries, and how sync status is decided.
+- [YouTube subtitle fetching](concepts/youtube-subtitle-fetching.md): why only the extension can fetch subtitles, how it follows yt-dlp's workarounds, and what to check when YouTube breaks it.
 
 ## Guides
 

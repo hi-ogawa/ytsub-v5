@@ -56,6 +56,10 @@ function mountOverlay({
       fontSize: "14px",
     },
   });
+  // Without a language of its own, the panel takes YouTube's UI language, and
+  // a Korean UI would give English text the :lang(ko) font stack, whose glyphs
+  // are taller than the line height and overflow short scroll boxes.
+  host.lang = "en";
 
   const unsubscribeTheme = subscribeYouTubeTheme((dark) => {
     container.classList.toggle("dark", dark);
@@ -72,9 +76,9 @@ function mountOverlay({
             useSync={({ youtubeId }) =>
               useExtensionSync({ storage, bgRpc, youtubeId })
             }
-            bookmarksPageTarget={{
+            videoListPageTarget={{
               type: "handler",
-              onOpen: () => bgRpc.openBookmarks(),
+              onOpen: () => bgRpc.openVideoList(),
             }}
           />
         </QueryClientProvider>

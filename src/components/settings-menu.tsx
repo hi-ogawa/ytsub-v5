@@ -23,7 +23,7 @@ import type { YouTubeCaptionTrack } from "../lib/youtube.ts";
 import { downloadText } from "../utils/download-text.ts";
 import { openFilePicker } from "../utils/open-file-picker.ts";
 import { AiPromptCopy } from "./ai-prompt-menu.tsx";
-import type { BookmarksPageTarget } from "./caption-panel.tsx";
+import type { VideoListPageTarget } from "./caption-panel.tsx";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,7 +39,7 @@ export function SettingsDropdown({
   onSetAutoScroll,
   textSize,
   onSetTextSize,
-  bookmarksPageTarget,
+  videoListPageTarget,
 }: {
   runtime: CaptionPanelRuntime;
   session: CaptionSession;
@@ -48,7 +48,7 @@ export function SettingsDropdown({
   onSetAutoScroll: (value: boolean | ((prev: boolean) => boolean)) => void;
   textSize: number;
   onSetTextSize: (value: number) => void;
-  bookmarksPageTarget: BookmarksPageTarget;
+  videoListPageTarget: VideoListPageTarget;
 }) {
   const hasBookmarks = session.bookmarks.length > 0;
 
@@ -88,10 +88,10 @@ export function SettingsDropdown({
           Auto-scroll
         </DropdownMenuItem>
         <div className="my-1 h-px bg-border" />
-        <BookmarksPageItem bookmarksPageTarget={bookmarksPageTarget}>
+        <VideoListMenuItem videoListPageTarget={videoListPageTarget}>
           <ExternalLink className="mr-2 size-4" />
-          Open bookmarks page
-        </BookmarksPageItem>
+          Open video list
+        </VideoListMenuItem>
         <div className="my-1 h-px bg-border" />
         <AiPromptCopy runtime={runtime} tracks={tracks} />
         <div className="flex items-center">
@@ -153,27 +153,27 @@ export function SettingsDropdown({
 }
 
 /**
- * A link when the host has a URL for the bookmarks page, so middle-click,
+ * A link when the host has a URL for the video list, so middle-click,
  * modifier-click, and the hover URL work.
  */
-function BookmarksPageItem({
-  bookmarksPageTarget,
+function VideoListMenuItem({
+  videoListPageTarget,
   children,
 }: {
-  bookmarksPageTarget: BookmarksPageTarget;
+  videoListPageTarget: VideoListPageTarget;
   children: ReactNode;
 }) {
-  switch (bookmarksPageTarget.type) {
+  switch (videoListPageTarget.type) {
     case "link": {
       return (
         <DropdownMenuItem asChild>
-          <Link to={bookmarksPageTarget.href}>{children}</Link>
+          <Link to={videoListPageTarget.href}>{children}</Link>
         </DropdownMenuItem>
       );
     }
     case "handler": {
       return (
-        <DropdownMenuItem onSelect={bookmarksPageTarget.onOpen}>
+        <DropdownMenuItem onSelect={videoListPageTarget.onOpen}>
           {children}
         </DropdownMenuItem>
       );

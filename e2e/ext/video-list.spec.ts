@@ -8,7 +8,7 @@ import {
 } from "../helper";
 import {
   createBookmarkAt,
-  gotoBookmarks,
+  gotoVideoList,
   login,
   openPanelWithTracks,
   seedVideoIndex,
@@ -32,7 +32,7 @@ const FIXTURE_ENTRIES = [
   },
 ];
 
-test("bookmark captions, then push them from the bookmarks page", async ({
+test("bookmark captions, then push them from the video list", async ({
   context,
   page,
   extensionId,
@@ -44,8 +44,8 @@ test("bookmark captions, then push them from the bookmarks page", async ({
   await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
   await expect(host.getByRole("tab", { name: "Bookmarks (1)" })).toBeVisible();
 
-  // The video reaches the bookmarks page without login
-  await gotoBookmarks(page, extensionId);
+  // The video reaches the video list without login
+  await gotoVideoList(page, extensionId);
   await page.bringToFront();
   const card = page.getByTestId(`video-card-${SEED_YOUTUBE_ID}`);
   await expect(card).toContainText("cloud palace");
@@ -77,8 +77,8 @@ test("opening a video without bookmarking keeps it off the list", async ({
 }) => {
   await openPanelWithTracks(context, SEED_YOUTUBE_ID);
 
-  await gotoBookmarks(page, extensionId);
-  await expect(page.getByText("No bookmarked videos yet")).toBeVisible();
+  await gotoVideoList(page, extensionId);
+  await expect(page.getByText("No videos yet")).toBeVisible();
 });
 
 test("detects pull after push and a remote update", async ({
@@ -87,7 +87,7 @@ test("detects pull after push and a remote update", async ({
   extensionId,
 }) => {
   await setupDb({ seed: true });
-  await gotoBookmarks(page, extensionId);
+  await gotoVideoList(page, extensionId);
   await login(page, { username: "dev-empty" });
 
   const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
@@ -121,7 +121,7 @@ for (const { choice, button } of [
     extensionId,
   }) => {
     await setupDb({ seed: true });
-    await gotoBookmarks(page, extensionId);
+    await gotoVideoList(page, extensionId);
     await login(page);
 
     // A local bookmark on a video the server already has, never synced
@@ -148,7 +148,7 @@ for (const { choice, button } of [
 }
 
 test("shows local entries without login", async ({ page, extensionId }) => {
-  await gotoBookmarks(page, extensionId);
+  await gotoVideoList(page, extensionId);
   await seedVideoIndex(page, FIXTURE_ENTRIES);
 
   await expect(page.getByText("Test Video One")).toBeVisible();
@@ -168,7 +168,7 @@ test("shows local entries with sync badges after login", async ({
   extensionId,
 }) => {
   await setupDb({ seed: true });
-  await gotoBookmarks(page, extensionId);
+  await gotoVideoList(page, extensionId);
   await seedVideoIndex(page, FIXTURE_ENTRIES);
 
   // Entries visible before login
@@ -215,7 +215,7 @@ test("server errors show a notice over the local list", async ({
 
   // A failed auth check shows the notice over the local list
   await page.route("**/api/auth/check", (route) => route.abort());
-  await gotoBookmarks(page, extensionId);
+  await gotoVideoList(page, extensionId);
   await seedVideoIndex(page, FIXTURE_ENTRIES);
   await expectNotice();
   await expect(notice).toContainText("Couldn't load videos from the server");
@@ -233,25 +233,30 @@ test("server errors show a notice over the local list", async ({
 
 test("load, login, logout", async ({ page, extensionId }) => {
   await setupDb({ seed: true });
-  await gotoBookmarks(page, extensionId);
+  await gotoVideoList(page, extensionId);
 
   // Page loads with empty state
   await expect(page.locator("text=Zamak")).toBeVisible();
-  await expect(page.getByText("No bookmarked videos yet")).toBeVisible();
+  await expect(page.getByText("No videos yet")).toBeVisible();
 
-  // Open login dialog — invalid login shows error
+  // Open the login page — invalid login shows error
   await page.getByTestId("sign-in").click();
-  await expect(page.getByTestId("login-dialog")).toBeVisible();
+  await expect(page).toHaveURL(/#\/login$/);
   await page.getByPlaceholder("Username").fill("nobody");
   await page.getByPlaceholder("Password").fill("wrongpassword");
   await page.getByTestId("login-submit").click();
   await expect(page.getByTestId("login-error")).toBeVisible();
 
-  // Valid login closes dialog and shows username
+  // Valid login goes back to the video list and shows username
   await page.getByPlaceholder("Username").fill("dev");
   await page.getByPlaceholder("Password").fill("devpassword");
   await page.getByTestId("login-submit").click();
-  await expect(page.getByTestId("login-dialog")).not.toBeVisible();
+  await expect(page).toHaveURL(/#\/$/);
+  await expect(page.getByTestId("auth-username")).toHaveText("dev");
+
+  // Signed in, the login page goes back to the video list
+  await page.goto(`chrome-extension://${extensionId}/app.html#/login`);
+  await expect(page).toHaveURL(/#\/$/);
   await expect(page.getByTestId("auth-username")).toHaveText("dev");
 
   // Logout via menu
@@ -260,8 +265,34 @@ test("load, login, logout", async ({ page, extensionId }) => {
   await expect(page.getByTestId("sign-in")).toBeVisible();
 });
 
+test("sign up from the extension", async ({ page, extensionId }) => {
+  await setupDb({ seed: true });
+  await gotoVideoList(page, extensionId);
+
+  await page.getByTestId("sign-in").click();
+  await page.getByRole("link", { name: "Sign up" }).click();
+  await expect(page).toHaveURL(/#\/register$/);
+
+  // The page stays across a reload, and "Zamak" goes back to the video list
+  await page.reload();
+  await expect(page.locator("h1")).toHaveText("Sign up");
+  await page.getByRole("link", { name: "Zamak" }).click();
+  await expect(page).toHaveURL(/#\/$/);
+  await expect(page.getByTestId("sign-in")).toBeVisible();
+
+  await page.getByTestId("sign-in").click();
+  await page.getByRole("link", { name: "Sign up" }).click();
+  // The login page's form stays until the register page replaces it
+  await expect(page.locator("h1")).toHaveText("Sign up");
+  await page.getByPlaceholder("Username").fill("newuser");
+  await page.getByPlaceholder("Password").fill("newpassword");
+  await page.getByTestId("login-submit").click();
+  await expect(page).toHaveURL(/#\/$/);
+  await expect(page.getByTestId("auth-username")).toHaveText("newuser");
+});
+
 test("delete removes video from list", async ({ page, extensionId }) => {
-  await gotoBookmarks(page, extensionId);
+  await gotoVideoList(page, extensionId);
   await seedVideoIndex(page, FIXTURE_ENTRIES);
 
   // Both entries visible
@@ -305,7 +336,7 @@ test("sync badges show correct states per entry", async ({
       editedAt: "2026-03-14T00:00:00.000Z",
     },
   ];
-  await gotoBookmarks(page, extensionId);
+  await gotoVideoList(page, extensionId);
   await seedVideoIndex(page, localEntries);
   await login(page);
 
@@ -324,7 +355,7 @@ test("sync badges show correct states per entry", async ({
 
 test("server-only entries show pull badge", async ({ page, extensionId }) => {
   await setupDb({ seed: true });
-  await gotoBookmarks(page, extensionId);
+  await gotoVideoList(page, extensionId);
   await login(page);
 
   // No local entries — server seed video should appear with pull badge
@@ -350,7 +381,7 @@ test("push shows an error toast when the local session is missing", async ({
       editedAt: "2026-03-15T00:00:00.000Z",
     },
   ];
-  await gotoBookmarks(page, extensionId);
+  await gotoVideoList(page, extensionId);
   await seedVideoIndex(page, localEntries);
   await login(page);
 
@@ -368,7 +399,7 @@ test("push shows an error toast when the local session is missing", async ({
 
 test("pull works without a YouTube tab", async ({ page, extensionId }) => {
   await setupDb({ seed: true });
-  await gotoBookmarks(page, extensionId);
+  await gotoVideoList(page, extensionId);
   await login(page);
 
   const card = page.getByTestId(`video-card-${SEED_YOUTUBE_ID}`);
@@ -398,7 +429,7 @@ test("a pulled video keeps the place its edit time gives it", async ({
       editedAt: "2026-03-15T00:00:00.000Z",
     },
   ];
-  await gotoBookmarks(page, extensionId);
+  await gotoVideoList(page, extensionId);
   await seedVideoIndex(page, localEntries);
   await login(page);
 
@@ -440,7 +471,7 @@ test("a video edited on the server moves up before it is pulled", async ({
       editedAt: "2026-03-15T00:00:00.000Z",
     },
   ];
-  await gotoBookmarks(page, extensionId);
+  await gotoVideoList(page, extensionId);
   await seedVideoIndex(page, localEntries);
   await login(page);
 

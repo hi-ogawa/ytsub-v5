@@ -1,4 +1,4 @@
-// Background service worker. docs/extension-runtime.md explains its role.
+// Background service worker. docs/concepts/extension-runtime.md explains its role.
 
 import { sessionToImportVideoInput } from "../lib/caption-session.ts";
 import { serverSessionToLocal } from "../lib/caption-session.ts";
@@ -21,8 +21,8 @@ export const bgRpcHandlers = {
     };
   },
 
-  async openBookmarks() {
-    chrome.tabs.create({ url: "bookmarks.html" });
+  async openVideoList() {
+    chrome.tabs.create({ url: "app.html" });
   },
 
   /**
@@ -44,7 +44,7 @@ export const bgRpcHandlers = {
   },
 
   /**
-   * The caption panel pulls with this. docs/extension-runtime.md explains why.
+   * The caption panel pulls with this. docs/concepts/extension-runtime.md explains why.
    */
   async fetchSession({ youtubeId }: { youtubeId: string }) {
     const data = await orpc.videos.getFullSession.call({ youtubeId });
@@ -76,9 +76,9 @@ async function main() {
 
   registerRpcHandlers(bgRpcHandlers);
 
-  // Open bookmarks page in a new tab when extension icon is clicked.
+  // Open the video list in a new tab when extension icon is clicked.
   chrome.action.onClicked.addListener(() => {
-    chrome.tabs.create({ url: "bookmarks.html" });
+    chrome.tabs.create({ url: "app.html" });
   });
 }
 

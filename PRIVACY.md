@@ -10,12 +10,12 @@ All data is stored locally on your device:
 
 - **Caption preferences** — selected language tracks, theme preference (localStorage on youtube.com)
 - **Bookmarks** — caption text you bookmark, along with any translations or notes you add (IndexedDB on youtube.com)
-- **Video index** — titles and bookmark counts for your bookmarked videos (chrome.storage.local, for the bookmarks page)
+- **Video index** — titles and bookmark counts for your videos (chrome.storage.local, for the video list)
 
 ## What the extension transmits
 
 - **YouTube subtitle requests** — video ID and language code are sent to YouTube's own timedtext API to fetch subtitle tracks. This is a direct request to YouTube, not to any third-party server.
-- **Google Fonts CSS** — the bookmarks page loads a stylesheet from fonts.googleapis.com. No scripts are loaded externally.
+- **Google Fonts CSS** — the extension page loads a stylesheet from fonts.googleapis.com. No scripts are loaded externally.
 
 ## What the extension does NOT do
 

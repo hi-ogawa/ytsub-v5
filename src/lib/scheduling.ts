@@ -49,6 +49,26 @@ export type StudyQueueState = { card?: StudyCard; counts: StudyCounts };
 
 export type DeckSummary = { id: string; name: string; counts: StudyCounts };
 
+/** The orders a deck can give the review cards due on the same day */
+export const REVIEW_CARD_ORDERS = ["due", "dueDayRandom"] as const;
+
+export type ReviewCardOrder = (typeof REVIEW_CARD_ORDERS)[number];
+
+export const REVIEW_CARD_ORDER_LABELS: Record<ReviewCardOrder, string> = {
+  due: "Due date",
+  dueDayRandom: "Due date, then random",
+};
+
+/** The orders a deck can introduce its new cards in */
+export const NEW_CARD_ORDERS = ["added", "random"] as const;
+
+export type NewCardOrder = (typeof NEW_CARD_ORDERS)[number];
+
+export const NEW_CARD_ORDER_LABELS: Record<NewCardOrder, string> = {
+  added: "Order added",
+  random: "Random",
+};
+
 /** The options a deck schedules its cards with, starting from Anki's defaults */
 export interface DeckOptions {
   newPerDay: number;
@@ -57,6 +77,8 @@ export interface DeckOptions {
   learningSteps: string[];
   relearningSteps: string[];
   desiredRetention: number;
+  reviewCardOrder: ReviewCardOrder;
+  newCardOrder: NewCardOrder;
 }
 
 export interface DeckDetails extends DeckSummary {

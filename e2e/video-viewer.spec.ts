@@ -34,12 +34,12 @@ test("pulled video opens in the viewer with its bookmarks and session-only setti
   await page.getByTitle("Settings").click();
   await expect(page.getByText("Auto-scroll")).toBeVisible();
 
-  // The bookmarks page entry is a link, so it can open in a new tab
-  const bookmarksPage = page.getByRole("menuitem", {
-    name: "Open bookmarks page",
+  // The video list entry is a link, so it can open in a new tab
+  const videoList = page.getByRole("menuitem", {
+    name: "Open video list",
   });
-  await expect(bookmarksPage).toHaveAttribute("href", "/");
-  await bookmarksPage.click();
+  await expect(videoList).toHaveAttribute("href", "/");
+  await videoList.click();
   await expect(page).toHaveURL("/");
 });
 
