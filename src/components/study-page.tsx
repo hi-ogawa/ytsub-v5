@@ -197,7 +197,6 @@ export function StudyPage({
         <StudyFinished
           decksHref={decksHref}
           upcomingLearning={queue.upcomingLearning}
-          onNextCardReady={() => queueQuery.refetch()}
         />
       )}
     </div>
@@ -220,28 +219,20 @@ function StudyMessage({
   );
 }
 
-/**
- * The screen counts down to when the next learning card comes within the
- * learn-ahead limit, which is when the queue hands it out, before it's due
- */
 function StudyFinished({
   decksHref,
   upcomingLearning,
-  onNextCardReady,
 }: {
   decksHref: string;
   upcomingLearning?: UpcomingLearning;
-  onNextCardReady: () => void;
 }) {
-  const nextCardReadyAt =
-    upcomingLearning && Date.parse(upcomingLearning.nextDue) - LEARN_AHEAD_MS;
-  // Fetches the queue again when the countdown ends
-  useEffect(() => {
-    if (nextCardReadyAt !== undefined) {
-      const timeout = setTimeout(onNextCardReady, nextCardReadyAt - Date.now());
-      return () => clearTimeout(timeout);
-    }
-  }, [nextCardReadyAt]);
+  // The next card comes back once it's within the learn-ahead limit, when the
+  // queue hands it out, before it's due
+  const nextCardIn =
+    upcomingLearning &&
+    formatTimeUntil(
+      Date.parse(upcomingLearning.nextDue) - LEARN_AHEAD_MS - Date.now(),
+    );
 
   return (
     <div
@@ -253,11 +244,11 @@ function StudyFinished({
         You've finished this deck for now
       </div>
       <div className="text-sm text-muted-foreground">
-        {upcomingLearning && nextCardReadyAt !== undefined
-          ? upcomingLearning.count === 1
-            ? `1 learning card comes back ${formatTimeUntil(nextCardReadyAt - Date.now())}.`
-            : `${upcomingLearning.count} learning cards come back later today, the next ${formatTimeUntil(nextCardReadyAt - Date.now())}.`
-          : "More cards come due later."}
+        {!upcomingLearning
+          ? "More cards come due later."
+          : upcomingLearning.count === 1
+            ? `1 learning card comes back ${nextCardIn}.`
+            : `${upcomingLearning.count} learning cards come back later today, the next ${nextCardIn}.`}
       </div>
       <Link
         to={decksHref}
