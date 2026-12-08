@@ -292,7 +292,7 @@ export const cardsRouter = authed.router({
           .where(eq(cardsTable.id, card.id)),
         db.delete(reviewLogsTable).where(eq(reviewLogsTable.id, log.id)),
       ]);
-      const { counts } = await getStudyQueue({
+      const { counts, upcomingLearning } = await getStudyQueue({
         deck,
         dayRange: input.dayRange,
         now,
@@ -312,6 +312,7 @@ export const cardsRouter = authed.router({
             now,
           }),
         counts,
+        upcomingLearning,
       };
     }),
 });

@@ -28,6 +28,7 @@ import {
   indexBookmarks,
 } from "../lib/extension-bookmarks.ts";
 import {
+  type UpcomingLearning,
   mapToCardStageType,
   type StudyCard,
   type RatingIntervals,
@@ -35,7 +36,7 @@ import {
 } from "../lib/scheduling.ts";
 import type { SyncStatus, UseSync } from "../lib/sync.ts";
 import { getLangCodeFromVssId, getLangNameFromVssId } from "../lib/youtube.ts";
-import { formatDuration } from "../utils/duration.ts";
+import { formatDuration, formatTimeUntil } from "../utils/duration.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
 import type { HeaderBackLink } from "./app-header.tsx";
 import { CaptionRow } from "./caption-list.tsx";
@@ -194,7 +195,10 @@ export function StudyPage({
           viewerHref={viewerHref}
         />
       ) : (
-        <StudyFinished decksHref={decksHref} />
+        <StudyFinished
+          decksHref={decksHref}
+          upcomingLearning={queue.upcomingLearning}
+        />
       )}
     </div>
   );
@@ -216,7 +220,17 @@ function StudyMessage({
   );
 }
 
-function StudyFinished({ decksHref }: { decksHref: string }) {
+function StudyFinished({
+  decksHref,
+  upcomingLearning,
+}: {
+  decksHref: string;
+  upcomingLearning?: UpcomingLearning;
+}) {
+  const nextCardIn =
+    upcomingLearning &&
+    formatTimeUntil(Date.parse(upcomingLearning.nextReadyAt) - Date.now());
+
   return (
     <div
       data-testid="study-finished"
@@ -227,7 +241,11 @@ function StudyFinished({ decksHref }: { decksHref: string }) {
         You've finished this deck for now
       </div>
       <div className="text-sm text-muted-foreground">
-        More cards come due later.
+        {!upcomingLearning
+          ? "More cards come due later."
+          : upcomingLearning.count === 1
+            ? `1 learning card comes back ${nextCardIn}.`
+            : `${upcomingLearning.count} learning cards come back later today, the next ${nextCardIn}.`}
       </div>
       <Link
         to={decksHref}

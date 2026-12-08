@@ -21,12 +21,13 @@ import {
   schedulerStatsMiddleware,
 } from "ts-fsrs/middlewares";
 import { FSRS6_DEFAULT_WEIGHTS, FSRS6Model } from "ts-fsrs/models/fsrs-6";
-import type {
-  DayRange,
-  NewCardOrder,
-  RatingIntervals,
-  ReviewCardOrder,
-  StudyCounts,
+import {
+  type DayRange,
+  type UpcomingLearning,
+  type NewCardOrder,
+  type RatingIntervals,
+  type ReviewCardOrder,
+  type StudyCounts,
 } from "../../lib/scheduling.ts";
 import { count24HourDays, MINUTE_MS } from "../../utils/date.ts";
 import { hashString } from "../../utils/math.ts";
@@ -82,6 +83,7 @@ type CardWithRatingIntervals = CardWithVideo & { intervals: RatingIntervals };
 interface StudyQueue {
   card?: CardWithRatingIntervals;
   counts: StudyCounts;
+  upcomingLearning?: UpcomingLearning;
 }
 
 /** Select cards with their video, for `CARD_COLUMNS` */
@@ -120,7 +122,8 @@ function joinCardVideoSql<TQuery extends SQLiteSelect>({
  * The next card of the deck's queue and the counts for `dayRange`, following
  * Anki's v3 scheduler with new cards shown before reviews. Learning cards come
  * first once due, then new cards and reviews up to what the day's limits
- * leave, and last the learning cards due within the learn-ahead limit.
+ * leave, and last the learning cards due within the learn-ahead limit. The
+ * learning cards due later today come apart, for the finish screen.
  */
 export async function getStudyQueue({
   deck,
@@ -136,24 +139,21 @@ export async function getStudyQueue({
   const reviewLeft = Math.max(0, deck.reviewsPerDay - reviewed.review);
   const learnAheadEnd = new Date(now.getTime() + LEARN_AHEAD_MS).toISOString();
 
+  const dayEnd = dayRange.end.toISOString();
+
+  // Every learning card due today, and any past the day's end but within the
+  // learn-ahead limit, read in one query and split below. SQLite reads the due
+  // index in order only within one state, so the two states are sorted in
+  // memory, which costs about a row per card on the few learning cards a day has.
   const learningWhereSql = and(
     eq(cardsTable.deckId, deck.id),
     inArray(cardsTable.state, [State.Learning, State.Relearning]),
-    lt(cardsTable.due, learnAheadEnd),
+    lt(cardsTable.due, learnAheadEnd > dayEnd ? learnAheadEnd : dayEnd),
   );
-  // Learning and relearning are queried one state at a time, because SQLite
-  // reads the index in due order only within one state. A single IN query
-  // would join and sort every learning card due soon to return one.
-  const learningStateWhereSql = (state: State) =>
-    and(
-      eq(cardsTable.deckId, deck.id),
-      eq(cardsTable.state, state),
-      lt(cardsTable.due, learnAheadEnd),
-    );
   const reviewWhereSql = and(
     eq(cardsTable.deckId, deck.id),
     eq(cardsTable.state, State.Review),
-    lt(cardsTable.due, dayRange.end.toISOString()),
+    lt(cardsTable.due, dayEnd),
   );
   const newWhereSql = and(
     eq(cardsTable.deckId, deck.id),
@@ -170,27 +170,11 @@ export async function getStudyQueue({
         .limit(limit)
         .as("limited"),
     );
-  const [
-    [learningCount],
-    [newCount],
-    [learningCandidate],
-    [relearningCandidate],
-    reviewCards,
-    [newCard],
-  ] = await db.batch([
-    joinCardVideoSql({
-      query: db.select({ count: count() }).from(cardsTable).$dynamic(),
-      userId: deck.userId,
-    }).where(learningWhereSql),
+  const [learningCards, [newCount], reviewCards, [newCard]] = await db.batch([
+    selectCardsSql({ userId: deck.userId })
+      .where(learningWhereSql)
+      .orderBy(asc(cardsTable.due)),
     countUpToSql(newWhereSql, newLeft),
-    selectCardsSql({ userId: deck.userId })
-      .where(learningStateWhereSql(State.Learning))
-      .orderBy(asc(cardsTable.due))
-      .limit(1),
-    selectCardsSql({ userId: deck.userId })
-      .where(learningStateWhereSql(State.Relearning))
-      .orderBy(asc(cardsTable.due))
-      .limit(1),
     // Every review card today's limit leaves, which gives both the review count
     // and the next review. Past the limit, the most overdue cards stay.
     selectCardsSql({ userId: deck.userId })
@@ -202,16 +186,18 @@ export async function getStudyQueue({
       .orderBy(...orderNewCardsSql(deck.newCardOrder))
       .limit(1),
   ]);
+  // The cards come sorted by due time, so the upcoming ones follow those due within the limit
+  const learnAheadCards = learningCards.filter(
+    (card) => card.due < learnAheadEnd,
+  );
+  const upcomingCards = learningCards.slice(learnAheadCards.length);
   const counts: StudyCounts = {
     new: newCount.count,
-    learning: learningCount.count,
+    learning: learnAheadCards.length,
     review: reviewCards.length,
   };
 
-  // The earlier of the learning and relearning candidates
-  const learningCard = [learningCandidate, relearningCandidate]
-    .filter((candidate) => candidate !== undefined)
-    .sort((a, b) => (a.due < b.due ? -1 : 1))[0];
+  const learningCard = learnAheadCards[0];
   const card =
     // Learning cards come first once they're due
     learningCard && learningCard.due <= now.toISOString()
@@ -231,6 +217,12 @@ export async function getStudyQueue({
       card &&
       attachRatingIntervals({ card, deck, dayStart: dayRange.start, now }),
     counts,
+    upcomingLearning: upcomingCards[0] && {
+      count: upcomingCards.length,
+      nextReadyAt: new Date(
+        Date.parse(upcomingCards[0].due) - LEARN_AHEAD_MS,
+      ).toISOString(),
+    },
   };
 }
 
