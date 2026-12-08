@@ -96,7 +96,7 @@ export function selectCardsSql({ userId }: { userId: number }) {
  * Select cards with their video, as `selectCardsSql` does, with the creation
  * time and rowid that order the card list
  */
-export function selectCardListSql({ userId }: { userId: number }) {
+export function selectCardsWithSortKeySql({ userId }: { userId: number }) {
   return joinCardVideoSql({
     query: db
       .select({

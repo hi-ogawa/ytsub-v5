@@ -24,7 +24,7 @@ import {
   replayReviews,
   revertReview,
   scheduleReview,
-  selectCardListSql,
+  selectCardsWithSortKeySql,
   selectCardsSql,
 } from "../lib/scheduling.ts";
 import {
@@ -200,7 +200,9 @@ export const cardsRouter = authed.router({
         nextCursor?: { createdAt: string; rowid: number };
       }> => {
         await getOwnedDeck({ deckId: input.deckId, userId: context.userId });
-        const cardRows = await selectCardListSql({ userId: context.userId })
+        const cardRows = await selectCardsWithSortKeySql({
+          userId: context.userId,
+        })
           .where(
             and(
               eq(cardsTable.deckId, input.deckId),
