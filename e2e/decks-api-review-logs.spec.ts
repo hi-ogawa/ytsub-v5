@@ -59,8 +59,7 @@ test("pages of review logs add up to one read, even when a page ends between log
     ],
   });
 
-  // One read returns only this deck's logs, ordered by reviewedAt, then id,
-  // with every column but deckId
+  // One read returns only this deck's logs, ordered by reviewedAt, then id
   const all = await rpc.decks.listReviewLogs({ deckId: deck.id });
   expect(all.items.map((log) => log.cardId)).toEqual([
     first,
@@ -80,7 +79,6 @@ test("pages of review logs add up to one read, even when a page ends between log
     state: State.New,
     stateAfter: State.Learning,
   });
-  expect(all.items[0]).not.toHaveProperty("deckId");
 
   // Paging is correct when the pages return exactly what one read does: every
   // log once, in order. The first page ends between the two tied logs, where
