@@ -1,22 +1,10 @@
 import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import { DAY_MS } from "../src/utils/date.ts";
-import {
-  addCards,
-  createRpcClient,
-  expectStudyCounts,
-  login,
-  setupDb,
-  test,
-} from "./helper.ts";
+import { addCards, expectStudyCounts, registerUser, test } from "./helper.ts";
 
-test.beforeAll(async () => {
-  await setupDb({ seed: true });
-});
-
-test("create, edit, and delete a deck", async ({ page }) => {
-  const rpc = createRpcClient(page.request);
-  await login(page);
+test("create, edit, and delete a deck", async ({ page, rpc }) => {
+  await registerUser(rpc);
   await page.goto("/decks");
   await expect(page.getByText("No decks yet")).toBeVisible();
 
@@ -87,9 +75,8 @@ test("create, edit, and delete a deck", async ({ page }) => {
   await expect(page.getByText("No decks yet")).toBeVisible();
 });
 
-test("open a deck's stats", async ({ page }) => {
-  const rpc = createRpcClient(page.request);
-  await login(page);
+test("open a deck's stats", async ({ page, rpc }) => {
+  await registerUser(rpc);
   const deck = await rpc.decks.createDeck({ name: "Korean" });
   await addCards(rpc, {
     deckId: deck.id,

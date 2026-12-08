@@ -1,5 +1,6 @@
 import { useParams } from "react-router";
 import { StudyPage } from "../../components/study-page.tsx";
+import { useServerSync } from "../../components/use-server-sync.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import { serverDeckSource } from "../../lib/server-deck-source.ts";
 import { mountYouTubePlayer } from "../../lib/youtube-iframe-api.ts";
@@ -13,10 +14,10 @@ export function DeckStudyPage({ storage }: { storage: CaptionStorage }) {
       source={serverDeckSource}
       storage={storage}
       mountPlayer={mountYouTubePlayer}
+      useSync={({ youtubeId }) => useServerSync({ storage, youtubeId })}
       deckId={deckId!}
       decksHref="/decks"
       videoListHref="/"
-      videoHref={(youtubeId) => `/videos/${youtubeId}`}
       viewerHref={(youtubeId, time) =>
         `/videos/${youtubeId}?t=${Math.floor(time)}`
       }

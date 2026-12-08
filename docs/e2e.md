@@ -14,13 +14,15 @@ pnpm test-youtube                      # real YouTube pages
 
 ## YouTube Dependency
 
-The extension tests use a mocked YouTube watch page and the web app tests get a mock iframe player to avoid a dependency on the real YouTube player. The extension's study page gets the same mock player inside the deployed player page that it frames.
+The extension tests use a mocked YouTube watch page that serves a generated video for any id, and the web app tests get a mock iframe player, so only the tests tagged `@youtube` depend on real YouTube. The extension's study page gets the same mock player inside the deployed player page that it frames.
 
 ## Database
 
-The tests share one local database, separate from the dev database, so they run one at a time.
+The tests share one local database, separate from the dev database. Each test keeps to its own user, so spec files run in parallel, and the global setup clears the database once per run.
 
-The seed videos are the `import.json` files in `scripts/db-seed-json/<id>/`. To add one, build its `payload.json` as the Zamak skill's [Create a video](../skills/zamak/references/tasks/create-video.md) describes, save it there as `import.json`, and run `pnpm db:seed-gen`.
+## Test Data
+
+A test that needs server data creates it through the API under its own user, instead of relying on shared seed data.
 
 ## Write Tests
 

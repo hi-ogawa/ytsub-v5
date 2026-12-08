@@ -4,7 +4,7 @@ import type { ImportVideoInput } from "../../lib/video-data.ts";
 import { HOUR_MS } from "../../utils/date.ts";
 import { MemoryCaptionStorage } from "./memory-caption-storage.ts";
 
-/** The videos the e2e database is seeded with */
+/** The seed videos, which `pnpm db:seed` loads into the local database */
 const SEED_VIDEOS = Object.values(
   import.meta.glob<ImportVideoInput>("/scripts/db-seed-json/*/import.json", {
     eager: true,

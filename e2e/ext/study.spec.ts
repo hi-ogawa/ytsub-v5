@@ -2,13 +2,10 @@ import { expect } from "@playwright/test";
 import { State } from "ts-fsrs";
 import { PLAYER_URL } from "../../src/extension/lib/framed-player.ts";
 import {
+  addBookmarks,
   addCards,
-  createRpcClient,
+  DEFAULT_TRACK_FIELDS,
   expectStudyCounts,
-  getVideoBookmarks,
-  pullVideo,
-  SEED_YOUTUBE_ID,
-  setupDb,
 } from "../helper";
 import { mockYouTubePlayer } from "../youtube-player-mock";
 import { gotoVideoList, login, test } from "./helper";
@@ -16,8 +13,8 @@ import { gotoVideoList, login, test } from "./helper";
 test("study a card in the extension through the player page", async ({
   page,
   extensionId,
+  rpc,
 }) => {
-  await setupDb({ seed: true });
   // YouTube's script runs in the player page, which the study page frames
   const player = await mockYouTubePlayer(page, {
     frameSelector: `iframe[src='${PLAYER_URL}']`,
@@ -29,19 +26,11 @@ test("study a card in the extension through the player page", async ({
   await page.goto(`${appUrl}#/decks`);
   await expect(page).toHaveURL(`${appUrl}#/login`);
   await page.goto(appUrl);
-  await login(page);
-  // The study page reads the card's bookmark from the extension's storage
-  await pullVideo(page, SEED_YOUTUBE_ID);
-
-  const { token } = await createRpcClient(page.request).auth.login({
-    username: "dev",
-    password: "devpassword",
-  });
-  const rpc = createRpcClient(page.request, { token });
-  const [bookmark] = await getVideoBookmarks(rpc, {
-    youtubeId: SEED_YOUTUBE_ID,
-    limit: 1,
-  });
+  await login(page, rpc);
+  const {
+    youtubeId,
+    bookmarks: [bookmark],
+  } = await addBookmarks(rpc, 1);
   const deck = await rpc.decks.createDeck({ name: "Korean" });
   await addCards(rpc, {
     deckId: deck.id,
@@ -55,13 +44,16 @@ test("study a card in the extension through the player page", async ({
   await expect(page).toHaveURL(`${appUrl}#/decks/${deck.id}/study`);
   const header = page.getByRole("banner");
   await expectStudyCounts(header, { new: 1, learning: 0, review: 0 });
+  // The study page reads the card's bookmark from the extension's storage,
+  // which downloads the video from the server
+  await page.getByRole("button", { name: "Download" }).click();
   await expect(page.getByText(bookmark.text, { exact: true })).toBeVisible();
 
   // The player page passes the cue and the reveal's play to YouTube's player
   await player.makeReady();
   await expect
     .poll(async () => (await player.getLastCue())?.videoId)
-    .toBe(SEED_YOUTUBE_ID);
+    .toBe(youtubeId);
   await page.getByRole("button", { name: "Show answer" }).click();
   await expect(page.getByText(bookmark.translation)).toBeVisible();
   await expect.poll(() => player.getPlayCount()).toBe(1);
@@ -74,7 +66,7 @@ test("study a card in the extension through the player page", async ({
   const lineStart = Math.floor((await player.getLastCue())!.startSeconds!);
   await expect(page.getByTitle("Open in viewer")).toHaveAttribute(
     "href",
-    `https://www.youtube.com/watch?v=${SEED_YOUTUBE_ID}&t=${lineStart}s`,
+    `https://www.youtube.com/watch?v=${youtubeId}&t=${lineStart}s`,
   );
 
   // Easy graduates the only card past today
@@ -87,6 +79,9 @@ test("study a card in the extension through the player page", async ({
   await expect(page).toHaveURL(`${appUrl}#/login`);
 });
 
+/** Billlie's "cloud palace", a real video that allows embedding */
+const REAL_YOUTUBE_ID = "7GU_VQfgMT0";
+
 // The helper's YouTube mock would block the real embed
 test.describe("against real YouTube", { tag: "@youtube" }, () => {
   test.use({ mockYouTube: false });
@@ -94,20 +89,24 @@ test.describe("against real YouTube", { tag: "@youtube" }, () => {
   test("the extension's study page plays a real YouTube embed through the player page", async ({
     page,
     extensionId,
+    rpc,
   }) => {
-    await setupDb({ seed: true });
-
     await gotoVideoList(page, extensionId);
-    await login(page);
-    await pullVideo(page, SEED_YOUTUBE_ID);
-    const { token } = await createRpcClient(page.request).auth.login({
-      username: "dev",
-      password: "devpassword",
-    });
-    const rpc = createRpcClient(page.request, { token });
-    const [bookmark] = await getVideoBookmarks(rpc, {
-      youtubeId: SEED_YOUTUBE_ID,
-      limit: 1,
+    await login(page, rpc);
+    const bookmark = {
+      id: crypto.randomUUID(),
+      text: "bookmark-text",
+      translation: "bookmark-translation",
+      captionIdx: 0,
+    };
+    await rpc.videos.importVideo({
+      video: {
+        youtubeId: REAL_YOUTUBE_ID,
+        title: "V",
+        ...DEFAULT_TRACK_FIELDS,
+      },
+      captions: [{ idx: 0, begin: 10, end: 12, text1: "row", text2: "row" }],
+      bookmarks: [bookmark],
     });
     const deck = await rpc.decks.createDeck({ name: "Korean" });
     await addCards(rpc, {
@@ -118,6 +117,7 @@ test.describe("against real YouTube", { tag: "@youtube" }, () => {
     await page.goto(
       `chrome-extension://${extensionId}/app.html#/decks/${deck.id}/study`,
     );
+    await page.getByRole("button", { name: "Download" }).click();
     await expect(page.getByText(bookmark.text, { exact: true })).toBeVisible();
     const embed = page
       .frameLocator(`iframe[src='${PLAYER_URL}']`)

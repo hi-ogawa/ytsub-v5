@@ -76,7 +76,7 @@ export function Component() {
           deckId={deckId}
           decksHref={getPageHref({ page: "decks" })}
           videoListHref={getPageHref({ page: "list" })}
-          videoHref={(youtubeId) => getWatchHref(youtubeId)}
+          useSync={({ youtubeId }) => createPreviewSync(youtubeId)}
           viewerHref={getWatchHref}
           renderHeader={(parts) => (
             <WebAppHeader
@@ -208,12 +208,7 @@ function WatchPreview({
   startTime?: number;
   listHref: string;
 }) {
-  const sync: SyncStatus = {
-    state: youtubeId === PREVIEW_SERVER_ONLY_VIDEO_ID ? "pull" : "synced",
-    onCheck: () => {},
-    onPush: () => {},
-    onPull: () => {},
-  };
+  const sync = createPreviewSync(youtubeId);
   return (
     <VideoViewer
       key={youtubeId}
@@ -224,4 +219,14 @@ function WatchPreview({
       videoListPageTarget={{ type: "link", href: listHref }}
     />
   );
+}
+
+/** A sync status whose actions do nothing, since the preview has no server */
+function createPreviewSync(youtubeId: string): SyncStatus {
+  return {
+    state: youtubeId === PREVIEW_SERVER_ONLY_VIDEO_ID ? "pull" : "synced",
+    onCheck: () => {},
+    onPush: () => {},
+    onPull: () => {},
+  };
 }

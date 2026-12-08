@@ -1,5 +1,6 @@
 import { useParams } from "react-router";
 import { StudyPage } from "../../components/study-page.tsx";
+import { useServerSync } from "../../components/use-server-sync.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import { serverDeckSource } from "../../lib/server-deck-source.ts";
 import { ExtensionAppHeader } from "../components/app-header.tsx";
@@ -19,11 +20,10 @@ export function DeckStudyPage({
       source={serverDeckSource}
       storage={storage}
       mountPlayer={mountFramedPlayer}
+      useSync={({ youtubeId }) => useServerSync({ storage, youtubeId })}
       deckId={deckId!}
       decksHref="/decks"
       videoListHref="/"
-      // The caption panel on the video's page pulls it from the server
-      videoHref={(youtubeId) => `https://www.youtube.com/watch?v=${youtubeId}`}
       viewerHref={(youtubeId, time) =>
         `https://www.youtube.com/watch?v=${youtubeId}&t=${Math.floor(time)}s`
       }

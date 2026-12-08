@@ -1,17 +1,18 @@
 import { readFile } from "node:fs/promises";
 import { expect } from "@playwright/test";
-import { getOffsetFromListCenter, SEED_YOUTUBE_ID } from "../helper";
+import { getOffsetFromListCenter } from "../helper";
 import {
   createBookmarkAt,
   openPanelWithTracks,
   selectTextInCaption,
   test,
 } from "./helper";
+import { getMockCaptionText } from "./youtube-mock";
 
 test("clicks inside the bookmark popover don't reach the caption row", async ({
   context,
 }) => {
-  const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { ytPage, host } = await openPanelWithTracks(context);
   await host
     .locator("[data-index='1'] [data-side='0'] [data-offset]")
     .selectText();
@@ -45,8 +46,8 @@ test("clicks inside the bookmark popover don't reach the caption row", async ({
 test("deletes a bookmark from its popover after confirming", async ({
   context,
 }) => {
-  const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
-  await createBookmarkAt(host, { index: 1, start: 0, end: 2 });
+  const { ytPage, host } = await openPanelWithTracks(context);
+  await createBookmarkAt(host, { index: 1, start: 0, end: 5 });
   const highlight = host.getByTestId("bookmark-highlight");
   const popover = host.getByTestId("bookmark-popover");
   const dialogs: string[] = [];
@@ -57,7 +58,7 @@ test("deletes a bookmark from its popover after confirming", async ({
 
   await highlight.click();
   await popover.getByRole("button", { name: "Delete bookmark" }).click();
-  expect(dialogs).toEqual(['Delete bookmark "밤새"?']);
+  expect(dialogs).toEqual(['Delete bookmark "ko-1a"?']);
   await expect(popover).not.toBeVisible();
   await expect(highlight).toHaveCount(0);
   await expect(host.getByRole("tab", { name: "Bookmarks" })).toHaveText(
@@ -68,11 +69,11 @@ test("deletes a bookmark from its popover after confirming", async ({
 test("repeat on a bookmark card repeats its row, shared with the Captions tab", async ({
   context,
 }) => {
-  const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { ytPage, host } = await openPanelWithTracks(context);
   // The later selection goes first, because a bookmark splits the row's text
-  await createBookmarkAt(host, { index: 2, start: 4, end: 6 });
-  await createBookmarkAt(host, { index: 2, start: 0, end: 2 });
-  await createBookmarkAt(host, { index: 3, start: 0, end: 2 });
+  await createBookmarkAt(host, { index: 2, start: 6, end: 11 });
+  await createBookmarkAt(host, { index: 2, start: 0, end: 5 });
+  await createBookmarkAt(host, { index: 3, start: 0, end: 5 });
   const video = ytPage.locator("video");
   const isPaused = () =>
     video.evaluate((element: HTMLVideoElement) => element.paused);
@@ -89,7 +90,7 @@ test("repeat on a bookmark card repeats its row, shared with the Captions tab", 
   await bookmarksTab.click();
   await cardRepeats.nth(0).click();
   await expect.poll(isPaused).toBe(false);
-  expect(await getCurrentTime()).toBe(35.597);
+  expect(await getCurrentTime()).toBe(6);
   await expect(cardRepeats.nth(0)).toHaveAttribute("aria-pressed", "true");
   await expect(cardRepeats.nth(1)).toHaveAttribute("aria-pressed", "true");
   await expect(cardRepeats.nth(2)).toHaveAttribute("aria-pressed", "false");
@@ -108,7 +109,7 @@ test("repeat on a bookmark card repeats its row, shared with the Captions tab", 
 });
 
 test("bookmark arrows keep the play state", async ({ context }) => {
-  const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { ytPage, host } = await openPanelWithTracks(context);
   const prevButton = host.getByRole("button", { name: "Previous bookmark" });
   const nextButton = host.getByRole("button", { name: "Next bookmark" });
   await expect(prevButton).toBeDisabled();
@@ -139,9 +140,9 @@ test("bookmark arrows keep the play state", async ({ context }) => {
 });
 
 test("bookmark arrows wrap around at the ends", async ({ context }) => {
-  const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
-  await createBookmarkAt(host, { index: 1, start: 0, end: 3 });
-  await createBookmarkAt(host, { index: 3, start: 0, end: 3 });
+  const { ytPage, host } = await openPanelWithTracks(context);
+  await createBookmarkAt(host, { index: 1, start: 0, end: 5 });
+  await createBookmarkAt(host, { index: 3, start: 0, end: 5 });
   const video = ytPage.locator("video");
   const getCurrentTime = () =>
     video.evaluate((element: HTMLVideoElement) => element.currentTime);
@@ -166,7 +167,7 @@ test("bookmark arrows wrap around at the ends", async ({ context }) => {
 });
 
 test("bookmark arrows show the caption while paused", async ({ context }) => {
-  const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { host } = await openPanelWithTracks(context);
   const row = host.locator("[data-index='30']");
   await row.locator("[data-side='0'] [data-offset]").selectText();
   await host.getByRole("button", { name: "Create bookmark" }).click();
@@ -181,11 +182,11 @@ test("bookmark arrows show the caption while paused", async ({ context }) => {
 test("bookmarks tab marks every card from the current row", async ({
   context,
 }) => {
-  const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { host } = await openPanelWithTracks(context);
   // The later selection goes first, because a bookmark splits the row's text
-  await createBookmarkAt(host, { index: 2, start: 4, end: 6 });
-  await createBookmarkAt(host, { index: 2, start: 0, end: 2 });
-  await createBookmarkAt(host, { index: 3, start: 0, end: 2 });
+  await createBookmarkAt(host, { index: 2, start: 6, end: 11 });
+  await createBookmarkAt(host, { index: 2, start: 0, end: 5 });
+  await createBookmarkAt(host, { index: 3, start: 0, end: 5 });
   await host.getByRole("tab", { name: /Bookmarks/ }).click();
   const cards = host.locator("[data-bookmark-id]");
   const currentCards = host.locator("[data-bookmark-id][aria-current='true']");
@@ -203,11 +204,11 @@ test("bookmarks tab marks every card from the current row", async ({
 test("clicking a card from the current row toggles play, like a caption row", async ({
   context,
 }) => {
-  const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { ytPage, host } = await openPanelWithTracks(context);
   // The later selection goes first, because a bookmark splits the row's text
-  await createBookmarkAt(host, { index: 2, start: 4, end: 6 });
-  await createBookmarkAt(host, { index: 2, start: 0, end: 2 });
-  await createBookmarkAt(host, { index: 3, start: 0, end: 2 });
+  await createBookmarkAt(host, { index: 2, start: 6, end: 11 });
+  await createBookmarkAt(host, { index: 2, start: 0, end: 5 });
+  await createBookmarkAt(host, { index: 3, start: 0, end: 5 });
   await host.getByRole("tab", { name: /Bookmarks/ }).click();
   const video = ytPage.locator("video");
   const isPaused = () =>
@@ -232,10 +233,10 @@ test("clicking a card from the current row toggles play, like a caption row", as
 test("manual bookmark: cancel selection, create, highlight, and export", async ({
   context,
 }) => {
-  const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { ytPage, host } = await openPanelWithTracks(context);
 
   // Select text — cancel hides FAB
-  await selectTextInCaption(host, { index: 0, start: 0, end: 3 });
+  await selectTextInCaption(host, { index: 0, start: 0, end: 5 });
   await expect(host.getByRole("button", { name: "Cancel" })).toBeVisible();
   await host.getByRole("button", { name: "Cancel" }).click();
   await expect(
@@ -243,7 +244,7 @@ test("manual bookmark: cancel selection, create, highlight, and export", async (
   ).not.toBeVisible();
 
   // Select again and create bookmark
-  await selectTextInCaption(host, { index: 0, start: 0, end: 3 });
+  await selectTextInCaption(host, { index: 0, start: 0, end: 5 });
   await expect(
     host.getByRole("button", { name: "Create bookmark" }),
   ).toBeVisible();
@@ -255,7 +256,7 @@ test("manual bookmark: cancel selection, create, highlight, and export", async (
   ).not.toBeVisible();
   const highlight = host.locator("[data-index='0'] .bg-highlight-bg").first();
   await expect(highlight).toBeVisible();
-  await expect(highlight).toHaveText("꼬집어");
+  await expect(highlight).toHaveText("ko-0a");
 
   // Export includes the bookmark
   await host.getByTitle("Settings").click();
@@ -267,7 +268,7 @@ test("manual bookmark: cancel selection, create, highlight, and export", async (
   const data = JSON.parse(content);
   expect(data.bookmarks).toHaveLength(1);
   expect(data.bookmarks[0]).toMatchObject({
-    text: "꼬집어",
+    text: "ko-0a",
     captionIdx: 0,
     side: 0,
     offset: 0,
@@ -275,10 +276,10 @@ test("manual bookmark: cancel selection, create, highlight, and export", async (
 });
 
 test("track picker locks when bookmarks exist", async ({ context }) => {
-  const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { ytPage, host } = await openPanelWithTracks(context);
 
   // Create a bookmark first
-  await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
+  await createBookmarkAt(host, { index: 0, start: 0, end: 5 });
 
   // Track selects should be disabled
   const selects = host.locator("select");
@@ -301,10 +302,10 @@ test("track picker locks when bookmarks exist", async ({ context }) => {
 });
 
 test("bookmarks persist across panel close/reopen", async ({ context }) => {
-  const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { host } = await openPanelWithTracks(context);
 
   // Create a bookmark
-  await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
+  await createBookmarkAt(host, { index: 0, start: 0, end: 5 });
   await expect(host.locator("[data-index='0'] .bg-highlight-bg")).toBeVisible();
 
   // Close and reopen panel
@@ -316,13 +317,13 @@ test("bookmarks persist across panel close/reopen", async ({ context }) => {
   await expect(host.locator("[data-index='0'] .bg-highlight-bg")).toBeVisible();
   await expect(
     host.locator("[data-index='0'] .bg-highlight-bg").first(),
-  ).toHaveText("꼬집어");
+  ).toHaveText("ko-0a");
 });
 
 test("bookmarks tab: empty state, create bookmark, count and context", async ({
   context,
 }) => {
-  const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { host } = await openPanelWithTracks(context);
   const panel = host.getByTestId("resizable-panel");
 
   // Tab bar visible
@@ -335,40 +336,40 @@ test("bookmarks tab: empty state, create bookmark, count and context", async ({
 
   // Create bookmark and verify count
   await panel.getByRole("tab", { name: "Captions" }).click();
-  await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
+  await createBookmarkAt(host, { index: 0, start: 0, end: 5 });
   await expect(panel.getByRole("tab", { name: "Bookmarks (1)" })).toBeVisible();
 
   // Bookmark card with caption context
   await panel.getByRole("tab", { name: /Bookmarks/ }).click();
   const bookmarkCard = host.locator("[data-bookmark-id]").first();
   await expect(bookmarkCard).toBeVisible();
-  await expect(bookmarkCard.getByText("꼬집어").first()).toBeVisible();
+  await expect(bookmarkCard.getByText("ko-0a").first()).toBeVisible();
   await expect(
-    bookmarkCard.getByText("꼬집어 봐 뜬 꿈인 것 같아"),
+    bookmarkCard.getByText(getMockCaptionText("ko", 0)),
   ).toBeVisible();
 });
 
 test("bookmarks tab orders bookmarks in one row by offset", async ({
   context,
 }) => {
-  const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { host } = await openPanelWithTracks(context);
   const panel = host.getByTestId("resizable-panel");
 
   // Create the later word first
-  await createBookmarkAt(host, { index: 0, start: 8, end: 10 });
-  await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
+  await createBookmarkAt(host, { index: 0, start: 6, end: 11 });
+  await createBookmarkAt(host, { index: 0, start: 0, end: 5 });
 
   await panel.getByRole("tab", { name: "Bookmarks (2)" }).click();
   const cards = host.locator("[data-bookmark-id] .font-medium");
-  await expect(cards).toHaveText(["꼬집어", "꿈인"]);
+  await expect(cards).toHaveText(["ko-0a", "ko-0b"]);
 });
 
 test("go-to-caption button switches from bookmarks to captions tab", async ({
   context,
 }) => {
-  const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { host } = await openPanelWithTracks(context);
   const panel = host.getByTestId("resizable-panel");
-  await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
+  await createBookmarkAt(host, { index: 0, start: 0, end: 5 });
 
   // Switch to bookmarks tab
   await panel.getByRole("tab", { name: /Bookmarks/ }).click();
@@ -386,9 +387,9 @@ test("go-to-caption button switches from bookmarks to captions tab", async ({
 });
 
 test("delete bookmark from bookmarks tab", async ({ context }) => {
-  const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { ytPage, host } = await openPanelWithTracks(context);
   const panel = host.getByTestId("resizable-panel");
-  await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
+  await createBookmarkAt(host, { index: 0, start: 0, end: 5 });
 
   await panel.getByRole("tab", { name: /Bookmarks/ }).click();
   await expect(host.locator("[data-bookmark-id]").first()).toBeVisible();
@@ -408,12 +409,12 @@ test("delete bookmark from bookmarks tab", async ({ context }) => {
 });
 
 test("bookmark numbers in popover and bookmarks tab", async ({ context }) => {
-  const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { ytPage, host } = await openPanelWithTracks(context);
   const panel = host.getByTestId("resizable-panel");
   // Create out of order, so numbers must follow timestamps
-  await createBookmarkAt(host, { index: 4, start: 0, end: 2 });
-  await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
-  await createBookmarkAt(host, { index: 2, start: 0, end: 1 });
+  await createBookmarkAt(host, { index: 4, start: 0, end: 5 });
+  await createBookmarkAt(host, { index: 0, start: 0, end: 5 });
+  await createBookmarkAt(host, { index: 2, start: 0, end: 5 });
 
   // Popover shows the bookmark's number
   await host
@@ -421,32 +422,32 @@ test("bookmark numbers in popover and bookmarks tab", async ({ context }) => {
     .getByTestId("bookmark-highlight")
     .first()
     .click();
-  await expect(host.getByTestId("bookmark-popover")).toContainText("#2널");
+  await expect(host.getByTestId("bookmark-popover")).toContainText("#2ko-2a");
   await ytPage.keyboard.press("Escape");
 
   // Bookmark cards are numbered in order
   await panel.getByRole("tab", { name: /Bookmarks/ }).click();
   const cards = host.locator("[data-bookmark-id]");
   await expect(cards).toHaveCount(3);
-  await expect(cards.nth(0)).toContainText("#1꼬집어");
-  await expect(cards.nth(1)).toContainText("#2널");
-  await expect(cards.nth(2)).toContainText("#3아직");
+  await expect(cards.nth(0)).toContainText("#1ko-0a");
+  await expect(cards.nth(1)).toContainText("#2ko-2a");
+  await expect(cards.nth(2)).toContainText("#3ko-4a");
 
   // Deleting the first bookmark renumbers the rest
   ytPage.on("dialog", (d) => d.accept());
   await cards.nth(0).getByRole("button", { name: "Delete bookmark" }).click();
   await expect(cards).toHaveCount(2);
-  await expect(cards.nth(0)).toContainText("#1널");
-  await expect(cards.nth(1)).toContainText("#2아직");
+  await expect(cards.nth(0)).toContainText("#1ko-2a");
+  await expect(cards.nth(1)).toContainText("#2ko-4a");
 });
 
 test("popover go-to-bookmark switches to bookmarks tab and flashes the card", async ({
   context,
 }) => {
-  const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { host } = await openPanelWithTracks(context);
   const panel = host.getByTestId("resizable-panel");
-  await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
-  await createBookmarkAt(host, { index: 2, start: 0, end: 1 });
+  await createBookmarkAt(host, { index: 0, start: 0, end: 5 });
+  await createBookmarkAt(host, { index: 2, start: 0, end: 5 });
   const cards = host.locator("[data-bookmark-id]");
 
   async function goToBookmark(index: number) {

@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import type {
   YouTubeCueOptions,
   YouTubeEmbedPlayer,
@@ -43,9 +43,19 @@ export async function mockYouTubePlayer(
   return {
     makeReady: async () => {
       const frame = await getFrame();
-      // The app creates the player once the API script loads
-      await frame.waitForFunction(() => window.__e2e_youtubePlayer?.ready);
+      // The waits poll from the test, because Chrome throttles timers and
+      // animation frames in an off-screen cross-origin frame, such as the
+      // player page before a reveal, which stalls `waitForFunction`.
+      // The app creates the player once the API script loads.
+      await expect
+        .poll(() => frame.evaluate(() => !!window.__e2e_youtubePlayer?.ready))
+        .toBe(true);
       await frame.evaluate(() => window.__e2e_youtubePlayer.ready!());
+      // The caption panel takes the player in an effect after a render, so a
+      // key pressed before then wouldn't reach the player
+      await expect
+        .poll(() => frame.evaluate(() => !!window.__e2e_youtubePlayer.followed))
+        .toBe(true);
     },
     getPlayCount: async () =>
       (await getFrame()).evaluate(() => window.__e2e_youtubePlayer.playCount),
@@ -62,6 +72,11 @@ interface YouTubePlayerRecord {
   cues: YouTubeCueOptions[];
   /** Set once the app creates the player */
   ready?: () => void;
+  /**
+   * Set once the app reads the player's state, which the caption panel does
+   * on every frame while it follows the player
+   */
+  followed?: boolean;
 }
 
 declare global {
@@ -139,6 +154,7 @@ function installIframeApi() {
         return this.currentTime;
       }
       getPlayerState() {
+        record.followed = true;
         // YT.PlayerState: PLAYING 1, PAUSED 2, UNSTARTED -1
         return record.isPlaying ? 1 : record.playCount > 0 ? 2 : -1;
       }
