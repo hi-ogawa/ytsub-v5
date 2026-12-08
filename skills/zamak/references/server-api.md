@@ -122,6 +122,7 @@ Decks:
 - `decks/createDeck { name }` creates a deck with the default options.
 - `decks/getDeck { id, dayRange }` returns the deck's `name`, `options`, and `counts`, where `dayRange` and `counts` are the same as in `listDecks`.
 - `decks/listVideos { deckId, includeArchived? }` returns `{ items }` with every video that has at least one bookmark and isn't archived, all at once and most recently edited first, with its `videoId`, `youtubeId`, `title`, `bookmarkCount`, and `cardCount`, the number of its bookmarks that have a card in the deck. A video with fewer cards than bookmarks has bookmarks to add, which `cards/createCards` with all of the video's bookmark ids does.
+- `decks/listReviewLogs { deckId, since?, cursor?, limit? }` returns `{ items, nextCursor? }` with the deck's review history, oldest first and 500 by default (up to 1000). Each log has its `id`, the `cardId` it reviewed, its `rating` from 1 to 4, and `reviewedAt`. The card's scheduling state before the review is in `state`, `due`, `stability`, `difficulty`, `scheduledDays`, `learningStep`, and `lastReview`, and the review left it in `stateAfter`, `dueAfter`, `stabilityAfter`, and `difficultyAfter`. `since` is an ISO timestamp that limits the list to reviews from then on, so a local copy fetches only the reviews after its last one. A log carries no word, so join it on `cardId` with the cards from `cards/listCards`, which carry the `bookmarkId`. Deleting a card deletes its logs, so every log's card is in that list.
 - `decks/updateDeck { id, name?, options? }` renames the deck or changes the options it is given, and keeps the rest.
 - `decks/deleteDeck { id }` deletes the deck with its cards and their review history, which can't be restored.
 
@@ -135,11 +136,13 @@ Decks:
 | `reviewCardOrder`  | `"due"`         | `"due"` keeps the reviews in due order, and `"dueDayRandom"` shuffles the ones due on the same day  |
 | `newCardOrder`     | `"added"`       | `"added"` introduces new cards in the order they were added, and `"random"` in a fixed random order |
 
+`decks/listReviewLogs` and `cards/listCards` page with a cursor. A result has a `nextCursor` when more items follow, and passing it as `cursor` with the same other arguments returns the next page. The last page has no `nextCursor`.
+
 Cards:
 
 - `cards/createCards { deckId, bookmarkIds }` creates a new card for each bookmark. It returns the `created` cards and the bookmark ids it `skipped` because they already have a card in the deck. Every bookmark must be on the server, so take the ids from `getFullSession`.
 - `cards/importCards { deckId, dayStart, items: [{ bookmarkId, reviews: [{ rating, reviewedAt }] }] }` creates cards with a review history from elsewhere, such as Anki. Each `rating` is 1 to 4 for Again, Hard, Good, and Easy, and `reviewedAt` is an ISO timestamp. `dayStart` is an ISO timestamp of when the user's current day started, such as `2026-01-14T19:00:00.000Z` for 04:00 on January 15 in Seoul. The server counts the days between reviews from it. The server replays each item's reviews in time order with the deck's options, so the card ends up with the state and due date the app would have given it, and saves each review to the card's history. An item with no reviews becomes a new card, and with the `"added"` order, new cards come up in the order of `items`. Bookmarks and the result work as in `createCards`. The import is saved all at once or not at all, and a few hundred cards with a thousand reviews fit in one call.
-- `cards/listCards { deckId, limit? }` returns `{ items }` with the deck's cards, oldest first and 100 by default (up to 1000), with their scheduling state and the `bookmarkId`, `videoId`, and `youtubeId` they point at. Cards whose bookmark is gone, such as after a push that dropped it, aren't listed.
+- `cards/listCards { deckId, cursor?, limit? }` returns `{ items, nextCursor? }` with the deck's cards, oldest first and 100 by default (up to 1000), with their scheduling state and the `bookmarkId`, `videoId`, and `youtubeId` they point at. Cards whose bookmark is gone, such as after a push that dropped it, aren't listed.
 - `cards/deleteCard { id }` deletes a card with its review history.
 
 ## Sync With the App

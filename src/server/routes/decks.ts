@@ -1,5 +1,15 @@
 import { ORPCError } from "@orpc/server";
-import { and, count, desc, eq, isNull } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  gte,
+  isNull,
+  sql,
+} from "drizzle-orm";
+import type { SelectResultFields } from "drizzle-orm/query-builders/select.types";
 import type { StepUnit } from "ts-fsrs";
 import z from "zod";
 import {
@@ -9,8 +19,10 @@ import {
   type DeckSummary,
   REVIEW_CARD_ORDERS,
   NEW_CARD_ORDERS,
+  TIMESTAMP_SCHEMA,
 } from "../../lib/scheduling.ts";
 import { authed } from "../lib/auth.ts";
+import { createCursorSchema, slicePage } from "../lib/cursor.ts";
 import { db } from "../lib/db.ts";
 import { getDeckStats } from "../lib/deck-stats.ts";
 import { getStudyQueue } from "../lib/scheduling.ts";
@@ -19,6 +31,7 @@ import {
   cardsTable,
   decksTable,
   ISO_NOW,
+  reviewLogsTable,
   videosTable,
 } from "../lib/schema.ts";
 
@@ -38,6 +51,21 @@ const DECK_OPTIONS_SCHEMA = z.object({
   reviewCardOrder: z.enum(REVIEW_CARD_ORDERS),
   newCardOrder: z.enum(NEW_CARD_ORDERS),
 });
+
+/** Every column of a review log but its deck, which the caller already knows */
+const { deckId: _deckId, ...REVIEW_LOG_COLUMNS } =
+  getTableColumns(reviewLogsTable);
+
+/**
+ * A review with the card's scheduling state before it, as ts-fsrs's review log
+ * holds it, and the `*After` fields the review left
+ */
+type ReviewLogItem = SelectResultFields<typeof REVIEW_LOG_COLUMNS>;
+
+/** The review time and id of the last log a page listed */
+const REVIEW_LOG_CURSOR_SCHEMA = createCursorSchema(
+  z.tuple([z.string(), z.string()]),
+);
 
 export const decksRouter = authed.router({
   createDeck: authed
@@ -172,6 +200,44 @@ export const decksRouter = authed.router({
       });
       return getDeckStats({ deckId: deck.id, dayRange: input.dayRange });
     }),
+
+  listReviewLogs: authed
+    .input(
+      z.object({
+        deckId: z.string(),
+        since: TIMESTAMP_SCHEMA.optional(),
+        cursor: REVIEW_LOG_CURSOR_SCHEMA.optional(),
+        limit: z.number().int().min(1).max(1000).optional().default(500),
+      }),
+    )
+    .handler(
+      async ({
+        input,
+        context,
+      }): Promise<{ items: ReviewLogItem[]; nextCursor?: string }> => {
+        await getOwnedDeck({ deckId: input.deckId, userId: context.userId });
+        const logRows = await db
+          .select(REVIEW_LOG_COLUMNS)
+          .from(reviewLogsTable)
+          .where(
+            and(
+              eq(reviewLogsTable.deckId, input.deckId),
+              input.since &&
+                gte(reviewLogsTable.reviewedAt, input.since.toISOString()),
+              input.cursor &&
+                sql`(${reviewLogsTable.reviewedAt}, ${reviewLogsTable.id}) > (${input.cursor[0]}, ${input.cursor[1]})`,
+            ),
+          )
+          .orderBy(reviewLogsTable.reviewedAt, reviewLogsTable.id)
+          .limit(input.limit + 1);
+        const { rows, nextCursor } = slicePage({
+          rows: logRows,
+          limit: input.limit,
+          getKey: (log) => [log.reviewedAt, log.id],
+        });
+        return { items: rows, nextCursor };
+      },
+    ),
 
   listVideos: authed
     .input(
