@@ -28,13 +28,15 @@ import {
   indexBookmarks,
 } from "../lib/extension-bookmarks.ts";
 import {
+  LEARN_AHEAD_MS,
+  type LearningLater,
   mapToCardStageType,
   type StudyCard,
   type RatingIntervals,
   type StudySource,
 } from "../lib/scheduling.ts";
 import { getLangCodeFromVssId, getLangNameFromVssId } from "../lib/youtube.ts";
-import { formatDuration } from "../utils/duration.ts";
+import { formatDuration, formatTimeUntil } from "../utils/duration.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
 import type { HeaderBackLink } from "./app-header.tsx";
 import { CaptionRow } from "./caption-list.tsx";
@@ -192,7 +194,11 @@ export function StudyPage({
           viewerHref={viewerHref}
         />
       ) : (
-        <StudyFinished decksHref={decksHref} />
+        <StudyFinished
+          decksHref={decksHref}
+          learningLater={queue.learningLater}
+          onLearningReady={() => queueQuery.refetch()}
+        />
       )}
     </div>
   );
@@ -214,7 +220,29 @@ function StudyMessage({
   );
 }
 
-function StudyFinished({ decksHref }: { decksHref: string }) {
+/**
+ * The screen counts down to when the next learning card comes within the
+ * learn-ahead limit, which is when the queue hands it out, before it's due
+ */
+function StudyFinished({
+  decksHref,
+  learningLater,
+  onLearningReady,
+}: {
+  decksHref: string;
+  learningLater?: LearningLater;
+  onLearningReady: () => void;
+}) {
+  const readyAt =
+    learningLater && Date.parse(learningLater.nextDue) - LEARN_AHEAD_MS;
+  // Fetches the queue again when the countdown ends
+  useEffect(() => {
+    if (readyAt !== undefined) {
+      const timeout = setTimeout(onLearningReady, readyAt - Date.now());
+      return () => clearTimeout(timeout);
+    }
+  }, [readyAt]);
+
   return (
     <div
       data-testid="study-finished"
@@ -225,7 +253,11 @@ function StudyFinished({ decksHref }: { decksHref: string }) {
         You've finished this deck for now
       </div>
       <div className="text-sm text-muted-foreground">
-        More cards come due later.
+        {learningLater && readyAt !== undefined
+          ? learningLater.count === 1
+            ? `1 learning card comes back ${formatTimeUntil(readyAt - Date.now())}.`
+            : `${learningLater.count} learning cards come back later today, the next ${formatTimeUntil(readyAt - Date.now())}.`
+          : "More cards come due later."}
       </div>
       <Link
         to={decksHref}

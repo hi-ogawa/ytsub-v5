@@ -55,9 +55,41 @@ test("a card rated Again comes back within the learn-ahead limit", async ({
   const graduated = await study.rate(cardId, Rating.Good);
   expect(graduated.card).toBeUndefined();
   expect(graduated.counts).toEqual({ new: 0, learning: 0, review: 0 });
+  expect(graduated.learningLater).toBeUndefined();
   const card = await study.getCard(cardId);
   expect(card.state).toBe(State.Review);
   expect(card.reps).toBe(3);
+});
+
+test("learning cards due later today come apart from the queue's counts", async ({
+  rpc,
+}) => {
+  const deck = await rpc.decks.createDeck({ name: "Later" });
+  const study = createStudyHelper(rpc, { deckId: deck.id });
+  const { cardIds } = await addCards(rpc, {
+    deckId: deck.id,
+    cards: [
+      { state: State.Learning, due: -MINUTE_MS },
+      { state: State.Relearning, due: 2 * HOUR_MS },
+      { state: State.Learning, due: 30 * MINUTE_MS },
+      // Tomorrow, past the day's end
+      { state: State.Learning, due: 30 * HOUR_MS },
+    ],
+  });
+
+  const queue = await study.getQueue();
+  expect(queue.card!.id).toBe(cardIds[0]);
+  expect(queue.counts).toEqual({ new: 0, learning: 1, review: 0 });
+  expect(queue.learningLater).toEqual({
+    count: 2,
+    nextDue: (await study.getCard(cardIds[2])).due,
+  });
+
+  // Easy graduates the card due now, which finishes the queue for now
+  const finished = await study.rate(cardIds[0], Rating.Easy);
+  expect(finished.card).toBeUndefined();
+  expect(finished.counts).toEqual({ new: 0, learning: 0, review: 0 });
+  expect(finished.learningLater?.count).toBe(2);
 });
 
 test("the new card limit applies to the queue", async ({ rpc }) => {
