@@ -1,15 +1,28 @@
 import { expect } from "@playwright/test";
-import { login, pullVideo, SEED_YOUTUBE_ID, setupDb, test } from "./helper.ts";
+import {
+  addBookmarks,
+  createRpcClient,
+  pullVideo,
+  setupDb,
+  test,
+  uid,
+} from "./helper.ts";
 
 test.use({ hasTouch: true });
 
 test("dropdown toggles on tap but not on a scroll that starts on its trigger", async ({
   page,
 }) => {
-  await setupDb({ seed: true });
-  await login(page);
-  await pullVideo(page, SEED_YOUTUBE_ID);
-  await page.goto(`/videos/${SEED_YOUTUBE_ID}`);
+  await setupDb();
+  const rpc = createRpcClient(page.request);
+  await rpc.auth.register({
+    username: `touch-${uid()}`,
+    password: "testpassword",
+  });
+  const video = await addBookmarks(rpc, 1);
+  await page.goto("/");
+  await pullVideo(page, video.youtubeId);
+  await page.goto(`/videos/${video.youtubeId}`);
 
   const trigger = page.getByTitle("Settings");
   const menu = page.getByRole("menu");

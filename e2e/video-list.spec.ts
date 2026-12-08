@@ -1,33 +1,49 @@
 import { expect } from "@playwright/test";
-import { login, pullVideo, SEED_YOUTUBE_ID, setupDb, test } from "./helper.ts";
+import {
+  addBookmarks,
+  createRpcClient,
+  pullVideo,
+  setupDb,
+  test,
+  uid,
+} from "./helper.ts";
+
+test.beforeAll(async () => {
+  await setupDb();
+});
+
+test.beforeEach(async ({ page }) => {
+  await createRpcClient(page.request).auth.register({
+    username: `video-list-${uid()}`,
+    password: "testpassword",
+  });
+});
 
 test("video card shows thumbnail and channel, clicking navigates to viewer", async ({
   page,
 }) => {
-  await setupDb({ seed: true });
-  await login(page);
+  const video = await addBookmarks(createRpcClient(page.request), 1);
+  await page.goto("/");
 
-  const card = page.getByRole("link", {
-    name: /cloud palace/,
-  });
+  const card = page.getByRole("link", { name: new RegExp(video.title) });
   await expect(card).toBeVisible();
   const thumbnail = card.locator("img");
   await expect(thumbnail).toBeVisible();
   await expect(thumbnail).toHaveAttribute(
     "src",
-    /img\.youtube\.com\/vi\/.+\/mqdefault\.jpg/,
+    `https://img.youtube.com/vi/${video.youtubeId}/mqdefault.jpg`,
   );
-  await expect(card.locator("p", { hasText: "Billlie" })).toBeVisible();
+  await expect(card.locator("p", { hasText: video.channelName })).toBeVisible();
 
   await card.click();
-  await expect(page).toHaveURL(/\/videos\/.+/);
+  await expect(page).toHaveURL(`/videos/${video.youtubeId}`);
 });
 
 test("cancel then confirm delete video", async ({ page }) => {
-  await setupDb({ seed: true });
-  await login(page);
+  const video = await addBookmarks(createRpcClient(page.request), 1);
+  await page.goto("/");
 
-  const card = page.getByRole("link", { name: /cloud palace/ });
+  const card = page.getByTestId(`video-card-${video.youtubeId}`);
   await expect(card).toBeVisible();
 
   const menuTrigger = card.getByTestId("video-card-menu");
@@ -43,10 +59,9 @@ test("cancel then confirm delete video", async ({ page }) => {
 });
 
 test("a failed server delete keeps the local copy", async ({ page }) => {
-  await setupDb({ seed: true });
-  await login(page);
-
-  await pullVideo(page, SEED_YOUTUBE_ID);
+  const video = await addBookmarks(createRpcClient(page.request), 1);
+  await page.goto("/");
+  await pullVideo(page, video.youtubeId);
 
   await page.route("**/api/videos/deleteVideo", (route) =>
     route.fulfill({
@@ -56,7 +71,7 @@ test("a failed server delete keeps the local copy", async ({ page }) => {
     }),
   );
   page.once("dialog", (dialog) => dialog.accept());
-  const card = page.getByTestId(`video-card-${SEED_YOUTUBE_ID}`);
+  const card = page.getByTestId(`video-card-${video.youtubeId}`);
   await card.getByTestId("video-card-menu").click();
   await page.getByRole("menuitem", { name: /Delete/ }).click();
 
@@ -74,11 +89,11 @@ test("a failed server delete keeps the local copy", async ({ page }) => {
 test("archive hides a video until archived videos are shown", async ({
   page,
 }) => {
-  await setupDb({ seed: true });
-  await login(page);
-  await pullVideo(page, SEED_YOUTUBE_ID);
+  const video = await addBookmarks(createRpcClient(page.request), 1);
+  await page.goto("/");
+  await pullVideo(page, video.youtubeId);
 
-  const card = page.getByTestId(`video-card-${SEED_YOUTUBE_ID}`);
+  const card = page.getByTestId(`video-card-${video.youtubeId}`);
   const showArchived = page.getByTestId("show-archived");
   await card.getByTestId("video-card-menu").click();
   await page.getByRole("menuitem", { name: /^Archive/ }).click();
@@ -103,11 +118,11 @@ test("archive hides a video until archived videos are shown", async ({
 test("layout starts as a list on a phone and remembers the switch", async ({
   page,
 }) => {
-  await setupDb({ seed: true });
+  const video = await addBookmarks(createRpcClient(page.request), 1);
   await page.setViewportSize({ width: 390, height: 844 });
-  await login(page);
+  await page.goto("/");
 
-  const card = page.getByRole("link", { name: /cloud palace/ });
+  const card = page.getByTestId(`video-card-${video.youtubeId}`);
   const listButton = page.getByRole("button", { name: "List" });
   const gridButton = page.getByRole("button", { name: "Grid" });
   await expect(listButton).toHaveAttribute("aria-pressed", "true");
@@ -124,8 +139,7 @@ test("a layout switch in one tab reaches the other open tabs", async ({
   page,
   context,
 }) => {
-  await setupDb({ seed: true });
-  await login(page);
+  await page.goto("/");
   const other = await context.newPage();
   await other.goto("/");
 

@@ -116,14 +116,14 @@ test("list each video's bookmarks and cards in a deck", async ({ rpc }) => {
     {
       videoId: inDeck.videoId,
       youtubeId: inDeck.youtubeId,
-      title: "V",
+      title: inDeck.title,
       bookmarkCount: 2,
       cardCount: 2,
     },
     {
       videoId: inOtherDeck.videoId,
       youtubeId: inOtherDeck.youtubeId,
-      title: "V",
+      title: inOtherDeck.title,
       bookmarkCount: 2,
       cardCount: 0,
     },

@@ -1,18 +1,24 @@
 import { expect } from "@playwright/test";
-import { login, setupDb, test } from "./helper.ts";
+import { addBookmarks, createRpcClient, setupDb, test, uid } from "./helper.ts";
 
 test.beforeAll(async () => {
-  await setupDb({ seed: true });
+  await setupDb();
 });
 
 test("header logo navigates back, logout redirects to login", async ({
   page,
 }) => {
-  await login(page);
+  const rpc = createRpcClient(page.request);
+  await rpc.auth.register({
+    username: `header-${uid()}`,
+    password: "testpassword",
+  });
+  const video = await addBookmarks(rpc, 1);
+  await page.goto("/");
 
   // Logo navigates back to video list
-  await page.getByText("cloud palace").click();
-  await expect(page).toHaveURL(/\/videos\/.+/);
+  await page.getByText(video.title).click();
+  await expect(page).toHaveURL(`/videos/${video.youtubeId}`);
   await page.getByRole("link", { name: "Zamak" }).click();
   await expect(page).toHaveURL("/");
 
@@ -26,7 +32,11 @@ test("header logo navigates back, logout redirects to login", async ({
 });
 
 test("shows toast on mutation error", async ({ page }) => {
-  await login(page);
+  await createRpcClient(page.request).auth.register({
+    username: `header-${uid()}`,
+    password: "testpassword",
+  });
+  await page.goto("/");
 
   // Intercept logout API and return 500
   await page.route("**/api/auth/logout", (route) =>
