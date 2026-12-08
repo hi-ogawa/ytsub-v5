@@ -401,19 +401,6 @@ export function createTimeHelper(iso: string) {
   };
 }
 
-/**
- * Register a new user, which logs the page in, and return a client that calls
- * the server as that user
- */
-export async function registerUser(page: Page) {
-  const rpc = createRpcClient(page.request);
-  await rpc.auth.register({
-    username: `user-${uid()}`,
-    password: "testpassword",
-  });
-  return rpc;
-}
-
 /** Log in as a seed user (requires setupDb({ seed: true }) beforehand). */
 export async function login(page: Page, options?: { username?: string }) {
   await test.step(

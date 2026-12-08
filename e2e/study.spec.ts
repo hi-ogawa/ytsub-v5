@@ -2,34 +2,38 @@ import { expect } from "@playwright/test";
 import { State } from "ts-fsrs";
 import {
   addCards,
+  createRpcClient,
   createVideoData,
   expectStudyCounts,
+  login,
   pullVideo,
-  registerUser,
   setupDb,
   test,
   type TestRpcClient,
 } from "./helper.ts";
 
 test.beforeAll(async () => {
-  await setupDb();
+  await setupDb({ seed: true });
 });
 
 test("study cards from two videos from the deck list", async ({
   page,
   player,
 }) => {
-  const rpc = await registerUser(page);
-  const { youtubeId, bookmark } = await addVideoWithBookmark(rpc, {
-    text: "구름",
-    translation: "cloud",
+  const rpc = createRpcClient(page.request);
+  await login(page);
+  const video = await addVideo(rpc, {
+    bookmarks: [{ text: "구름", translation: "cloud" }],
   });
-  const { youtubeId: otherYoutubeId, bookmark: otherBookmark } =
-    await addVideoWithBookmark(rpc, { text: "바다", translation: "sea" });
+  const otherVideo = await addVideo(rpc, {
+    bookmarks: [{ text: "바다", translation: "sea" }],
+  });
+  const [bookmark] = video.bookmarks;
+  const [otherBookmark] = otherVideo.bookmarks;
+  await page.reload();
   // The study page reads each card's bookmark from this device
-  await page.goto("/");
-  await pullVideo(page, youtubeId);
-  await pullVideo(page, otherYoutubeId);
+  await pullVideo(page, video.youtubeId);
+  await pullVideo(page, otherVideo.youtubeId);
 
   // New cards come in the order they were created
   const deck = await rpc.decks.createDeck({ name: "Korean" });
@@ -101,7 +105,7 @@ test("study cards from two videos from the deck list", async ({
   ).toBeVisible();
   await expect
     .poll(async () => (await player.getLastCue())?.videoId)
-    .toBe(otherYoutubeId);
+    .toBe(otherVideo.youtubeId);
   // k does nothing on the front, and Enter shows the answer
   await page.keyboard.press("k");
   await page.keyboard.press("Enter");
@@ -159,7 +163,7 @@ test("study cards from two videos from the deck list", async ({
 test("a deck that doesn't exist shows its error without retries", async ({
   page,
 }) => {
-  await registerUser(page);
+  await login(page);
   // Three retries would delay the error by about 7s, past the default timeout
   await page.goto("/decks/unknown/study");
   await expect(page.getByText("Deck unknown not found")).toBeVisible();
@@ -168,13 +172,14 @@ test("a deck that doesn't exist shows its error without retries", async ({
 test("the study page's menu changes the text size the watch page uses", async ({
   page,
 }) => {
-  const rpc = await registerUser(page);
-  const { youtubeId, bookmark } = await addVideoWithBookmark(rpc, {
-    text: "구름",
-    translation: "cloud",
+  const rpc = createRpcClient(page.request);
+  await login(page);
+  const video = await addVideo(rpc, {
+    bookmarks: [{ text: "구름", translation: "cloud" }],
   });
-  await page.goto("/");
-  await pullVideo(page, youtubeId);
+  const [bookmark] = video.bookmarks;
+  await page.reload();
+  await pullVideo(page, video.youtubeId);
   const deck = await rpc.decks.createDeck({ name: "Text size" });
   await addCards(rpc, {
     deckId: deck.id,
@@ -205,7 +210,7 @@ test("the study page's menu changes the text size the watch page uses", async ({
   await expect(front).toHaveCSS("font-size", "34px");
 
   // The watch page shares the setting
-  await page.goto(`/videos/${youtubeId}`);
+  await page.goto(`/videos/${video.youtubeId}`);
   await expect(page.locator("[data-index='0'] [data-side='0']")).toHaveCSS(
     "font-size",
     "16px",
@@ -213,30 +218,31 @@ test("the study page's menu changes the text size the watch page uses", async ({
 });
 
 /**
- * Import a made-up video with a bookmark on `text` in its third one-second row.
- * A line that starts after 0s keeps the check of the player's cue against the
- * viewer link's `t` from passing on defaults.
+ * Import a made-up video with a caption row for each of `bookmarks`, after a
+ * first row without one. A line that starts after 0s keeps the check of the
+ * player's cue against the viewer link's `t` from passing on defaults.
  */
-async function addVideoWithBookmark(
+async function addVideo(
   rpc: TestRpcClient,
-  { text, translation }: { text: string; translation: string },
+  { bookmarks }: { bookmarks: { text: string; translation: string }[] },
 ) {
   return await test.step(
-    "Add a video with a bookmark",
+    "Add a video",
     async () => {
       const data = createVideoData([
-        ["하나", "One"],
-        ["둘", "Two"],
-        [`${text}를 봐요`, "Look at it"],
+        ["시작", "Start"],
+        ...bookmarks.map(({ text }): [string, string] => [
+          `${text}를 봐요`,
+          "Look at it",
+        ]),
       ]);
-      const bookmark = {
+      const created = bookmarks.map((bookmark, i) => ({
+        ...bookmark,
         id: crypto.randomUUID(),
-        text,
-        translation,
-        captionIdx: 2,
-      };
-      await rpc.videos.importVideo({ ...data, bookmarks: [bookmark] });
-      return { youtubeId: data.video.youtubeId, bookmark };
+        captionIdx: i + 1,
+      }));
+      await rpc.videos.importVideo({ ...data, bookmarks: created });
+      return { youtubeId: data.video.youtubeId, bookmarks: created };
     },
     { box: true },
   );
