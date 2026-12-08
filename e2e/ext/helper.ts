@@ -1,5 +1,6 @@
 import path from "node:path";
 import {
+  type APIRequestContext,
   test as baseTest,
   chromium,
   expect,
@@ -7,9 +8,11 @@ import {
   type Locator,
   type Page,
 } from "@playwright/test";
+import { createRpcClient, uid } from "../helper";
 import { mockYouTube } from "./youtube-mock";
 
-const SERVER_URL = `http://localhost:${process.env.E2E_PORT}`;
+/** The e2e server, which the extension calls once `serverUrl` in its storage points to it */
+export const SERVER_URL = `http://localhost:${process.env.E2E_PORT}`;
 
 // https://playwright.dev/docs/chrome-extensions
 export const test = baseTest.extend<{
@@ -199,18 +202,28 @@ export async function createBookmarkAt(
   );
 }
 
-/** Log in via the extension video list UI */
-export async function login(page: Page, options?: { username?: string }) {
+/**
+ * Register a new user through `request`, which doesn't share the extension's
+ * cookies, and log in as it through the video list UI. Returns a client that
+ * calls the server as that user.
+ */
+export async function login(
+  page: Page,
+  { request }: { request: APIRequestContext },
+) {
+  const username = `ext-${uid()}`;
+  const rpc = createRpcClient(request);
+  await rpc.auth.register({ username, password: "testpassword" });
   await test.step(
     "Log in",
     async () => {
-      const username = options?.username ?? "dev";
       await page.getByTestId("sign-in").click();
       await page.getByPlaceholder("Username").fill(username);
-      await page.getByPlaceholder("Password").fill("devpassword");
+      await page.getByPlaceholder("Password").fill("testpassword");
       await page.getByTestId("login-submit").click();
       await expect(page.getByTestId("auth-username")).toHaveText(username);
     },
     { box: true },
   );
+  return rpc;
 }
