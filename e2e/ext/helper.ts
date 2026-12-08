@@ -126,18 +126,26 @@ export async function seedVideoIndex(page: Page, entries: object[]) {
   await page.reload();
 }
 
-/** Open a mocked YouTube watch page and wait for the content script. */
+/** An id for a new video on the mocked YouTube, which serves a generated video for any id */
+export function createYouTubeId() {
+  return `video-${uid()}`;
+}
+
+/**
+ * Open a mocked YouTube watch page and wait for the content script. The video
+ * gets a new id unless `youtubeId` names one.
+ */
 export async function openYouTubeTab(
   context: BrowserContext,
-  youtubeId: string,
-): Promise<Page> {
+  { youtubeId = createYouTubeId() }: { youtubeId?: string } = {},
+) {
   return await test.step(
     "Open YouTube tab",
     async () => {
       const ytPage = await context.newPage();
       await ytPage.goto(`https://www.youtube.com/watch?v=${youtubeId}`);
       await expect(ytPage.locator("#zamak-host")).toBeAttached();
-      return ytPage;
+      return { ytPage, youtubeId };
     },
     { box: true },
   );
@@ -150,19 +158,19 @@ export async function openYouTubeTab(
  */
 export async function openPanelWithTracks(
   context: BrowserContext,
-  youtubeId: string,
+  options: { youtubeId?: string } = {},
 ) {
   return await test.step(
     "Open caption panel with tracks",
     async () => {
-      const ytPage = await openYouTubeTab(context, youtubeId);
+      const { ytPage, youtubeId } = await openYouTubeTab(context, options);
       const host = ytPage.locator("#zamak-host");
       await host.getByTestId("caption-fab").click();
       const selects = host.getByTestId("track-picker").locator("select");
       await selects.nth(0).selectOption(".ko");
       await selects.nth(1).selectOption(".en");
       await expect(host.locator("[data-index='0']")).toBeVisible();
-      return { ytPage, host };
+      return { ytPage, host, youtubeId };
     },
     { box: true },
   );

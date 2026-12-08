@@ -4,7 +4,6 @@ import {
   createCheckpoint,
   createVideoData,
   editOnServer,
-  SEED_YOUTUBE_ID,
   setupDb,
 } from "../helper";
 import {
@@ -30,14 +29,14 @@ test("upload from the panel header, then open the video list", async ({
   await gotoVideoList(page, extensionId);
   await login(page, rpc);
 
-  const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { host, youtubeId } = await openPanelWithTracks(context);
 
   // A video without bookmarks isn't in the video index yet
   const status = host.getByTestId("sync-status");
   await expect(status).toHaveAttribute("data-sync-state", "empty");
 
   // A local edit turns the status into upload without a server check
-  await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
+  await createBookmarkAt(host, { index: 0, start: 0, end: 5 });
   await expect(status).toHaveAttribute("data-sync-state", "push");
   await status.hover();
   await expect(host.getByRole("tooltip")).toHaveText("Upload: click to upload");
@@ -52,7 +51,7 @@ test("upload from the panel header, then open the video list", async ({
   const videoList = await videoListPromise;
   await expect(
     videoList
-      .getByTestId(`video-card-${SEED_YOUTUBE_ID}`)
+      .getByTestId(`video-card-${youtubeId}`)
       .getByTestId("video-sync-badge"),
   ).toHaveAttribute("data-sync-status", "synced");
 });
@@ -66,7 +65,7 @@ test("upload a video without bookmarks from the panel header", async ({
   await gotoVideoList(page, extensionId);
   await login(page, rpc);
 
-  const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { host, youtubeId } = await openPanelWithTracks(context);
 
   const status = host.getByTestId("sync-status");
   await expect(status).toHaveAttribute("data-sync-state", "empty");
@@ -78,9 +77,7 @@ test("upload a video without bookmarks from the panel header", async ({
   // Pushing added the video to the list
   await page.reload();
   await expect(
-    page
-      .getByTestId(`video-card-${SEED_YOUTUBE_ID}`)
-      .getByTestId("video-sync-badge"),
+    page.getByTestId(`video-card-${youtubeId}`).getByTestId("video-sync-badge"),
   ).toHaveAttribute("data-sync-status", "synced");
 });
 
@@ -92,9 +89,11 @@ test("download from the panel header replaces captions and bookmarks in place", 
 }) => {
   await gotoVideoList(page, extensionId);
   await login(page, rpc);
-  await addBookmarks(rpc, 3, { youtubeId: SEED_YOUTUBE_ID });
+  const video = await addBookmarks(rpc, 3);
 
-  const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { host } = await openPanelWithTracks(context, {
+    youtubeId: video.youtubeId,
+  });
   await expect(
     host.getByRole("tab", { name: "Bookmarks", exact: true }),
   ).toBeVisible();
@@ -118,19 +117,18 @@ test("a bookmark added after pulling a video without bookmarks is ready to push"
   await gotoVideoList(page, extensionId);
   await login(page, rpc);
   const data = createVideoData([["row-0", "row-0"]]);
-  await rpc.videos.importVideo({
-    ...data,
-    video: { ...data.video, youtubeId: SEED_YOUTUBE_ID },
-  });
+  await rpc.videos.importVideo(data);
 
-  const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { host } = await openPanelWithTracks(context, {
+    youtubeId: data.video.youtubeId,
+  });
 
   const status = host.getByTestId("sync-status");
   await expect(status).toHaveAttribute("data-sync-state", "pull");
   await status.click();
   await expect(status).toHaveAttribute("data-sync-state", "synced");
 
-  await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
+  await createBookmarkAt(host, { index: 0, start: 0, end: 5 });
   await expect(status).toHaveAttribute("data-sync-state", "push");
 });
 
@@ -142,10 +140,12 @@ test("shows conflict when local bookmarks and server data both exist", async ({
 }) => {
   await gotoVideoList(page, extensionId);
   await login(page, rpc);
-  await addBookmarks(rpc, 1, { youtubeId: SEED_YOUTUBE_ID });
+  const video = await addBookmarks(rpc, 1);
 
-  const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
-  await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
+  const { host } = await openPanelWithTracks(context, {
+    youtubeId: video.youtubeId,
+  });
+  await createBookmarkAt(host, { index: 0, start: 0, end: 5 });
 
   const status = host.getByTestId("sync-status");
   await expect(status).toHaveAttribute("data-sync-state", "conflict");
@@ -156,7 +156,7 @@ test("shows conflict when local bookmarks and server data both exist", async ({
   const videoList = await videoListPromise;
   await expect(
     videoList
-      .getByTestId(`video-card-${SEED_YOUTUBE_ID}`)
+      .getByTestId(`video-card-${video.youtubeId}`)
       .getByTestId("video-sync-badge"),
   ).toHaveAttribute("data-sync-status", "conflict");
 });
@@ -165,7 +165,7 @@ test("signed out, the panel's sync status opens the video list to sign in", asyn
   context,
 }) => {
   await seedChromeStorage(context, { serverUrl: SERVER_URL });
-  const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { host } = await openPanelWithTracks(context);
   const status = host.getByTestId("sync-status");
   await expect(status).toHaveAttribute("data-sync-state", "unauthenticated");
 
@@ -184,8 +184,8 @@ test("a failed push shows its error under the panel header", async ({
   await gotoVideoList(page, extensionId);
   await login(page, rpc);
 
-  const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
-  await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
+  const { host } = await openPanelWithTracks(context);
+  await createBookmarkAt(host, { index: 0, start: 0, end: 5 });
 
   const status = host.getByTestId("sync-status");
   await expect(status).toHaveAttribute("data-sync-state", "push");
@@ -206,15 +206,15 @@ test("an upload clicked from a stale status stops at conflict", async ({
   await gotoVideoList(page, extensionId);
   await login(page, rpc);
 
-  const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
-  await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
+  const { host, youtubeId } = await openPanelWithTracks(context);
+  await createBookmarkAt(host, { index: 0, start: 0, end: 5 });
   const status = host.getByTestId("sync-status");
   await status.click();
   await expect(status).toHaveAttribute("data-sync-state", "synced");
 
   // Another device pushes while this tab keeps focus, so nothing re-checks
-  await editOnServer(SEED_YOUTUBE_ID);
-  await createBookmarkAt(host, { index: 1, start: 0, end: 3 });
+  await editOnServer(youtubeId);
+  await createBookmarkAt(host, { index: 1, start: 0, end: 5 });
   await expect(status).toHaveAttribute("data-sync-state", "push");
   await status.click();
   await expect(status).toHaveAttribute("data-sync-state", "conflict");

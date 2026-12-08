@@ -14,7 +14,7 @@ pnpm test-youtube                      # real YouTube pages
 
 ## YouTube Dependency
 
-The extension tests use a mocked YouTube watch page and the web app tests get a mock iframe player to avoid a dependency on the real YouTube player.
+The extension tests use a mocked YouTube watch page that serves a generated video for any id, and the web app tests get a mock iframe player, so only the tests in `e2e/youtube/` depend on real YouTube.
 
 ## Database
 

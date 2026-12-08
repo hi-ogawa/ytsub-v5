@@ -1,11 +1,35 @@
-import { readFileSync } from "node:fs";
 import type { BrowserContext, Route } from "@playwright/test";
-import type { YouTubeExtractionResult } from "../../src/lib/youtube.ts";
 
-const FIXTURE_DIR = "scripts/youtube-json";
+/** The caption tracks every mocked video has */
+const TRACKS = [
+  { vssId: ".en", languageCode: "en", name: "English" },
+  { vssId: ".ja", languageCode: "ja", name: "Japanese" },
+  { vssId: ".ko", languageCode: "ko", name: "Korean" },
+  {
+    vssId: "a.ko",
+    languageCode: "ko",
+    kind: "asr",
+    name: "Korean (auto-generated)",
+  },
+  { vssId: ".es", languageCode: "es", name: "Spanish" },
+];
+
+/** The number of rows in each mocked track. Row `i` runs from `2 * i + 2` to `2 * i + 4` seconds, so nothing shows before the first row */
+export const MOCK_ROW_COUNT = 40;
 
 /**
- * Serve youtube.com from `scripts/youtube-json` fixtures. The watch page
+ * The text of a mocked caption row: three words, such as `ko-0a ko-0b ko-0c`
+ * for the first Korean row, so a row and a word within it read off the text
+ */
+export function getMockCaptionText(languageCode: string, index: number) {
+  return ["a", "b", "c"]
+    .map((letter) => `${languageCode}-${index}${letter}`)
+    .join(" ");
+}
+
+/**
+ * Serve youtube.com with a generated video for any id, whose title and channel
+ * are `title-<id>` and `channel-<id>`. The watch page
  * carries only what the content script reads: `ytcfg` and a `<video>`. The
  * video has no source, so `play()` only clears `paused` and `currentTime` stays
  * where the last seek put it, which lets tests assert exact times.
@@ -28,8 +52,17 @@ export async function mockYouTube(context: BrowserContext) {
         return;
       }
       case "/api/timedtext": {
+        const track = TRACKS.find(
+          (track) => track.vssId === url.searchParams.get("vssId"),
+        )!;
         await route.fulfill({
-          path: `${FIXTURE_DIR}/${url.searchParams.get("v")}/track-${url.searchParams.get("vssId")}.json`,
+          json: {
+            events: Array.from({ length: MOCK_ROW_COUNT }, (_, i) => ({
+              tStartMs: (i + 1) * 2000,
+              dDurationMs: 2000,
+              segs: [{ utf8: getMockCaptionText(track.languageCode, i) }],
+            })),
+          },
         });
         return;
       }
@@ -78,22 +111,18 @@ const WATCH_HTML = `<!doctype html>
 `;
 
 async function fulfillPlayer(route: Route, youtubeId: string) {
-  const metadata: YouTubeExtractionResult = JSON.parse(
-    readFileSync(`${FIXTURE_DIR}/${youtubeId}/metadata.json`, "utf-8"),
-  );
-  const { video, captionTracks } = metadata;
   await route.fulfill({
     json: {
       videoDetails: {
-        videoId: video.youtubeId,
-        title: video.title,
-        author: video.channelName,
-        channelId: video.channelId,
-        lengthSeconds: String(video.duration),
+        videoId: youtubeId,
+        title: `title-${youtubeId}`,
+        author: `channel-${youtubeId}`,
+        channelId: `channel-id-${youtubeId}`,
+        lengthSeconds: String((MOCK_ROW_COUNT + 1) * 2),
       },
       captions: {
         playerCaptionsTracklistRenderer: {
-          captionTracks: captionTracks.map((track) => ({
+          captionTracks: TRACKS.map((track) => ({
             baseUrl: `https://www.youtube.com/api/timedtext?${new URLSearchParams({ v: youtubeId, vssId: track.vssId })}`,
             languageCode: track.languageCode,
             kind: track.kind,

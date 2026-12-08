@@ -3,7 +3,6 @@ import {
   addBookmarks,
   createCheckpoint,
   editOnServer,
-  SEED_YOUTUBE_ID,
   setServerEditedAt,
   setupDb,
   uid,
@@ -45,20 +44,20 @@ test("bookmark captions, then push them from the video list", async ({
   rpc,
 }) => {
   // Bookmark the first Korean caption in the content script panel
-  const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
-  await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
+  const { host, youtubeId } = await openPanelWithTracks(context);
+  await createBookmarkAt(host, { index: 0, start: 0, end: 5 });
   await expect(host.getByRole("tab", { name: "Bookmarks (1)" })).toBeVisible();
 
   // The video reaches the video list without login
   await gotoVideoList(page, extensionId);
   await page.bringToFront();
-  const card = page.getByTestId(`video-card-${SEED_YOUTUBE_ID}`);
-  await expect(card).toContainText("cloud palace");
-  await expect(card).toContainText("Billlie");
+  const card = page.getByTestId(`video-card-${youtubeId}`);
+  await expect(card).toContainText(`title-${youtubeId}`);
+  await expect(card).toContainText(`channel-${youtubeId}`);
   await expect(card.getByRole("img", { name: "1 bookmark" })).toBeVisible();
 
   // Another bookmark updates the count
-  await createBookmarkAt(host, { index: 1, start: 0, end: 2 });
+  await createBookmarkAt(host, { index: 1, start: 0, end: 5 });
   await expect(host.getByRole("tab", { name: "Bookmarks (2)" })).toBeVisible();
   await page.reload();
   await expect(card.getByRole("img", { name: "2 bookmarks" })).toBeVisible();
@@ -80,7 +79,7 @@ test("opening a video without bookmarking keeps it off the list", async ({
   page,
   extensionId,
 }) => {
-  await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  await openPanelWithTracks(context);
 
   await gotoVideoList(page, extensionId);
   await expect(page.getByText("No videos yet")).toBeVisible();
@@ -95,23 +94,19 @@ test("detects pull after push and a remote update", async ({
   await gotoVideoList(page, extensionId);
   await login(page, rpc);
 
-  const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
-  await createBookmarkAt(host, {
-    index: 0,
-    start: 0,
-    end: 3,
-  });
+  const { host, youtubeId } = await openPanelWithTracks(context);
+  await createBookmarkAt(host, { index: 0, start: 0, end: 5 });
 
   await page.bringToFront();
   await page.reload();
   const badge = page
-    .getByTestId(`video-card-${SEED_YOUTUBE_ID}`)
+    .getByTestId(`video-card-${youtubeId}`)
     .getByTestId("video-sync-badge");
   await expect(badge).toHaveAttribute("data-sync-status", "push");
   await badge.click();
   await expect(badge).toHaveAttribute("data-sync-status", "synced");
 
-  await editOnServer(SEED_YOUTUBE_ID);
+  await editOnServer(youtubeId);
   await page.reload();
   await expect(badge).toHaveAttribute("data-sync-status", "pull");
 });
@@ -128,20 +123,18 @@ for (const { choice, button } of [
   }) => {
     await gotoVideoList(page, extensionId);
     await login(page, rpc);
-    await addBookmarks(rpc, 1, { youtubeId: SEED_YOUTUBE_ID });
+    const video = await addBookmarks(rpc, 1);
 
     // A local bookmark on a video the server already has, never synced
-    const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
-    await createBookmarkAt(host, {
-      index: 0,
-      start: 0,
-      end: 3,
+    const { host } = await openPanelWithTracks(context, {
+      youtubeId: video.youtubeId,
     });
+    await createBookmarkAt(host, { index: 0, start: 0, end: 5 });
 
     await page.bringToFront();
     await page.reload();
     const badge = page
-      .getByTestId(`video-card-${SEED_YOUTUBE_ID}`)
+      .getByTestId(`video-card-${video.youtubeId}`)
       .getByTestId("video-sync-badge");
     await expect(badge).toHaveAttribute("data-sync-status", "conflict");
     await badge.click();

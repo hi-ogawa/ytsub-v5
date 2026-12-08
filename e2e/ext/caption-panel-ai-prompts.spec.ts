@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
-import { SEED_YOUTUBE_ID } from "../helper";
 import { createBookmarkAt, openPanelWithTracks, test } from "./helper";
+import { getMockCaptionText } from "./youtube-mock";
 
 test("AI add bookmarks prompt: copy and import with markdown fence", async ({
   context,
@@ -8,7 +8,7 @@ test("AI add bookmarks prompt: copy and import with markdown fence", async ({
   await context.grantPermissions(["clipboard-read", "clipboard-write"], {
     origin: "https://www.youtube.com",
   });
-  const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { ytPage, host, youtubeId } = await openPanelWithTracks(context);
   await host.getByTitle("Settings").click();
 
   // Copy add bookmarks prompt
@@ -17,14 +17,14 @@ test("AI add bookmarks prompt: copy and import with markdown fence", async ({
   const clipboard = await ytPage.evaluate(() => navigator.clipboard.readText());
   expect(clipboard).toContain("Zamak Task: Add bookmarks");
   expect(clipboard).toContain("skills/zamak/SKILL.md");
-  expect(clipboard).toContain("cloud palace");
-  expect(clipboard).toContain("꼬집어 봐 뜬 꿈인 것 같아");
+  expect(clipboard).toContain(`title-${youtubeId}`);
+  expect(clipboard).toContain(getMockCaptionText("ko", 0));
 
   // Import result wrapped in markdown code fence
   const wrapped = `\`\`\`json
 {"bookmarks": [
-{"captionIdx": 0, "text": "꼬집어", "translation": "to pinch", "etymology": "" },
-{"captionIdx": 1, "text": "밤새", "translation": "all night", "etymology": "" }]}
+{"captionIdx": 0, "text": "ko-0a", "translation": "translation-0a", "etymology": "" },
+{"captionIdx": 1, "text": "ko-1a", "translation": "translation-1a", "etymology": "" }]}
 \`\`\``;
   ytPage.on("dialog", (dialog) => {
     if (dialog.type() === "prompt") {
@@ -40,14 +40,14 @@ test("AI add bookmarks prompt: copy and import with markdown fence", async ({
   await panel.getByRole("tab", { name: /Bookmarks/ }).click();
   await expect(host.locator("[data-bookmark-id]")).toHaveCount(2);
   await expect(
-    host.locator("[data-bookmark-id]").first().getByText("to pinch"),
+    host.locator("[data-bookmark-id]").first().getByText("translation-0a"),
   ).toBeVisible();
 });
 
 test("AI add bookmarks result imports from a file with markdown fence", async ({
   context,
 }) => {
-  const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { ytPage, host } = await openPanelWithTracks(context);
   const dialogs: string[] = [];
   ytPage.on("dialog", (dialog) => {
     dialogs.push(dialog.message());
@@ -56,8 +56,8 @@ test("AI add bookmarks result imports from a file with markdown fence", async ({
 
   const wrapped = `\`\`\`json
 {"bookmarks": [
-{"captionIdx": 0, "text": "꼬집어", "translation": "to pinch", "etymology": "" },
-{"captionIdx": 1, "text": "밤새", "translation": "all night", "etymology": "" }]}
+{"captionIdx": 0, "text": "ko-0a", "translation": "translation-0a", "etymology": "" },
+{"captionIdx": 1, "text": "ko-1a", "translation": "translation-1a", "etymology": "" }]}
 \`\`\``;
   await host.getByTitle("Settings").click();
   const [fileChooser] = await Promise.all([
@@ -82,10 +82,10 @@ test("AI fill bookmarks prompt: copy and import updates existing bookmark", asyn
   await context.grantPermissions(["clipboard-read", "clipboard-write"], {
     origin: "https://www.youtube.com",
   });
-  const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { ytPage, host } = await openPanelWithTracks(context);
 
   // Create a bookmark first
-  await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
+  await createBookmarkAt(host, { index: 0, start: 0, end: 5 });
 
   // Verify unfilled state
   const panel = host.getByTestId("resizable-panel");
@@ -103,16 +103,16 @@ test("AI fill bookmarks prompt: copy and import updates existing bookmark", asyn
   await host.getByTitle("Copy prompt").click();
   const clipboard = await ytPage.evaluate(() => navigator.clipboard.readText());
   expect(clipboard).toContain("Zamak Task: Fill bookmarks");
-  expect(clipboard).toContain("꼬집어");
+  expect(clipboard).toContain("ko-0a");
 
   // Import fill result
   const json = JSON.stringify({
     bookmarks: [
       {
         id: bookmarkId,
-        translation: "to pinch",
+        translation: "translation-0a",
         etymology: "",
-        notes: "Figurative use.",
+        notes: "notes-0a",
       },
     ],
   });
@@ -126,7 +126,7 @@ test("AI fill bookmarks prompt: copy and import updates existing bookmark", asyn
   await host.getByText("Import video data").click();
 
   // Verify translation appears and unfilled badge is gone
-  await expect(host.getByText("to pinch")).toBeVisible();
+  await expect(host.getByText("translation-0a")).toBeVisible();
   await expect(host.getByText("unfilled")).not.toBeVisible();
 
   // The caption popover shows the filled translation and notes
@@ -137,8 +137,8 @@ test("AI fill bookmarks prompt: copy and import updates existing bookmark", asyn
     .first()
     .click();
   const popover = host.getByTestId("bookmark-popover");
-  await expect(popover.getByText("to pinch")).toBeVisible();
-  await expect(popover.getByText("Figurative use.")).toBeVisible();
+  await expect(popover.getByText("translation-0a")).toBeVisible();
+  await expect(popover.getByText("notes-0a")).toBeVisible();
 });
 
 test("AI fix captions prompt: copy and import replaces rows, moves bookmarks, and adds new ones", async ({
@@ -147,8 +147,8 @@ test("AI fix captions prompt: copy and import replaces rows, moves bookmarks, an
   await context.grantPermissions(["clipboard-read", "clipboard-write"], {
     origin: "https://www.youtube.com",
   });
-  const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
-  await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
+  const { ytPage, host, youtubeId } = await openPanelWithTracks(context);
+  await createBookmarkAt(host, { index: 0, start: 0, end: 5 });
   const panel = host.getByTestId("resizable-panel");
   await panel.getByRole("tab", { name: /Bookmarks/ }).click();
   const bookmarkId = await host
@@ -163,17 +163,17 @@ test("AI fix captions prompt: copy and import replaces rows, moves bookmarks, an
   await host.getByTitle("Copy prompt").click();
   const clipboard = await ytPage.evaluate(() => navigator.clipboard.readText());
   expect(clipboard).toContain("Zamak Task: Fix captions");
-  expect(clipboard).toContain(`"youtubeId":"${SEED_YOUTUBE_ID}"`);
+  expect(clipboard).toContain(`"youtubeId":"${youtubeId}"`);
   expect(clipboard).toContain("skills/zamak/SKILL.md");
   expect(clipboard).toContain(
     '{"vssId":".ko","language":"ko","source":"manual"}',
   );
   expect(clipboard).toContain(bookmarkId!);
-  expect(clipboard).toContain("밤새");
+  expect(clipboard).toContain(getMockCaptionText("ko", 1));
 
   const captions = [
-    { begin: 0, end: 2, text1: "새 줄", text2: "new line" },
-    { begin: 2, end: 4, text1: "다시 꼬집어 봐", text2: "pinch again" },
+    { begin: 0, end: 2, text1: "fixed-0a fixed-0b", text2: "fixed-0" },
+    { begin: 2, end: 4, text1: "fixed-1a ko-0a", text2: "fixed-1" },
   ];
   const dialogs: string[] = [];
   let answer = "";
@@ -189,17 +189,24 @@ test("AI fix captions prompt: copy and import replaces rows, moves bookmarks, an
   // A bookmark that isn't at its offset rejects the whole result
   answer = JSON.stringify({
     captions,
-    bookmarks: [{ id: bookmarkId, captionIdx: 1, offset: 0, text: "꼬집어" }],
+    bookmarks: [{ id: bookmarkId, captionIdx: 1, offset: 0, text: "ko-0a" }],
   });
   await host.getByText("Import video data").click();
   await expect.poll(() => dialogs.at(-1)).toContain("Nothing imported");
-  await expect(host.locator("[data-index='0']")).toContainText("꼬집어 봐");
+  await expect(host.locator("[data-index='0']")).toContainText(
+    getMockCaptionText("ko", 0),
+  );
 
   answer = JSON.stringify({
     captions,
     bookmarks: [
-      { id: bookmarkId, captionIdx: 1, offset: 3, text: "꼬집어" },
-      { captionIdx: 0, offset: 2, text: "줄", translation: "line" },
+      { id: bookmarkId, captionIdx: 1, offset: 9, text: "ko-0a" },
+      {
+        captionIdx: 0,
+        offset: 9,
+        text: "fixed-0b",
+        translation: "translation-0b",
+      },
     ],
   });
   await host.getByTitle("Settings").click();
@@ -208,11 +215,13 @@ test("AI fix captions prompt: copy and import replaces rows, moves bookmarks, an
     .poll(() => dialogs.at(-1))
     .toContain("replaced the captions with 2 rows");
   await expect(host.locator("[data-index='2']")).toHaveCount(0);
-  await expect(host.locator("[data-index='0']")).toHaveText(/새 줄/);
+  await expect(host.locator("[data-index='0']")).toContainText(
+    "fixed-0a fixed-0b",
+  );
   await expect(
     host.locator("[data-index='1']").getByTestId("bookmark-highlight"),
-  ).toHaveText("꼬집어");
+  ).toHaveText("ko-0a");
   await expect(
     host.locator("[data-index='0']").getByTestId("bookmark-highlight"),
-  ).toHaveText("줄");
+  ).toHaveText("fixed-0b");
 });
