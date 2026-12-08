@@ -423,21 +423,6 @@ export async function registerUser(page: Page) {
   return rpc;
 }
 
-/** Log in as a seed user (requires setupDb({ seed: true }) beforehand). */
-export async function login(page: Page, options?: { username?: string }) {
-  await test.step(
-    "Log in",
-    async () => {
-      await page.goto("/login");
-      await page.getByPlaceholder("Username").fill(options?.username ?? "dev");
-      await page.getByPlaceholder("Password").fill("devpassword");
-      await page.getByRole("button", { name: "Login" }).click();
-      await expect(page).toHaveURL("/");
-    },
-    { box: true },
-  );
-}
-
 /** Pull a server video to this device from its sync badge in the video list. */
 export async function pullVideo(page: Page, youtubeId: string) {
   await test.step(

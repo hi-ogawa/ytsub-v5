@@ -3,29 +3,27 @@ import { State } from "ts-fsrs";
 import {
   addBookmarks,
   addCards,
-  createRpcClient,
   expectStudyCounts,
-  login,
   pullVideo,
+  registerUser,
   setupDb,
   test,
 } from "./helper.ts";
 
 test.beforeAll(async () => {
-  await setupDb({ seed: true });
+  await setupDb();
 });
 
 test("study cards from two videos from the deck list", async ({
   page,
   player,
 }) => {
-  const rpc = createRpcClient(page.request);
-  await login(page);
+  const rpc = await registerUser(page);
   const video = await addBookmarks(rpc, 1);
   const otherVideo = await addBookmarks(rpc, 1);
   const [bookmark] = video.bookmarks;
   const [otherBookmark] = otherVideo.bookmarks;
-  await page.reload();
+  await page.goto("/");
   // The study page reads each card's bookmark from this device
   await pullVideo(page, video.youtubeId);
   await pullVideo(page, otherVideo.youtubeId);
@@ -158,7 +156,7 @@ test("study cards from two videos from the deck list", async ({
 test("a deck that doesn't exist shows its error without retries", async ({
   page,
 }) => {
-  await login(page);
+  await registerUser(page);
   // Three retries would delay the error by about 7s, past the default timeout
   await page.goto("/decks/unknown/study");
   await expect(page.getByText("Deck unknown not found")).toBeVisible();
@@ -167,11 +165,10 @@ test("a deck that doesn't exist shows its error without retries", async ({
 test("the study page's menu changes the text size the watch page uses", async ({
   page,
 }) => {
-  const rpc = createRpcClient(page.request);
-  await login(page);
+  const rpc = await registerUser(page);
   const video = await addBookmarks(rpc, 1);
   const [bookmark] = video.bookmarks;
-  await page.reload();
+  await page.goto("/");
   await pullVideo(page, video.youtubeId);
   const deck = await rpc.decks.createDeck({ name: "Text size" });
   await addCards(rpc, {
