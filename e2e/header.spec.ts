@@ -7,8 +7,9 @@ test.beforeAll(async () => {
 
 test("header logo navigates back, logout redirects to login", async ({
   page,
+  rpc,
 }) => {
-  const rpc = await registerUser(page);
+  await registerUser(rpc);
   const video = await addBookmarks(rpc, 1);
   await page.goto("/");
 
@@ -27,8 +28,8 @@ test("header logo navigates back, logout redirects to login", async ({
   await expect(page).toHaveURL("/login");
 });
 
-test("shows toast on mutation error", async ({ page }) => {
-  await registerUser(page);
+test("shows toast on mutation error", async ({ page, rpc }) => {
+  await registerUser(rpc);
   await page.goto("/");
 
   // Intercept logout API and return 500
