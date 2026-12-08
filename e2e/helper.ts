@@ -184,26 +184,6 @@ function wrapInSteps<T extends object>(client: T, path: string[]): T {
   });
 }
 
-/** The first `limit` bookmarks of the user's video with `youtubeId` */
-export async function getVideoBookmarks(
-  rpc: TestRpcClient,
-  { youtubeId, limit }: { youtubeId: string; limit: number },
-) {
-  return await test.step(
-    `Get the bookmarks of video ${youtubeId}`,
-    async () => {
-      const videos = await rpc.videos.listVideos({});
-      const video = videos.items.find((item) => item.youtubeId === youtubeId)!;
-      const { items } = await rpc.bookmarks.listBookmarks({
-        videoId: video.id,
-        limit,
-      });
-      return items;
-    },
-    { box: true },
-  );
-}
-
 /**
  * A card to create, on `bookmarkId` or else a made-up bookmark. Its `ratings`
  * are made now, in order, and then it's put in `state`, due `due` milliseconds
@@ -419,6 +399,19 @@ export function createTimeHelper(iso: string) {
         time + days * DAY_MS + hours * HOUR_MS + minutes * MINUTE_MS,
       ).toISOString(),
   };
+}
+
+/**
+ * Register a new user, which logs the page in, and return a client that calls
+ * the server as that user
+ */
+export async function registerUser(page: Page) {
+  const rpc = createRpcClient(page.request);
+  await rpc.auth.register({
+    username: `user-${uid()}`,
+    password: "testpassword",
+  });
+  return rpc;
 }
 
 /** Log in as a seed user (requires setupDb({ seed: true }) beforehand). */
