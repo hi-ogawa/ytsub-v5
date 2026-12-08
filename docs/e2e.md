@@ -22,9 +22,9 @@ The tests share one local database, separate from the dev database, so they run 
 
 ## Test Data
 
-A test registers its own user, so it sees only the data it creates. It creates the videos, bookmarks, and decks it needs through the API, as `addBookmarks` and `addCards` in `e2e/helper.ts` do, and asserts on the values those helpers return. A generated value names its field and the video it belongs to, such as `text-<key>-0`, rather than being a real word, so a reader can tell it is arbitrary and a text match finds only the element it means. Tests don't use the server seed in `scripts/db-seed-json/`, which is for local development and the `/_preview` data.
+A test that needs server data creates it through the API under its own user, instead of relying on shared seed data. Generated values read as arbitrary rather than as real words, so an assertion shows where its value came from and a text match finds only what it means.
 
-The extension tests open YouTube watch pages from `e2e/ext/youtube-mock.ts`, which serves a generated video for any id, with the same tracks and rows such as `ko-0a ko-0b ko-0c` in each. `openPanelWithTracks` in `e2e/ext/helper.ts` opens a new video unless the test passes the id of one it created on the server. Only `e2e/youtube/` runs against real YouTube pages.
+The extension tests' mocked YouTube serves a generated video for any id, so only the tests in `e2e/youtube/` depend on real videos.
 
 ## Write Tests
 
