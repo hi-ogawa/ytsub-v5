@@ -95,6 +95,24 @@ export function selectCardsSql({ userId }: { userId: number }) {
 }
 
 /**
+ * Select cards with their video, as `selectCardsSql` does, with the creation
+ * time and rowid that order the card list
+ */
+export function selectCardsWithSortKeySql({ userId }: { userId: number }) {
+  return joinCardVideoSql({
+    query: db
+      .select({
+        ...CARD_COLUMNS,
+        createdAt: cardsTable.createdAt,
+        rowid: sql<number>`${cardsTable}.rowid`.as("card_rowid"),
+      })
+      .from(cardsTable)
+      .$dynamic(),
+    userId,
+  });
+}
+
+/**
  * Join each card's bookmark and its video, keeping only the cards whose
  * bookmark is on one of the user's videos, which are the cards the study page
  * can show. Bookmark ids are global, so a deleted bookmark's id can come back as

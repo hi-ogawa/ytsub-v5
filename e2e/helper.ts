@@ -95,16 +95,19 @@ export async function clearServerBookmarks(youtubeId: string) {
   `);
 }
 
-/** A card's review logs on the server, oldest first, which no route returns */
-export async function getServerReviewLogs(cardId: string) {
-  const { stdout } = await execAsync(
-    `sqlite3 -json -cmd ".timeout 5000" ${findDbPath()} "
-      SELECT rating, reviewed_at, state, due, state_after, due_after
-      FROM review_logs WHERE card_id = '${cardId}' ORDER BY reviewed_at
-    "`,
+/** A card's review logs, oldest first */
+export async function getReviewLogs(
+  rpc: TestRpcClient,
+  { deckId, cardId }: { deckId: string; cardId: string },
+) {
+  return await test.step(
+    "Get the card's review logs",
+    async () => {
+      const { items } = await rpc.decks.listReviewLogs({ deckId });
+      return items.filter((log) => log.cardId === cardId);
+    },
+    { box: true },
   );
-  // sqlite3 prints nothing for no rows
-  return JSON.parse(stdout || "[]");
 }
 
 /** Put a card in a state and due time that reviews would take days to reach */
@@ -361,7 +364,7 @@ export function createStudyHelper(
         "Get the card and its review logs",
         async () => ({
           card: await getCard(cardId),
-          logs: await getServerReviewLogs(cardId),
+          logs: await getReviewLogs(rpc, { deckId, cardId }),
         }),
         { box: true },
       ),
