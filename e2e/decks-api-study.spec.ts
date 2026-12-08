@@ -80,9 +80,11 @@ test("learning cards due later today come apart from the queue's counts", async 
   const queue = await study.getQueue();
   expect(queue.card!.id).toBe(cardIds[0]);
   expect(queue.counts).toEqual({ new: 0, learning: 1, review: 0 });
+  // The card due in 30 minutes is handed out 20 minutes early, at the learn-ahead limit
+  const { due } = await study.getCard(cardIds[2]);
   expect(queue.upcomingLearning).toEqual({
     count: 2,
-    nextDue: (await study.getCard(cardIds[2])).due,
+    nextReadyAt: new Date(Date.parse(due) - 20 * MINUTE_MS).toISOString(),
   });
 
   // Easy graduates the card due now, which finishes the queue for now

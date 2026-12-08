@@ -23,14 +23,13 @@ import {
 import { FSRS6_DEFAULT_WEIGHTS, FSRS6Model } from "ts-fsrs/models/fsrs-6";
 import {
   type DayRange,
-  LEARN_AHEAD_MS,
   type UpcomingLearning,
   type NewCardOrder,
   type RatingIntervals,
   type ReviewCardOrder,
   type StudyCounts,
 } from "../../lib/scheduling.ts";
-import { count24HourDays } from "../../utils/date.ts";
+import { count24HourDays, MINUTE_MS } from "../../utils/date.ts";
 import { hashString } from "../../utils/math.ts";
 import { db } from "./db.ts";
 import {
@@ -51,6 +50,9 @@ type CardSchedule = Omit<
 type ScheduledCard = Pick<CardRow, "id"> & CardSchedule;
 type ReviewLogRow = typeof reviewLogsTable.$inferSelect;
 type ReviewLogInsert = typeof reviewLogsTable.$inferInsert;
+
+/** Anki's default, which brings a card rated Again back in the same session */
+const LEARN_AHEAD_MS = 20 * MINUTE_MS;
 
 const CARD_COLUMNS = {
   id: cardsTable.id,
@@ -217,7 +219,9 @@ export async function getStudyQueue({
     counts,
     upcomingLearning: upcomingCards[0] && {
       count: upcomingCards.length,
-      nextDue: upcomingCards[0].due,
+      nextReadyAt: new Date(
+        Date.parse(upcomingCards[0].due) - LEARN_AHEAD_MS,
+      ).toISOString(),
     },
   };
 }

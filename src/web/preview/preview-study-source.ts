@@ -5,7 +5,6 @@ import {
   type DeckOptions,
   type DeckSource,
   type DeckStats,
-  LEARN_AHEAD_MS,
   mapToCardStageType,
   type StudyCard,
   type StudyQueueState,
@@ -42,7 +41,7 @@ type FixtureCard = Omit<StudyCard, "intervals"> & { step: number };
 
 type FixtureDeck = DeckEdit & {
   queue: FixtureCard[];
-  /** Learning cards due later today, the next coming within the learn-ahead limit in 12 minutes */
+  /** Learning cards due later today, the next handed out in 12 minutes */
   upcomingLearningCount?: number;
 };
 
@@ -168,9 +167,7 @@ export async function createPreviewStudySource(options: {
         upcomingLearning: upcomingLearningCount
           ? {
               count: upcomingLearningCount,
-              nextDue: new Date(
-                Date.now() + LEARN_AHEAD_MS + 12 * MINUTE_MS,
-              ).toISOString(),
+              nextReadyAt: new Date(Date.now() + 12 * MINUTE_MS).toISOString(),
             }
           : undefined,
       };

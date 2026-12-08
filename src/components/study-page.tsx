@@ -28,7 +28,6 @@ import {
   indexBookmarks,
 } from "../lib/extension-bookmarks.ts";
 import {
-  LEARN_AHEAD_MS,
   type UpcomingLearning,
   mapToCardStageType,
   type StudyCard,
@@ -226,13 +225,9 @@ function StudyFinished({
   decksHref: string;
   upcomingLearning?: UpcomingLearning;
 }) {
-  // The next card comes back once it's within the learn-ahead limit, when the
-  // queue hands it out, before it's due
   const nextCardIn =
     upcomingLearning &&
-    formatTimeUntil(
-      Date.parse(upcomingLearning.nextDue) - LEARN_AHEAD_MS - Date.now(),
-    );
+    formatTimeUntil(Date.parse(upcomingLearning.nextReadyAt) - Date.now());
 
   return (
     <div

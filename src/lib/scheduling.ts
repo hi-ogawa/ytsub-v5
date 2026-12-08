@@ -1,6 +1,5 @@
 import { type Grade, State } from "ts-fsrs";
 import z from "zod";
-import { MINUTE_MS } from "../utils/date.ts";
 
 export const TIMESTAMP_SCHEMA = z.iso
   .datetime({ offset: true })
@@ -45,14 +44,12 @@ export type StudyCard = {
   intervals: RatingIntervals;
 };
 
-/** Anki's default, which brings a card rated Again back in the same session */
-export const LEARN_AHEAD_MS = 20 * MINUTE_MS;
-
 /**
  * The learning and relearning cards due later today, past the learn-ahead
- * limit, which the queue's counts leave out until they come within it
+ * limit, which the queue's counts leave out until they come within it, with
+ * when the queue hands out the next one
  */
-export type UpcomingLearning = { count: number; nextDue: string };
+export type UpcomingLearning = { count: number; nextReadyAt: string };
 
 /**
  * The next card, absent once today's queue is finished, with today's counts
