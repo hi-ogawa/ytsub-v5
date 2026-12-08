@@ -12,6 +12,8 @@ curl -s -X POST https://zamak.hiro18181.workers.dev/api/videos/getFullSession \
   -d '{"json": {"youtubeId": "iPBMBwYAyw4"}}' | jq .json
 ```
 
+Cloudflare rejects Python `urllib`'s default `User-Agent` with 403 (error 1010), so Python scripts need to set a custom `User-Agent` header.
+
 `videos/listVideos` and `bookmarks/listBookmarks` return `{ items, total }` and take `limit` (default 20) and `offset`. `videos/listVideos` leaves out archived videos unless it takes `includeArchived: true`, as [Archive a Video](#archive-a-video) describes.
 
 ## Log In
@@ -116,7 +118,7 @@ A deck holds spaced repetition cards, one per bookmark.
 
 Decks:
 
-- `decks/listDecks { dayRange: { start, end } }` returns each deck's `id`, `name`, and its `counts` of new, learning, and review cards left for `dayRange`, a pair of ISO timestamps that covers the user's today, from 04:00 to 04:00 the next day in their time zone, such as `{ "start": "2026-01-14T19:00:00.000Z", "end": "2026-01-15T19:00:00.000Z" }` for January 15 in Seoul.
+- `decks/listDecks { dayRange: { start, end } }` returns `{ items }` with each deck's `id`, `name`, and its `counts` of new, learning, and review cards left for `dayRange`, a pair of ISO timestamps that covers the user's today, from 04:00 to 04:00 the next day in their time zone, such as `{ "start": "2026-01-14T19:00:00.000Z", "end": "2026-01-15T19:00:00.000Z" }` for January 15 in Seoul.
 - `decks/createDeck { name }` creates a deck with the default options.
 - `decks/getDeck { id, dayRange }` returns the deck's `name`, `options`, and `counts`, where `dayRange` and `counts` are the same as in `listDecks`.
 - `decks/listVideos { deckId, includeArchived? }` returns `{ items }` with every video that has at least one bookmark and isn't archived, all at once and most recently edited first, with its `videoId`, `youtubeId`, `title`, `bookmarkCount`, and `cardCount`, the number of its bookmarks that have a card in the deck. A video with fewer cards than bookmarks has bookmarks to add, which `cards/createCards` with all of the video's bookmark ids does.
@@ -137,7 +139,7 @@ Cards:
 
 - `cards/createCards { deckId, bookmarkIds }` creates a new card for each bookmark. It returns the `created` cards and the bookmark ids it `skipped` because they already have a card in the deck. Every bookmark must be on the server, so take the ids from `getFullSession`.
 - `cards/importCards { deckId, dayStart, items: [{ bookmarkId, reviews: [{ rating, reviewedAt }] }] }` creates cards with a review history from elsewhere, such as Anki. Each `rating` is 1 to 4 for Again, Hard, Good, and Easy, and `reviewedAt` is an ISO timestamp. `dayStart` is an ISO timestamp of when the user's current day started, such as `2026-01-14T19:00:00.000Z` for 04:00 on January 15 in Seoul. The server counts the days between reviews from it. The server replays each item's reviews in time order with the deck's options, so the card ends up with the state and due date the app would have given it, and saves each review to the card's history. An item with no reviews becomes a new card, and with the `"added"` order, new cards come up in the order of `items`. Bookmarks and the result work as in `createCards`. The import is saved all at once or not at all, and a few hundred cards with a thousand reviews fit in one call.
-- `cards/listCards { deckId, limit? }` returns the deck's cards, oldest first and 100 by default, with their scheduling state and the `bookmarkId`, `videoId`, and `youtubeId` they point at. Cards whose bookmark is gone, such as after a push that dropped it, aren't listed.
+- `cards/listCards { deckId, limit? }` returns `{ items }` with the deck's cards, oldest first and 100 by default (up to 1000), with their scheduling state and the `bookmarkId`, `videoId`, and `youtubeId` they point at. Cards whose bookmark is gone, such as after a push that dropped it, aren't listed.
 - `cards/deleteCard { id }` deletes a card with its review history.
 
 ## Sync With the App
