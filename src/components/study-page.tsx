@@ -335,7 +335,7 @@ function StudySession({
           <SyncIndicator
             sync={sync}
             runtime={runtime}
-            bookmarksPageTarget={{ type: "link", href: videoListHref }}
+            videoListPageTarget={{ type: "link", href: videoListHref }}
           />
           {showBack && <StudyMenu />}
         </div>
