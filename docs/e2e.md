@@ -22,7 +22,7 @@ The tests share one local database, separate from the dev database, so they run 
 
 ## Test Data
 
-A test that needs server data creates it through the API under its own user, instead of relying on shared seed data. Generated values read as arbitrary rather than as real words, so an assertion shows where its value came from and a text match finds only what it means.
+A test that needs server data creates it through the API under its own user, instead of relying on shared seed data. Generated values name their field and carry a key unique to the test, such as `title-<key>`, so a failed assertion says which field it expected and a text match can't hit another element or another test's data.
 
 ## Write Tests
 
