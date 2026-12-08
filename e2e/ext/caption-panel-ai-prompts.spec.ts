@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { SEED_YOUTUBE_ID } from "../helper";
+import { FIXTURE_YOUTUBE_ID } from "../helper";
 import { createBookmarkAt, openPanelWithTracks, test } from "./helper";
 
 test("AI add bookmarks prompt: copy and import with markdown fence", async ({
@@ -8,7 +8,10 @@ test("AI add bookmarks prompt: copy and import with markdown fence", async ({
   await context.grantPermissions(["clipboard-read", "clipboard-write"], {
     origin: "https://www.youtube.com",
   });
-  const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { ytPage, host } = await openPanelWithTracks(
+    context,
+    FIXTURE_YOUTUBE_ID,
+  );
   await host.getByTitle("Settings").click();
 
   // Copy add bookmarks prompt
@@ -47,7 +50,10 @@ test("AI add bookmarks prompt: copy and import with markdown fence", async ({
 test("AI add bookmarks result imports from a file with markdown fence", async ({
   context,
 }) => {
-  const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { ytPage, host } = await openPanelWithTracks(
+    context,
+    FIXTURE_YOUTUBE_ID,
+  );
   const dialogs: string[] = [];
   ytPage.on("dialog", (dialog) => {
     dialogs.push(dialog.message());
@@ -82,7 +88,10 @@ test("AI fill bookmarks prompt: copy and import updates existing bookmark", asyn
   await context.grantPermissions(["clipboard-read", "clipboard-write"], {
     origin: "https://www.youtube.com",
   });
-  const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { ytPage, host } = await openPanelWithTracks(
+    context,
+    FIXTURE_YOUTUBE_ID,
+  );
 
   // Create a bookmark first
   await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
@@ -147,7 +156,10 @@ test("AI fix captions prompt: copy and import replaces rows, moves bookmarks, an
   await context.grantPermissions(["clipboard-read", "clipboard-write"], {
     origin: "https://www.youtube.com",
   });
-  const { ytPage, host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
+  const { ytPage, host } = await openPanelWithTracks(
+    context,
+    FIXTURE_YOUTUBE_ID,
+  );
   await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
   const panel = host.getByTestId("resizable-panel");
   await panel.getByRole("tab", { name: /Bookmarks/ }).click();
@@ -163,7 +175,7 @@ test("AI fix captions prompt: copy and import replaces rows, moves bookmarks, an
   await host.getByTitle("Copy prompt").click();
   const clipboard = await ytPage.evaluate(() => navigator.clipboard.readText());
   expect(clipboard).toContain("Zamak Task: Fix captions");
-  expect(clipboard).toContain(`"youtubeId":"${SEED_YOUTUBE_ID}"`);
+  expect(clipboard).toContain(`"youtubeId":"${FIXTURE_YOUTUBE_ID}"`);
   expect(clipboard).toContain("skills/zamak/SKILL.md");
   expect(clipboard).toContain(
     '{"vssId":".ko","language":"ko","source":"manual"}',

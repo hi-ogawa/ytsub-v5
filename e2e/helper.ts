@@ -49,26 +49,23 @@ export const rpcTest = baseTest.extend<{ rpc: TestRpcClient }>({
 });
 
 /**
- * Billlie's "cloud palace", which has manual ko and en subtitles. It is in both
- * the YouTube fixtures (`scripts/youtube-json`) and the server seed
- * (`scripts/db-seed-json`, owned by the "dev" user), so a test can open it in
- * the extension and pull it from the server.
+ * Billlie's "cloud palace", which has manual ko and en subtitles, in the YouTube
+ * fixtures (`scripts/youtube-json`) that the extension tests' watch page serves
  */
-export const SEED_YOUTUBE_ID = "7GU_VQfgMT0";
+export const FIXTURE_YOUTUBE_ID = "7GU_VQfgMT0";
 
-/** A second video in both the YouTube fixtures and the server seed */
-export const OTHER_YOUTUBE_ID = "DtK-CkwNHSY";
+/** A second video in the YouTube fixtures */
+export const OTHER_FIXTURE_YOUTUBE_ID = "DtK-CkwNHSY";
 
 // Write to miniflare's D1 sqlite file directly instead of going through
 // wrangler CLI (0.15s vs 2s per call). WAL mode lets this run alongside the
 // dev server, but writers still take turns, so `.timeout` waits out a write
 // the server is still finishing instead of failing with "database is locked".
 // The timeout is only an upper bound; sqlite3 proceeds as soon as the lock frees.
-export async function setupDb(options: { seed?: boolean } = {}) {
-  const sql = options.seed
-    ? "scripts/db-clear.sql scripts/db-seed.sql"
-    : "scripts/db-clear.sql";
-  await execAsync(`cat ${sql} | sqlite3 -cmd ".timeout 5000" ${findDbPath()}`);
+export async function setupDb() {
+  await execAsync(
+    `cat scripts/db-clear.sql | sqlite3 -cmd ".timeout 5000" ${findDbPath()}`,
+  );
 }
 
 /** Simulate a push from another device, which leaves a new edit time on the server. */
