@@ -39,7 +39,11 @@ const DEFAULT_STATS: DeckStats = {
 
 type FixtureCard = Omit<StudyCard, "intervals"> & { step: number };
 
-type FixtureDeck = DeckEdit & { queue: FixtureCard[] };
+type FixtureDeck = DeckEdit & {
+  queue: FixtureCard[];
+  /** Learning cards due later today, the next handed out in 12 minutes */
+  upcomingLearningCount?: number;
+};
 
 /** The server's defaults for a new deck */
 const DEFAULT_OPTIONS: DeckOptions = {
@@ -55,8 +59,9 @@ const DEFAULT_OPTIONS: DeckOptions = {
 /**
  * A fake of the server's deck and card routes over the fixture sessions, for
  * the preview. Besides the default deck, which rotates through the fixture
- * bookmarks, a finished deck and a deck whose card is on a video that isn't
- * on this device show those states without studying to them. It rotates cards
+ * bookmarks, a finished deck, a finished deck with learning cards later today,
+ * and a deck whose card is on a video that isn't on this device show those
+ * states without studying to them. It rotates cards
  * rather than scheduling them: a card still in its learning steps comes back
  * three cards later, standing in for the server's learn-ahead. Deck options are
  * kept but don't change the queue. The default deck's stats are made up, for a larger
@@ -79,6 +84,13 @@ export async function createPreviewStudySource(options: {
       name: "Finished",
       options: DEFAULT_OPTIONS,
       queue: [],
+    },
+    {
+      id: "upcoming-learning",
+      name: "Learning later today",
+      options: DEFAULT_OPTIONS,
+      queue: [],
+      upcomingLearningCount: 2,
     },
     {
       id: "not-on-device",
@@ -149,7 +161,16 @@ export async function createPreviewStudySource(options: {
     },
     getStudyQueue: async ({ deckId }) => {
       await delay();
-      return getStudyQueueState(findDeck(deckId).queue);
+      const { queue, upcomingLearningCount } = findDeck(deckId);
+      return {
+        ...getStudyQueueState(queue),
+        upcomingLearning: upcomingLearningCount
+          ? {
+              count: upcomingLearningCount,
+              nextReadyAt: new Date(Date.now() + 12 * MINUTE_MS).toISOString(),
+            }
+          : undefined,
+      };
     },
     rateCard: async ({ id, rating }) => {
       await delay();

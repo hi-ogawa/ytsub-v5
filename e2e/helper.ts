@@ -10,6 +10,7 @@ import {
   type Locator,
   type Page,
   test as baseTest,
+  type BrowserContext,
 } from "@playwright/test";
 import type { Grade, State } from "ts-fsrs";
 import type { DayRangeInput, StudyCounts } from "../src/lib/scheduling.ts";
@@ -22,103 +23,93 @@ export const execAsync = promisify(exec);
 /**
  * The `test` for specs that open web app pages. Every logged-in page loads the
  * YouTube player API, so each test gets the mock player, even without `player`.
+ * Its `rpc` calls through `page.request`, which shares the page's login.
  */
 export const test = baseTest.extend<{
   player: Awaited<ReturnType<typeof mockYouTubePlayer>>;
+  rpc: TestRpcClient;
 }>({
+  context: async ({ context }, use) => {
+    await mockYouTubeThumbnails(context);
+    await use(context);
+  },
   player: [
     async ({ page }, use) => {
       await use(await mockYouTubePlayer(page));
     },
     { auto: true },
   ],
+  rpc: async ({ page }, use) => {
+    await use(createRpcClient(page.request));
+  },
 });
+
+/**
+ * Answer every YouTube thumbnail with a plain image the size of `mqdefault.jpg`,
+ * so video cards render the same for generated ids without reaching YouTube
+ */
+export async function mockYouTubeThumbnails(context: BrowserContext) {
+  await context.route("https://img.youtube.com/**", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="100%" height="100%" fill="#ccc"/></svg>',
+    }),
+  );
+}
 
 /** A typed client for the server's routes, from `createRpcClient` */
 export type TestRpcClient = RouterClient<Router>;
 
-/**
- * The `test` for specs that only call the server. Its `rpc` calls through the
- * `request` fixture, which doesn't share a page's login, so specs that open
- * pages use `createRpcClient(page.request)` instead.
- */
+/** The `test` for specs that only call the server, whose `rpc` calls through the `request` fixture */
 export const rpcTest = baseTest.extend<{ rpc: TestRpcClient }>({
   rpc: async ({ request }, use) => {
     await use(createRpcClient(request));
   },
 });
 
-/**
- * Billlie's "cloud palace", which has manual ko and en subtitles. It is in both
- * the YouTube fixtures (`scripts/youtube-json`) and the server seed
- * (`scripts/db-seed-json`, owned by the "dev" user), so a test can open it in
- * the extension and pull it from the server.
- */
-export const SEED_YOUTUBE_ID = "7GU_VQfgMT0";
-
-/** A second video in both the YouTube fixtures and the server seed */
-export const OTHER_YOUTUBE_ID = "DtK-CkwNHSY";
-
 // Write to miniflare's D1 sqlite file directly instead of going through
 // wrangler CLI (0.15s vs 2s per call). WAL mode lets this run alongside the
 // dev server, but writers still take turns, so `.timeout` waits out a write
 // the server is still finishing instead of failing with "database is locked".
 // The timeout is only an upper bound; sqlite3 proceeds as soon as the lock frees.
-export async function setupDb(options: { seed?: boolean } = {}) {
-  const sql = options.seed
-    ? "scripts/db-clear.sql scripts/db-seed.sql"
-    : "scripts/db-clear.sql";
-  await execAsync(`cat ${sql} | sqlite3 -cmd ".timeout 5000" ${findDbPath()}`);
-}
-
-/** Simulate a push from another device, which leaves a new edit time on the server. */
-export async function editOnServer(youtubeId: string) {
-  await runSql(`
-    UPDATE videos SET edited_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-    WHERE youtube_id = '${youtubeId}'
-  `);
-}
-
-/** Set when a server video's content was last edited, leaving updated_at as is. */
-export async function setServerEditedAt(youtubeId: string, editedAt: string) {
-  await runSql(`
-    UPDATE videos SET edited_at = '${editedAt}'
-    WHERE youtube_id = '${youtubeId}'
-  `);
-}
-
-/** Remove a server video's bookmarks, as for a video imported without any. */
-export async function clearServerBookmarks(youtubeId: string) {
-  await runSql(`
-    DELETE FROM bookmarks
-    WHERE video_id = (SELECT id FROM videos WHERE youtube_id = '${youtubeId}')
-  `);
-}
-
-/** A card's review logs on the server, oldest first, which no route returns */
-export async function getServerReviewLogs(cardId: string) {
-  const { stdout } = await execAsync(
-    `sqlite3 -json -cmd ".timeout 5000" ${findDbPath()} "
-      SELECT rating, reviewed_at, state, due, state_after, due_after
-      FROM review_logs WHERE card_id = '${cardId}' ORDER BY reviewed_at
-    "`,
+export async function setupDb() {
+  await execAsync(
+    `cat scripts/db-clear.sql | sqlite3 -cmd ".timeout 5000" ${findDbPath()}`,
   );
-  // sqlite3 prints nothing for no rows
-  return JSON.parse(stdout || "[]");
 }
 
-/** Put a card in a state and due time that reviews would take days to reach */
-async function setServerCardState(
-  cardId: string,
-  { state, due }: { state: State; due: string },
+/** Push the server's copy of a video again, as another device would, which gives it a new edit time */
+export async function editOnServer(rpc: TestRpcClient, youtubeId: string) {
+  await test.step(
+    "Edit the video on the server",
+    async () => {
+      const session = (await rpc.videos.getFullSession({ youtubeId }))!;
+      await rpc.videos.importVideo({
+        video: { ...session.video, editedAt: undefined },
+        captions: session.captions,
+        bookmarks: session.bookmarks.map(({ captionId, ...bookmark }) => ({
+          ...bookmark,
+          captionIdx: session.captions.find((c) => c.id === captionId)!.idx,
+        })),
+      });
+    },
+    { box: true },
+  );
+}
+
+/** A card's review logs, oldest first */
+export async function getReviewLogs(
+  rpc: TestRpcClient,
+  { deckId, cardId }: { deckId: string; cardId: string },
 ) {
-  await runSql(`
-    UPDATE cards SET state = ${state}, due = '${due}' WHERE id = '${cardId}'
-  `);
-}
-
-async function runSql(sql: string) {
-  await execAsync(`sqlite3 -cmd ".timeout 5000" ${findDbPath()} "${sql}"`);
+  return await test.step(
+    "Get the card's review logs",
+    async () => {
+      const { items } = await rpc.decks.listReviewLogs({ deckId });
+      return items.filter((log) => log.cardId === cardId);
+    },
+    { box: true },
+  );
 }
 
 function findDbPath() {
@@ -184,26 +175,6 @@ function wrapInSteps<T extends object>(client: T, path: string[]): T {
   });
 }
 
-/** The first `limit` bookmarks of the user's video with `youtubeId` */
-export async function getVideoBookmarks(
-  rpc: TestRpcClient,
-  { youtubeId, limit }: { youtubeId: string; limit: number },
-) {
-  return await test.step(
-    `Get the bookmarks of video ${youtubeId}`,
-    async () => {
-      const videos = await rpc.videos.listVideos({});
-      const video = videos.items.find((item) => item.youtubeId === youtubeId)!;
-      const { items } = await rpc.bookmarks.listBookmarks({
-        videoId: video.id,
-        limit,
-      });
-      return items;
-    },
-    { box: true },
-  );
-}
-
 /**
  * A card to create, on `bookmarkId` or else a made-up bookmark. Its `ratings`
  * are made now, in order, and then it's put in `state`, due `due` milliseconds
@@ -245,7 +216,8 @@ export async function addCards(
           });
         }
         if ("due" in card) {
-          await setServerCardState(cardIds[i], {
+          await rpc.cards.setCardSchedule({
+            id: cardIds[i],
             state: card.state,
             due: new Date(Date.now() + card.due).toISOString(),
           });
@@ -289,35 +261,50 @@ export async function addCardsWithHistory(
   );
 }
 
-/** Add a new video with `count` bookmarks */
-export async function addBookmarks(rpc: TestRpcClient, count: number) {
+/**
+ * Add a new video with `count` bookmarks, one per caption row. Each value names
+ * its field and the video, such as `title-<key>` or `text-<key>-0`, so values
+ * don't repeat across videos. Row `i` runs from `i + 1` to `i + 2` seconds, so
+ * no line's time is a default 0. A `youtubeId` such as a YouTube fixture's gives
+ * the server a copy of the video the extension opens.
+ */
+export async function addBookmarks(
+  rpc: TestRpcClient,
+  count: number,
+  { editedAt }: { editedAt?: string } = {},
+) {
   return await test.step(
     `Add ${count} bookmarks`,
     async () => {
-      const youtubeId = `cards-${uid()}`;
-      const bookmarkIds = Array.from({ length: count }, () =>
-        crypto.randomUUID(),
-      );
+      const key = uid();
+      const youtubeId = `cards-${key}`;
+      const title = `title-${key}`;
+      const channelName = `channel-${key}`;
+      const bookmarks = Array.from({ length: count }, (_, i) => ({
+        id: crypto.randomUUID(),
+        text: `text-${key}-${i}`,
+        translation: `translation-${key}-${i}`,
+        captionIdx: i,
+      }));
       const { videoId } = await rpc.videos.importVideo({
         video: {
           youtubeId,
-          title: "V",
+          title,
+          channelName,
+          editedAt,
           ...DEFAULT_TRACK_FIELDS,
         },
-        captions: bookmarkIds.map((_, i) => ({
+        captions: bookmarks.map((bookmark, i) => ({
           idx: i,
-          begin: i,
-          end: i + 1,
-          text1: `단어${i}`,
-          text2: `word${i}`,
+          begin: i + 1,
+          end: i + 2,
+          text1: `row-${i} ${bookmark.text}`,
+          text2: `row-${i}`,
         })),
-        bookmarks: bookmarkIds.map((id, i) => ({
-          id,
-          text: `단어${i}`,
-          captionIdx: i,
-        })),
+        bookmarks,
       });
-      return { videoId, youtubeId, bookmarkIds };
+      const bookmarkIds = bookmarks.map((bookmark) => bookmark.id);
+      return { videoId, youtubeId, title, channelName, bookmarkIds, bookmarks };
     },
     { box: true },
   );
@@ -376,7 +363,7 @@ export function createStudyHelper(
         "Get the card and its review logs",
         async () => ({
           card: await getCard(cardId),
-          logs: await getServerReviewLogs(cardId),
+          logs: await getReviewLogs(rpc, { deckId, cardId }),
         }),
         { box: true },
       ),
@@ -421,19 +408,15 @@ export function createTimeHelper(iso: string) {
   };
 }
 
-/** Log in as a seed user (requires setupDb({ seed: true }) beforehand). */
-export async function login(page: Page, options?: { username?: string }) {
-  await test.step(
-    "Log in",
-    async () => {
-      await page.goto("/login");
-      await page.getByPlaceholder("Username").fill(options?.username ?? "dev");
-      await page.getByPlaceholder("Password").fill("devpassword");
-      await page.getByRole("button", { name: "Login" }).click();
-      await expect(page).toHaveURL("/");
-    },
-    { box: true },
-  );
+/**
+ * Register a new user through `rpc`, which logs in `rpc` and anything that
+ * shares its cookies, such as the page for the `test` fixture's `rpc`
+ */
+export async function registerUser(rpc: TestRpcClient) {
+  await rpc.auth.register({
+    username: `user-${uid()}`,
+    password: "testpassword",
+  });
 }
 
 /** Pull a server video to this device from its sync badge in the video list. */

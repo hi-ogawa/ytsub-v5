@@ -1,24 +1,17 @@
 import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import {
-  createRpcClient,
-  createDayRange,
-  DEFAULT_TRACK_FIELDS,
   addBookmarks,
+  createDayRange,
+  createRpcClient,
+  DEFAULT_TRACK_FIELDS,
+  registerUser,
   rpcTest as test,
-  setupDb,
   uid,
 } from "./helper.ts";
 
-test.beforeAll(async () => {
-  await setupDb();
-});
-
 test.beforeEach(async ({ rpc }) => {
-  await rpc.auth.register({
-    username: `decks-${uid()}`,
-    password: "testpassword",
-  });
+  await registerUser(rpc);
 });
 
 test("create and list decks and cards", async ({ rpc }) => {
@@ -56,6 +49,26 @@ test("create and list decks and cards", async ({ rpc }) => {
       counts: { new: 0, learning: 0, review: 0 },
     },
   ]);
+});
+
+test("cards page in creation order", async ({ rpc }) => {
+  const deck = await rpc.decks.createDeck({ name: "Korean" });
+  const { bookmarkIds } = await addBookmarks(rpc, 3);
+  await rpc.cards.createCards({ deckId: deck.id, bookmarkIds });
+
+  const firstPage = await rpc.cards.listCards({ deckId: deck.id, limit: 2 });
+  const secondPage = await rpc.cards.listCards({
+    deckId: deck.id,
+    limit: 2,
+    cursor: firstPage.nextCursor,
+  });
+  expect(firstPage.items.map((card) => card.bookmarkId)).toEqual(
+    bookmarkIds.slice(0, 2),
+  );
+  expect(secondPage.items.map((card) => card.bookmarkId)).toEqual(
+    bookmarkIds.slice(2),
+  );
+  expect(secondPage.nextCursor).toBeUndefined();
 });
 
 test("a bookmark that already has a card in the deck is skipped", async ({
@@ -116,14 +129,14 @@ test("list each video's bookmarks and cards in a deck", async ({ rpc }) => {
     {
       videoId: inDeck.videoId,
       youtubeId: inDeck.youtubeId,
-      title: "V",
+      title: inDeck.title,
       bookmarkCount: 2,
       cardCount: 2,
     },
     {
       videoId: inOtherDeck.videoId,
       youtubeId: inOtherDeck.youtubeId,
-      title: "V",
+      title: inOtherDeck.title,
       bookmarkCount: 2,
       cardCount: 0,
     },
@@ -255,10 +268,7 @@ test("a card isn't listed with another user's video when its bookmark id comes b
     baseURL: test.info().project.use.baseURL,
   });
   const otherRpc = createRpcClient(otherRequest);
-  await otherRpc.auth.register({
-    username: `decks-other-${uid()}`,
-    password: "testpassword",
-  });
+  await registerUser(otherRpc);
   const otherVideo = await otherRpc.videos.createVideo({
     youtubeId: `other-${uid()}`,
     title: "Theirs",

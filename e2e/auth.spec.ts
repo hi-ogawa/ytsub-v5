@@ -1,9 +1,5 @@
 import { expect } from "@playwright/test";
-import { rpcTest as test, createRpcClient, setupDb } from "./helper.ts";
-
-test.beforeAll(async () => {
-  await setupDb();
-});
+import { rpcTest as test, createRpcClient, uid } from "./helper.ts";
 
 test.describe("auth endpoints", () => {
   test("unauthenticated API calls return 401", async ({ rpc }) => {
@@ -13,8 +9,9 @@ test.describe("auth endpoints", () => {
   });
 
   test("register creates user and sets session cookie", async ({ request }) => {
+    const username = `user-${uid()}`;
     const response = await request.post("/api/auth/register", {
-      data: { json: { username: "newuser", password: "testpassword" } },
+      data: { json: { username, password: "testpassword" } },
     });
     expect(response.ok()).toBe(true);
     const body = await response.json();
@@ -25,29 +22,31 @@ test.describe("auth endpoints", () => {
   });
 
   test("register duplicate username returns conflict", async ({ rpc }) => {
+    const username = `user-${uid()}`;
     // Register first
     await rpc.auth.register({
-      username: "dupuser",
+      username,
       password: "testpassword",
     });
     // Try again
     await expect(
       rpc.auth.register({
-        username: "dupuser",
+        username,
         password: "testpassword",
       }),
     ).rejects.toMatchObject({ code: "CONFLICT" });
   });
 
   test("login with wrong password returns 401", async ({ rpc }) => {
+    const username = `user-${uid()}`;
     // Register first
     await rpc.auth.register({
-      username: "wrongpw",
+      username,
       password: "testpassword",
     });
     await expect(
       rpc.auth.login({
-        username: "wrongpw",
+        username,
         password: "badpassword",
       }),
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
@@ -57,13 +56,14 @@ test.describe("auth endpoints", () => {
     rpc,
     request,
   }) => {
+    const username = `user-${uid()}`;
     // Register first
     await rpc.auth.register({
-      username: "loginuser",
+      username,
       password: "testpassword",
     });
     const response = await request.post("/api/auth/login", {
-      data: { json: { username: "loginuser", password: "testpassword" } },
+      data: { json: { username, password: "testpassword" } },
     });
     expect(response.ok()).toBe(true);
     const setCookie = response.headers()["set-cookie"];
@@ -72,8 +72,9 @@ test.describe("auth endpoints", () => {
   });
 
   test("authenticated API calls succeed with cookie", async ({ rpc }) => {
+    const username = `user-${uid()}`;
     await rpc.auth.register({
-      username: "autheduser",
+      username,
       password: "testpassword",
     });
 
@@ -82,13 +83,14 @@ test.describe("auth endpoints", () => {
   });
 
   test("auth check returns status", async ({ rpc }) => {
+    const username = `user-${uid()}`;
     // Before login
     const before = await rpc.auth.check();
     expect(before.authenticated).toBe(false);
 
     // Register
     await rpc.auth.register({
-      username: "checkuser",
+      username,
       password: "testpassword",
     });
 
@@ -98,15 +100,16 @@ test.describe("auth endpoints", () => {
   });
 
   test("login returns token in body", async ({ rpc }) => {
+    const username = `user-${uid()}`;
     await rpc.auth.register({
-      username: "tokenuser",
+      username,
       password: "testpassword",
     });
     // Logout to clear cookie
     await rpc.auth.logout();
 
     const body = await rpc.auth.login({
-      username: "tokenuser",
+      username,
       password: "testpassword",
     });
     expect(body.token).toBeTruthy();
@@ -114,12 +117,13 @@ test.describe("auth endpoints", () => {
   });
 
   test("bearer token auth works for API calls", async ({ rpc, request }) => {
+    const username = `user-${uid()}`;
     await rpc.auth.register({
-      username: "beareruser",
+      username,
       password: "testpassword",
     });
     const { token } = await rpc.auth.login({
-      username: "beareruser",
+      username,
       password: "testpassword",
     });
 
@@ -131,12 +135,13 @@ test.describe("auth endpoints", () => {
   });
 
   test("bearer token auth check works", async ({ rpc, request }) => {
+    const username = `user-${uid()}`;
     await rpc.auth.register({
-      username: "bearercheck",
+      username,
       password: "testpassword",
     });
     const { token } = await rpc.auth.login({
-      username: "bearercheck",
+      username,
       password: "testpassword",
     });
     await rpc.auth.logout();
@@ -146,8 +151,9 @@ test.describe("auth endpoints", () => {
   });
 
   test("logout clears session", async ({ rpc, request }) => {
+    const username = `user-${uid()}`;
     await rpc.auth.register({
-      username: "logoutuser",
+      username,
       password: "testpassword",
     });
 

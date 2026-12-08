@@ -1,18 +1,17 @@
 import { expect } from "@playwright/test";
-import { login, setupDb, test } from "./helper.ts";
-
-test.beforeAll(async () => {
-  await setupDb({ seed: true });
-});
+import { addBookmarks, registerUser, test } from "./helper.ts";
 
 test("header logo navigates back, logout redirects to login", async ({
   page,
+  rpc,
 }) => {
-  await login(page);
+  await registerUser(rpc);
+  const video = await addBookmarks(rpc, 1);
+  await page.goto("/");
 
   // Logo navigates back to video list
-  await page.getByText("cloud palace").click();
-  await expect(page).toHaveURL(/\/videos\/.+/);
+  await page.getByText(video.title).click();
+  await expect(page).toHaveURL(`/videos/${video.youtubeId}`);
   await page.getByRole("link", { name: "Zamak" }).click();
   await expect(page).toHaveURL("/");
 
@@ -25,8 +24,9 @@ test("header logo navigates back, logout redirects to login", async ({
   await expect(page).toHaveURL("/login");
 });
 
-test("shows toast on mutation error", async ({ page }) => {
-  await login(page);
+test("shows toast on mutation error", async ({ page, rpc }) => {
+  await registerUser(rpc);
+  await page.goto("/");
 
   // Intercept logout API and return 500
   await page.route("**/api/auth/logout", (route) =>

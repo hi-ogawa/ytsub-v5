@@ -1,15 +1,8 @@
 import { expect } from "@playwright/test";
-import { createVideoData, rpcTest as test, setupDb, uid } from "./helper.ts";
-
-test.beforeAll(async () => {
-  await setupDb();
-});
+import { createVideoData, registerUser, rpcTest as test } from "./helper.ts";
 
 test.beforeEach(async ({ rpc }) => {
-  await rpc.auth.register({
-    username: `videos-${uid()}`,
-    password: "testpassword",
-  });
+  await registerUser(rpc);
 });
 
 test("a pushed video is listed and pulled with its bookmarks on their rows", async ({

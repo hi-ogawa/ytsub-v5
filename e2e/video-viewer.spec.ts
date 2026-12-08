@@ -1,31 +1,29 @@
 import { expect } from "@playwright/test";
 import {
+  addBookmarks,
   getOffsetFromListCenter,
-  login,
   pullVideo,
-  SEED_YOUTUBE_ID,
-  setupDb,
+  registerUser,
   test,
 } from "./helper.ts";
 
-test.beforeAll(async () => {
-  await setupDb({ seed: true });
-});
-
 test("pulled video opens in the viewer with its bookmarks and session-only settings", async ({
   page,
+  rpc,
 }) => {
-  await login(page);
-  await pullVideo(page, SEED_YOUTUBE_ID);
-  await page.goto(`/videos/${SEED_YOUTUBE_ID}`);
+  await registerUser(rpc);
+  const video = await addBookmarks(rpc, 3);
+  await page.goto("/");
+  await pullVideo(page, video.youtubeId);
+  await page.goto(`/videos/${video.youtubeId}`);
 
   // Track label shows the session's languages instead of a track picker
   await expect(page.getByText("Korean · English")).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Bookmarks (15)" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Bookmarks (3)" })).toBeVisible();
 
   // Pulled bookmarks survive a reload from IndexedDB
   await page.reload();
-  await expect(page.getByRole("tab", { name: "Bookmarks (15)" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Bookmarks (3)" })).toBeVisible();
 
   await expect(page.getByTestId("sync-status")).toHaveAttribute(
     "data-sync-state",
@@ -45,11 +43,14 @@ test("pulled video opens in the viewer with its bookmarks and session-only setti
 
 test("?t link marks and shows its caption before the player plays", async ({
   page,
+  rpc,
 }) => {
-  await login(page);
-  await pullVideo(page, SEED_YOUTUBE_ID);
-  // Row 30 runs from 128.7s to 133.8s
-  await page.goto(`/videos/${SEED_YOUTUBE_ID}?t=130`);
+  await registerUser(rpc);
+  const video = await addBookmarks(rpc, 40);
+  await page.goto("/");
+  await pullVideo(page, video.youtubeId);
+  // Row 30 runs from 31s to 32s
+  await page.goto(`/videos/${video.youtubeId}?t=31.5`);
 
   const row = page.locator("[data-index='30']");
   await expect(row).toHaveAttribute("aria-current", "true");
@@ -57,10 +58,12 @@ test("?t link marks and shows its caption before the player plays", async ({
   await expect(page.locator("[data-index='0']")).not.toBeInViewport();
 });
 
-test("k plays and pauses the video", async ({ page, player }) => {
-  await login(page);
-  await pullVideo(page, SEED_YOUTUBE_ID);
-  await page.goto(`/videos/${SEED_YOUTUBE_ID}`);
+test("k plays and pauses the video", async ({ page, player, rpc }) => {
+  await registerUser(rpc);
+  const video = await addBookmarks(rpc, 3);
+  await page.goto("/");
+  await pullVideo(page, video.youtubeId);
+  await page.goto(`/videos/${video.youtubeId}`);
   await player.makeReady();
 
   await page.keyboard.press("k");
@@ -91,17 +94,19 @@ test("k plays and pauses the video", async ({ page, player }) => {
   await expect.poll(() => player.getIsPlaying()).toBe(false);
 });
 
-test("server-only video downloads in the viewer", async ({ page }) => {
-  await login(page);
-  await page.getByTestId(`video-card-${SEED_YOUTUBE_ID}`).click();
-  await expect(page).toHaveURL(`/videos/${SEED_YOUTUBE_ID}`);
+test("server-only video downloads in the viewer", async ({ page, rpc }) => {
+  await registerUser(rpc);
+  const video = await addBookmarks(rpc, 3);
+  await page.goto("/");
+  await page.getByTestId(`video-card-${video.youtubeId}`).click();
+  await expect(page).toHaveURL(`/videos/${video.youtubeId}`);
 
   await expect(
     page.getByText("This video is on the server but not on this device yet."),
   ).toBeVisible();
   await page.getByRole("button", { name: "Download" }).click();
 
-  await expect(page.getByRole("tab", { name: "Bookmarks (15)" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Bookmarks (3)" })).toBeVisible();
   await expect(page.getByTestId("sync-status")).toHaveAttribute(
     "data-sync-state",
     "synced",

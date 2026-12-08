@@ -15,6 +15,8 @@ pnpm dev-full       # web app dev server and extension watch build
 
 The seed data has two users, both with the password `devpassword`. `dev` owns the seed videos in `scripts/db-seed-json/`, and `dev-empty` owns nothing. Run `pnpm db:bootstrap` again to reset the database.
 
+The seed videos are the `import.json` files in `scripts/db-seed-json/<id>/`. To add one, build its `payload.json` as the Zamak skill's [Create a video](../skills/zamak/references/tasks/create-video.md) describes, save it there as `import.json`, and run `pnpm db:seed-gen`.
+
 ## Work on the Web App
 
 The web app reloads on every save, so it is the fastest way to see a change to the video list or the caption panel.

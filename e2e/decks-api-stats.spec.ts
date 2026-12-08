@@ -3,23 +3,15 @@ import { Rating, State } from "ts-fsrs";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
   addCards,
-  createDayRange,
   addCardsWithHistory,
+  createDayRange,
   createTimeHelper,
+  registerUser,
   rpcTest as test,
-  setupDb,
-  uid,
 } from "./helper.ts";
 
-test.beforeAll(async () => {
-  await setupDb();
-});
-
 test.beforeEach(async ({ rpc }) => {
-  await rpc.auth.register({
-    username: `decks-${uid()}`,
-    password: "testpassword",
-  });
+  await registerUser(rpc);
 });
 
 test("card stats count cards by state and due day", async ({ rpc }) => {

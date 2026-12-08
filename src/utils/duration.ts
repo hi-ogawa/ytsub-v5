@@ -17,3 +17,12 @@ export function formatDuration(duration: number): string {
   }
   return "<1m";
 }
+
+/** Format a wait as "in 5 minutes" or "in 2 hours", rounded up to a whole minute */
+export function formatTimeUntil(duration: number): string {
+  const format = new Intl.RelativeTimeFormat("en");
+  const minutes = Math.max(1, Math.ceil(duration / MINUTE_MS));
+  return minutes < 60
+    ? format.format(minutes, "minute")
+    : format.format(Math.round(minutes / 60), "hour");
+}

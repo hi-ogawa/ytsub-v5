@@ -1,23 +1,15 @@
 import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import {
-  getServerReviewLogs,
   addBookmarks,
   createTimeHelper,
+  getReviewLogs,
+  registerUser,
   rpcTest as test,
-  setupDb,
-  uid,
 } from "./helper.ts";
 
-test.beforeAll(async () => {
-  await setupDb();
-});
-
 test.beforeEach(async ({ rpc }) => {
-  await rpc.auth.register({
-    username: `decks-${uid()}`,
-    password: "testpassword",
-  });
+  await registerUser(rpc);
 });
 
 test("import cards with their review history", async ({ rpc }) => {
@@ -87,44 +79,48 @@ test("import cards with their review history", async ({ rpc }) => {
     lapses: 1,
     lastReview: time.add({ days: 2 }),
   });
-  expect(await getServerReviewLogs(card.id)).toEqual([
+  expect(
+    await getReviewLogs(rpc, { deckId: deck.id, cardId: card.id }),
+  ).toMatchObject([
     {
       rating: Rating.Again,
-      reviewed_at: time.add(),
+      reviewedAt: time.add(),
       state: State.New,
       // The import time
       due: expect.any(String),
-      state_after: State.Learning,
-      due_after: time.add({ minutes: 1 }),
+      stateAfter: State.Learning,
+      dueAfter: time.add({ minutes: 1 }),
     },
     {
       rating: Rating.Good,
-      reviewed_at: time.add({ minutes: 1 }),
+      reviewedAt: time.add({ minutes: 1 }),
       state: State.Learning,
       due: time.add({ minutes: 1 }),
-      state_after: State.Learning,
-      due_after: time.add({ minutes: 11 }),
+      stateAfter: State.Learning,
+      dueAfter: time.add({ minutes: 11 }),
     },
     {
       rating: Rating.Good,
-      reviewed_at: time.add({ minutes: 11 }),
+      reviewedAt: time.add({ minutes: 11 }),
       state: State.Learning,
       due: time.add({ minutes: 11 }),
-      state_after: State.Review,
-      due_after: time.add({ days: 1, minutes: 11 }),
+      stateAfter: State.Review,
+      dueAfter: time.add({ days: 1, minutes: 11 }),
     },
     {
       rating: Rating.Again,
-      reviewed_at: time.add({ days: 2 }),
+      reviewedAt: time.add({ days: 2 }),
       state: State.Review,
       due: time.add({ days: 1, minutes: 11 }),
-      state_after: State.Relearning,
-      due_after: time.add({ days: 2, minutes: 10 }),
+      stateAfter: State.Relearning,
+      dueAfter: time.add({ days: 2, minutes: 10 }),
     },
   ]);
   // The skipped card keeps its state without logs
   expect(items[0].reps).toBe(0);
-  expect(await getServerReviewLogs(items[0].id)).toEqual([]);
+  expect(
+    await getReviewLogs(rpc, { deckId: deck.id, cardId: items[0].id }),
+  ).toEqual([]);
 });
 
 test("import more cards and reviews than one statement's variables hold", async ({
