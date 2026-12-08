@@ -392,11 +392,11 @@ function StudyMissingBookmark({
       return (
         <StudyMessage>
           <span>
-            This card's bookmark isn't on this device. Sync its video from{" "}
+            This card's bookmark isn't on this device. Open{" "}
             <Link to={videoListHref} className="text-accent underline">
               the video list
             </Link>{" "}
-            to study it.
+            to sync it.
           </span>
         </StudyMessage>
       );
