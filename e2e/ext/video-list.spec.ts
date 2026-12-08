@@ -1,12 +1,5 @@
 import { expect } from "@playwright/test";
-import {
-  addBookmarks,
-  createCheckpoint,
-  editOnServer,
-  setServerEditedAt,
-  setupDb,
-  uid,
-} from "../helper";
+import { addBookmarks, createCheckpoint, editOnServer, uid } from "../helper";
 import {
   createBookmarkAt,
   gotoVideoList,
@@ -15,10 +8,6 @@ import {
   seedVideoIndex,
   test,
 } from "./helper";
-
-test.beforeAll(async () => {
-  await setupDb();
-});
 
 const FIXTURE_ENTRIES = [
   {
@@ -106,7 +95,7 @@ test("detects pull after push and a remote update", async ({
   await badge.click();
   await expect(badge).toHaveAttribute("data-sync-status", "synced");
 
-  await editOnServer(youtubeId);
+  await editOnServer(rpc, youtubeId);
   await page.reload();
   await expect(badge).toHaveAttribute("data-sync-status", "pull");
 });
@@ -270,6 +259,7 @@ test("load, login, logout", async ({ page, extensionId, rpc }) => {
 });
 
 test("sign up from the extension", async ({ page, extensionId }) => {
+  const username = `user-${uid()}`;
   await gotoVideoList(page, extensionId);
 
   await page.getByTestId("sign-in").click();
@@ -287,11 +277,11 @@ test("sign up from the extension", async ({ page, extensionId }) => {
   await page.getByRole("link", { name: "Sign up" }).click();
   // The login page's form stays until the register page replaces it
   await expect(page.locator("h1")).toHaveText("Sign up");
-  await page.getByPlaceholder("Username").fill("newuser");
+  await page.getByPlaceholder("Username").fill(username);
   await page.getByPlaceholder("Password").fill("newpassword");
   await page.getByTestId("login-submit").click();
   await expect(page).toHaveURL(/#\/$/);
-  await expect(page.getByTestId("auth-username")).toHaveText("newuser");
+  await expect(page.getByTestId("auth-username")).toHaveText(username);
 });
 
 test("delete removes video from list", async ({ page, extensionId }) => {
@@ -428,8 +418,9 @@ test("a pulled video keeps the place its edit time gives it", async ({
   await login(page, rpc);
   // The server's video was uploaded just now, but its content is older than
   // the local video's
-  const serverVideo = await addBookmarks(rpc, 1);
-  await setServerEditedAt(serverVideo.youtubeId, "2026-01-01T00:00:00.000Z");
+  const serverVideo = await addBookmarks(rpc, 1, {
+    editedAt: "2026-01-01T00:00:00.000Z",
+  });
   const localEntries = [
     {
       youtubeId: "local-only-123",
@@ -461,8 +452,9 @@ test("a video edited on the server moves up before it is pulled", async ({
 }) => {
   await gotoVideoList(page, extensionId);
   await login(page, rpc);
-  const serverVideo = await addBookmarks(rpc, 1);
-  await setServerEditedAt(serverVideo.youtubeId, "2026-06-01T00:00:00.000Z");
+  const serverVideo = await addBookmarks(rpc, 1, {
+    editedAt: "2026-06-01T00:00:00.000Z",
+  });
   const localEntries = [
     {
       youtubeId: serverVideo.youtubeId,

@@ -1,14 +1,5 @@
 import { expect } from "@playwright/test";
-import {
-  createVideoData,
-  registerUser,
-  rpcTest as test,
-  setupDb,
-} from "./helper.ts";
-
-test.beforeAll(async () => {
-  await setupDb();
-});
+import { createVideoData, registerUser, rpcTest as test } from "./helper.ts";
 
 test.beforeEach(async ({ rpc }) => {
   await registerUser(rpc);

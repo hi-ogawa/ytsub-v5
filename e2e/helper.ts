@@ -78,20 +78,23 @@ export async function setupDb() {
   );
 }
 
-/** Simulate a push from another device, which leaves a new edit time on the server. */
-export async function editOnServer(youtubeId: string) {
-  await runSql(`
-    UPDATE videos SET edited_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-    WHERE youtube_id = '${youtubeId}'
-  `);
-}
-
-/** Set when a server video's content was last edited, leaving updated_at as is. */
-export async function setServerEditedAt(youtubeId: string, editedAt: string) {
-  await runSql(`
-    UPDATE videos SET edited_at = '${editedAt}'
-    WHERE youtube_id = '${youtubeId}'
-  `);
+/** Push the server's copy of a video again, as another device would, which gives it a new edit time */
+export async function editOnServer(rpc: TestRpcClient, youtubeId: string) {
+  await test.step(
+    "Edit the video on the server",
+    async () => {
+      const session = (await rpc.videos.getFullSession({ youtubeId }))!;
+      await rpc.videos.importVideo({
+        video: { ...session.video, editedAt: undefined },
+        captions: session.captions,
+        bookmarks: session.bookmarks.map(({ captionId, ...bookmark }) => ({
+          ...bookmark,
+          captionIdx: session.captions.find((c) => c.id === captionId)!.idx,
+        })),
+      });
+    },
+    { box: true },
+  );
 }
 
 /** A card's review logs, oldest first */
@@ -107,20 +110,6 @@ export async function getReviewLogs(
     },
     { box: true },
   );
-}
-
-/** Put a card in a state and due time that reviews would take days to reach */
-async function setServerCardState(
-  cardId: string,
-  { state, due }: { state: State; due: string },
-) {
-  await runSql(`
-    UPDATE cards SET state = ${state}, due = '${due}' WHERE id = '${cardId}'
-  `);
-}
-
-async function runSql(sql: string) {
-  await execAsync(`sqlite3 -cmd ".timeout 5000" ${findDbPath()} "${sql}"`);
 }
 
 function findDbPath() {
@@ -227,7 +216,8 @@ export async function addCards(
           });
         }
         if ("due" in card) {
-          await setServerCardState(cardIds[i], {
+          await rpc.cards.setCardSchedule({
+            id: cardIds[i],
             state: card.state,
             due: new Date(Date.now() + card.due).toISOString(),
           });
@@ -278,7 +268,11 @@ export async function addCardsWithHistory(
  * no line's time is a default 0. A `youtubeId` such as a YouTube fixture's gives
  * the server a copy of the video the extension opens.
  */
-export async function addBookmarks(rpc: TestRpcClient, count: number) {
+export async function addBookmarks(
+  rpc: TestRpcClient,
+  count: number,
+  { editedAt }: { editedAt?: string } = {},
+) {
   return await test.step(
     `Add ${count} bookmarks`,
     async () => {
@@ -297,6 +291,7 @@ export async function addBookmarks(rpc: TestRpcClient, count: number) {
           youtubeId,
           title,
           channelName,
+          editedAt,
           ...DEFAULT_TRACK_FIELDS,
         },
         captions: bookmarks.map((bookmark, i) => ({

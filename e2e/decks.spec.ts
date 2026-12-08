@@ -1,17 +1,7 @@
 import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import { DAY_MS } from "../src/utils/date.ts";
-import {
-  addCards,
-  expectStudyCounts,
-  registerUser,
-  setupDb,
-  test,
-} from "./helper.ts";
-
-test.beforeAll(async () => {
-  await setupDb();
-});
+import { addCards, expectStudyCounts, registerUser, test } from "./helper.ts";
 
 test("create, edit, and delete a deck", async ({ page, rpc }) => {
   await registerUser(rpc);

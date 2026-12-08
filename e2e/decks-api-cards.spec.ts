@@ -7,13 +7,8 @@ import {
   DEFAULT_TRACK_FIELDS,
   registerUser,
   rpcTest as test,
-  setupDb,
   uid,
 } from "./helper.ts";
-
-test.beforeAll(async () => {
-  await setupDb();
-});
 
 test.beforeEach(async ({ rpc }) => {
   await registerUser(rpc);

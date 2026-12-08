@@ -1,9 +1,5 @@
 import { expect } from "@playwright/test";
-import { addBookmarks, registerUser, setupDb, test } from "./helper.ts";
-
-test.beforeAll(async () => {
-  await setupDb();
-});
+import { addBookmarks, registerUser, test } from "./helper.ts";
 
 test("header logo navigates back, logout redirects to login", async ({
   page,

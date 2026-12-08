@@ -3,13 +3,8 @@ import {
   createVideoData,
   registerUser,
   rpcTest as test,
-  setupDb,
   type TestRpcClient,
 } from "./helper.ts";
-
-test.beforeAll(async () => {
-  await setupDb();
-});
 
 test.beforeEach(async ({ rpc }) => {
   await registerUser(rpc);

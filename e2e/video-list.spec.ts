@@ -1,15 +1,5 @@
 import { expect } from "@playwright/test";
-import {
-  addBookmarks,
-  pullVideo,
-  registerUser,
-  setupDb,
-  test,
-} from "./helper.ts";
-
-test.beforeAll(async () => {
-  await setupDb();
-});
+import { addBookmarks, pullVideo, registerUser, test } from "./helper.ts";
 
 test("video card shows thumbnail and channel, clicking navigates to viewer", async ({
   page,

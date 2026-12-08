@@ -1,11 +1,5 @@
 import { expect } from "@playwright/test";
-import {
-  addBookmarks,
-  pullVideo,
-  registerUser,
-  setupDb,
-  test,
-} from "./helper.ts";
+import { addBookmarks, pullVideo, registerUser, test } from "./helper.ts";
 
 test.use({ hasTouch: true });
 
@@ -13,7 +7,6 @@ test("dropdown toggles on tap but not on a scroll that starts on its trigger", a
   page,
   rpc,
 }) => {
-  await setupDb();
   await registerUser(rpc);
   const video = await addBookmarks(rpc, 1);
   await page.goto("/");

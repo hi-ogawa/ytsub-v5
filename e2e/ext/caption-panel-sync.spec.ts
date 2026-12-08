@@ -4,7 +4,6 @@ import {
   createCheckpoint,
   createVideoData,
   editOnServer,
-  setupDb,
 } from "../helper";
 import {
   createBookmarkAt,
@@ -15,10 +14,6 @@ import {
   SERVER_URL,
   test,
 } from "./helper";
-
-test.beforeAll(async () => {
-  await setupDb();
-});
 
 test("upload from the panel header, then open the video list", async ({
   context,
@@ -213,7 +208,7 @@ test("an upload clicked from a stale status stops at conflict", async ({
   await expect(status).toHaveAttribute("data-sync-state", "synced");
 
   // Another device pushes while this tab keeps focus, so nothing re-checks
-  await editOnServer(youtubeId);
+  await editOnServer(rpc, youtubeId);
   await createBookmarkAt(host, { index: 1, start: 0, end: 5 });
   await expect(status).toHaveAttribute("data-sync-state", "push");
   await status.click();

@@ -18,7 +18,7 @@ The extension tests use a mocked YouTube watch page that serves a generated vide
 
 ## Database
 
-The tests share one local database, separate from the dev database, so they run one at a time.
+The tests share one local database, separate from the dev database. Each test keeps to its own user, so spec files run in parallel, and the global setup clears the database once per run.
 
 ## Test Data
 
