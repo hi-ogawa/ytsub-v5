@@ -1,12 +1,12 @@
 import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import {
-  getServerReviewLogs,
   addBookmarks,
   createTimeHelper,
+  getServerReviewLogs,
+  registerUser,
   rpcTest as test,
   setupDb,
-  uid,
 } from "./helper.ts";
 
 test.beforeAll(async () => {
@@ -14,10 +14,7 @@ test.beforeAll(async () => {
 });
 
 test.beforeEach(async ({ rpc }) => {
-  await rpc.auth.register({
-    username: `decks-${uid()}`,
-    password: "testpassword",
-  });
+  await registerUser(rpc);
 });
 
 test("import cards with their review history", async ({ rpc }) => {

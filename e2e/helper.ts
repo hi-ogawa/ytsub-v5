@@ -22,9 +22,11 @@ export const execAsync = promisify(exec);
 /**
  * The `test` for specs that open web app pages. Every logged-in page loads the
  * YouTube player API, so each test gets the mock player, even without `player`.
+ * Its `rpc` calls through `page.request`, which shares the page's login.
  */
 export const test = baseTest.extend<{
   player: Awaited<ReturnType<typeof mockYouTubePlayer>>;
+  rpc: TestRpcClient;
 }>({
   player: [
     async ({ page }, use) => {
@@ -32,16 +34,15 @@ export const test = baseTest.extend<{
     },
     { auto: true },
   ],
+  rpc: async ({ page }, use) => {
+    await use(createRpcClient(page.request));
+  },
 });
 
 /** A typed client for the server's routes, from `createRpcClient` */
 export type TestRpcClient = RouterClient<Router>;
 
-/**
- * The `test` for specs that only call the server. Its `rpc` calls through the
- * `request` fixture, which doesn't share a page's login, so specs that open
- * pages use `createRpcClient(page.request)` instead.
- */
+/** The `test` for specs that only call the server, whose `rpc` calls through the `request` fixture */
 export const rpcTest = baseTest.extend<{ rpc: TestRpcClient }>({
   rpc: async ({ request }, use) => {
     await use(createRpcClient(request));
@@ -411,16 +412,14 @@ export function createTimeHelper(iso: string) {
 }
 
 /**
- * Register a new user, which logs the page in, and return a client that calls
- * the server as that user
+ * Register a new user through `rpc`, which logs in `rpc` and anything that
+ * shares its cookies, such as the page for the `test` fixture's `rpc`
  */
-export async function registerUser(page: Page) {
-  const rpc = createRpcClient(page.request);
+export async function registerUser(rpc: TestRpcClient) {
   await rpc.auth.register({
     username: `user-${uid()}`,
     password: "testpassword",
   });
-  return rpc;
 }
 
 /** Pull a server video to this device from its sync badge in the video list. */

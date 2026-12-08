@@ -17,8 +17,9 @@ test.beforeAll(async () => {
 test("study cards from two videos from the deck list", async ({
   page,
   player,
+  rpc,
 }) => {
-  const rpc = await registerUser(page);
+  await registerUser(rpc);
   const video = await addBookmarks(rpc, 1);
   const otherVideo = await addBookmarks(rpc, 1);
   const [bookmark] = video.bookmarks;
@@ -155,8 +156,9 @@ test("study cards from two videos from the deck list", async ({
 
 test("a deck that doesn't exist shows its error without retries", async ({
   page,
+  rpc,
 }) => {
-  await registerUser(page);
+  await registerUser(rpc);
   // Three retries would delay the error by about 7s, past the default timeout
   await page.goto("/decks/unknown/study");
   await expect(page.getByText("Deck unknown not found")).toBeVisible();
@@ -164,8 +166,9 @@ test("a deck that doesn't exist shows its error without retries", async ({
 
 test("the study page's menu changes the text size the watch page uses", async ({
   page,
+  rpc,
 }) => {
-  const rpc = await registerUser(page);
+  await registerUser(rpc);
   const video = await addBookmarks(rpc, 1);
   const [bookmark] = video.bookmarks;
   await page.goto("/");

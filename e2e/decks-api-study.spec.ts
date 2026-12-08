@@ -2,14 +2,14 @@ import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import { HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
-  addCardsWithHistory,
   addCards,
+  addCardsWithHistory,
   createDayRange,
-  createTimeHelper,
   createStudyHelper,
+  createTimeHelper,
+  registerUser,
   rpcTest as test,
   setupDb,
-  uid,
 } from "./helper.ts";
 
 test.beforeAll(async () => {
@@ -17,10 +17,7 @@ test.beforeAll(async () => {
 });
 
 test.beforeEach(async ({ rpc }) => {
-  await rpc.auth.register({
-    username: `decks-${uid()}`,
-    password: "testpassword",
-  });
+  await registerUser(rpc);
 });
 
 test("a card rated Again comes back within the learn-ahead limit", async ({
