@@ -20,6 +20,7 @@ export default defineConfig({
   // The CI runner has 4 vCPUs, and each worker runs a Chromium, so more workers
   // only slow each test down there. Locally, Playwright uses half the cores.
   workers: process.env.CI ? 3 : undefined,
+  fullyParallel: true,
   globalSetup: "./e2e/global-setup.ts",
   webServer: {
     command:
