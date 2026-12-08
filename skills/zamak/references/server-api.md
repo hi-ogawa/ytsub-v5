@@ -31,7 +31,7 @@ The response also sets a `session` cookie with the same token, but URL-encoded. 
 
 For analysis across videos, keep the fetched videos in one shared place, so later sessions can reuse them instead of fetching the whole library again. Save each `getFullSession` result as `~/.local/share/zamak/videos/<youtubeId>.json`, unchanged.
 
-A video's `editedAt` changes only when its content changes. The side that makes the edit sets it from its own clock, so an edit through this API takes the server's time. `videos/listVideos` returns it for every video. So before reading a local file, compare its `video.editedAt` with the one from `listVideos` with `includeArchived: true`, and fetch the video again only when they differ or the file is missing. A local video that this list no longer returns was deleted on the server.
+A video's `editedAt` changes only when its content changes. The side that makes the edit sets it from its own clock, so an edit through this API takes the server's time. `videos/listVideos` returns it for each video it lists. So before reading a local file, compare its `video.editedAt` with the one from `listVideos`, and fetch the video again only when they differ or the file is missing. A local video that the list no longer returns was deleted or archived on the server. Either way the user has set it aside, so its file can be dropped, and the server still has an archived video if it is unarchived later. Work that needs archived videos lists them with `includeArchived: true`.
 
 To change a video, read it with `getFullSession` first, as the next section describes, rather than from the local copy.
 
