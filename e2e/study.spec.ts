@@ -201,7 +201,8 @@ test("a card whose video is stale shows its sync status on the front, which pull
 }) => {
   const rpc = createRpcClient(page.request);
   await login(page);
-  const { youtubeId, bookmarkIds } = await addBookmarks(rpc, 1);
+  const { youtubeId, bookmarkIds, bookmarks } = await addBookmarks(rpc, 1);
+  await page.reload();
   await pullVideo(page, youtubeId);
   await editOnServer(youtubeId);
   const deck = await rpc.decks.createDeck({ name: "Stale" });
@@ -211,7 +212,9 @@ test("a card whose video is stale shows its sync status on the front, which pull
   });
 
   await page.goto(`/decks/${deck.id}/study`);
-  await expect(page.getByText("단어0", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(bookmarks[0].text, { exact: true }),
+  ).toBeVisible();
   const syncStatus = page.getByTestId("sync-status");
   await expect(syncStatus).toHaveAttribute("data-sync-state", "pull");
   await syncStatus.click();
