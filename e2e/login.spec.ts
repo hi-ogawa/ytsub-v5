@@ -1,9 +1,5 @@
 import { type APIRequestContext, expect } from "@playwright/test";
-import { createRpcClient, setupDb, test, uid } from "./helper.ts";
-
-test.beforeAll(async () => {
-  await setupDb();
-});
+import { createRpcClient, test, uid } from "./helper.ts";
 
 test("redirects to /login when not authenticated", async ({ page }) => {
   await page.goto("/");
@@ -26,8 +22,9 @@ test("register with short password shows validation error", async ({
 });
 
 test("register then login as new user", async ({ page }) => {
+  const username = `user-${uid()}`;
   await page.goto("/register");
-  await page.getByPlaceholder("Username").fill("newuser");
+  await page.getByPlaceholder("Username").fill(username);
   await page.getByPlaceholder("Password").fill("newpassword");
   await page.getByRole("button", { name: "Sign up" }).click();
   await expect(page).toHaveURL("/");
@@ -40,7 +37,7 @@ test("register then login as new user", async ({ page }) => {
   await expect(page).toHaveURL("/login");
 
   // Login again with same credentials
-  await page.getByPlaceholder("Username").fill("newuser");
+  await page.getByPlaceholder("Username").fill(username);
   await page.getByPlaceholder("Password").fill("newpassword");
   await page.getByRole("button", { name: "Login" }).click();
   await expect(page).toHaveURL("/");

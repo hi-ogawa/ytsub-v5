@@ -17,7 +17,9 @@ process.env.E2E_PORT = String(port);
 const traceEnabled = process.env.E2E_TRACE === "1";
 
 export default defineConfig({
-  workers: 1,
+  // The CI runner has 4 vCPUs, and each worker runs a Chromium, so more workers
+  // only slow each test down there. Locally, Playwright uses half the cores.
+  workers: process.env.CI ? 3 : undefined,
   globalSetup: "./e2e/global-setup.ts",
   webServer: {
     command:

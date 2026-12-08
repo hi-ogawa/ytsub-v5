@@ -4,13 +4,8 @@ import {
   getOffsetFromListCenter,
   pullVideo,
   registerUser,
-  setupDb,
   test,
 } from "./helper.ts";
-
-test.beforeAll(async () => {
-  await setupDb();
-});
 
 test("pulled video opens in the viewer with its bookmarks and session-only settings", async ({
   page,

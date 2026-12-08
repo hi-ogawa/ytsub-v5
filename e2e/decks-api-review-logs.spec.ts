@@ -6,12 +6,7 @@ import {
   createTimeHelper,
   registerUser,
   rpcTest as test,
-  setupDb,
 } from "./helper.ts";
-
-test.beforeAll(async () => {
-  await setupDb();
-});
 
 test.beforeEach(async ({ rpc }) => {
   await registerUser(rpc);

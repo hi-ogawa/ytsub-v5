@@ -8,13 +8,8 @@ import {
   expectStudyCounts,
   pullVideo,
   registerUser,
-  setupDb,
   test,
 } from "./helper.ts";
-
-test.beforeAll(async () => {
-  await setupDb();
-});
 
 test("study cards from two videos from the deck list", async ({
   page,
@@ -230,7 +225,7 @@ test("a card whose video is stale shows its sync status on the front, which pull
   const { youtubeId, bookmarkIds, bookmarks } = await addBookmarks(rpc, 1);
   await page.goto("/");
   await pullVideo(page, youtubeId);
-  await editOnServer(youtubeId);
+  await editOnServer(rpc, youtubeId);
   const deck = await rpc.decks.createDeck({ name: "Stale" });
   await addCards(rpc, {
     deckId: deck.id,
