@@ -2,7 +2,6 @@ import { expect } from "@playwright/test";
 import {
   addBookmarks,
   createCheckpoint,
-  createRpcClient,
   editOnServer,
   FIXTURE_YOUTUBE_ID,
   setServerEditedAt,
@@ -43,7 +42,7 @@ test("bookmark captions, then push them from the video list", async ({
   context,
   page,
   extensionId,
-  request,
+  rpc,
 }) => {
   // Bookmark the first Korean caption in the content script panel
   const { host } = await openPanelWithTracks(context, FIXTURE_YOUTUBE_ID);
@@ -65,7 +64,7 @@ test("bookmark captions, then push them from the video list", async ({
   await expect(card.getByRole("img", { name: "2 bookmarks" })).toBeVisible();
 
   // Push the session the content script saved
-  await login(page, { request });
+  await login(page, rpc);
   const badge = card.getByTestId("video-sync-badge");
   await expect(badge).toHaveAttribute("data-sync-status", "push");
   const checkpoint = createCheckpoint();
@@ -91,10 +90,10 @@ test("detects pull after push and a remote update", async ({
   context,
   page,
   extensionId,
-  request,
+  rpc,
 }) => {
   await gotoVideoList(page, extensionId);
-  await login(page, { request });
+  await login(page, rpc);
 
   const { host } = await openPanelWithTracks(context, FIXTURE_YOUTUBE_ID);
   await createBookmarkAt(host, {
@@ -125,10 +124,10 @@ for (const { choice, button } of [
     context,
     page,
     extensionId,
-    request,
+    rpc,
   }) => {
     await gotoVideoList(page, extensionId);
-    const rpc = await login(page, { request });
+    await login(page, rpc);
     await addBookmarks(rpc, 1, { youtubeId: FIXTURE_YOUTUBE_ID });
 
     // A local bookmark on a video the server already has, never synced
@@ -173,7 +172,7 @@ test("shows local entries without login", async ({ page, extensionId }) => {
 test("shows local entries with sync badges after login", async ({
   page,
   extensionId,
-  request,
+  rpc,
 }) => {
   await gotoVideoList(page, extensionId);
   await seedVideoIndex(page, FIXTURE_ENTRIES);
@@ -181,7 +180,7 @@ test("shows local entries with sync badges after login", async ({
   // Entries visible before login
   await expect(page.getByText("Test Video One")).toBeVisible();
 
-  const rpc = await login(page, { request });
+  await login(page, rpc);
   const serverVideo = await addBookmarks(rpc, 1);
   await page.reload();
 
@@ -207,7 +206,7 @@ test("shows local entries with sync badges after login", async ({
 test("server errors show a notice over the local list", async ({
   page,
   extensionId,
-  request,
+  rpc,
 }) => {
   const notice = page.getByRole("alert");
   // React Query retries a failed query three times with 1s, 2s, and 4s
@@ -231,7 +230,7 @@ test("server errors show a notice over the local list", async ({
 
   // A failed video list keeps the local entries without sync badges
   await page.unroute("**/api/auth/check");
-  await login(page, { request });
+  await login(page, rpc);
   await page.route("**/api/videos/listVideos", (route) => route.abort());
   await page.reload();
   await expectNotice();
@@ -239,9 +238,9 @@ test("server errors show a notice over the local list", async ({
   await expect(page.getByTestId("video-sync-badge")).toHaveCount(0);
 });
 
-test("load, login, logout", async ({ page, extensionId, request }) => {
+test("load, login, logout", async ({ page, extensionId, rpc }) => {
   const username = `ext-${uid()}`;
-  await createRpcClient(request).auth.register({
+  await rpc.auth.register({
     username,
     password: "testpassword",
   });
@@ -326,10 +325,10 @@ test("delete removes video from list", async ({ page, extensionId }) => {
 test("sync badges show correct states per entry", async ({
   page,
   extensionId,
-  request,
+  rpc,
 }) => {
   await gotoVideoList(page, extensionId);
-  const rpc = await login(page, { request });
+  await login(page, rpc);
   const serverVideo = await addBookmarks(rpc, 1);
   // One local entry for the server's video, never synced, and one local-only
   const localEntries = [
@@ -366,10 +365,10 @@ test("sync badges show correct states per entry", async ({
 test("server-only entries show pull badge", async ({
   page,
   extensionId,
-  request,
+  rpc,
 }) => {
   await gotoVideoList(page, extensionId);
-  const rpc = await login(page, { request });
+  await login(page, rpc);
   const video = await addBookmarks(rpc, 1);
   await page.reload();
 
@@ -383,7 +382,7 @@ test("server-only entries show pull badge", async ({
 test("push shows an error toast when the local session is missing", async ({
   page,
   extensionId,
-  request,
+  rpc,
 }) => {
   // Seed a local-only entry so push badge appears
   const localEntries = [
@@ -397,7 +396,7 @@ test("push shows an error toast when the local session is missing", async ({
   ];
   await gotoVideoList(page, extensionId);
   await seedVideoIndex(page, localEntries);
-  await login(page, { request });
+  await login(page, rpc);
 
   // The index has an entry, but no session to push
   const badge = page
@@ -411,13 +410,9 @@ test("push shows an error toast when the local session is missing", async ({
   await expect(errorToast).toContainText("No local session found");
 });
 
-test("pull works without a YouTube tab", async ({
-  page,
-  extensionId,
-  request,
-}) => {
+test("pull works without a YouTube tab", async ({ page, extensionId, rpc }) => {
   await gotoVideoList(page, extensionId);
-  const rpc = await login(page, { request });
+  await login(page, rpc);
   const video = await addBookmarks(rpc, 3);
   await page.reload();
 
@@ -434,10 +429,10 @@ test("pull works without a YouTube tab", async ({
 test("a pulled video keeps the place its edit time gives it", async ({
   page,
   extensionId,
-  request,
+  rpc,
 }) => {
   await gotoVideoList(page, extensionId);
-  const rpc = await login(page, { request });
+  await login(page, rpc);
   // The server's video was uploaded just now, but its content is older than
   // the local video's
   const serverVideo = await addBookmarks(rpc, 1);
@@ -469,10 +464,10 @@ test("a pulled video keeps the place its edit time gives it", async ({
 test("a video edited on the server moves up before it is pulled", async ({
   page,
   extensionId,
-  request,
+  rpc,
 }) => {
   await gotoVideoList(page, extensionId);
-  const rpc = await login(page, { request });
+  await login(page, rpc);
   const serverVideo = await addBookmarks(rpc, 1);
   await setServerEditedAt(serverVideo.youtubeId, "2026-06-01T00:00:00.000Z");
   const localEntries = [
