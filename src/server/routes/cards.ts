@@ -10,7 +10,6 @@ import {
   TIMESTAMP_SCHEMA,
 } from "../../lib/scheduling.ts";
 import { authed } from "../lib/auth.ts";
-import { createCursorSchema, slicePage } from "../lib/cursor.ts";
 import {
   CARD_BATCH_SIZE,
   db,
@@ -24,7 +23,6 @@ import {
   replayReviews,
   revertReview,
   scheduleReview,
-  selectCardListSql,
   selectCardsSql,
 } from "../lib/scheduling.ts";
 import {
@@ -35,11 +33,6 @@ import {
   videosTable,
 } from "../lib/schema.ts";
 import { getOwnedDeck } from "./decks.ts";
-
-/** The creation time and rowid of the last card a page listed */
-const CARD_CURSOR_SCHEMA = createCursorSchema(
-  z.tuple([z.string(), z.number().int()]),
-);
 
 export const cardsRouter = authed.router({
   createCards: authed
@@ -190,35 +183,19 @@ export const cardsRouter = authed.router({
     .input(
       z.object({
         deckId: z.string(),
-        cursor: CARD_CURSOR_SCHEMA.optional(),
         limit: z.number().int().min(1).max(1000).optional().default(100),
+        offset: z.number().int().min(0).optional().default(0),
       }),
     )
-    .handler(
-      async ({
-        input,
-        context,
-      }): Promise<{ items: CardListItem[]; nextCursor?: string }> => {
-        await getOwnedDeck({ deckId: input.deckId, userId: context.userId });
-        const cardRows = await selectCardListSql({ userId: context.userId })
-          .where(
-            and(
-              eq(cardsTable.deckId, input.deckId),
-              input.cursor &&
-                sql`(${cardsTable.createdAt}, ${cardsTable}.rowid) > (${input.cursor[0]}, ${input.cursor[1]})`,
-            ),
-          )
-          .orderBy(cardsTable.createdAt, sql`${cardsTable}.rowid`)
-          .limit(input.limit + 1);
-        const { rows, nextCursor } = slicePage({
-          rows: cardRows,
-          limit: input.limit,
-          getKey: (card) => [card.createdAt, card.rowid],
-        });
-        const items = rows.map(({ createdAt, rowid, ...card }) => card);
-        return { items, nextCursor };
-      },
-    ),
+    .handler(async ({ input, context }): Promise<{ items: CardListItem[] }> => {
+      await getOwnedDeck({ deckId: input.deckId, userId: context.userId });
+      const items = await selectCardsSql({ userId: context.userId })
+        .where(eq(cardsTable.deckId, input.deckId))
+        .orderBy(cardsTable.createdAt, sql`${cardsTable}.rowid`)
+        .limit(input.limit)
+        .offset(input.offset);
+      return { items };
+    }),
 
   getStudyQueue: authed
     .input(z.object({ deckId: z.string(), dayRange: DAY_RANGE_SCHEMA }))

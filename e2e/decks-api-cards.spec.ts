@@ -67,7 +67,7 @@ test("cards page in creation order", async ({ rpc }) => {
   const secondPage = await rpc.cards.listCards({
     deckId: deck.id,
     limit: 2,
-    cursor: firstPage.nextCursor,
+    offset: 2,
   });
   expect(firstPage.items.map((card) => card.bookmarkId)).toEqual(
     bookmarkIds.slice(0, 2),
@@ -75,7 +75,6 @@ test("cards page in creation order", async ({ rpc }) => {
   expect(secondPage.items.map((card) => card.bookmarkId)).toEqual(
     bookmarkIds.slice(2),
   );
-  expect(secondPage.nextCursor).toBeUndefined();
 });
 
 test("a bookmark that already has a card in the deck is skipped", async ({

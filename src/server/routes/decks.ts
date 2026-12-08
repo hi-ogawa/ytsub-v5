@@ -22,7 +22,6 @@ import {
   TIMESTAMP_SCHEMA,
 } from "../../lib/scheduling.ts";
 import { authed } from "../lib/auth.ts";
-import { createCursorSchema, slicePage } from "../lib/cursor.ts";
 import { db } from "../lib/db.ts";
 import { getDeckStats } from "../lib/deck-stats.ts";
 import { getStudyQueue } from "../lib/scheduling.ts";
@@ -61,11 +60,6 @@ const { deckId: _deckId, ...REVIEW_LOG_COLUMNS } =
  * holds it, and the `*After` fields the review left
  */
 type ReviewLogItem = SelectResultFields<typeof REVIEW_LOG_COLUMNS>;
-
-/** The review time and id of the last log a page listed */
-const REVIEW_LOG_CURSOR_SCHEMA = createCursorSchema(
-  z.tuple([z.string(), z.string()]),
-);
 
 export const decksRouter = authed.router({
   createDeck: authed
@@ -206,17 +200,15 @@ export const decksRouter = authed.router({
       z.object({
         deckId: z.string(),
         since: TIMESTAMP_SCHEMA.optional(),
-        cursor: REVIEW_LOG_CURSOR_SCHEMA.optional(),
+        // The last log of the previous page
+        after: z.object({ reviewedAt: z.string(), id: z.string() }).optional(),
         limit: z.number().int().min(1).max(1000).optional().default(500),
       }),
     )
     .handler(
-      async ({
-        input,
-        context,
-      }): Promise<{ items: ReviewLogItem[]; nextCursor?: string }> => {
+      async ({ input, context }): Promise<{ items: ReviewLogItem[] }> => {
         await getOwnedDeck({ deckId: input.deckId, userId: context.userId });
-        const logRows = await db
+        const items = await db
           .select(REVIEW_LOG_COLUMNS)
           .from(reviewLogsTable)
           .where(
@@ -224,18 +216,13 @@ export const decksRouter = authed.router({
               eq(reviewLogsTable.deckId, input.deckId),
               input.since &&
                 gte(reviewLogsTable.reviewedAt, input.since.toISOString()),
-              input.cursor &&
-                sql`(${reviewLogsTable.reviewedAt}, ${reviewLogsTable.id}) > (${input.cursor[0]}, ${input.cursor[1]})`,
+              input.after &&
+                sql`(${reviewLogsTable.reviewedAt}, ${reviewLogsTable.id}) > (${input.after.reviewedAt}, ${input.after.id})`,
             ),
           )
           .orderBy(reviewLogsTable.reviewedAt, reviewLogsTable.id)
-          .limit(input.limit + 1);
-        const { rows, nextCursor } = slicePage({
-          rows: logRows,
-          limit: input.limit,
-          getKey: (log) => [log.reviewedAt, log.id],
-        });
-        return { items: rows, nextCursor };
+          .limit(input.limit);
+        return { items };
       },
     ),
 
