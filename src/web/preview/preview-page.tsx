@@ -7,7 +7,7 @@ import { StudyPage } from "../../components/study-page.tsx";
 import type { VideoListSync } from "../../components/use-video-list-sync.ts";
 import { VideoList } from "../../components/video-list.tsx";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
-import type { SyncState, SyncStatus } from "../../lib/sync.ts";
+import type { SyncStatus } from "../../lib/sync.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 import { getStartTime, VideoViewer } from "../routes/video-viewer.tsx";
 import {
@@ -71,11 +71,7 @@ export function Component() {
         <StudyPage
           source={studySource}
           storage={storage}
-          useSync={({ youtubeId }) =>
-            createPreviewSync(
-              youtubeId === PREVIEW_SERVER_ONLY_VIDEO_ID ? "pull" : "synced",
-            )
-          }
+          useSync={({ youtubeId }) => createPreviewSync(youtubeId)}
           deckId={deckId}
           decksHref={getPageHref({ page: "decks" })}
           videoListHref={getPageHref({ page: "list" })}
@@ -210,9 +206,7 @@ function WatchPreview({
   startTime?: number;
   listHref: string;
 }) {
-  const sync = createPreviewSync(
-    youtubeId === PREVIEW_SERVER_ONLY_VIDEO_ID ? "pull" : "synced",
-  );
+  const sync = createPreviewSync(youtubeId);
   return (
     <VideoViewer
       key={youtubeId}
@@ -226,9 +220,9 @@ function WatchPreview({
 }
 
 /** A sync status whose actions do nothing, since the preview has no server */
-function createPreviewSync(state: SyncState): SyncStatus {
+function createPreviewSync(youtubeId: string): SyncStatus {
   return {
-    state,
+    state: youtubeId === PREVIEW_SERVER_ONLY_VIDEO_ID ? "pull" : "synced",
     onCheck: () => {},
     onPush: () => {},
     onPull: () => {},
