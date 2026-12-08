@@ -1,10 +1,12 @@
 import { expect } from "@playwright/test";
 import {
-  editOnServer,
-  setServerEditedAt,
+  addBookmarks,
   createCheckpoint,
+  editOnServer,
   SEED_YOUTUBE_ID,
+  setServerEditedAt,
   setupDb,
+  uid,
 } from "../helper";
 import {
   createBookmarkAt,
@@ -14,6 +16,10 @@ import {
   seedVideoIndex,
   test,
 } from "./helper";
+
+test.beforeAll(async () => {
+  await setupDb();
+});
 
 const FIXTURE_ENTRIES = [
   {
@@ -36,9 +42,8 @@ test("bookmark captions, then push them from the video list", async ({
   context,
   page,
   extensionId,
+  rpc,
 }) => {
-  await setupDb({ seed: true });
-
   // Bookmark the first Korean caption in the content script panel
   const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
   await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
@@ -59,7 +64,7 @@ test("bookmark captions, then push them from the video list", async ({
   await expect(card.getByRole("img", { name: "2 bookmarks" })).toBeVisible();
 
   // Push the session the content script saved
-  await login(page, { username: "dev-empty" });
+  await login(page, rpc);
   const badge = card.getByTestId("video-sync-badge");
   await expect(badge).toHaveAttribute("data-sync-status", "push");
   const checkpoint = createCheckpoint();
@@ -85,10 +90,10 @@ test("detects pull after push and a remote update", async ({
   context,
   page,
   extensionId,
+  rpc,
 }) => {
-  await setupDb({ seed: true });
   await gotoVideoList(page, extensionId);
-  await login(page, { username: "dev-empty" });
+  await login(page, rpc);
 
   const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
   await createBookmarkAt(host, {
@@ -119,10 +124,11 @@ for (const { choice, button } of [
     context,
     page,
     extensionId,
+    rpc,
   }) => {
-    await setupDb({ seed: true });
     await gotoVideoList(page, extensionId);
-    await login(page);
+    await login(page, rpc);
+    await addBookmarks(rpc, 1, { youtubeId: SEED_YOUTUBE_ID });
 
     // A local bookmark on a video the server already has, never synced
     const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
@@ -166,27 +172,28 @@ test("shows local entries without login", async ({ page, extensionId }) => {
 test("shows local entries with sync badges after login", async ({
   page,
   extensionId,
+  rpc,
 }) => {
-  await setupDb({ seed: true });
   await gotoVideoList(page, extensionId);
   await seedVideoIndex(page, FIXTURE_ENTRIES);
 
   // Entries visible before login
   await expect(page.getByText("Test Video One")).toBeVisible();
 
-  // Login
-  await login(page);
+  await login(page, rpc);
+  const serverVideo = await addBookmarks(rpc, 1);
+  await page.reload();
 
-  // Entries still visible with sync badges (2 local + 3 server-seeded = 5)
+  // Entries still visible with sync badges (2 local + 1 server = 3)
   await expect(page.getByText("Test Video One")).toBeVisible();
   await expect(page.getByText("Test Video Two")).toBeVisible();
   const badges = page.getByTestId("video-sync-badge");
-  await expect(badges).toHaveCount(5);
+  await expect(badges).toHaveCount(3);
 
   // A server-only video shows no bookmark count
   await expect(
     page
-      .getByTestId(`video-card-${SEED_YOUTUBE_ID}`)
+      .getByTestId(`video-card-${serverVideo.youtubeId}`)
       .getByRole("img", { name: "Not on this device" }),
   ).toBeVisible();
   await expect(
@@ -199,8 +206,8 @@ test("shows local entries with sync badges after login", async ({
 test("server errors show a notice over the local list", async ({
   page,
   extensionId,
+  rpc,
 }) => {
-  await setupDb({ seed: true });
   const notice = page.getByRole("alert");
   // React Query retries a failed query three times with 1s, 2s, and 4s
   // backoff before it reports the error. Each retry schedules its delay only
@@ -223,7 +230,7 @@ test("server errors show a notice over the local list", async ({
 
   // A failed video list keeps the local entries without sync badges
   await page.unroute("**/api/auth/check");
-  await login(page);
+  await login(page, rpc);
   await page.route("**/api/videos/listVideos", (route) => route.abort());
   await page.reload();
   await expectNotice();
@@ -231,8 +238,12 @@ test("server errors show a notice over the local list", async ({
   await expect(page.getByTestId("video-sync-badge")).toHaveCount(0);
 });
 
-test("load, login, logout", async ({ page, extensionId }) => {
-  await setupDb({ seed: true });
+test("load, login, logout", async ({ page, extensionId, rpc }) => {
+  const username = `ext-${uid()}`;
+  await rpc.auth.register({
+    username,
+    password: "testpassword",
+  });
   await gotoVideoList(page, extensionId);
 
   // Page loads with empty state
@@ -248,16 +259,16 @@ test("load, login, logout", async ({ page, extensionId }) => {
   await expect(page.getByTestId("login-error")).toBeVisible();
 
   // Valid login goes back to the video list and shows username
-  await page.getByPlaceholder("Username").fill("dev");
-  await page.getByPlaceholder("Password").fill("devpassword");
+  await page.getByPlaceholder("Username").fill(username);
+  await page.getByPlaceholder("Password").fill("testpassword");
   await page.getByTestId("login-submit").click();
   await expect(page).toHaveURL(/#\/$/);
-  await expect(page.getByTestId("auth-username")).toHaveText("dev");
+  await expect(page.getByTestId("auth-username")).toHaveText(username);
 
   // Signed in, the login page goes back to the video list
   await page.goto(`chrome-extension://${extensionId}/app.html#/login`);
   await expect(page).toHaveURL(/#\/$/);
-  await expect(page.getByTestId("auth-username")).toHaveText("dev");
+  await expect(page.getByTestId("auth-username")).toHaveText(username);
 
   // Logout via menu
   await page.getByTestId("header-menu").click();
@@ -266,7 +277,6 @@ test("load, login, logout", async ({ page, extensionId }) => {
 });
 
 test("sign up from the extension", async ({ page, extensionId }) => {
-  await setupDb({ seed: true });
   await gotoVideoList(page, extensionId);
 
   await page.getByTestId("sign-in").click();
@@ -315,16 +325,17 @@ test("delete removes video from list", async ({ page, extensionId }) => {
 test("sync badges show correct states per entry", async ({
   page,
   extensionId,
+  rpc,
 }) => {
-  await setupDb({ seed: true });
-
-  // Seed local entries: one matching server seed video (conflict/push),
-  // one local-only (push)
+  await gotoVideoList(page, extensionId);
+  await login(page, rpc);
+  const serverVideo = await addBookmarks(rpc, 1);
+  // One local entry for the server's video, never synced, and one local-only
   const localEntries = [
     {
-      youtubeId: SEED_YOUTUBE_ID,
-      title: "cloud palace",
-      channelName: "Billlie",
+      youtubeId: serverVideo.youtubeId,
+      title: serverVideo.title,
+      channelName: serverVideo.channelName,
       bookmarkCount: 2,
       editedAt: "2026-03-15T00:00:00.000Z",
     },
@@ -336,15 +347,13 @@ test("sync badges show correct states per entry", async ({
       editedAt: "2026-03-14T00:00:00.000Z",
     },
   ];
-  await gotoVideoList(page, extensionId);
   await seedVideoIndex(page, localEntries);
-  await login(page);
 
-  // Seed video exists on both server and local → conflict
-  const seedBadge = page
-    .getByTestId(`video-card-${SEED_YOUTUBE_ID}`)
+  // The video is both on the server and local, so it's in conflict
+  const serverBadge = page
+    .getByTestId(`video-card-${serverVideo.youtubeId}`)
     .getByTestId("video-sync-badge");
-  await expect(seedBadge).toHaveAttribute("data-sync-status", "conflict");
+  await expect(serverBadge).toHaveAttribute("data-sync-status", "conflict");
 
   // Local-only video → push
   const localBadge = page
@@ -353,14 +362,19 @@ test("sync badges show correct states per entry", async ({
   await expect(localBadge).toHaveAttribute("data-sync-status", "push");
 });
 
-test("server-only entries show pull badge", async ({ page, extensionId }) => {
-  await setupDb({ seed: true });
+test("server-only entries show pull badge", async ({
+  page,
+  extensionId,
+  rpc,
+}) => {
   await gotoVideoList(page, extensionId);
-  await login(page);
+  await login(page, rpc);
+  const video = await addBookmarks(rpc, 1);
+  await page.reload();
 
-  // No local entries — server seed video should appear with pull badge
+  // No local entries, so the server's video shows a pull badge
   const badge = page
-    .getByTestId(`video-card-${SEED_YOUTUBE_ID}`)
+    .getByTestId(`video-card-${video.youtubeId}`)
     .getByTestId("video-sync-badge");
   await expect(badge).toHaveAttribute("data-sync-status", "pull");
 });
@@ -368,9 +382,8 @@ test("server-only entries show pull badge", async ({ page, extensionId }) => {
 test("push shows an error toast when the local session is missing", async ({
   page,
   extensionId,
+  rpc,
 }) => {
-  await setupDb({ seed: true });
-
   // Seed a local-only entry so push badge appears
   const localEntries = [
     {
@@ -383,7 +396,7 @@ test("push shows an error toast when the local session is missing", async ({
   ];
   await gotoVideoList(page, extensionId);
   await seedVideoIndex(page, localEntries);
-  await login(page);
+  await login(page, rpc);
 
   // The index has an entry, but no session to push
   const badge = page
@@ -397,29 +410,33 @@ test("push shows an error toast when the local session is missing", async ({
   await expect(errorToast).toContainText("No local session found");
 });
 
-test("pull works without a YouTube tab", async ({ page, extensionId }) => {
-  await setupDb({ seed: true });
+test("pull works without a YouTube tab", async ({ page, extensionId, rpc }) => {
   await gotoVideoList(page, extensionId);
-  await login(page);
+  await login(page, rpc);
+  const video = await addBookmarks(rpc, 3);
+  await page.reload();
 
-  const card = page.getByTestId(`video-card-${SEED_YOUTUBE_ID}`);
+  const card = page.getByTestId(`video-card-${video.youtubeId}`);
   const badge = card.getByTestId("video-sync-badge");
   await expect(badge).toHaveAttribute("data-sync-status", "pull");
   const checkpoint = createCheckpoint();
   await badge.click();
   await expect(badge).toHaveAttribute("data-sync-status", "synced");
   checkpoint("pull synced");
-  await expect(card.getByRole("img", { name: "15 bookmarks" })).toBeVisible();
+  await expect(card.getByRole("img", { name: "3 bookmarks" })).toBeVisible();
 });
 
 test("a pulled video keeps the place its edit time gives it", async ({
   page,
   extensionId,
+  rpc,
 }) => {
-  await setupDb({ seed: true });
-  // The seed video was uploaded just now, but its content is older than the
-  // local video's
-  await setServerEditedAt(SEED_YOUTUBE_ID, "2026-01-01T00:00:00.000Z");
+  await gotoVideoList(page, extensionId);
+  await login(page, rpc);
+  // The server's video was uploaded just now, but its content is older than
+  // the local video's
+  const serverVideo = await addBookmarks(rpc, 1);
+  await setServerEditedAt(serverVideo.youtubeId, "2026-01-01T00:00:00.000Z");
   const localEntries = [
     {
       youtubeId: "local-only-123",
@@ -429,19 +446,15 @@ test("a pulled video keeps the place its edit time gives it", async ({
       editedAt: "2026-03-15T00:00:00.000Z",
     },
   ];
-  await gotoVideoList(page, extensionId);
   await seedVideoIndex(page, localEntries);
-  await login(page);
 
-  // The other seed videos were edited just now and sort above both, so only
-  // the order of these two cards is checked
   const localCard = page.getByTestId("video-card-local-only-123");
-  const seedCard = page.getByTestId(`video-card-${SEED_YOUTUBE_ID}`);
-  const bothCards = localCard.or(seedCard);
+  const serverCard = page.getByTestId(`video-card-${serverVideo.youtubeId}`);
+  const bothCards = localCard.or(serverCard);
   await expect(bothCards).toHaveCount(2);
   await expect(bothCards.first()).toContainText("Local Only Video");
 
-  const badge = seedCard.getByTestId("video-sync-badge");
+  const badge = serverCard.getByTestId("video-sync-badge");
   await expect(badge).toHaveAttribute("data-sync-status", "pull");
   await badge.click();
   await expect(badge).toHaveAttribute("data-sync-status", "synced");
@@ -451,14 +464,17 @@ test("a pulled video keeps the place its edit time gives it", async ({
 test("a video edited on the server moves up before it is pulled", async ({
   page,
   extensionId,
+  rpc,
 }) => {
-  await setupDb({ seed: true });
-  await setServerEditedAt(SEED_YOUTUBE_ID, "2026-06-01T00:00:00.000Z");
+  await gotoVideoList(page, extensionId);
+  await login(page, rpc);
+  const serverVideo = await addBookmarks(rpc, 1);
+  await setServerEditedAt(serverVideo.youtubeId, "2026-06-01T00:00:00.000Z");
   const localEntries = [
     {
-      youtubeId: SEED_YOUTUBE_ID,
-      title: "Billlie | 'cloud palace' 𝐁efore sunrise live",
-      channelName: "Billlie",
+      youtubeId: serverVideo.youtubeId,
+      title: serverVideo.title,
+      channelName: serverVideo.channelName,
       bookmarkCount: 1,
       editedAt: "2026-01-01T00:00:00.000Z",
       syncedEditedAt: "2026-01-01T00:00:00.000Z",
@@ -471,17 +487,15 @@ test("a video edited on the server moves up before it is pulled", async ({
       editedAt: "2026-03-15T00:00:00.000Z",
     },
   ];
-  await gotoVideoList(page, extensionId);
   await seedVideoIndex(page, localEntries);
-  await login(page);
 
   const localCard = page.getByTestId("video-card-local-only-123");
-  const seedCard = page.getByTestId(`video-card-${SEED_YOUTUBE_ID}`);
-  const bothCards = localCard.or(seedCard);
+  const serverCard = page.getByTestId(`video-card-${serverVideo.youtubeId}`);
+  const bothCards = localCard.or(serverCard);
   await expect(bothCards).toHaveCount(2);
-  await expect(seedCard.getByTestId("video-sync-badge")).toHaveAttribute(
+  await expect(serverCard.getByTestId("video-sync-badge")).toHaveAttribute(
     "data-sync-status",
     "pull",
   );
-  await expect(bothCards.first()).toContainText("cloud palace");
+  await expect(bothCards.first()).toContainText(serverVideo.title);
 });

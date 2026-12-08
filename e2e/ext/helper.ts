@@ -7,14 +7,23 @@ import {
   type Locator,
   type Page,
 } from "@playwright/test";
+import { createRpcClient, type TestRpcClient, uid } from "../helper";
 import { mockYouTube } from "./youtube-mock";
 
-const SERVER_URL = `http://localhost:${process.env.E2E_PORT}`;
+/** The e2e server, which the extension calls once `serverUrl` in its storage points to it */
+export const SERVER_URL = `http://localhost:${process.env.E2E_PORT}`;
 
-// https://playwright.dev/docs/chrome-extensions
+/**
+ * The `test` for extension specs, which runs the built extension in its own
+ * browser context. Its `rpc` calls through the `request` fixture, which doesn't
+ * share the extension's cookies, so the extension stays logged out until the
+ * test signs in through its UI. The setup follows
+ * https://playwright.dev/docs/chrome-extensions.
+ */
 export const test = baseTest.extend<{
   context: BrowserContext;
   extensionId: string;
+  rpc: TestRpcClient;
 }>({
   context: async ({}, use) => {
     const extensionPath = path.resolve("dist/extension");
@@ -45,6 +54,9 @@ export const test = baseTest.extend<{
       serviceWorker = await context.waitForEvent("serviceworker");
     }
     await use(serviceWorker.url().split("/")[2]);
+  },
+  rpc: async ({ request }, use) => {
+    await use(createRpcClient(request));
   },
 });
 
@@ -204,15 +216,19 @@ export async function createBookmarkAt(
   );
 }
 
-/** Log in via the extension video list UI */
-export async function login(page: Page, options?: { username?: string }) {
+/**
+ * Register a new user through `rpc`, whose later calls run as that user, and log
+ * in as it through the video list UI
+ */
+export async function login(page: Page, rpc: TestRpcClient) {
+  const username = `ext-${uid()}`;
+  await rpc.auth.register({ username, password: "testpassword" });
   await test.step(
     "Log in",
     async () => {
-      const username = options?.username ?? "dev";
       await page.getByTestId("sign-in").click();
       await page.getByPlaceholder("Username").fill(username);
-      await page.getByPlaceholder("Password").fill("devpassword");
+      await page.getByPlaceholder("Password").fill("testpassword");
       await page.getByTestId("login-submit").click();
       await expect(page.getByTestId("auth-username")).toHaveText(username);
     },

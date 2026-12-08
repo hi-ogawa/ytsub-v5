@@ -88,14 +88,6 @@ export async function setServerEditedAt(youtubeId: string, editedAt: string) {
   `);
 }
 
-/** Remove a server video's bookmarks, as for a video imported without any. */
-export async function clearServerBookmarks(youtubeId: string) {
-  await runSql(`
-    DELETE FROM bookmarks
-    WHERE video_id = (SELECT id FROM videos WHERE youtube_id = '${youtubeId}')
-  `);
-}
-
 /** A card's review logs, oldest first */
 export async function getReviewLogs(
   rpc: TestRpcClient,
@@ -277,14 +269,19 @@ export async function addCardsWithHistory(
  * Add a new video with `count` bookmarks, one per caption row. Each value names
  * its field and the video, such as `title-<key>` or `text-<key>-0`, so values
  * don't repeat across videos. Row `i` runs from `i + 1` to `i + 2` seconds, so
- * no line's time is a default 0.
+ * no line's time is a default 0. A `youtubeId` such as a YouTube fixture's gives
+ * the server a copy of the video the extension opens.
  */
-export async function addBookmarks(rpc: TestRpcClient, count: number) {
+export async function addBookmarks(
+  rpc: TestRpcClient,
+  count: number,
+  options: { youtubeId?: string } = {},
+) {
   return await test.step(
     `Add ${count} bookmarks`,
     async () => {
       const key = uid();
-      const youtubeId = `cards-${key}`;
+      const youtubeId = options.youtubeId ?? `cards-${key}`;
       const title = `title-${key}`;
       const channelName = `channel-${key}`;
       const bookmarks = Array.from({ length: count }, (_, i) => ({

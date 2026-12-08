@@ -1,7 +1,8 @@
 import { expect } from "@playwright/test";
 import {
-  clearServerBookmarks,
+  addBookmarks,
   createCheckpoint,
+  createVideoData,
   editOnServer,
   SEED_YOUTUBE_ID,
   setupDb,
@@ -12,17 +13,22 @@ import {
   login,
   openPanelWithTracks,
   seedChromeStorage,
+  SERVER_URL,
   test,
 } from "./helper";
+
+test.beforeAll(async () => {
+  await setupDb();
+});
 
 test("upload from the panel header, then open the video list", async ({
   context,
   page,
   extensionId,
+  rpc,
 }) => {
-  await setupDb({ seed: true });
   await gotoVideoList(page, extensionId);
-  await login(page, { username: "dev-empty" });
+  await login(page, rpc);
 
   const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
 
@@ -55,10 +61,10 @@ test("upload a video without bookmarks from the panel header", async ({
   context,
   page,
   extensionId,
+  rpc,
 }) => {
-  await setupDb({ seed: true });
   await gotoVideoList(page, extensionId);
-  await login(page, { username: "dev-empty" });
+  await login(page, rpc);
 
   const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
 
@@ -82,10 +88,11 @@ test("download from the panel header replaces captions and bookmarks in place", 
   context,
   page,
   extensionId,
+  rpc,
 }) => {
-  await setupDb({ seed: true });
   await gotoVideoList(page, extensionId);
-  await login(page);
+  await login(page, rpc);
+  await addBookmarks(rpc, 3, { youtubeId: SEED_YOUTUBE_ID });
 
   const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
   await expect(
@@ -99,18 +106,22 @@ test("download from the panel header replaces captions and bookmarks in place", 
   await expect(status).toHaveAttribute("data-sync-state", "synced");
   checkpoint("pull synced");
 
-  await expect(host.getByRole("tab", { name: "Bookmarks (15)" })).toBeVisible();
+  await expect(host.getByRole("tab", { name: "Bookmarks (3)" })).toBeVisible();
 });
 
 test("a bookmark added after pulling a video without bookmarks is ready to push", async ({
   context,
   page,
   extensionId,
+  rpc,
 }) => {
-  await setupDb({ seed: true });
-  await clearServerBookmarks(SEED_YOUTUBE_ID);
   await gotoVideoList(page, extensionId);
-  await login(page);
+  await login(page, rpc);
+  const data = createVideoData([["row-0", "row-0"]]);
+  await rpc.videos.importVideo({
+    ...data,
+    video: { ...data.video, youtubeId: SEED_YOUTUBE_ID },
+  });
 
   const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
 
@@ -127,10 +138,11 @@ test("shows conflict when local bookmarks and server data both exist", async ({
   context,
   page,
   extensionId,
+  rpc,
 }) => {
-  await setupDb({ seed: true });
   await gotoVideoList(page, extensionId);
-  await login(page);
+  await login(page, rpc);
+  await addBookmarks(rpc, 1, { youtubeId: SEED_YOUTUBE_ID });
 
   const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
   await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
@@ -152,8 +164,7 @@ test("shows conflict when local bookmarks and server data both exist", async ({
 test("signed out, the panel's sync status opens the video list to sign in", async ({
   context,
 }) => {
-  await setupDb({ seed: true });
-
+  await seedChromeStorage(context, { serverUrl: SERVER_URL });
   const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
   const status = host.getByTestId("sync-status");
   await expect(status).toHaveAttribute("data-sync-state", "unauthenticated");
@@ -168,10 +179,10 @@ test("a failed push shows its error under the panel header", async ({
   context,
   page,
   extensionId,
+  rpc,
 }) => {
-  await setupDb({ seed: true });
   await gotoVideoList(page, extensionId);
-  await login(page, { username: "dev-empty" });
+  await login(page, rpc);
 
   const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
   await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
@@ -190,10 +201,10 @@ test("an upload clicked from a stale status stops at conflict", async ({
   context,
   page,
   extensionId,
+  rpc,
 }) => {
-  await setupDb({ seed: true });
   await gotoVideoList(page, extensionId);
-  await login(page, { username: "dev-empty" });
+  await login(page, rpc);
 
   const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
   await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
