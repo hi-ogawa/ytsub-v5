@@ -178,7 +178,8 @@ test("a card whose video isn't on this device pulls it from the study page", asy
   await expect(syncStatus).toHaveAttribute("data-sync-state", "pull");
   await page.getByRole("button", { name: "Download", exact: true }).click();
   await expect(page.getByText("단어0", { exact: true })).toBeVisible();
-  await expect(syncStatus).toHaveAttribute("data-sync-state", "synced");
+  // The front shows the sync status only when it needs action
+  await expect(syncStatus).toBeHidden();
 });
 
 test("a card added on another device pulls this device's stale copy from the study page", async ({

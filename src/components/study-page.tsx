@@ -323,25 +323,38 @@ function StudySession({
         </div>
       </div>
       <div
-        className={`flex min-h-0 flex-1 flex-col ${showBack ? "lg:w-100 lg:flex-none lg:rounded lg:border" : ""}`}
+        className={`relative flex min-h-0 flex-1 flex-col ${showBack ? "lg:w-100 lg:flex-none lg:rounded lg:border" : ""}`}
       >
-        <div
-          className={`flex flex-none items-center gap-1 border-b ${showBack ? "border-t lg:border-t-0" : ""}`}
-        >
-          <span className="flex-1 px-2 py-1 text-sm text-muted-foreground lg:py-1.5">
-            {session &&
-              `${getLangNameFromVssId(session.vssId1)} · ${getLangNameFromVssId(session.vssId2)}`}
-          </span>
-          <SyncIndicator
-            sync={sync}
-            runtime={runtime}
-            videoListPageTarget={{ type: "link", href: videoListHref }}
-          />
-          {showBack && <StudyMenu />}
-        </div>
+        {showBack ? (
+          <div className="flex flex-none items-center gap-1 border-y lg:border-t-0">
+            <span className="flex-1 px-2 py-1 text-sm text-muted-foreground lg:py-1.5">
+              {session &&
+                `${getLangNameFromVssId(session.vssId1)} · ${getLangNameFromVssId(session.vssId2)}`}
+            </span>
+            <SyncIndicator
+              sync={sync}
+              runtime={runtime}
+              videoListPageTarget={{ type: "link", href: videoListHref }}
+            />
+            <StudyMenu />
+          </div>
+        ) : (
+          // The front is a recall prompt, so the sync status shows there only
+          // when it needs action, floating so the word doesn't move
+          sync.state !== "synced" &&
+          sync.state !== "checking" && (
+            <div className="absolute top-1.5 right-1.5 z-10">
+              <SyncIndicator
+                sync={sync}
+                runtime={runtime}
+                videoListPageTarget={{ type: "link", href: videoListHref }}
+              />
+            </div>
+          )
+        )}
         {sync.error && (
           <div
-            className="border-b px-2 py-1 text-xs text-destructive"
+            className="flex-none border-b py-1 pr-9 pl-2 text-xs text-destructive"
             data-testid="sync-error"
           >
             {sync.error}
