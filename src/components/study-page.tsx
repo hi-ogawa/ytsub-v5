@@ -33,6 +33,7 @@ import {
   type RatingIntervals,
   type StudySource,
 } from "../lib/scheduling.ts";
+import type { SyncStatus, UseSync } from "../lib/sync.ts";
 import { getLangCodeFromVssId, getLangNameFromVssId } from "../lib/youtube.ts";
 import { formatDuration } from "../utils/duration.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
@@ -77,26 +78,26 @@ const RATINGS: {
  * Studies a deck's queue one card at a time. The front shows the word, and the
  * back plays the word's caption line on repeat with the rows around it and the
  * bookmark's fields. Cards come from the source, while captions and bookmarks
- * come from the local session.
+ * come from the local session, which a card whose bookmark is missing pulls
+ * when the server's copy has it.
  */
 export function StudyPage({
   source,
   storage,
+  useSync,
   deckId,
   decksHref,
   videoListHref,
-  videoHref,
   viewerHref,
   renderHeader,
 }: {
   source: StudySource;
   storage: CaptionStorage;
+  useSync: UseSync;
   deckId: string;
   decksHref: string;
-  /** Where a video missing from this device is pulled */
+  /** Where a video's sync is settled when the study page can't, as in a conflict */
   videoListHref: string;
-  /** The watch page, which offers to pull a video missing from this device */
-  videoHref: (youtubeId: string) => string;
   viewerHref: (youtubeId: string, time: number) => string;
   /**
    * The host app's header, given the page's parts for the shared header's
@@ -183,12 +184,12 @@ export function StudyPage({
           playerElementRef={playerElementRef}
           player={player}
           storage={storage}
+          useSync={useSync}
           showBack={showBack}
           onShowBack={() => setShowBack(true)}
           isPending={isPending}
           onRate={(rating) => rateMutation.mutate({ id: card.id, rating })}
           videoListHref={videoListHref}
-          videoHref={videoHref}
           viewerHref={viewerHref}
         />
       ) : (
@@ -246,24 +247,24 @@ function StudySession({
   playerElementRef,
   player,
   storage,
+  useSync,
   showBack,
   onShowBack,
   isPending,
   onRate,
   videoListHref,
-  videoHref,
   viewerHref,
 }: {
   card: StudyCard;
   playerElementRef: RefCallback<HTMLDivElement>;
   player?: YouTubeEmbedPlayer;
   storage: CaptionStorage;
+  useSync: UseSync;
   showBack: boolean;
   onShowBack: () => void;
   isPending: boolean;
   onRate: (rating: Grade) => void;
   videoListHref: string;
-  videoHref: (youtubeId: string) => string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
   const { youtubeId } = card;
@@ -288,6 +289,7 @@ function StudySession({
   const bookmark = session?.bookmarks.find(
     (entry) => entry.id === card.bookmarkId,
   );
+  const sync = useSync({ youtubeId });
   // Cueing loads only the video's thumbnail, and the reveal's play fetches it.
   // The cue starts at the card's line when its session is already loaded, as
   // after a reveal tapped before the player was ready: the browser may block
@@ -323,28 +325,12 @@ function StudySession({
         <StudyMessage error>{String(restoreQuery.error)}</StudyMessage>
       ) : restoring ? (
         <StudyMessage>Loading…</StudyMessage>
-      ) : !session ? (
-        <StudyMessage>
-          <span>
-            This card's video isn't on this device. Download it from{" "}
-            <Link to={videoHref(youtubeId)} className="text-accent underline">
-              its page
-            </Link>{" "}
-            to study it.
-          </span>
-        </StudyMessage>
-      ) : !bookmark ? (
-        // TODO: the device's copy is stale, edited here, or in conflict, and
-        // each needs its own sync action rather than a pull from the list.
-        <StudyMessage>
-          <span>
-            This card's bookmark isn't on this device. Pull its video from{" "}
-            <Link to={videoListHref} className="text-accent underline">
-              the video list
-            </Link>{" "}
-            to study it.
-          </span>
-        </StudyMessage>
+      ) : !session || !bookmark ? (
+        <StudyMissingBookmark
+          sync={sync}
+          runtime={runtime}
+          videoListHref={videoListHref}
+        />
       ) : (
         <StudyCardView
           card={card}
@@ -360,6 +346,62 @@ function StudySession({
       )}
     </div>
   );
+}
+
+/**
+ * A card whose bookmark isn't in this device's copy of its video. The study
+ * page only downloads, and the video list settles every other sync state.
+ */
+function StudyMissingBookmark({
+  sync,
+  runtime,
+  videoListHref,
+}: {
+  sync: SyncStatus;
+  runtime: CaptionPanelRuntime;
+  videoListHref: string;
+}) {
+  switch (sync.state) {
+    case "checking": {
+      return <StudyMessage>Loading…</StudyMessage>;
+    }
+    case "pull":
+    case "syncing": {
+      return (
+        <StudyMessage>
+          <div className="flex flex-col items-center gap-3">
+            <p>This card's bookmark isn't on this device yet.</p>
+            <button
+              type="button"
+              className="rounded bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
+              disabled={sync.state === "syncing"}
+              onClick={() => sync.onPull(runtime)}
+            >
+              {sync.state === "syncing" ? "Downloading…" : "Download"}
+            </button>
+            {sync.error && (
+              <p className="text-xs text-destructive" data-testid="sync-error">
+                {sync.error}
+              </p>
+            )}
+          </div>
+        </StudyMessage>
+      );
+    }
+    default: {
+      return (
+        <StudyMessage>
+          <span>
+            This card's bookmark isn't on this device. Open{" "}
+            <Link to={videoListHref} className="text-accent underline">
+              the video list
+            </Link>{" "}
+            to sync it.
+          </span>
+        </StudyMessage>
+      );
+    }
+  }
 }
 
 /** The front or back of a card whose bookmark is on this device */
