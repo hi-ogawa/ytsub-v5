@@ -25,10 +25,10 @@ test("upload from the panel header, then open the video list", async ({
   context,
   page,
   extensionId,
-  request,
+  rpc,
 }) => {
   await gotoVideoList(page, extensionId);
-  await login(page, { request });
+  await login(page, rpc);
 
   const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
 
@@ -61,10 +61,10 @@ test("upload a video without bookmarks from the panel header", async ({
   context,
   page,
   extensionId,
-  request,
+  rpc,
 }) => {
   await gotoVideoList(page, extensionId);
-  await login(page, { request });
+  await login(page, rpc);
 
   const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
 
@@ -88,10 +88,10 @@ test("download from the panel header replaces captions and bookmarks in place", 
   context,
   page,
   extensionId,
-  request,
+  rpc,
 }) => {
   await gotoVideoList(page, extensionId);
-  const rpc = await login(page, { request });
+  await login(page, rpc);
   await addBookmarks(rpc, 3, { youtubeId: SEED_YOUTUBE_ID });
 
   const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
@@ -113,10 +113,10 @@ test("a bookmark added after pulling a video without bookmarks is ready to push"
   context,
   page,
   extensionId,
-  request,
+  rpc,
 }) => {
   await gotoVideoList(page, extensionId);
-  const rpc = await login(page, { request });
+  await login(page, rpc);
   const data = createVideoData([["row-0", "row-0"]]);
   await rpc.videos.importVideo({
     ...data,
@@ -138,10 +138,10 @@ test("shows conflict when local bookmarks and server data both exist", async ({
   context,
   page,
   extensionId,
-  request,
+  rpc,
 }) => {
   await gotoVideoList(page, extensionId);
-  const rpc = await login(page, { request });
+  await login(page, rpc);
   await addBookmarks(rpc, 1, { youtubeId: SEED_YOUTUBE_ID });
 
   const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
@@ -179,10 +179,10 @@ test("a failed push shows its error under the panel header", async ({
   context,
   page,
   extensionId,
-  request,
+  rpc,
 }) => {
   await gotoVideoList(page, extensionId);
-  await login(page, { request });
+  await login(page, rpc);
 
   const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
   await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
@@ -201,10 +201,10 @@ test("an upload clicked from a stale status stops at conflict", async ({
   context,
   page,
   extensionId,
-  request,
+  rpc,
 }) => {
   await gotoVideoList(page, extensionId);
-  await login(page, { request });
+  await login(page, rpc);
 
   const { host } = await openPanelWithTracks(context, SEED_YOUTUBE_ID);
   await createBookmarkAt(host, { index: 0, start: 0, end: 3 });
