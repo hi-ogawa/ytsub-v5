@@ -7,7 +7,12 @@ import {
   type Locator,
   type Page,
 } from "@playwright/test";
-import { createRpcClient, type TestRpcClient, uid } from "../helper";
+import {
+  createRpcClient,
+  mockYouTubeThumbnails,
+  type TestRpcClient,
+  uid,
+} from "../helper";
 import { mockYouTube } from "./youtube-mock";
 
 /** The e2e server, which the extension calls once `serverUrl` in its storage points to it */
@@ -40,6 +45,7 @@ export const test = baseTest.extend<{
       },
     });
     await mockYouTube(context);
+    await mockYouTubeThumbnails(context);
     // app.html's Google Fonts stylesheet blocks the parser at the classic
     // script after it, so a stalled request leaves the page blank.
     await context.route("https://fonts.googleapis.com/**", (route) =>

@@ -10,6 +10,7 @@ import {
   type Locator,
   type Page,
   test as baseTest,
+  type BrowserContext,
 } from "@playwright/test";
 import type { Grade, State } from "ts-fsrs";
 import type { DayRangeInput, StudyCounts } from "../src/lib/scheduling.ts";
@@ -28,6 +29,10 @@ export const test = baseTest.extend<{
   player: Awaited<ReturnType<typeof mockYouTubePlayer>>;
   rpc: TestRpcClient;
 }>({
+  context: async ({ context }, use) => {
+    await mockYouTubeThumbnails(context);
+    await use(context);
+  },
   player: [
     async ({ page }, use) => {
       await use(await mockYouTubePlayer(page));
@@ -38,6 +43,19 @@ export const test = baseTest.extend<{
     await use(createRpcClient(page.request));
   },
 });
+
+/**
+ * Answer every YouTube thumbnail with a plain image the size of `mqdefault.jpg`,
+ * so video cards render the same for generated ids without reaching YouTube
+ */
+export async function mockYouTubeThumbnails(context: BrowserContext) {
+  await context.route("https://img.youtube.com/**", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="100%" height="100%" fill="#ccc"/></svg>',
+    }),
+  );
+}
 
 /** A typed client for the server's routes, from `createRpcClient` */
 export type TestRpcClient = RouterClient<Router>;
