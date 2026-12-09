@@ -6,11 +6,11 @@ import {
   type CaptionSession,
   sortBookmarks,
 } from "../lib/caption-panel-runtime.ts";
-import type { ExtensionBookmark } from "../lib/extension-bookmarks.ts";
+import type { SessionBookmark } from "../lib/session-bookmarks.ts";
 import { getLangCodeFromVssId } from "../lib/youtube.ts";
 import {
   type BookmarksListHandle,
-  ExtensionBookmarksList,
+  SessionBookmarksList,
 } from "./bookmarks-list.tsx";
 import { CaptionList, type CaptionListHandle } from "./caption-list.tsx";
 import { useBookmarkSelection } from "./use-bookmark-selection.ts";
@@ -43,7 +43,7 @@ export function CaptionPanelContent({
     getLangCodeFromVssId(session.vssId2),
   ];
 
-  function scrollToBookmarkCaption(bookmark?: ExtensionBookmark) {
+  function scrollToBookmarkCaption(bookmark?: SessionBookmark) {
     if (bookmark) {
       captionListRef.current?.scrollToIndex(bookmark.captionIndex);
     }
@@ -128,7 +128,7 @@ export function CaptionPanelContent({
               <p className="text-sm text-muted-foreground">No bookmarks yet</p>
             </div>
           ) : (
-            <ExtensionBookmarksList
+            <SessionBookmarksList
               ref={bookmarksListRef}
               bookmarks={sortedBookmarks}
               rows={session.rows}
@@ -270,7 +270,7 @@ function CaptionViewer({
   rows: MergedCaption[];
   languages: [string, string];
   autoScroll: boolean;
-  bookmarks: ExtensionBookmark[];
+  bookmarks: SessionBookmark[];
   onGoToBookmark: (bookmarkId: string) => void;
 }) {
   const { currentIndex, isPlaying, repeatIndex } = useSyncExternalStore(

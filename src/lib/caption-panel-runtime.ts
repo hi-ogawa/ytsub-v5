@@ -12,7 +12,7 @@ import type {
   CaptionStorage,
   PersistedCaptionSession,
 } from "./caption-storage.ts";
-import type { ExtensionBookmark } from "./extension-bookmarks.ts";
+import type { SessionBookmark } from "./session-bookmarks.ts";
 import type { ImportVideoInput } from "./video-data.ts";
 import {
   type Json3File,
@@ -32,7 +32,7 @@ export interface CaptionSession {
   vssId1: string;
   vssId2: string;
   rows: MergedCaption[];
-  bookmarks: ExtensionBookmark[];
+  bookmarks: SessionBookmark[];
 }
 
 export interface CaptionPanelState {
@@ -229,9 +229,9 @@ export class CaptionPanelRuntime {
   // --- Editing the session ---
 
   async createBookmarks(
-    selections: Omit<ExtensionBookmark, "id" | "createdAt">[],
+    selections: Omit<SessionBookmark, "id" | "createdAt">[],
   ): Promise<void> {
-    const newBookmarks: ExtensionBookmark[] = selections.map((selection) => ({
+    const newBookmarks: SessionBookmark[] = selections.map((selection) => ({
       id: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
       ...selection,
@@ -250,7 +250,7 @@ export class CaptionPanelRuntime {
   }
 
   async updateBookmarks(
-    entries: (Partial<ExtensionBookmark> & { id: string })[],
+    entries: (Partial<SessionBookmark> & { id: string })[],
   ): Promise<void> {
     const updates = new Map(entries.map((e) => [e.id, e]));
     const session = this.getSession();
@@ -400,7 +400,7 @@ export class CaptionPanelRuntime {
   // second, so pressing it right after a jump moves on instead of repeating.
 
   /** Seek to the bookmark before the playback position, and return it. */
-  seekToPreviousBookmark(): ExtensionBookmark | undefined {
+  seekToPreviousBookmark(): SessionBookmark | undefined {
     const { player } = this;
     const bookmarks = sortBookmarks(this.getSession().bookmarks);
     if (!player || bookmarks.length === 0) {
@@ -415,7 +415,7 @@ export class CaptionPanelRuntime {
   }
 
   /** Seek to the bookmark after the playback position, and return it. */
-  seekToNextBookmark(): ExtensionBookmark | undefined {
+  seekToNextBookmark(): SessionBookmark | undefined {
     const { player } = this;
     const bookmarks = sortBookmarks(this.getSession().bookmarks);
     if (!player || bookmarks.length === 0) {
@@ -432,7 +432,7 @@ export class CaptionPanelRuntime {
    * The playback loop only follows the player while it plays, so a paused seek
    * sets the current caption itself.
    */
-  private seekToBookmark(bookmark: ExtensionBookmark): void {
+  private seekToBookmark(bookmark: SessionBookmark): void {
     this.player?.seekTo(bookmark.timestamp);
     this.playbackStore.update({
       currentIndex: bookmark.captionIndex,
@@ -446,9 +446,7 @@ function findRowIndexAt(rows: MergedCaption[], time: number): number {
 }
 
 /** Bookmarks in playback order, the order both panel tabs list them in. */
-export function sortBookmarks(
-  bookmarks: ExtensionBookmark[],
-): ExtensionBookmark[] {
+export function sortBookmarks(bookmarks: SessionBookmark[]): SessionBookmark[] {
   return [...bookmarks].sort(
     (a, b) => a.timestamp - b.timestamp || a.offset - b.offset,
   );

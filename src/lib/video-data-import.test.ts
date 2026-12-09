@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 import type { CaptionSession } from "./caption-panel-runtime.ts";
-import type { ExtensionBookmark } from "./extension-bookmarks.ts";
+import type { SessionBookmark } from "./session-bookmarks.ts";
 import { applyVideoData } from "./video-data-import.ts";
 
-const BOOKMARK: ExtensionBookmark = {
+const BOOKMARK: SessionBookmark = {
   id: "b1",
   text: "쌍거풀",
   side: 0,

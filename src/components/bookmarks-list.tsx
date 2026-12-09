@@ -1,8 +1,8 @@
 import { ExternalLink, Trash2 } from "lucide-react";
 import { useImperativeHandle, useRef } from "react";
 import type { MergedCaption } from "../lib/caption-merge.ts";
-import type { ExtensionBookmark } from "../lib/extension-bookmarks.ts";
 import { flashHighlight } from "../lib/flash-highlight.ts";
+import type { SessionBookmark } from "../lib/session-bookmarks.ts";
 import { RepeatToggle } from "./repeat-toggle.tsx";
 
 export type BookmarksListHandle = {
@@ -12,7 +12,7 @@ export type BookmarksListHandle = {
   ) => void;
 };
 
-export function ExtensionBookmarksList({
+export function SessionBookmarksList({
   ref,
   bookmarks,
   rows,
@@ -26,14 +26,14 @@ export function ExtensionBookmarksList({
   onGoToCaption,
 }: {
   ref: React.Ref<BookmarksListHandle>;
-  bookmarks: ExtensionBookmark[];
+  bookmarks: SessionBookmark[];
   rows: MergedCaption[];
   /** Language codes of the two caption tracks, indexed by side */
   languages: [string, string];
   currentIndex?: number;
   isPlaying: boolean;
   repeatIndex?: number;
-  onClickBookmark: (bookmark: ExtensionBookmark) => void;
+  onClickBookmark: (bookmark: SessionBookmark) => void;
   onToggleRepeat: (captionIndex: number) => void;
   onDeleteBookmark: (id: string) => void;
   onGoToCaption: (captionIndex: number) => void;
@@ -90,14 +90,14 @@ function BookmarkCard({
   onDelete,
   onGoToCaption,
 }: {
-  bookmark: ExtensionBookmark;
+  bookmark: SessionBookmark;
   bookmarkNumber: number;
   caption?: MergedCaption;
   languages: [string, string];
   isCurrent: boolean;
   isPlaying: boolean;
   isRepeating: boolean;
-  onClick: (bookmark: ExtensionBookmark) => void;
+  onClick: (bookmark: SessionBookmark) => void;
   onToggleRepeat: (captionIndex: number) => void;
   onDelete: (id: string) => void;
   onGoToCaption: (captionIndex: number) => void;
@@ -187,7 +187,7 @@ function DeleteBookmarkButton({
   bookmark,
   onDelete,
 }: {
-  bookmark: ExtensionBookmark;
+  bookmark: SessionBookmark;
   onDelete: (id: string) => void;
 }) {
   return (

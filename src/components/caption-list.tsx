@@ -8,11 +8,11 @@ import {
 } from "react";
 import type { MergedCaption } from "../lib/caption-merge.ts";
 import { captionPanelPreferences } from "../lib/caption-panel-preferences.ts";
-import {
-  type ExtensionBookmark,
-  indexBookmarks,
-} from "../lib/extension-bookmarks.ts";
 import { flashHighlight } from "../lib/flash-highlight.ts";
+import {
+  type SessionBookmark,
+  indexBookmarks,
+} from "../lib/session-bookmarks.ts";
 import { getSelectionAt } from "../utils/get-selection.ts";
 import { RepeatToggle } from "./repeat-toggle.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover.tsx";
@@ -48,7 +48,7 @@ export function CaptionList({
   isPlaying: boolean;
   repeatIndex?: number;
   autoScroll: boolean;
-  bookmarks: ExtensionBookmark[];
+  bookmarks: SessionBookmark[];
   onPlayOrToggleRow: (index: number) => void;
   onToggleRepeat: (index: number) => void;
   onGoToBookmark: (bookmarkId: string) => void;
@@ -210,7 +210,7 @@ export function CaptionRow({
   isCurrent: boolean;
   isPlaying: boolean;
   isRepeating: boolean;
-  bookmarks?: ExtensionBookmark[];
+  bookmarks?: SessionBookmark[];
   bookmarkNumberById: Map<string, number>;
   /** Placed before the repeat toggle, and pushes both to the right */
   headerAction?: React.ReactNode;
@@ -297,7 +297,7 @@ function HighlightedText({
 }: {
   text: string;
   language: string;
-  marks: { bookmark: ExtensionBookmark; bookmarkNumber?: number }[];
+  marks: { bookmark: SessionBookmark; bookmarkNumber?: number }[];
   onGoToBookmark?: (bookmarkId: string) => void;
   onDeleteBookmark?: (bookmarkId: string) => void;
   onPopoverOpenChange?: (open: boolean) => void;
@@ -355,7 +355,7 @@ function BookmarkWord({
   onDeleteBookmark,
   onPopoverOpenChange,
 }: {
-  bookmark: ExtensionBookmark;
+  bookmark: SessionBookmark;
   bookmarkNumber?: number;
   /** The popover renders in a portal, outside the caption's `lang` */
   language: string;

@@ -1,7 +1,7 @@
 import z from "zod";
 import type { MergedCaption } from "./caption-merge.ts";
 import type { CaptionSession } from "./caption-panel-runtime.ts";
-import type { ExtensionBookmark } from "./extension-bookmarks.ts";
+import type { SessionBookmark } from "./session-bookmarks.ts";
 import { IMPORT_VIDEO_INPUT_SCHEMA } from "./video-data.ts";
 
 /**
@@ -107,7 +107,7 @@ function applyChange({
   const errors: string[] = [];
   const skipped: string[] = [];
   const existing = new Map(session.bookmarks.map((b) => [b.id, b]));
-  const results = new Map<string, ExtensionBookmark>();
+  const results = new Map<string, SessionBookmark>();
   let updated = 0;
   let added = 0;
 
@@ -243,7 +243,7 @@ function checkBookmarkPlace(
   bookmark: { captionIdx: number; offset: number; text: string; side: number },
 ):
   | Pick<
-      ExtensionBookmark,
+      SessionBookmark,
       "captionIndex" | "side" | "offset" | "text" | "context" | "timestamp"
     >
   | string {
@@ -270,7 +270,7 @@ function checkBookmarkPlace(
 }
 
 function pickBookmarkVocabFields(entry: ChangeBookmark) {
-  const fields: Pick<ExtensionBookmark, "translation" | "etymology" | "notes"> =
+  const fields: Pick<SessionBookmark, "translation" | "etymology" | "notes"> =
     {};
   if (entry.translation !== undefined) {
     fields.translation = entry.translation;

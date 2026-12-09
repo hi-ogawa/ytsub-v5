@@ -4,7 +4,7 @@ import type {
   CaptionStorage,
   PersistedCaptionSession,
 } from "./caption-storage.ts";
-import type { ExtensionBookmark } from "./extension-bookmarks.ts";
+import type { SessionBookmark } from "./session-bookmarks.ts";
 import type { ImportVideoInput, ServerSession } from "./video-data.ts";
 import { type YouTubeCaptionTrack, pickBestTrack } from "./youtube.ts";
 
@@ -55,7 +55,7 @@ export function sessionToImportVideoInput(
     vssId1: string;
     vssId2: string;
     captions: MergedCaption[];
-    bookmarks: ExtensionBookmark[];
+    bookmarks: SessionBookmark[];
   },
   options?: { editedAt?: string },
 ): ImportVideoInput {
