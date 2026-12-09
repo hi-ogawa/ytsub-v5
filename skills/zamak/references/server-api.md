@@ -106,7 +106,7 @@ A yt-dlp code can stand for several tracks. Here `ko` covers the Korean ASR trac
 
 ## Archive a Video
 
-A user archives a video to set it aside, such as one with bookmarks that will never be studied. Archiving affects only lists, so the video's cards stay in review.
+A user archives a video to set it aside, such as one with bookmarks that will never be studied.
 
 - `videos/setArchived { id, archived }` sets or clears the flag and returns `{ archivedAt }`. It rejects a video the server doesn't have with `NOT_FOUND`.
 - Archiving isn't a content edit, so it leaves `editedAt` alone, and `importVideo` keeps the flag.
