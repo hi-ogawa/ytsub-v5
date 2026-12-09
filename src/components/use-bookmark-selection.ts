@@ -4,7 +4,7 @@ import type { CaptionPanelRuntime } from "../lib/caption-panel-runtime.ts";
 import {
   type BookmarkSelection,
   extractBookmarkSelection,
-} from "../lib/extension-bookmarks.ts";
+} from "../lib/caption-session-bookmarks.ts";
 import { getSelectionAt } from "../utils/get-selection.ts";
 
 /**

@@ -1,7 +1,7 @@
 import { ExternalLink, Trash2 } from "lucide-react";
 import { useImperativeHandle, useRef } from "react";
 import type { MergedCaption } from "../lib/caption-merge.ts";
-import type { ExtensionBookmark } from "../lib/extension-bookmarks.ts";
+import type { CaptionSessionBookmark } from "../lib/caption-session-bookmarks.ts";
 import { flashHighlight } from "../lib/flash-highlight.ts";
 import { formatBookmarkReference } from "../lib/reference-link.ts";
 import { CopyButton } from "./copy-button.tsx";
@@ -15,7 +15,7 @@ export type BookmarksListHandle = {
   ) => void;
 };
 
-export function ExtensionBookmarksList({
+export function CaptionSessionBookmarksList({
   ref,
   bookmarks,
   rows,
@@ -30,7 +30,7 @@ export function ExtensionBookmarksList({
   onGoToCaption,
 }: {
   ref: React.Ref<BookmarksListHandle>;
-  bookmarks: ExtensionBookmark[];
+  bookmarks: CaptionSessionBookmark[];
   rows: MergedCaption[];
   /** Language codes of the two caption tracks, indexed by side */
   languages: [string, string];
@@ -38,7 +38,7 @@ export function ExtensionBookmarksList({
   isPlaying: boolean;
   repeatIndex?: number;
   getReferenceUrl: (time: number) => string;
-  onClickBookmark: (bookmark: ExtensionBookmark) => void;
+  onClickBookmark: (bookmark: CaptionSessionBookmark) => void;
   onToggleRepeat: (captionIndex: number) => void;
   onDeleteBookmark: (id: string) => void;
   onGoToCaption: (captionIndex: number) => void;
@@ -97,7 +97,7 @@ function BookmarkCard({
   onDelete,
   onGoToCaption,
 }: {
-  bookmark: ExtensionBookmark;
+  bookmark: CaptionSessionBookmark;
   bookmarkNumber: number;
   caption?: MergedCaption;
   languages: [string, string];
@@ -105,7 +105,7 @@ function BookmarkCard({
   isPlaying: boolean;
   isRepeating: boolean;
   getReferenceUrl: (time: number) => string;
-  onClick: (bookmark: ExtensionBookmark) => void;
+  onClick: (bookmark: CaptionSessionBookmark) => void;
   onToggleRepeat: (captionIndex: number) => void;
   onDelete: (id: string) => void;
   onGoToCaption: (captionIndex: number) => void;
@@ -215,7 +215,7 @@ function DeleteBookmarkButton({
   bookmark,
   onDelete,
 }: {
-  bookmark: ExtensionBookmark;
+  bookmark: CaptionSessionBookmark;
   onDelete: (id: string) => void;
 }) {
   return (

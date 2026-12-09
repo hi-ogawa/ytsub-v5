@@ -10,9 +10,9 @@ import type { MergedCaption } from "../lib/caption-merge.ts";
 import { captionPanelPreferences } from "../lib/caption-panel-preferences.ts";
 import {
   type BookmarkSelection,
-  type ExtensionBookmark,
+  type CaptionSessionBookmark,
   indexBookmarks,
-} from "../lib/extension-bookmarks.ts";
+} from "../lib/caption-session-bookmarks.ts";
 import { flashHighlight } from "../lib/flash-highlight.ts";
 import {
   formatBookmarkReference,
@@ -58,7 +58,7 @@ export function CaptionList({
   isPlaying: boolean;
   repeatIndex?: number;
   autoScroll: boolean;
-  bookmarks: ExtensionBookmark[];
+  bookmarks: CaptionSessionBookmark[];
   selection?: BookmarkSelection;
   getReferenceUrl: (time: number) => string;
   onPlayOrToggleRow: (index: number) => void;
@@ -226,7 +226,7 @@ export function CaptionRow({
   isCurrent: boolean;
   isPlaying: boolean;
   isRepeating: boolean;
-  bookmarks?: ExtensionBookmark[];
+  bookmarks?: CaptionSessionBookmark[];
   bookmarkNumberById: Map<string, number>;
   /** Active text selection inside this row, if any */
   selection?: BookmarkSelection;
@@ -335,7 +335,7 @@ function HighlightedText({
 }: {
   text: string;
   language: string;
-  marks: { bookmark: ExtensionBookmark; bookmarkNumber?: number }[];
+  marks: { bookmark: CaptionSessionBookmark; bookmarkNumber?: number }[];
   getReferenceUrl: (time: number) => string;
   onGoToBookmark?: (bookmarkId: string) => void;
   onDeleteBookmark?: (bookmarkId: string) => void;
@@ -398,7 +398,7 @@ function BookmarkWord({
   onDeleteBookmark,
   onPopoverOpenChange,
 }: {
-  bookmark: ExtensionBookmark;
+  bookmark: CaptionSessionBookmark;
   bookmarkNumber?: number;
   captionText: string;
   /** The popover renders in a portal, outside the caption's `lang` */

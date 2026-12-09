@@ -23,11 +23,11 @@ import {
   type CaptionSession,
   CaptionPanelRuntime,
 } from "../lib/caption-panel-runtime.ts";
-import type { CaptionStorage } from "../lib/caption-storage.ts";
 import {
-  type ExtensionBookmark,
+  type CaptionSessionBookmark,
   indexBookmarks,
-} from "../lib/extension-bookmarks.ts";
+} from "../lib/caption-session-bookmarks.ts";
+import type { CaptionStorage } from "../lib/caption-storage.ts";
 import {
   formatBookmarkReference,
   formatWebVideoUrl,
@@ -450,7 +450,7 @@ function StudyCardView({
   runtime: CaptionPanelRuntime;
   sync: SyncStatus;
   session: CaptionSession;
-  bookmark: ExtensionBookmark;
+  bookmark: CaptionSessionBookmark;
   showBack: boolean;
   onShowBack: () => void;
   isPending: boolean;
@@ -624,7 +624,7 @@ function StudyBack({
 }: {
   runtime: CaptionPanelRuntime;
   session: CaptionSession;
-  bookmark: ExtensionBookmark;
+  bookmark: CaptionSessionBookmark;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
   const { youtubeId } = session.video;
@@ -671,7 +671,7 @@ function StudyCaptionRows({
 }: {
   runtime: CaptionPanelRuntime;
   session: CaptionSession;
-  bookmark: ExtensionBookmark;
+  bookmark: CaptionSessionBookmark;
   viewerHref: (youtubeId: string, time: number) => string;
   getReferenceUrl: (time: number) => string;
 }) {
@@ -757,7 +757,7 @@ function StudyBookmark({
   captionText,
   getReferenceUrl,
 }: {
-  bookmark: ExtensionBookmark;
+  bookmark: CaptionSessionBookmark;
   captionText: string;
   getReferenceUrl: (time: number) => string;
 }) {
