@@ -37,7 +37,7 @@ describe("reference-link", () => {
         text: "그저",
         context: "[그저 만취 유정]",
       }),
-    ).toBe(`${url}\nbookmark: 그저\ncontext: [그저 만취 유정]`);
+    ).toBe(`${url}\nbookmark: 그저\ncaption: [그저 만취 유정]`);
 
     expect(
       formatBookmarkReference({
