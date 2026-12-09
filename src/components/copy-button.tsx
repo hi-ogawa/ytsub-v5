@@ -1,6 +1,6 @@
 import { Check, Copy } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 import { cn } from "./ui/utils.ts";
+import { useTimedState } from "./use-timed-flag.ts";
 
 /** Copies text to the clipboard without triggering parent clicks. */
 export function CopyButton({
@@ -15,24 +15,11 @@ export function CopyButton({
   revealOnHover?: boolean;
   className?: string;
 }) {
-  const [copied, setCopied] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== undefined) {
-        clearTimeout(timerRef.current);
-      }
-    };
-  }, []);
+  const [copied, triggerCopied] = useTimedState(1500);
 
   function copyText() {
     navigator.clipboard.writeText(getText());
-    setCopied(true);
-    if (timerRef.current !== undefined) {
-      clearTimeout(timerRef.current);
-    }
-    timerRef.current = setTimeout(() => setCopied(false), 1500);
+    triggerCopied();
   }
 
   return (
