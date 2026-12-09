@@ -48,7 +48,7 @@ export function formatBookmarkReference({
     : `${url}\nbookmark: ${text}`;
 }
 
-/** Formats a selected caption span as a link followed by labeled selected and context lines. */
+/** Formats a selected caption span as a link followed by labeled selected and caption lines. */
 export function formatSelectionReference({
   url,
   text,
@@ -59,6 +59,6 @@ export function formatSelectionReference({
   context: string;
 }): string {
   return context
-    ? `${url}\nselected: ${text}\ncontext: ${context}`
+    ? `${url}\nselected: ${text}\ncaption: ${context}`
     : `${url}\nselected: ${text}`;
 }
