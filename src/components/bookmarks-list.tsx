@@ -4,7 +4,7 @@ import type { MergedCaption } from "../lib/caption-merge.ts";
 import type { ExtensionBookmark } from "../lib/extension-bookmarks.ts";
 import { flashHighlight } from "../lib/flash-highlight.ts";
 import { formatBookmarkReference } from "../lib/reference-link.ts";
-import { CopyReferenceButton } from "./copy-reference-button.tsx";
+import { CopyButton } from "./copy-button.tsx";
 import { RepeatToggle } from "./repeat-toggle.tsx";
 import { cn } from "./ui/utils.ts";
 
@@ -157,7 +157,8 @@ function BookmarkCard({
           <div className="flex shrink-0 flex-col items-end gap-0.5">
             {!bookmark.translation && <UnfilledChip />}
             <div className="flex items-center gap-1">
-              <CopyReferenceButton
+              <CopyButton
+                title="Copy reference"
                 getText={() =>
                   formatBookmarkReference({
                     url: getReferenceUrl(bookmark.timestamp),
@@ -185,7 +186,8 @@ function BookmarkCard({
       ) : (
         <div className="flex items-center justify-end gap-1">
           {!bookmark.translation && <UnfilledChip />}
-          <CopyReferenceButton
+          <CopyButton
+            title="Copy reference"
             getText={() =>
               formatBookmarkReference({
                 url: getReferenceUrl(bookmark.timestamp),

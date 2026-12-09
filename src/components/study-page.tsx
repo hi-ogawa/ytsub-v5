@@ -44,7 +44,7 @@ import { formatDuration, formatTimeUntil } from "../utils/duration.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
 import type { HeaderBackLink } from "./app-header.tsx";
 import { CaptionRow } from "./caption-list.tsx";
-import { CopyReferenceButton } from "./copy-reference-button.tsx";
+import { CopyButton } from "./copy-button.tsx";
 import { TextSizeStepper } from "./settings-menu.tsx";
 import { StudyCountsView } from "./study-counts.tsx";
 import { SyncIndicator } from "./sync-indicator.tsx";
@@ -763,7 +763,8 @@ function StudyBookmark({
       style={expanded ? undefined : { maxHeight: "max(56px, 33cqh)" }}
     >
       <div className="float-right -mt-1 -mr-2 ml-1 flex items-center gap-0.5">
-        <CopyReferenceButton
+        <CopyButton
+          title="Copy reference"
           className="p-1"
           getText={() =>
             formatBookmarkReference({

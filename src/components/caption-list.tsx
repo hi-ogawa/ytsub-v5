@@ -18,7 +18,7 @@ import {
   formatCaptionReference,
 } from "../lib/reference-link.ts";
 import { getSelectionAt } from "../utils/get-selection.ts";
-import { CopyReferenceButton } from "./copy-reference-button.tsx";
+import { CopyButton } from "./copy-button.tsx";
 import { RepeatToggle } from "./repeat-toggle.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover.tsx";
 import { cn } from "./ui/utils.ts";
@@ -264,7 +264,8 @@ export function CaptionRow({
           {formatTimestamp(row.begin)} – {formatTimestamp(row.end)}
         </span>
         <div className="ml-auto flex items-center gap-1">
-          <CopyReferenceButton
+          <CopyButton
+            title="Copy reference"
             className="-my-0.5"
             revealOnHover={!isCurrent}
             getText={() =>
@@ -474,7 +475,8 @@ function BookmarkWord({
         )}
         {bookmark.notes && <BookmarkNotes notes={bookmark.notes} />}
         <div className="mt-1 flex items-center justify-end gap-1">
-          <CopyReferenceButton
+          <CopyButton
+            title="Copy reference"
             getText={() =>
               formatBookmarkReference({
                 url: getReferenceUrl(bookmark.timestamp),
