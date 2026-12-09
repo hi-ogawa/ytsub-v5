@@ -475,25 +475,30 @@ export async function readClipboard(page: Page): Promise<string> {
 }
 
 /**
- * Select the text node inside a caption `[data-offset]` span. Playwright's
- * `selectText()` uses `selectNodeContents`, which leaves the range endpoints
- * on the element rather than the text node in light DOM.
+ * Select text inside a caption `[data-offset]` span's text node. Playwright's
+ * `selectText()` uses `selectNodeContents`, which leaves range endpoints on
+ * the element rather than the text node in light DOM.
  */
-export async function selectCaptionText(locator: Locator): Promise<string> {
+export async function selectCaptionText(
+  locator: Locator,
+  range?: { start: number; end: number },
+): Promise<string> {
   return await test.step(
     "Select caption text",
     () =>
-      locator.evaluate((element) => {
+      locator.evaluate((element, opts) => {
         const textNode = element.firstChild!;
         const text = textNode.textContent ?? "";
-        const range = document.createRange();
-        range.setStart(textNode, 0);
-        range.setEnd(textNode, text.length);
+        const start = opts?.start ?? 0;
+        const end = opts?.end ?? text.length;
+        const domRange = document.createRange();
+        domRange.setStart(textNode, start);
+        domRange.setEnd(textNode, end);
         const selection = document.getSelection()!;
         selection.removeAllRanges();
-        selection.addRange(range);
-        return text.trim();
-      }),
+        selection.addRange(domRange);
+        return text.slice(start, end).trim();
+      }, range),
     { box: true },
   );
 }
