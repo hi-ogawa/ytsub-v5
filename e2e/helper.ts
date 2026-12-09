@@ -474,6 +474,30 @@ export async function readClipboard(page: Page): Promise<string> {
   );
 }
 
+/**
+ * Select the text node inside a caption `[data-offset]` span. Playwright's
+ * `selectText()` uses `selectNodeContents`, which leaves the range endpoints
+ * on the element rather than the text node in light DOM.
+ */
+export async function selectCaptionText(locator: Locator): Promise<string> {
+  return await test.step(
+    "Select caption text",
+    () =>
+      locator.evaluate((element) => {
+        const textNode = element.firstChild!;
+        const text = textNode.textContent ?? "";
+        const range = document.createRange();
+        range.setStart(textNode, 0);
+        range.setEnd(textNode, text.length);
+        const selection = document.getSelection()!;
+        selection.removeAllRanges();
+        selection.addRange(range);
+        return text.trim();
+      }),
+    { box: true },
+  );
+}
+
 /** Log elapsed checkpoints while investigating E2E timing. */
 export function createCheckpoint(): (label: string) => void {
   const startedAt = performance.now();

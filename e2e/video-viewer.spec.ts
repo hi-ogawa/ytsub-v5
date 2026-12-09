@@ -5,6 +5,7 @@ import {
   pullVideo,
   readClipboard,
   registerUser,
+  selectCaptionText,
   test,
 } from "./helper.ts";
 
@@ -139,6 +140,15 @@ test("copies web viewer reference from caption row, bookmark popover, and bookma
     `${origin}/videos/${video.youtubeId}?t=2\nrow-1 ${video.bookmarks[1].text}`,
   );
   expect(await player.getIsPlaying()).toBe(false);
+
+  // Select unbookmarked text inside the row and copy the selection-aware reference
+  const selectedText = await selectCaptionText(
+    row1.locator("[data-side='0'] [data-offset]").last(),
+  );
+  await row1.getByRole("button", { name: "Copy reference" }).click();
+  expect(await readClipboard(page)).toBe(
+    `${origin}/videos/${video.youtubeId}?t=2\nselected: ${selectedText}\ncaption: row-1 ${video.bookmarks[1].text}`,
+  );
 
   // Open a bookmark popover and copy its labeled bookmark reference
   const row0 = page.locator("[data-index='0']");
