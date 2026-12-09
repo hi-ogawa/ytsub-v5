@@ -222,7 +222,7 @@ export function CaptionRow({
   bookmarks?: ExtensionBookmark[];
   bookmarkNumberById: Map<string, number>;
   getReferenceUrl: (time: number) => string;
-  /** Placed before the copy and repeat buttons on the right */
+  /** Placed between the copy button and the repeat toggle on the right */
   headerAction?: React.ReactNode;
   className?: string;
   onClick: (index: number) => void;
@@ -265,7 +265,6 @@ export function CaptionRow({
           {formatTimestamp(row.begin)} – {formatTimestamp(row.end)}
         </span>
         <div className="ml-auto flex items-center gap-1">
-          {headerAction}
           <CopyReferenceButton
             className="-my-0.5"
             revealOnHover={!isCurrent}
@@ -276,6 +275,7 @@ export function CaptionRow({
               })
             }
           />
+          {headerAction}
           <RepeatToggle
             className="-my-0.5"
             isRepeating={isRepeating}
