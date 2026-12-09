@@ -316,6 +316,7 @@ test("copies reference from the study card back", async ({ page, rpc }) => {
     cards: [{ bookmarkId: bookmark.id, state: State.New }],
   });
 
+  // Reveal the card back and copy the bookmark reference from the study panel
   await page.goto(`/decks/${deck.id}/study`);
   await page.getByRole("button", { name: "Show answer" }).click();
 
@@ -331,6 +332,7 @@ test("copies reference from the study card back", async ({ page, rpc }) => {
     `${origin}/videos/${video.youtubeId}?t=1\nbookmark: ${bookmark.text}\ncaption: row-0 ${bookmark.text}`,
   );
 
+  // Copy a neighboring context row's reference from the card back
   const row1 = page.locator("[data-index='1']");
   await row1.hover();
   await row1.getByRole("button", { name: "Copy reference" }).click();

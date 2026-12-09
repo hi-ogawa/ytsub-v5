@@ -132,6 +132,7 @@ test("copies web viewer reference from caption row, bookmark popover, and bookma
   const readClipboard = () =>
     page.evaluate(() => navigator.clipboard.readText());
 
+  // Copy a caption row's reference and check that playback stays paused
   const row1 = page.locator("[data-index='1']");
   await row1.hover();
   await row1.getByRole("button", { name: "Copy reference" }).click();
@@ -140,6 +141,7 @@ test("copies web viewer reference from caption row, bookmark popover, and bookma
   );
   expect(await player.getIsPlaying()).toBe(false);
 
+  // Open a bookmark popover and copy its labeled bookmark reference
   const row0 = page.locator("[data-index='0']");
   await row0.getByTestId("bookmark-highlight").click();
   const popover = page.getByTestId("bookmark-popover");
@@ -148,7 +150,7 @@ test("copies web viewer reference from caption row, bookmark popover, and bookma
     `${origin}/videos/${video.youtubeId}?t=1\nbookmark: ${video.bookmarks[0].text}\ncaption: row-0 ${video.bookmarks[0].text}`,
   );
 
-  // Row 0's popover opens above it, covering the Bookmarks tab
+  // Dismiss the popover covering the Bookmarks tab, then copy from a bookmark card
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: "Bookmarks (3)" }).click();
   const card = page.locator(`[data-bookmark-id='${video.bookmarkIds[2]}']`);

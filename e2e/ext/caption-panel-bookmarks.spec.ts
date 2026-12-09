@@ -503,6 +503,7 @@ test("copies YouTube watch reference from caption row and bookmark in the extens
   const readClipboard = () =>
     ytPage.evaluate(() => navigator.clipboard.readText());
 
+  // Copy a caption row's YouTube reference and check that playback stays paused
   const row1 = host.locator("[data-index='1']");
   await row1.hover();
   await row1.getByRole("button", { name: "Copy reference" }).click();
@@ -511,6 +512,7 @@ test("copies YouTube watch reference from caption row and bookmark in the extens
   );
   expect(await isPaused()).toBe(true);
 
+  // Open the bookmark popover and copy its labeled YouTube reference
   await row1.getByTestId("bookmark-highlight").click();
   const popover = host.getByTestId("bookmark-popover");
   await popover.getByRole("button", { name: "Copy reference" }).click();
