@@ -21,6 +21,7 @@ import { getSelectionAt } from "../utils/get-selection.ts";
 import { CopyReferenceButton } from "./copy-reference-button.tsx";
 import { RepeatToggle } from "./repeat-toggle.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover.tsx";
+import { cn } from "./ui/utils.ts";
 import { useScrollOverflow } from "./use-scroll-overflow.ts";
 import { useTimedFlag } from "./use-timed-flag.ts";
 
@@ -250,14 +251,12 @@ export function CaptionRow({
     <div
       data-index={index}
       aria-current={isCurrent || undefined}
-      className={[
+      className={cn(
         "group flex w-full cursor-pointer flex-col gap-1 border p-1 px-2 hover:bg-muted",
         isPlaying && "ring-2 ring-ring",
         isCurrent ? "border-ring" : "border-border",
         className,
-      ]
-        .filter(Boolean)
-        .join(" ")}
+      )}
       onClick={() => onClick(index)}
     >
       <div className="flex items-center text-xs text-muted-foreground">

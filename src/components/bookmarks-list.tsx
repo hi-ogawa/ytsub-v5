@@ -6,6 +6,7 @@ import { flashHighlight } from "../lib/flash-highlight.ts";
 import { formatBookmarkReference } from "../lib/reference-link.ts";
 import { CopyReferenceButton } from "./copy-reference-button.tsx";
 import { RepeatToggle } from "./repeat-toggle.tsx";
+import { cn } from "./ui/utils.ts";
 
 export type BookmarksListHandle = {
   scrollToBookmark: (
@@ -113,13 +114,11 @@ function BookmarkCard({
     <div
       data-bookmark-id={bookmark.id}
       aria-current={isCurrent || undefined}
-      className={[
+      className={cn(
         "flex cursor-pointer flex-col gap-1 border p-2 text-(length:--caption-text-size) leading-(--text-sm--line-height) hover:bg-muted",
         isPlaying && "ring-2 ring-ring",
         isCurrent ? "border-ring" : "border-border",
-      ]
-        .filter(Boolean)
-        .join(" ")}
+      )}
       onClick={() => onClick(bookmark)}
     >
       <div className="flex items-start gap-1">

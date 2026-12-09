@@ -1,5 +1,6 @@
 import { Check, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { cn } from "./ui/utils.ts";
 
 /** Copies a formatted reference to the clipboard without triggering parent clicks. */
 export function CopyReferenceButton({
@@ -37,15 +38,13 @@ export function CopyReferenceButton({
   return (
     <button
       type="button"
-      className={[
+      className={cn(
         "rounded p-0.5 text-muted-foreground hover:bg-border hover:text-foreground",
         revealOnHover &&
           !copied &&
           "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
         className,
-      ]
-        .filter(Boolean)
-        .join(" ")}
+      )}
       title={copied ? "Copied" : title}
       aria-label={title}
       onClick={(event) => {
