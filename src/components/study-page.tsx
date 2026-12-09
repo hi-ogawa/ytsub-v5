@@ -22,6 +22,10 @@ import {
   type CaptionSession,
   CaptionPanelRuntime,
 } from "../lib/caption-panel-runtime.ts";
+import {
+  type CaptionSessionBookmark,
+  indexBookmarks,
+} from "../lib/caption-session-bookmarks.ts";
 import type { CaptionStorage } from "../lib/caption-storage.ts";
 import {
   type UpcomingLearning,
@@ -30,10 +34,6 @@ import {
   type RatingIntervals,
   type StudySource,
 } from "../lib/scheduling.ts";
-import {
-  type SessionBookmark,
-  indexBookmarks,
-} from "../lib/session-bookmarks.ts";
 import type { SyncStatus, UseSync } from "../lib/sync.ts";
 import { getLangCodeFromVssId, getLangNameFromVssId } from "../lib/youtube.ts";
 import { formatDuration, formatTimeUntil } from "../utils/duration.ts";
@@ -443,7 +443,7 @@ function StudyCardView({
   runtime: CaptionPanelRuntime;
   sync: SyncStatus;
   session: CaptionSession;
-  bookmark: SessionBookmark;
+  bookmark: CaptionSessionBookmark;
   showBack: boolean;
   onShowBack: () => void;
   isPending: boolean;
@@ -617,7 +617,7 @@ function StudyBack({
 }: {
   runtime: CaptionPanelRuntime;
   session: CaptionSession;
-  bookmark: SessionBookmark;
+  bookmark: CaptionSessionBookmark;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
   return (
@@ -645,7 +645,7 @@ function StudyCaptionRows({
 }: {
   runtime: CaptionPanelRuntime;
   session: CaptionSession;
-  bookmark: SessionBookmark;
+  bookmark: CaptionSessionBookmark;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
   const { currentIndex, isPlaying, repeatIndex } = useSyncExternalStore(
@@ -717,7 +717,7 @@ function StudyCaptionRows({
  * find where it starts below the bordered caption rows. Without scrollbars on
  * a phone, a fade at the bottom shows there's more to scroll.
  */
-function StudyBookmark({ bookmark }: { bookmark: SessionBookmark }) {
+function StudyBookmark({ bookmark }: { bookmark: CaptionSessionBookmark }) {
   const [expanded, setExpanded] = useState(false);
   const overflow = useScrollOverflow();
 

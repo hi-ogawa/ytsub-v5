@@ -1,7 +1,7 @@
 import { withUseValue } from "../components/use-store-value.ts";
 import { createStore } from "../utils/store.ts";
 import type { MergedCaption } from "./caption-merge.ts";
-import type { SessionBookmark } from "./session-bookmarks.ts";
+import type { CaptionSessionBookmark } from "./caption-session-bookmarks.ts";
 
 export interface PersistedCaptionSession {
   youtubeId: string;
@@ -12,7 +12,7 @@ export interface PersistedCaptionSession {
   vssId1: string;
   vssId2: string;
   captions: MergedCaption[];
-  bookmarks: SessionBookmark[];
+  bookmarks: CaptionSessionBookmark[];
 }
 
 export type VideoIndexEntry = {

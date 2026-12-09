@@ -5,7 +5,7 @@ export interface BookmarkSelection {
   text: string;
 }
 
-export type SessionBookmark = BookmarkSelection & {
+export type CaptionSessionBookmark = BookmarkSelection & {
   id: string;
   timestamp: number;
   context: string;
@@ -77,8 +77,8 @@ export function extractBookmarkSelection(
  * Groups bookmarks by the caption row they belong to, and numbers them from 1
  * in the order given.
  */
-export function indexBookmarks(bookmarks: SessionBookmark[]) {
-  const bookmarksByIndex = new Map<number, SessionBookmark[]>();
+export function indexBookmarks(bookmarks: CaptionSessionBookmark[]) {
+  const bookmarksByIndex = new Map<number, CaptionSessionBookmark[]>();
   const bookmarkNumberById = new Map<string, number>();
   for (let i = 0; i < bookmarks.length; i++) {
     const bookmark = bookmarks[i];

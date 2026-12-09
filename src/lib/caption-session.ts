@@ -1,10 +1,10 @@
 import type { MergedCaption } from "./caption-merge.ts";
 import { captionPanelPreferences } from "./caption-panel-preferences.ts";
+import type { CaptionSessionBookmark } from "./caption-session-bookmarks.ts";
 import type {
   CaptionStorage,
   PersistedCaptionSession,
 } from "./caption-storage.ts";
-import type { SessionBookmark } from "./session-bookmarks.ts";
 import type { ImportVideoInput, ServerSession } from "./video-data.ts";
 import { type YouTubeCaptionTrack, pickBestTrack } from "./youtube.ts";
 
@@ -55,7 +55,7 @@ export function sessionToImportVideoInput(
     vssId1: string;
     vssId2: string;
     captions: MergedCaption[];
-    bookmarks: SessionBookmark[];
+    bookmarks: CaptionSessionBookmark[];
   },
   options?: { editedAt?: string },
 ): ImportVideoInput {
