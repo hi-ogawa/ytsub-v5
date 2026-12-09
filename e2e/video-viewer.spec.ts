@@ -1,6 +1,7 @@
-import { expect } from "@playwright/test";
+import { type Page, expect } from "@playwright/test";
 import {
   addBookmarks,
+  editOnServer,
   getOffsetFromListCenter,
   pullVideo,
   readClipboard,
@@ -168,3 +169,73 @@ test("copies web viewer reference from caption row, bookmark popover, and bookma
     `${origin}/videos/${video.youtubeId}?t=3\nbookmark: ${video.bookmarks[2].text}\ncaption: row-2 ${video.bookmarks[2].text}`,
   );
 });
+
+test("an edit on a synced video uploads once edits go quiet", async ({
+  page,
+  rpc,
+}) => {
+  await registerUser(rpc);
+  const video = await addBookmarks(rpc, 2);
+  await page.clock.install();
+  await page.goto("/");
+  await pullVideo(page, video.youtubeId);
+  await page.goto(`/videos/${video.youtubeId}`);
+  const status = page.getByTestId("sync-status");
+  await expect(status).toHaveAttribute("data-sync-state", "synced");
+
+  await deleteFirstBookmark(page);
+  await expect(status).toHaveAttribute("data-sync-state", "push");
+
+  await page.clock.fastForward(30_000);
+  await expect(status).toHaveAttribute("data-sync-state", "synced");
+  const session = await rpc.videos.getFullSession({
+    youtubeId: video.youtubeId,
+  });
+  expect(session!.bookmarks.map((b) => b.text)).toEqual([
+    video.bookmarks[1].text,
+  ]);
+});
+
+test("an upload that races another device's push stops at conflict", async ({
+  page,
+  rpc,
+}) => {
+  await registerUser(rpc);
+  const video = await addBookmarks(rpc, 2);
+  await page.goto("/");
+  await pullVideo(page, video.youtubeId);
+  await page.goto(`/videos/${video.youtubeId}`);
+  const status = page.getByTestId("sync-status");
+  await expect(status).toHaveAttribute("data-sync-state", "synced");
+
+  await deleteFirstBookmark(page);
+  await expect(status).toHaveAttribute("data-sync-state", "push");
+
+  // Another device pushes after the upload's check passes, just before its
+  // request reaches the server
+  await page.route("**/api/videos/importVideo", async (route) => {
+    await editOnServer(rpc, video.youtubeId);
+    await route.continue();
+  });
+  await status.click();
+  await expect(status).toHaveAttribute("data-sync-state", "conflict");
+  await expect(page.getByTestId("sync-error")).toHaveText(
+    "Upload failed: the server copy changed on another device",
+  );
+  const session = await rpc.videos.getFullSession({
+    youtubeId: video.youtubeId,
+  });
+  expect(session!.bookmarks).toHaveLength(2);
+});
+
+async function deleteFirstBookmark(page: Page) {
+  page.once("dialog", (dialog) => dialog.accept());
+  await page
+    .locator("[data-index='0']")
+    .getByTestId("bookmark-highlight")
+    .click();
+  await page
+    .getByTestId("bookmark-popover")
+    .getByRole("button", { name: "Delete bookmark" })
+    .click();
+}

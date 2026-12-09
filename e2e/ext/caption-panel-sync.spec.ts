@@ -217,3 +217,28 @@ test("an upload clicked from a stale status stops at conflict", async ({
     "Upload failed: the server copy changed on another device",
   );
 });
+
+test("an edit on a synced video uploads once edits go quiet", async ({
+  context,
+  page,
+  extensionId,
+  rpc,
+}) => {
+  await gotoVideoList(page, extensionId);
+  await login(page, rpc);
+  await context.clock.install();
+
+  const { ytPage, host, youtubeId } = await openPanelWithTracks(context);
+  await createBookmarkAt(host, { index: 0, start: 0, end: 5 });
+  const status = host.getByTestId("sync-status");
+  await status.click();
+  await expect(status).toHaveAttribute("data-sync-state", "synced");
+
+  await createBookmarkAt(host, { index: 1, start: 0, end: 5 });
+  await expect(status).toHaveAttribute("data-sync-state", "push");
+
+  await ytPage.clock.fastForward(30_000);
+  await expect(status).toHaveAttribute("data-sync-state", "synced");
+  const session = await rpc.videos.getFullSession({ youtubeId });
+  expect(session!.bookmarks).toHaveLength(2);
+});

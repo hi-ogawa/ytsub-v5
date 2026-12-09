@@ -1,5 +1,8 @@
 import { useSyncStatus } from "../../components/use-sync-status.ts";
-import { serverSessionToLocal } from "../../lib/caption-session.ts";
+import {
+  serverSessionToLocal,
+  sessionToImportVideoInput,
+} from "../../lib/caption-session.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import { orpc } from "../../lib/rpc-client.ts";
 import type { SyncStatus } from "../../lib/sync.ts";
@@ -24,13 +27,20 @@ export function useWebSync({
         const data = await orpc.videos.getVideoEditedAt.call({ youtubeId });
         return { authenticated, serverEditedAt: data?.editedAt };
       },
-      push: async (runtime) => {
+      push: async () => {
+        const session = await storage.getSession(youtubeId);
+        if (!session) {
+          throw new Error("No local session found");
+        }
         const entry = await storage.getVideoIndexEntry(youtubeId);
         if (!entry) {
           throw new Error("No local index entry found");
         }
         return orpc.videos.importVideo.call(
-          runtime.toImportVideoInput({ editedAt: entry.editedAt }),
+          sessionToImportVideoInput(session, {
+            editedAt: entry.editedAt,
+            syncedEditedAt: entry.syncedEditedAt,
+          }),
         );
       },
       fetchSession: async () => {

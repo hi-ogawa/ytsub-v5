@@ -13,6 +13,10 @@ export const IMPORT_VIDEO_INPUT_SCHEMA = z.object({
     // The pushing client's edit time. An import without one counts as
     // an edit made now.
     editedAt: z.string().optional(),
+    // The edit time of the pushing client's last sync. With one, the push
+    // fails when the stored video has a different edit time, which means
+    // another device pushed since.
+    syncedEditedAt: z.string().optional(),
   }),
   captions: z.array(
     z.object({

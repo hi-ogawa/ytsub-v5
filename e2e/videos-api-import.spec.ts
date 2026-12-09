@@ -103,6 +103,45 @@ test("bookmark ids stay the same across push, pull, and push", async ({
   expect(await pullBookmarks(rpc, data.video.youtubeId)).toEqual(pulled);
 });
 
+test("a push from a stale sync fails after another device pushes", async ({
+  rpc,
+}) => {
+  const data = createVideoData([["안녕하세요", "Hello"]]);
+  const { editedAt: syncedEditedAt } = await rpc.videos.importVideo({
+    video: { ...data.video, editedAt: "2026-01-01T00:00:00.000Z" },
+    captions: data.captions,
+  });
+
+  // Another device that synced the same edit time pushes first
+  await rpc.videos.importVideo({
+    video: {
+      ...data.video,
+      editedAt: "2026-01-02T00:00:00.000Z",
+      syncedEditedAt,
+    },
+    captions: data.captions,
+    bookmarks: [{ id: crypto.randomUUID(), text: "안녕", captionIdx: 0 }],
+  });
+
+  await expect(
+    rpc.videos.importVideo({
+      video: {
+        ...data.video,
+        editedAt: "2026-01-03T00:00:00.000Z",
+        syncedEditedAt,
+      },
+      captions: data.captions,
+    }),
+  ).rejects.toMatchObject({ code: "CONFLICT" });
+
+  // The other device's push stays
+  const session = await rpc.videos.getFullSession({
+    youtubeId: data.video.youtubeId,
+  });
+  expect(session!.video.editedAt).toBe("2026-01-02T00:00:00.000Z");
+  expect(session!.bookmarks.map((b) => b.text)).toEqual(["안녕"]);
+});
+
 // D1 limits the variables in one statement, so a push this size fails
 // unless the server inserts the rows in batches
 test("push hundreds of captions and bookmarks in one call", async ({ rpc }) => {

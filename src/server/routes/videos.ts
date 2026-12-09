@@ -233,24 +233,35 @@ export const videosRouter = authed.router({
     .input(IMPORT_VIDEO_INPUT_SCHEMA)
     .handler(async ({ input, context }) => {
       // Upsert video
-      const editedAt = input.video.editedAt ?? ISO_NOW;
+      const { syncedEditedAt, ...videoInput } = input.video;
+      const editedAt = videoInput.editedAt ?? ISO_NOW;
       const [video] = await db
         .insert(videosTable)
-        .values({ ...input.video, userId: context.userId, editedAt })
+        .values({ ...videoInput, userId: context.userId, editedAt })
         .onConflictDoUpdate({
           target: [videosTable.userId, videosTable.youtubeId],
           set: {
-            title: input.video.title,
-            channelName: input.video.channelName,
-            channelId: input.video.channelId,
-            duration: input.video.duration,
-            vssId1: input.video.vssId1,
-            vssId2: input.video.vssId2,
+            title: videoInput.title,
+            channelName: videoInput.channelName,
+            channelId: videoInput.channelId,
+            duration: videoInput.duration,
+            vssId1: videoInput.vssId1,
+            vssId2: videoInput.vssId2,
             updatedAt: DATETIME_NOW,
             editedAt,
           },
+          // Comparing in the upsert itself leaves no gap for another push to
+          // land between the check and the write
+          setWhere: syncedEditedAt
+            ? eq(videosTable.editedAt, syncedEditedAt)
+            : undefined,
         })
         .returning();
+      if (!video) {
+        throw new ORPCError("CONFLICT", {
+          message: "the server copy changed on another device",
+        });
+      }
 
       // A push carries the video's whole bookmark list, so replace it even
       // when the list is empty
