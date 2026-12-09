@@ -57,13 +57,11 @@ export function useVideoListSync(storage: CaptionStorage) {
     setSyncing((s) => new Set(s).add(youtubeId));
     try {
       await fn();
+      serverQuery.refetch();
     } catch (error) {
       console.error("[zamak sync]", error);
       toast.error(error instanceof Error ? error.message : "Sync failed");
     } finally {
-      // Also after a failure, so a push the server rejects because another
-      // device pushed first shows the conflict
-      serverQuery.refetch();
       setSyncing((s) => {
         const next = new Set(s);
         next.delete(youtubeId);
@@ -83,10 +81,7 @@ export function useVideoListSync(storage: CaptionStorage) {
         throw new Error("No local index entry found");
       }
       const result = await orpc.videos.importVideo.call(
-        sessionToImportVideoInput(session, {
-          editedAt: entry.editedAt,
-          syncedEditedAt: entry.syncedEditedAt,
-        }),
+        sessionToImportVideoInput(session, { editedAt: entry.editedAt }),
       );
       await storage.markSynced({ youtubeId, editedAt: result.editedAt });
     });

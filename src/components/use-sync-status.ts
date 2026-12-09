@@ -109,15 +109,6 @@ export function useSyncStatus({
       }
     },
     onSuccess: () => serverQuery.refetch(),
-    // A push the server rejects because another device pushed first then
-    // shows as a conflict. A failed check keeps the last state, so with the
-    // server unreachable the push stays one click away.
-    onError: async () => {
-      const latestSyncState = await transport.checkServer().catch(() => {});
-      if (latestSyncState) {
-        queryClient.setQueryData(serverQueryKey, latestSyncState);
-      }
-    },
   });
 
   const localEntry = entryQuery.data ?? undefined;

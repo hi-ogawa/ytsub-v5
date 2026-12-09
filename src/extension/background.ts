@@ -38,10 +38,7 @@ export const bgRpcHandlers = {
       throw new Error("No local index entry found");
     }
     const result = await orpc.videos.importVideo.call(
-      sessionToImportVideoInput(session, {
-        editedAt: entry.editedAt,
-        syncedEditedAt: entry.syncedEditedAt,
-      }),
+      sessionToImportVideoInput(session, { editedAt: entry.editedAt }),
     );
     return { editedAt: result.editedAt };
   },

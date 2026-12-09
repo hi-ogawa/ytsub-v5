@@ -37,10 +37,7 @@ export function useWebSync({
           throw new Error("No local index entry found");
         }
         return orpc.videos.importVideo.call(
-          sessionToImportVideoInput(session, {
-            editedAt: entry.editedAt,
-            syncedEditedAt: entry.syncedEditedAt,
-          }),
+          sessionToImportVideoInput(session, { editedAt: entry.editedAt }),
         );
       },
       fetchSession: async () => {

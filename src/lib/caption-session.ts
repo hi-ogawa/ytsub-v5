@@ -57,7 +57,7 @@ export function sessionToImportVideoInput(
     captions: MergedCaption[];
     bookmarks: CaptionSessionBookmark[];
   },
-  options?: { editedAt?: string; syncedEditedAt?: string },
+  options?: { editedAt?: string },
 ): ImportVideoInput {
   return {
     video: {
@@ -69,7 +69,6 @@ export function sessionToImportVideoInput(
       vssId1: session.vssId1,
       vssId2: session.vssId2,
       editedAt: options?.editedAt,
-      syncedEditedAt: options?.syncedEditedAt,
     },
     captions: session.captions.map((r, i) => ({
       idx: i,
