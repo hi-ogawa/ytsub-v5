@@ -3,6 +3,7 @@ import {
   addBookmarks,
   getOffsetFromListCenter,
   pullVideo,
+  readClipboard,
   registerUser,
   test,
 } from "./helper.ts";
@@ -129,14 +130,12 @@ test("copies web viewer reference from caption row, bookmark popover, and bookma
   await player.makeReady();
 
   const origin = new URL(page.url()).origin;
-  const readClipboard = () =>
-    page.evaluate(() => navigator.clipboard.readText());
 
   // Copy a caption row's reference and check that playback stays paused
   const row1 = page.locator("[data-index='1']");
   await row1.hover();
   await row1.getByRole("button", { name: "Copy reference" }).click();
-  expect(await readClipboard()).toBe(
+  expect(await readClipboard(page)).toBe(
     `${origin}/videos/${video.youtubeId}?t=2\nrow-1 ${video.bookmarks[1].text}`,
   );
   expect(await player.getIsPlaying()).toBe(false);
@@ -146,7 +145,7 @@ test("copies web viewer reference from caption row, bookmark popover, and bookma
   await row0.getByTestId("bookmark-highlight").click();
   const popover = page.getByTestId("bookmark-popover");
   await popover.getByRole("button", { name: "Copy reference" }).click();
-  expect(await readClipboard()).toBe(
+  expect(await readClipboard(page)).toBe(
     `${origin}/videos/${video.youtubeId}?t=1\nbookmark: ${video.bookmarks[0].text}\ncaption: row-0 ${video.bookmarks[0].text}`,
   );
 
@@ -155,7 +154,7 @@ test("copies web viewer reference from caption row, bookmark popover, and bookma
   await page.getByRole("tab", { name: "Bookmarks (3)" }).click();
   const card = page.locator(`[data-bookmark-id='${video.bookmarkIds[2]}']`);
   await card.getByRole("button", { name: "Copy reference" }).click();
-  expect(await readClipboard()).toBe(
+  expect(await readClipboard(page)).toBe(
     `${origin}/videos/${video.youtubeId}?t=3\nbookmark: ${video.bookmarks[2].text}\ncaption: row-2 ${video.bookmarks[2].text}`,
   );
 });

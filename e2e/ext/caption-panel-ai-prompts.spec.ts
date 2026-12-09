@@ -1,4 +1,5 @@
 import { expect } from "@playwright/test";
+import { readClipboard } from "../helper";
 import { createBookmarkAt, openPanelWithTracks, test } from "./helper";
 import { getMockCaptionText } from "./youtube-mock";
 
@@ -14,7 +15,7 @@ test("AI add bookmarks prompt: copy and import with markdown fence", async ({
   // Copy add bookmarks prompt
   await expect(host.getByText("AI prompt")).toBeVisible();
   await host.getByTitle("Copy prompt").click();
-  const clipboard = await ytPage.evaluate(() => navigator.clipboard.readText());
+  const clipboard = await readClipboard(ytPage);
   expect(clipboard).toContain("Zamak Task: Add bookmarks");
   expect(clipboard).toContain("skills/zamak/SKILL.md");
   expect(clipboard).toContain(`title-${youtubeId}`);
@@ -101,7 +102,7 @@ test("AI fill bookmarks prompt: copy and import updates existing bookmark", asyn
   const aiSelect = host.locator("select").last();
   await aiSelect.selectOption("fill-bookmarks");
   await host.getByTitle("Copy prompt").click();
-  const clipboard = await ytPage.evaluate(() => navigator.clipboard.readText());
+  const clipboard = await readClipboard(ytPage);
   expect(clipboard).toContain("Zamak Task: Fill bookmarks");
   expect(clipboard).toContain("ko-0a");
 
@@ -161,7 +162,7 @@ test("AI fix captions prompt: copy and import replaces rows, moves bookmarks, an
   await host.getByTitle("Settings").click();
   await host.locator("select").last().selectOption("fix-captions");
   await host.getByTitle("Copy prompt").click();
-  const clipboard = await ytPage.evaluate(() => navigator.clipboard.readText());
+  const clipboard = await readClipboard(ytPage);
   expect(clipboard).toContain("Zamak Task: Fix captions");
   expect(clipboard).toContain(`"youtubeId":"${youtubeId}"`);
   expect(clipboard).toContain("skills/zamak/SKILL.md");

@@ -7,6 +7,7 @@ import {
   editOnServer,
   expectStudyCounts,
   pullVideo,
+  readClipboard,
   registerUser,
   test,
 } from "./helper.ts";
@@ -321,14 +322,12 @@ test("copies reference from the study card back", async ({ page, rpc }) => {
   await page.getByRole("button", { name: "Show answer" }).click();
 
   const origin = new URL(page.url()).origin;
-  const readClipboard = () =>
-    page.evaluate(() => navigator.clipboard.readText());
 
   await page
     .getByTestId("study-bookmark")
     .getByRole("button", { name: "Copy reference" })
     .click();
-  expect(await readClipboard()).toBe(
+  expect(await readClipboard(page)).toBe(
     `${origin}/videos/${video.youtubeId}?t=1\nbookmark: ${bookmark.text}\ncaption: row-0 ${bookmark.text}`,
   );
 
@@ -336,7 +335,7 @@ test("copies reference from the study card back", async ({ page, rpc }) => {
   const row1 = page.locator("[data-index='1']");
   await row1.hover();
   await row1.getByRole("button", { name: "Copy reference" }).click();
-  expect(await readClipboard()).toBe(
+  expect(await readClipboard(page)).toBe(
     `${origin}/videos/${video.youtubeId}?t=2\nrow-1 ${video.bookmarks[1].text}`,
   );
 });
