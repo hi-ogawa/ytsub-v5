@@ -266,6 +266,7 @@ function CaptionPanelWithSession({
           textSize={textSize}
           onSetTextSize={setTextSize}
           videoListPageTarget={videoListPageTarget}
+          onEdited={() => sync.onPushAfterEdit(runtime)}
         />
       </div>
       {sync.error ? (
@@ -289,6 +290,7 @@ function CaptionPanelWithSession({
         session={session}
         autoScroll={autoScroll}
         getReferenceUrl={getReferenceUrl}
+        onEdited={() => sync.onPushAfterEdit(runtime)}
       />
     </div>
   );

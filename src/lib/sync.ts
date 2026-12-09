@@ -65,6 +65,11 @@ export type SyncStatus = {
   onCheck: () => void;
   onPush: (runtime: CaptionPanelRuntime) => void;
   onPull: (runtime: CaptionPanelRuntime) => void;
+  /**
+   * Push after the user's edit, only when the video was in sync before it.
+   * Otherwise the status stays as it is.
+   */
+  onPushAfterEdit: (runtime: CaptionPanelRuntime) => void;
 };
 
 export type UseSync = (options: { youtubeId: string }) => SyncStatus;
