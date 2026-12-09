@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatBookmarkReference,
   formatCaptionReference,
+  formatSelectionReference,
   formatWebVideoUrl,
   formatYouTubeVideoUrl,
 } from "./reference-link.ts";
@@ -45,5 +46,13 @@ describe("reference-link", () => {
         context: "",
       }),
     ).toBe(`${url}\nbookmark: 그저`);
+
+    expect(
+      formatSelectionReference({
+        url,
+        text: "그저",
+        context: "[그저 만취 유정]",
+      }),
+    ).toBe(`${url}\nselected: 그저\ncontext: [그저 만취 유정]`);
   });
 });
