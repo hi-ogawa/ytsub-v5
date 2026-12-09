@@ -33,7 +33,7 @@ export function formatCaptionReference({
   return `${url}\n${text}`;
 }
 
-/** Formats a bookmark reference as a link followed by the picked word and its line. */
+/** Formats a bookmark reference as a link followed by labeled bookmark and context lines. */
 export function formatBookmarkReference({
   url,
   text,
@@ -43,5 +43,7 @@ export function formatBookmarkReference({
   text: string;
   context: string;
 }): string {
-  return context ? `${url}\n${text} — ${context}` : `${url}\n${text}`;
+  return context
+    ? `${url}\nbookmark: ${text}\ncontext: ${context}`
+    : `${url}\nbookmark: ${text}`;
 }
