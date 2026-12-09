@@ -7,7 +7,9 @@ import {
   editOnServer,
   expectStudyCounts,
   pullVideo,
+  readClipboard,
   registerUser,
+  selectCaptionText,
   test,
 } from "./helper.ts";
 
@@ -298,5 +300,52 @@ test("the study page's menu changes the text size the watch page uses", async ({
   await expect(page.locator("[data-index='0'] [data-side='0']")).toHaveCSS(
     "font-size",
     "16px",
+  );
+});
+
+test("copies reference from the study card back", async ({ page, rpc }) => {
+  await registerUser(rpc);
+  const video = await addBookmarks(rpc, 2);
+  const [bookmark] = video.bookmarks;
+  await page.goto("/");
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], {
+    origin: new URL(page.url()).origin,
+  });
+  await pullVideo(page, video.youtubeId);
+  const deck = await rpc.decks.createDeck({ name: "Copy ref" });
+  await addCards(rpc, {
+    deckId: deck.id,
+    cards: [{ bookmarkId: bookmark.id, state: State.New }],
+  });
+
+  // Reveal the card back and copy the bookmark reference from the study panel
+  await page.goto(`/decks/${deck.id}/study`);
+  await page.getByRole("button", { name: "Show answer" }).click();
+
+  const origin = new URL(page.url()).origin;
+
+  await page
+    .getByTestId("study-bookmark")
+    .getByRole("button", { name: "Copy reference" })
+    .click();
+  expect(await readClipboard(page)).toBe(
+    `${origin}/videos/${video.youtubeId}?t=1\nbookmark: ${bookmark.text}\ncaption: row-0 ${bookmark.text}`,
+  );
+
+  // Copy a neighboring context row's reference from the card back
+  const row1 = page.locator("[data-index='1']");
+  await row1.hover();
+  await row1.getByRole("button", { name: "Copy reference" }).click();
+  expect(await readClipboard(page)).toBe(
+    `${origin}/videos/${video.youtubeId}?t=2\nrow-1 ${video.bookmarks[1].text}`,
+  );
+
+  // Select unbookmarked text inside the context row and copy the selection-aware reference
+  const selectedText = await selectCaptionText(
+    row1.locator("[data-side='0'] [data-offset]").last(),
+  );
+  await row1.getByRole("button", { name: "Copy reference" }).click();
+  expect(await readClipboard(page)).toBe(
+    `${origin}/videos/${video.youtubeId}?t=2\nselected: ${selectedText}\ncaption: row-1 ${video.bookmarks[1].text}`,
   );
 });

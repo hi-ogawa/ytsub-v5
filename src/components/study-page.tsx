@@ -12,6 +12,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -28,6 +29,10 @@ import {
 } from "../lib/caption-session-bookmarks.ts";
 import type { CaptionStorage } from "../lib/caption-storage.ts";
 import {
+  formatBookmarkReference,
+  formatWebVideoUrl,
+} from "../lib/reference-link.ts";
+import {
   type UpcomingLearning,
   mapToCardStageType,
   type StudyCard,
@@ -40,6 +45,7 @@ import { formatDuration, formatTimeUntil } from "../utils/duration.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
 import type { HeaderBackLink } from "./app-header.tsx";
 import { CaptionRow } from "./caption-list.tsx";
+import { CopyButton } from "./copy-button.tsx";
 import { TextSizeStepper } from "./settings-menu.tsx";
 import { StudyCountsView } from "./study-counts.tsx";
 import { SyncIndicator } from "./sync-indicator.tsx";
@@ -48,6 +54,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu.tsx";
+import { useCaptionSelection } from "./use-bookmark-selection.ts";
 import { useKeyboardShortcuts } from "./use-keyboard-shortcuts.ts";
 import { useScrollOverflow } from "./use-scroll-overflow.ts";
 import {
@@ -620,6 +627,15 @@ function StudyBack({
   bookmark: CaptionSessionBookmark;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
+  const { youtubeId } = session.video;
+  function getReferenceUrl(time: number) {
+    return formatWebVideoUrl({
+      origin: window.location.origin,
+      youtubeId,
+      time,
+    });
+  }
+
   return (
     <div
       className="flex min-h-0 flex-1 flex-col"
@@ -631,8 +647,17 @@ function StudyBack({
         session={session}
         bookmark={bookmark}
         viewerHref={viewerHref}
+        getReferenceUrl={getReferenceUrl}
       />
-      <StudyBookmark bookmark={bookmark} />
+      <StudyBookmark
+        bookmark={bookmark}
+        captionText={
+          (bookmark.side === 0
+            ? session.rows[bookmark.captionIndex]?.text1
+            : session.rows[bookmark.captionIndex]?.text2) ?? ""
+        }
+        getReferenceUrl={getReferenceUrl}
+      />
     </div>
   );
 }
@@ -642,11 +667,13 @@ function StudyCaptionRows({
   session,
   bookmark,
   viewerHref,
+  getReferenceUrl,
 }: {
   runtime: CaptionPanelRuntime;
   session: CaptionSession;
   bookmark: CaptionSessionBookmark;
   viewerHref: (youtubeId: string, time: number) => string;
+  getReferenceUrl: (time: number) => string;
 }) {
   const { currentIndex, isPlaying, repeatIndex } = useSyncExternalStore(
     runtime.playbackStore.subscribe,
@@ -664,8 +691,12 @@ function StudyCaptionRows({
     .map((_, index) => index)
     .filter((index) => Math.abs(index - bookmark.captionIndex) <= CONTEXT_ROWS);
 
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { selection } = useCaptionSelection(containerRef);
+
   const scrollRef = useCallback(
     (element: HTMLDivElement | null) => {
+      containerRef.current = element;
       element
         ?.querySelector(`[data-index="${bookmark.captionIndex}"]`)
         ?.scrollIntoView({ block: "center" });
@@ -687,6 +718,10 @@ function StudyCaptionRows({
             isRepeating={index === repeatIndex}
             bookmarks={bookmarksByIndex.get(index)}
             bookmarkNumberById={bookmarkNumberById}
+            selection={
+              selection?.captionIndex === index ? selection : undefined
+            }
+            getReferenceUrl={getReferenceUrl}
             className={
               index === bookmark.captionIndex ? "bg-accent/15" : undefined
             }
@@ -695,7 +730,7 @@ function StudyCaptionRows({
                 <Link
                   to={viewerHref(youtubeId, session.rows[index].begin)}
                   title="Open in viewer"
-                  className="-my-0.5 mr-1.5 ml-auto rounded p-0.5 hover:bg-border hover:text-foreground"
+                  className="-my-0.5 rounded p-0.5 hover:bg-border hover:text-foreground"
                   onClick={(event) => event.stopPropagation()}
                 >
                   <ExternalLink className="size-3.5" />
@@ -717,29 +752,51 @@ function StudyCaptionRows({
  * find where it starts below the bordered caption rows. Without scrollbars on
  * a phone, a fade at the bottom shows there's more to scroll.
  */
-function StudyBookmark({ bookmark }: { bookmark: CaptionSessionBookmark }) {
+function StudyBookmark({
+  bookmark,
+  captionText,
+  getReferenceUrl,
+}: {
+  bookmark: CaptionSessionBookmark;
+  captionText: string;
+  getReferenceUrl: (time: number) => string;
+}) {
   const [expanded, setExpanded] = useState(false);
   const overflow = useScrollOverflow();
 
   return (
     <div
       ref={overflow.ref}
+      data-testid="study-bookmark"
       className={`relative overflow-y-auto border-t border-border bg-muted px-3 pt-2 pb-2 text-(length:--caption-text-size) leading-(--text-sm--line-height) ${expanded ? "min-h-0 flex-[0_1_auto]" : "flex-none"}`}
       style={expanded ? undefined : { maxHeight: "max(56px, 33cqh)" }}
     >
-      {(overflow.isCut || expanded) && (
-        <button
-          className="float-right -mt-1 -mr-2 ml-1 rounded p-1 text-muted-foreground hover:bg-border hover:text-foreground"
-          title={expanded ? "Collapse" : "Expand"}
-          onClick={() => setExpanded(!expanded)}
-        >
-          {expanded ? (
-            <ChevronDown className="size-4" />
-          ) : (
-            <ChevronUp className="size-4" />
-          )}
-        </button>
-      )}
+      <div className="float-right -mt-1 -mr-2 ml-1 flex items-center gap-0.5">
+        <CopyButton
+          title="Copy reference"
+          className="p-1"
+          getText={() =>
+            formatBookmarkReference({
+              url: getReferenceUrl(bookmark.timestamp),
+              text: bookmark.text,
+              context: captionText || bookmark.context,
+            })
+          }
+        />
+        {(overflow.isCut || expanded) && (
+          <button
+            className="rounded p-1 text-muted-foreground hover:bg-border hover:text-foreground"
+            title={expanded ? "Collapse" : "Expand"}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? (
+              <ChevronDown className="size-4" />
+            ) : (
+              <ChevronUp className="size-4" />
+            )}
+          </button>
+        )}
+      </div>
       <div className="font-medium">{bookmark.translation}</div>
       {bookmark.etymology && (
         <div className="text-muted-foreground">{bookmark.etymology}</div>

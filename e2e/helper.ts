@@ -465,6 +465,44 @@ export async function expectStudyCounts(
   );
 }
 
+/** Read the page's clipboard text as a named trace step. */
+export async function readClipboard(page: Page): Promise<string> {
+  return await test.step(
+    "Read clipboard",
+    () => page.evaluate(() => navigator.clipboard.readText()),
+    { box: true },
+  );
+}
+
+/**
+ * Select text inside a caption `[data-offset]` span's text node. Playwright's
+ * `selectText()` uses `selectNodeContents`, which leaves range endpoints on
+ * the element rather than the text node in light DOM.
+ */
+export async function selectCaptionText(
+  locator: Locator,
+  range?: { start: number; end: number },
+): Promise<string> {
+  return await test.step(
+    "Select caption text",
+    () =>
+      locator.evaluate((element, opts) => {
+        const textNode = element.firstChild!;
+        const text = textNode.textContent ?? "";
+        const start = opts?.start ?? 0;
+        const end = opts?.end ?? text.length;
+        const domRange = document.createRange();
+        domRange.setStart(textNode, start);
+        domRange.setEnd(textNode, end);
+        const selection = document.getSelection()!;
+        selection.removeAllRanges();
+        selection.addRange(domRange);
+        return text.slice(start, end).trim();
+      }, range),
+    { box: true },
+  );
+}
+
 /** Log elapsed checkpoints while investigating E2E timing. */
 export function createCheckpoint(): (label: string) => void {
   const startedAt = performance.now();
