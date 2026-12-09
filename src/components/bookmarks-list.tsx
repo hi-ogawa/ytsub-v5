@@ -3,6 +3,8 @@ import { useImperativeHandle, useRef } from "react";
 import type { MergedCaption } from "../lib/caption-merge.ts";
 import type { ExtensionBookmark } from "../lib/extension-bookmarks.ts";
 import { flashHighlight } from "../lib/flash-highlight.ts";
+import { formatBookmarkReference } from "../lib/reference-link.ts";
+import { CopyReferenceButton } from "./copy-reference-button.tsx";
 import { RepeatToggle } from "./repeat-toggle.tsx";
 
 export type BookmarksListHandle = {
@@ -20,6 +22,7 @@ export function ExtensionBookmarksList({
   currentIndex,
   isPlaying,
   repeatIndex,
+  getReferenceUrl,
   onClickBookmark,
   onToggleRepeat,
   onDeleteBookmark,
@@ -33,6 +36,7 @@ export function ExtensionBookmarksList({
   currentIndex?: number;
   isPlaying: boolean;
   repeatIndex?: number;
+  getReferenceUrl: (time: number) => string;
   onClickBookmark: (bookmark: ExtensionBookmark) => void;
   onToggleRepeat: (captionIndex: number) => void;
   onDeleteBookmark: (id: string) => void;
@@ -67,6 +71,7 @@ export function ExtensionBookmarksList({
           isCurrent={bookmark.captionIndex === currentIndex}
           isPlaying={bookmark.captionIndex === currentIndex && isPlaying}
           isRepeating={bookmark.captionIndex === repeatIndex}
+          getReferenceUrl={getReferenceUrl}
           onClick={onClickBookmark}
           onToggleRepeat={onToggleRepeat}
           onDelete={onDeleteBookmark}
@@ -85,6 +90,7 @@ function BookmarkCard({
   isCurrent,
   isPlaying,
   isRepeating,
+  getReferenceUrl,
   onClick,
   onToggleRepeat,
   onDelete,
@@ -97,6 +103,7 @@ function BookmarkCard({
   isCurrent: boolean;
   isPlaying: boolean;
   isRepeating: boolean;
+  getReferenceUrl: (time: number) => string;
   onClick: (bookmark: ExtensionBookmark) => void;
   onToggleRepeat: (captionIndex: number) => void;
   onDelete: (id: string) => void;
@@ -151,6 +158,15 @@ function BookmarkCard({
           <div className="flex shrink-0 flex-col items-end gap-0.5">
             {!bookmark.translation && <UnfilledChip />}
             <div className="flex items-center gap-1">
+              <CopyReferenceButton
+                getText={() =>
+                  formatBookmarkReference({
+                    url: getReferenceUrl(bookmark.timestamp),
+                    text: bookmark.text,
+                    context: bookmark.context,
+                  })
+                }
+              />
               <DeleteBookmarkButton bookmark={bookmark} onDelete={onDelete} />
               <button
                 className="rounded p-0.5 text-muted-foreground hover:bg-border hover:text-foreground"
@@ -168,6 +184,15 @@ function BookmarkCard({
       ) : (
         <div className="flex items-center justify-end gap-1">
           {!bookmark.translation && <UnfilledChip />}
+          <CopyReferenceButton
+            getText={() =>
+              formatBookmarkReference({
+                url: getReferenceUrl(bookmark.timestamp),
+                text: bookmark.text,
+                context: bookmark.context,
+              })
+            }
+          />
           <DeleteBookmarkButton bookmark={bookmark} onDelete={onDelete} />
         </div>
       )}

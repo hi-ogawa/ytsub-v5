@@ -19,10 +19,12 @@ export function CaptionPanelContent({
   runtime,
   session,
   autoScroll,
+  getReferenceUrl,
 }: {
   runtime: CaptionPanelRuntime;
   session: CaptionSession;
   autoScroll: boolean;
+  getReferenceUrl: (time: number) => string;
 }) {
   const [activeTab, setActiveTab] = useState<Tab>("captions");
   const contentRef = useRef<HTMLDivElement>(null);
@@ -111,6 +113,7 @@ export function CaptionPanelContent({
             languages={languages}
             autoScroll={autoScroll}
             bookmarks={sortedBookmarks}
+            getReferenceUrl={getReferenceUrl}
             onGoToBookmark={onGoToBookmark}
           />
         </div>
@@ -136,6 +139,7 @@ export function CaptionPanelContent({
               currentIndex={currentIndex}
               isPlaying={isPlaying}
               repeatIndex={repeatIndex}
+              getReferenceUrl={getReferenceUrl}
               onClickBookmark={(bookmark) =>
                 runtime.playOrToggleRow(bookmark.captionIndex)
               }
@@ -263,6 +267,7 @@ function CaptionViewer({
   languages,
   autoScroll,
   bookmarks,
+  getReferenceUrl,
   onGoToBookmark,
 }: {
   ref: React.Ref<CaptionListHandle>;
@@ -271,6 +276,7 @@ function CaptionViewer({
   languages: [string, string];
   autoScroll: boolean;
   bookmarks: ExtensionBookmark[];
+  getReferenceUrl: (time: number) => string;
   onGoToBookmark: (bookmarkId: string) => void;
 }) {
   const { currentIndex, isPlaying, repeatIndex } = useSyncExternalStore(
@@ -288,6 +294,7 @@ function CaptionViewer({
       repeatIndex={repeatIndex}
       autoScroll={autoScroll}
       bookmarks={bookmarks}
+      getReferenceUrl={getReferenceUrl}
       onPlayOrToggleRow={(index) => runtime.playOrToggleRow(index)}
       onToggleRepeat={(index) => runtime.toggleRepeat(index)}
       onGoToBookmark={onGoToBookmark}

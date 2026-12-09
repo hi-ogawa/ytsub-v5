@@ -13,7 +13,12 @@ import {
   indexBookmarks,
 } from "../lib/extension-bookmarks.ts";
 import { flashHighlight } from "../lib/flash-highlight.ts";
+import {
+  formatBookmarkReference,
+  formatCaptionReference,
+} from "../lib/reference-link.ts";
 import { getSelectionAt } from "../utils/get-selection.ts";
+import { CopyReferenceButton } from "./copy-reference-button.tsx";
 import { RepeatToggle } from "./repeat-toggle.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover.tsx";
 import { useScrollOverflow } from "./use-scroll-overflow.ts";
@@ -35,6 +40,7 @@ export function CaptionList({
   repeatIndex,
   autoScroll,
   bookmarks,
+  getReferenceUrl,
   onPlayOrToggleRow,
   onToggleRepeat,
   onGoToBookmark,
@@ -49,6 +55,7 @@ export function CaptionList({
   repeatIndex?: number;
   autoScroll: boolean;
   bookmarks: ExtensionBookmark[];
+  getReferenceUrl: (time: number) => string;
   onPlayOrToggleRow: (index: number) => void;
   onToggleRepeat: (index: number) => void;
   onGoToBookmark: (bookmarkId: string) => void;
@@ -170,6 +177,7 @@ export function CaptionList({
             isRepeating={i === repeatIndex}
             bookmarks={bookmarksByIndex.get(i)}
             bookmarkNumberById={bookmarkNumberById}
+            getReferenceUrl={getReferenceUrl}
             onClick={onClickRow}
             onToggleRepeat={onToggleRowRepeat}
             onGoToBookmark={onGoToBookmark}
@@ -196,6 +204,7 @@ export function CaptionRow({
   isRepeating,
   bookmarks,
   bookmarkNumberById,
+  getReferenceUrl,
   headerAction,
   className,
   onClick,
@@ -212,7 +221,8 @@ export function CaptionRow({
   isRepeating: boolean;
   bookmarks?: ExtensionBookmark[];
   bookmarkNumberById: Map<string, number>;
-  /** Placed before the repeat toggle, and pushes both to the right */
+  getReferenceUrl: (time: number) => string;
+  /** Placed before the copy and repeat buttons on the right */
   headerAction?: React.ReactNode;
   className?: string;
   onClick: (index: number) => void;
@@ -241,7 +251,7 @@ export function CaptionRow({
       data-index={index}
       aria-current={isCurrent || undefined}
       className={[
-        "flex w-full cursor-pointer flex-col gap-1 border p-1 px-2 hover:bg-muted",
+        "group flex w-full cursor-pointer flex-col gap-1 border p-1 px-2 hover:bg-muted",
         isPlaying && "ring-2 ring-ring",
         isCurrent ? "border-ring" : "border-border",
         className,
@@ -254,12 +264,24 @@ export function CaptionRow({
         <span>
           {formatTimestamp(row.begin)} – {formatTimestamp(row.end)}
         </span>
-        {headerAction}
-        <RepeatToggle
-          className={headerAction ? "-my-0.5" : "-my-0.5 ml-auto"}
-          isRepeating={isRepeating}
-          onToggle={() => onToggleRepeat(index)}
-        />
+        <div className="ml-auto flex items-center gap-1">
+          {headerAction}
+          <CopyReferenceButton
+            className="-my-0.5"
+            revealOnHover={!isCurrent}
+            getText={() =>
+              formatCaptionReference({
+                url: getReferenceUrl(row.begin),
+                text: row.text1,
+              })
+            }
+          />
+          <RepeatToggle
+            className="-my-0.5"
+            isRepeating={isRepeating}
+            onToggle={() => onToggleRepeat(index)}
+          />
+        </div>
       </div>
       <div className="flex text-(length:--caption-text-size) leading-(--text-sm--line-height)">
         <div className="flex-1 border-r pr-2" data-side="0" lang={languages[0]}>
@@ -267,6 +289,7 @@ export function CaptionRow({
             text={row.text1}
             language={languages[0]}
             marks={text1Marks ?? []}
+            getReferenceUrl={getReferenceUrl}
             onGoToBookmark={onGoToBookmark}
             onDeleteBookmark={onDeleteBookmark}
             onPopoverOpenChange={onPopoverOpenChange}
@@ -277,6 +300,7 @@ export function CaptionRow({
             text={row.text2}
             language={languages[1]}
             marks={text2Marks ?? []}
+            getReferenceUrl={getReferenceUrl}
             onGoToBookmark={onGoToBookmark}
             onDeleteBookmark={onDeleteBookmark}
             onPopoverOpenChange={onPopoverOpenChange}
@@ -291,6 +315,7 @@ function HighlightedText({
   text,
   language,
   marks,
+  getReferenceUrl,
   onGoToBookmark,
   onDeleteBookmark,
   onPopoverOpenChange,
@@ -298,6 +323,7 @@ function HighlightedText({
   text: string;
   language: string;
   marks: { bookmark: ExtensionBookmark; bookmarkNumber?: number }[];
+  getReferenceUrl: (time: number) => string;
   onGoToBookmark?: (bookmarkId: string) => void;
   onDeleteBookmark?: (bookmarkId: string) => void;
   onPopoverOpenChange?: (open: boolean) => void;
@@ -326,6 +352,7 @@ function HighlightedText({
         bookmarkNumber={bookmarkNumber}
         language={language}
         offset={bookmark.offset}
+        getReferenceUrl={getReferenceUrl}
         onGoToBookmark={onGoToBookmark}
         onDeleteBookmark={onDeleteBookmark}
         onPopoverOpenChange={onPopoverOpenChange}
@@ -351,6 +378,7 @@ function BookmarkWord({
   language,
   offset,
   children,
+  getReferenceUrl,
   onGoToBookmark,
   onDeleteBookmark,
   onPopoverOpenChange,
@@ -361,6 +389,7 @@ function BookmarkWord({
   language: string;
   offset: number;
   children: React.ReactNode;
+  getReferenceUrl: (time: number) => string;
   onGoToBookmark?: (bookmarkId: string) => void;
   onDeleteBookmark?: (bookmarkId: string) => void;
   onPopoverOpenChange?: (open: boolean) => void;
@@ -442,41 +471,48 @@ function BookmarkWord({
           </span>
         )}
         {bookmark.notes && <BookmarkNotes notes={bookmark.notes} />}
-        {(onDeleteBookmark || onGoToBookmark) && (
-          <div className="mt-1 flex items-center justify-end gap-1">
-            {onDeleteBookmark && (
-              <button
-                className="rounded p-0.5 text-muted-foreground hover:bg-destructive-subtle hover:text-destructive"
-                title="Delete bookmark"
-                onClick={() => {
-                  if (confirm(`Delete bookmark "${bookmark.text}"?`)) {
-                    // The highlight unmounts with the bookmark, which would leave
-                    // the open state behind and auto-scroll paused.
-                    changeOpen(false);
-                    onDeleteBookmark(bookmark.id);
-                  }
-                }}
-              >
-                <Trash2 className="size-3.5" />
-              </button>
-            )}
-            {onGoToBookmark && (
-              <button
-                className="rounded p-0.5 text-muted-foreground hover:bg-border hover:text-foreground"
-                title="Go to bookmark"
-                onMouseDown={(event) => {
-                  event.stopPropagation();
-                  // The Captions tab gets hidden rather than unmounted, so an open
-                  // popover would stay on screen, anchored to a zero-size trigger.
+        <div className="mt-1 flex items-center justify-end gap-1">
+          <CopyReferenceButton
+            getText={() =>
+              formatBookmarkReference({
+                url: getReferenceUrl(bookmark.timestamp),
+                text: bookmark.text,
+                context: bookmark.context,
+              })
+            }
+          />
+          {onDeleteBookmark && (
+            <button
+              className="rounded p-0.5 text-muted-foreground hover:bg-destructive-subtle hover:text-destructive"
+              title="Delete bookmark"
+              onClick={() => {
+                if (confirm(`Delete bookmark "${bookmark.text}"?`)) {
+                  // The highlight unmounts with the bookmark, which would leave
+                  // the open state behind and auto-scroll paused.
                   changeOpen(false);
-                  onGoToBookmark(bookmark.id);
-                }}
-              >
-                <ExternalLink className="size-3.5" />
-              </button>
-            )}
-          </div>
-        )}
+                  onDeleteBookmark(bookmark.id);
+                }
+              }}
+            >
+              <Trash2 className="size-3.5" />
+            </button>
+          )}
+          {onGoToBookmark && (
+            <button
+              className="rounded p-0.5 text-muted-foreground hover:bg-border hover:text-foreground"
+              title="Go to bookmark"
+              onMouseDown={(event) => {
+                event.stopPropagation();
+                // The Captions tab gets hidden rather than unmounted, so an open
+                // popover would stay on screen, anchored to a zero-size trigger.
+                changeOpen(false);
+                onGoToBookmark(bookmark.id);
+              }}
+            >
+              <ExternalLink className="size-3.5" />
+            </button>
+          )}
+        </div>
       </PopoverContent>
     </Popover>
   );

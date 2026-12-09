@@ -11,6 +11,7 @@ import {
 } from "../../components/youtube-player.tsx";
 import { CaptionPanelRuntime } from "../../lib/caption-panel-runtime.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
+import { formatWebVideoUrl } from "../../lib/reference-link.ts";
 import type { UseSync } from "../../lib/sync.ts";
 import { useWebSync } from "../components/use-web-sync.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
@@ -124,6 +125,13 @@ function ViewerCaptionPanel({
       player={player}
       useSync={useSync}
       videoListPageTarget={videoListPageTarget}
+      getReferenceUrl={(time) =>
+        formatWebVideoUrl({
+          origin: window.location.origin,
+          youtubeId,
+          time,
+        })
+      }
     />
   );
 }
