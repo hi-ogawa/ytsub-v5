@@ -23,4 +23,4 @@ Every edit sets a new edit time, and sync copies edit times exactly, so a differ
 
 ## Push a Synced Video on Its Own
 
-A video that was in sync before an edit pushes on its own once its edits stop for a while, or when its page is hidden or closed. Picking words comes in bursts, and each push rewrites the video's bookmarks, so waiting for a pause keeps it to a push or two per session. Right before pushing, the app checks the server's edit time again and pushes only when it still equals the synced one. Every other status waits for a click: a first push is a deliberate step, and a pull or a conflict would replace one side's edits.
+A video that was in sync before an edit pushes on its own after each edit. Before pushing, the app checks the server's edit time again and pushes only when it still equals the synced one, so another device's push turns the status into a conflict instead. Every other status waits for a click: a first push is a deliberate step, and a pull or a conflict would replace one side's edits.

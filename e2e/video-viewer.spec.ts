@@ -169,13 +169,9 @@ test("copies web viewer reference from caption row, bookmark popover, and bookma
   );
 });
 
-test("an edit on a synced video uploads once edits go quiet", async ({
-  page,
-  rpc,
-}) => {
+test("an edit on a synced video uploads on its own", async ({ page, rpc }) => {
   await registerUser(rpc);
   const video = await addBookmarks(rpc, 2);
-  await page.clock.install();
   await page.goto("/");
   await pullVideo(page, video.youtubeId);
   await page.goto(`/videos/${video.youtubeId}`);
@@ -183,16 +179,15 @@ test("an edit on a synced video uploads once edits go quiet", async ({
   await expect(status).toHaveAttribute("data-sync-state", "synced");
 
   await deleteFirstBookmark(page);
-  await expect(status).toHaveAttribute("data-sync-state", "push");
-
-  await page.clock.fastForward(30_000);
+  await expect
+    .poll(async () => {
+      const session = await rpc.videos.getFullSession({
+        youtubeId: video.youtubeId,
+      });
+      return session!.bookmarks.map((b) => b.text);
+    })
+    .toEqual([video.bookmarks[1].text]);
   await expect(status).toHaveAttribute("data-sync-state", "synced");
-  const session = await rpc.videos.getFullSession({
-    youtubeId: video.youtubeId,
-  });
-  expect(session!.bookmarks.map((b) => b.text)).toEqual([
-    video.bookmarks[1].text,
-  ]);
 });
 
 async function deleteFirstBookmark(page: Page) {

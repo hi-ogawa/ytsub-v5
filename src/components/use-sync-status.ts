@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { CaptionPanelRuntime } from "../lib/caption-panel-runtime.ts";
 import type {
   CaptionStorage,
@@ -11,13 +11,6 @@ import {
   computeSyncState,
 } from "../lib/sync.ts";
 import { useVideoIndexEntry } from "./use-video-index-entry.ts";
-
-/**
- * How long edits stay quiet before a synced video pushes on its own. Picking
- * words comes in bursts, and each push rewrites the video's bookmarks against
- * D1's daily write limit, so a session usually pushes once or twice.
- */
-const AUTO_PUSH_DELAY_MS = 30_000;
 
 /**
  * How a client reaches the server for one video's sync. The extension goes
@@ -123,29 +116,17 @@ export function useSyncStatus({
       ? localEntry?.editedAt
       : undefined;
   const { mutate } = syncMutation;
+  const autoPushedEditedAt = useRef<string>(undefined);
 
-  // Pushes a synced video once its edits go quiet, restarting the wait on
-  // each edit, or at once when the page is hidden or closed
+  // Pushes each edit of a synced video once. Edits made during a push go out
+  // together when it finishes, and a failed push waits for the next edit
+  // instead of retrying in a loop.
   useEffect(() => {
-    if (!autoPushEditedAt) {
+    if (!autoPushEditedAt || autoPushEditedAt === autoPushedEditedAt.current) {
       return;
     }
-    const push = () => {
-      cleanup();
-      mutate({ direction: "push", auto: true });
-    };
-    const onVisibilityChange = () => {
-      if (document.visibilityState === "hidden") {
-        push();
-      }
-    };
-    const timer = setTimeout(push, AUTO_PUSH_DELAY_MS);
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    const cleanup = () => {
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-    };
-    return cleanup;
+    autoPushedEditedAt.current = autoPushEditedAt;
+    mutate({ direction: "push", auto: true });
   }, [autoPushEditedAt, mutate]);
 
   const getState = (): SyncState => {
