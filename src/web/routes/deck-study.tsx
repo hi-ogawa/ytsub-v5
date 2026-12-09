@@ -30,7 +30,7 @@ export function DeckStudyPage({ storage }: { storage: CaptionStorage }) {
           }),
       }}
       storage={storage}
-      useSync={({ youtubeId }) => useWebSync({ storage, youtubeId })}
+      useSync={({ runtime }) => useWebSync({ storage, runtime })}
       deckId={deckId!}
       decksHref="/decks"
       videoListHref="/"
