@@ -465,6 +465,15 @@ export async function expectStudyCounts(
   );
 }
 
+/** Read the page's clipboard text as a named trace step. */
+export async function readClipboard(page: Page): Promise<string> {
+  return await test.step(
+    "Read clipboard",
+    () => page.evaluate(() => navigator.clipboard.readText()),
+    { box: true },
+  );
+}
+
 /** Log elapsed checkpoints while investigating E2E timing. */
 export function createCheckpoint(): (label: string) => void {
   const startedAt = performance.now();

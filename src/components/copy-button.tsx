@@ -1,10 +1,11 @@
 import { Check, Copy } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { cn } from "./ui/utils.ts";
+import { useTimedState } from "./use-timed-flag.ts";
 
-/** Copies a formatted reference to the clipboard without triggering parent clicks. */
-export function CopyReferenceButton({
+/** Copies text to the clipboard without triggering parent clicks. */
+export function CopyButton({
   getText,
-  title = "Copy reference",
+  title = "Copy",
   revealOnHover,
   className,
 }: {
@@ -14,38 +15,23 @@ export function CopyReferenceButton({
   revealOnHover?: boolean;
   className?: string;
 }) {
-  const [copied, setCopied] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [copied, triggerCopied] = useTimedState(1500);
 
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== undefined) {
-        clearTimeout(timerRef.current);
-      }
-    };
-  }, []);
-
-  function copyReference() {
+  function copyText() {
     navigator.clipboard.writeText(getText());
-    setCopied(true);
-    if (timerRef.current !== undefined) {
-      clearTimeout(timerRef.current);
-    }
-    timerRef.current = setTimeout(() => setCopied(false), 1500);
+    triggerCopied();
   }
 
   return (
     <button
       type="button"
-      className={[
+      className={cn(
         "rounded p-0.5 text-muted-foreground hover:bg-border hover:text-foreground",
         revealOnHover &&
           !copied &&
           "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
         className,
-      ]
-        .filter(Boolean)
-        .join(" ")}
+      )}
       title={copied ? "Copied" : title}
       aria-label={title}
       onMouseDown={(event) => {
@@ -54,7 +40,7 @@ export function CopyReferenceButton({
       }}
       onClick={(event) => {
         event.stopPropagation();
-        copyReference();
+        copyText();
       }}
     >
       {copied ? (

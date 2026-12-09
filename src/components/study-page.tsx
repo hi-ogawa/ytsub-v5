@@ -44,7 +44,7 @@ import { formatDuration, formatTimeUntil } from "../utils/duration.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
 import type { HeaderBackLink } from "./app-header.tsx";
 import { CaptionRow } from "./caption-list.tsx";
-import { CopyReferenceButton } from "./copy-reference-button.tsx";
+import { CopyButton } from "./copy-button.tsx";
 import { TextSizeStepper } from "./settings-menu.tsx";
 import { StudyCountsView } from "./study-counts.tsx";
 import { SyncIndicator } from "./sync-indicator.tsx";
@@ -647,7 +647,15 @@ function StudyBack({
         viewerHref={viewerHref}
         getReferenceUrl={getReferenceUrl}
       />
-      <StudyBookmark bookmark={bookmark} getReferenceUrl={getReferenceUrl} />
+      <StudyBookmark
+        bookmark={bookmark}
+        captionText={
+          (bookmark.side === 0
+            ? session.rows[bookmark.captionIndex]?.text1
+            : session.rows[bookmark.captionIndex]?.text2) ?? ""
+        }
+        getReferenceUrl={getReferenceUrl}
+      />
     </div>
   );
 }
@@ -737,9 +745,11 @@ function StudyCaptionRows({
  */
 function StudyBookmark({
   bookmark,
+  captionText,
   getReferenceUrl,
 }: {
   bookmark: ExtensionBookmark;
+  captionText: string;
   getReferenceUrl: (time: number) => string;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -748,17 +758,19 @@ function StudyBookmark({
   return (
     <div
       ref={overflow.ref}
+      data-testid="study-bookmark"
       className={`relative overflow-y-auto border-t border-border bg-muted px-3 pt-2 pb-2 text-(length:--caption-text-size) leading-(--text-sm--line-height) ${expanded ? "min-h-0 flex-[0_1_auto]" : "flex-none"}`}
       style={expanded ? undefined : { maxHeight: "max(56px, 33cqh)" }}
     >
       <div className="float-right -mt-1 -mr-2 ml-1 flex items-center gap-0.5">
-        <CopyReferenceButton
+        <CopyButton
+          title="Copy reference"
           className="p-1"
           getText={() =>
             formatBookmarkReference({
               url: getReferenceUrl(bookmark.timestamp),
               text: bookmark.text,
-              context: bookmark.context,
+              context: captionText || bookmark.context,
             })
           }
         />

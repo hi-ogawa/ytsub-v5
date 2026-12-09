@@ -20,9 +20,10 @@ import {
   formatSelectionReference,
 } from "../lib/reference-link.ts";
 import { getSelectionAt } from "../utils/get-selection.ts";
-import { CopyReferenceButton } from "./copy-reference-button.tsx";
+import { CopyButton } from "./copy-button.tsx";
 import { RepeatToggle } from "./repeat-toggle.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover.tsx";
+import { cn } from "./ui/utils.ts";
 import { useScrollOverflow } from "./use-scroll-overflow.ts";
 import { useTimedFlag } from "./use-timed-flag.ts";
 
@@ -258,14 +259,12 @@ export function CaptionRow({
     <div
       data-index={index}
       aria-current={isCurrent || undefined}
-      className={[
+      className={cn(
         "group flex w-full cursor-pointer flex-col gap-1 border p-1 px-2 hover:bg-muted",
         isPlaying && "ring-2 ring-ring",
         isCurrent ? "border-ring" : "border-border",
         className,
-      ]
-        .filter(Boolean)
-        .join(" ")}
+      )}
       onClick={() => onClick(index)}
     >
       <div className="flex items-center text-xs text-muted-foreground">
@@ -273,7 +272,8 @@ export function CaptionRow({
           {formatTimestamp(row.begin)} – {formatTimestamp(row.end)}
         </span>
         <div className="ml-auto flex items-center gap-1">
-          <CopyReferenceButton
+          <CopyButton
+            title="Copy reference"
             className="-my-0.5"
             revealOnHover={!isCurrent && !selection}
             getText={() => {
@@ -363,6 +363,7 @@ function HighlightedText({
         key={bookmark.id}
         bookmark={bookmark}
         bookmarkNumber={bookmarkNumber}
+        captionText={text}
         language={language}
         offset={bookmark.offset}
         getReferenceUrl={getReferenceUrl}
@@ -388,6 +389,7 @@ function HighlightedText({
 function BookmarkWord({
   bookmark,
   bookmarkNumber,
+  captionText,
   language,
   offset,
   children,
@@ -398,6 +400,7 @@ function BookmarkWord({
 }: {
   bookmark: ExtensionBookmark;
   bookmarkNumber?: number;
+  captionText: string;
   /** The popover renders in a portal, outside the caption's `lang` */
   language: string;
   offset: number;
@@ -485,12 +488,13 @@ function BookmarkWord({
         )}
         {bookmark.notes && <BookmarkNotes notes={bookmark.notes} />}
         <div className="mt-1 flex items-center justify-end gap-1">
-          <CopyReferenceButton
+          <CopyButton
+            title="Copy reference"
             getText={() =>
               formatBookmarkReference({
                 url: getReferenceUrl(bookmark.timestamp),
                 text: bookmark.text,
-                context: bookmark.context,
+                context: captionText || bookmark.context,
               })
             }
           />
