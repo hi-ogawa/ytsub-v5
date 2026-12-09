@@ -6,7 +6,10 @@ import {
   type CaptionSession,
   sortBookmarks,
 } from "../lib/caption-panel-runtime.ts";
-import type { ExtensionBookmark } from "../lib/extension-bookmarks.ts";
+import type {
+  BookmarkSelection,
+  ExtensionBookmark,
+} from "../lib/extension-bookmarks.ts";
 import { getLangCodeFromVssId } from "../lib/youtube.ts";
 import {
   type BookmarksListHandle,
@@ -113,6 +116,7 @@ export function CaptionPanelContent({
             languages={languages}
             autoScroll={autoScroll}
             bookmarks={sortedBookmarks}
+            selection={bookmarkSelection.selection}
             getReferenceUrl={getReferenceUrl}
             onGoToBookmark={onGoToBookmark}
           />
@@ -267,6 +271,7 @@ function CaptionViewer({
   languages,
   autoScroll,
   bookmarks,
+  selection,
   getReferenceUrl,
   onGoToBookmark,
 }: {
@@ -276,6 +281,7 @@ function CaptionViewer({
   languages: [string, string];
   autoScroll: boolean;
   bookmarks: ExtensionBookmark[];
+  selection?: BookmarkSelection;
   getReferenceUrl: (time: number) => string;
   onGoToBookmark: (bookmarkId: string) => void;
 }) {
@@ -294,6 +300,7 @@ function CaptionViewer({
       repeatIndex={repeatIndex}
       autoScroll={autoScroll}
       bookmarks={bookmarks}
+      selection={selection}
       getReferenceUrl={getReferenceUrl}
       onPlayOrToggleRow={(index) => runtime.playOrToggleRow(index)}
       onToggleRepeat={(index) => runtime.toggleRepeat(index)}

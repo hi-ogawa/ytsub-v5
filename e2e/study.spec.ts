@@ -9,6 +9,7 @@ import {
   pullVideo,
   readClipboard,
   registerUser,
+  selectCaptionText,
   test,
 } from "./helper.ts";
 
@@ -337,5 +338,14 @@ test("copies reference from the study card back", async ({ page, rpc }) => {
   await row1.getByRole("button", { name: "Copy reference" }).click();
   expect(await readClipboard(page)).toBe(
     `${origin}/videos/${video.youtubeId}?t=2\nrow-1 ${video.bookmarks[1].text}`,
+  );
+
+  // Select unbookmarked text inside the context row and copy the selection-aware reference
+  const selectedText = await selectCaptionText(
+    row1.locator("[data-side='0'] [data-offset]").last(),
+  );
+  await row1.getByRole("button", { name: "Copy reference" }).click();
+  expect(await readClipboard(page)).toBe(
+    `${origin}/videos/${video.youtubeId}?t=2\nselected: ${selectedText}\ncaption: row-1 ${video.bookmarks[1].text}`,
   );
 });

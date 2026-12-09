@@ -10,6 +10,7 @@ import {
 import {
   createRpcClient,
   mockYouTubeThumbnails,
+  selectCaptionText,
   type TestRpcClient,
   uid,
 } from "../helper";
@@ -193,25 +194,11 @@ export async function selectTextInCaption(
   host: Locator,
   { index, start, end }: CaptionSelection,
 ) {
-  await test.step(
-    "Select caption text",
-    async () => {
-      await host
-        .locator(`[data-index='${index}'] [data-side='0'] [data-offset]`)
-        .first()
-        .evaluate(
-          (element, { start, end }) => {
-            const range = document.createRange();
-            range.setStart(element.firstChild!, start);
-            range.setEnd(element.firstChild!, end);
-            const selection = document.getSelection()!;
-            selection.removeAllRanges();
-            selection.addRange(range);
-          },
-          { start, end },
-        );
-    },
-    { box: true },
+  await selectCaptionText(
+    host
+      .locator(`[data-index='${index}'] [data-side='0'] [data-offset]`)
+      .first(),
+    { start, end },
   );
 }
 

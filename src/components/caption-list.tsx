@@ -9,6 +9,7 @@ import {
 import type { MergedCaption } from "../lib/caption-merge.ts";
 import { captionPanelPreferences } from "../lib/caption-panel-preferences.ts";
 import {
+  type BookmarkSelection,
   type ExtensionBookmark,
   indexBookmarks,
 } from "../lib/extension-bookmarks.ts";
@@ -16,6 +17,7 @@ import { flashHighlight } from "../lib/flash-highlight.ts";
 import {
   formatBookmarkReference,
   formatCaptionReference,
+  formatSelectionReference,
 } from "../lib/reference-link.ts";
 import { getSelectionAt } from "../utils/get-selection.ts";
 import { CopyButton } from "./copy-button.tsx";
@@ -41,6 +43,7 @@ export function CaptionList({
   repeatIndex,
   autoScroll,
   bookmarks,
+  selection,
   getReferenceUrl,
   onPlayOrToggleRow,
   onToggleRepeat,
@@ -56,6 +59,7 @@ export function CaptionList({
   repeatIndex?: number;
   autoScroll: boolean;
   bookmarks: ExtensionBookmark[];
+  selection?: BookmarkSelection;
   getReferenceUrl: (time: number) => string;
   onPlayOrToggleRow: (index: number) => void;
   onToggleRepeat: (index: number) => void;
@@ -178,6 +182,7 @@ export function CaptionList({
             isRepeating={i === repeatIndex}
             bookmarks={bookmarksByIndex.get(i)}
             bookmarkNumberById={bookmarkNumberById}
+            selection={selection?.captionIndex === i ? selection : undefined}
             getReferenceUrl={getReferenceUrl}
             onClick={onClickRow}
             onToggleRepeat={onToggleRowRepeat}
@@ -205,6 +210,7 @@ export function CaptionRow({
   isRepeating,
   bookmarks,
   bookmarkNumberById,
+  selection,
   getReferenceUrl,
   headerAction,
   className,
@@ -222,6 +228,8 @@ export function CaptionRow({
   isRepeating: boolean;
   bookmarks?: ExtensionBookmark[];
   bookmarkNumberById: Map<string, number>;
+  /** Active text selection inside this row, if any */
+  selection?: BookmarkSelection;
   getReferenceUrl: (time: number) => string;
   /** Placed between the copy button and the repeat toggle on the right */
   headerAction?: React.ReactNode;
@@ -267,13 +275,18 @@ export function CaptionRow({
           <CopyButton
             title="Copy reference"
             className="-my-0.5"
-            revealOnHover={!isCurrent}
-            getText={() =>
-              formatCaptionReference({
-                url: getReferenceUrl(row.begin),
-                text: row.text1,
-              })
-            }
+            revealOnHover={!isCurrent && !selection}
+            getText={() => {
+              const url = getReferenceUrl(row.begin);
+              if (selection) {
+                return formatSelectionReference({
+                  url,
+                  text: selection.text,
+                  context: selection.side === 0 ? row.text1 : row.text2,
+                });
+              }
+              return formatCaptionReference({ url, text: row.text1 });
+            }}
           />
           {headerAction}
           <RepeatToggle

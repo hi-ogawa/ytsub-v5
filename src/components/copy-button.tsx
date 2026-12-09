@@ -34,6 +34,10 @@ export function CopyButton({
       )}
       title={copied ? "Copied" : title}
       aria-label={title}
+      onMouseDown={(event) => {
+        // Keeps an active text selection intact until onClick reads it.
+        event.preventDefault();
+      }}
       onClick={(event) => {
         event.stopPropagation();
         copyText();

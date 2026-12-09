@@ -12,6 +12,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -53,6 +54,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu.tsx";
+import { useCaptionSelection } from "./use-bookmark-selection.ts";
 import { useKeyboardShortcuts } from "./use-keyboard-shortcuts.ts";
 import { useScrollOverflow } from "./use-scroll-overflow.ts";
 import {
@@ -689,8 +691,12 @@ function StudyCaptionRows({
     .map((_, index) => index)
     .filter((index) => Math.abs(index - bookmark.captionIndex) <= CONTEXT_ROWS);
 
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { selection } = useCaptionSelection(containerRef);
+
   const scrollRef = useCallback(
     (element: HTMLDivElement | null) => {
+      containerRef.current = element;
       element
         ?.querySelector(`[data-index="${bookmark.captionIndex}"]`)
         ?.scrollIntoView({ block: "center" });
@@ -712,6 +718,9 @@ function StudyCaptionRows({
             isRepeating={index === repeatIndex}
             bookmarks={bookmarksByIndex.get(index)}
             bookmarkNumberById={bookmarkNumberById}
+            selection={
+              selection?.captionIndex === index ? selection : undefined
+            }
             getReferenceUrl={getReferenceUrl}
             className={
               index === bookmark.captionIndex ? "bg-accent/15" : undefined
