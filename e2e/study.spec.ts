@@ -300,3 +300,41 @@ test("the study page's menu changes the text size the watch page uses", async ({
     "16px",
   );
 });
+
+test("copies reference from the study card back", async ({ page, rpc }) => {
+  await registerUser(rpc);
+  const video = await addBookmarks(rpc, 2);
+  const [bookmark] = video.bookmarks;
+  await page.goto("/");
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], {
+    origin: new URL(page.url()).origin,
+  });
+  await pullVideo(page, video.youtubeId);
+  const deck = await rpc.decks.createDeck({ name: "Copy ref" });
+  await addCards(rpc, {
+    deckId: deck.id,
+    cards: [{ bookmarkId: bookmark.id, state: State.New }],
+  });
+
+  await page.goto(`/decks/${deck.id}/study`);
+  await page.getByRole("button", { name: "Show answer" }).click();
+
+  const origin = new URL(page.url()).origin;
+  const readClipboard = () =>
+    page.evaluate(() => navigator.clipboard.readText());
+
+  await page
+    .getByTestId("study-bookmark")
+    .getByRole("button", { name: "Copy reference" })
+    .click();
+  expect(await readClipboard()).toBe(
+    `${origin}/videos/${video.youtubeId}?t=1\nbookmark: ${bookmark.text}\ncaption: row-0 ${bookmark.text}`,
+  );
+
+  const row1 = page.locator("[data-index='1']");
+  await row1.hover();
+  await row1.getByRole("button", { name: "Copy reference" }).click();
+  expect(await readClipboard()).toBe(
+    `${origin}/videos/${video.youtubeId}?t=2\nrow-1 ${video.bookmarks[1].text}`,
+  );
+});

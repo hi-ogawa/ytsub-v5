@@ -350,6 +350,7 @@ function HighlightedText({
         key={bookmark.id}
         bookmark={bookmark}
         bookmarkNumber={bookmarkNumber}
+        captionText={text}
         language={language}
         offset={bookmark.offset}
         getReferenceUrl={getReferenceUrl}
@@ -375,6 +376,7 @@ function HighlightedText({
 function BookmarkWord({
   bookmark,
   bookmarkNumber,
+  captionText,
   language,
   offset,
   children,
@@ -385,6 +387,7 @@ function BookmarkWord({
 }: {
   bookmark: ExtensionBookmark;
   bookmarkNumber?: number;
+  captionText: string;
   /** The popover renders in a portal, outside the caption's `lang` */
   language: string;
   offset: number;
@@ -477,7 +480,7 @@ function BookmarkWord({
               formatBookmarkReference({
                 url: getReferenceUrl(bookmark.timestamp),
                 text: bookmark.text,
-                context: bookmark.context,
+                context: captionText || bookmark.context,
               })
             }
           />

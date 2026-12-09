@@ -112,3 +112,50 @@ test("server-only video downloads in the viewer", async ({ page, rpc }) => {
     "synced",
   );
 });
+
+test("copies web viewer reference from caption row, bookmark popover, and bookmarks tab", async ({
+  page,
+  player,
+  rpc,
+}) => {
+  await registerUser(rpc);
+  const video = await addBookmarks(rpc, 3);
+  await page.goto("/");
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], {
+    origin: new URL(page.url()).origin,
+  });
+  await pullVideo(page, video.youtubeId);
+  await page.goto(`/videos/${video.youtubeId}`);
+  await player.makeReady();
+
+  const origin = new URL(page.url()).origin;
+  const readClipboard = () =>
+    page.evaluate(() => navigator.clipboard.readText());
+
+  // Caption row copy doesn't start playback
+  const row1 = page.locator("[data-index='1']");
+  await row1.hover();
+  await row1.getByRole("button", { name: "Copy reference" }).click();
+  expect(await readClipboard()).toBe(
+    `${origin}/videos/${video.youtubeId}?t=2\nrow-1 ${video.bookmarks[1].text}`,
+  );
+  expect(await player.getIsPlaying()).toBe(false);
+
+  // Bookmark popover copy
+  const row0 = page.locator("[data-index='0']");
+  await row0.getByTestId("bookmark-highlight").click();
+  const popover = page.getByTestId("bookmark-popover");
+  await popover.getByRole("button", { name: "Copy reference" }).click();
+  expect(await readClipboard()).toBe(
+    `${origin}/videos/${video.youtubeId}?t=1\nbookmark: ${video.bookmarks[0].text}\ncaption: row-0 ${video.bookmarks[0].text}`,
+  );
+
+  // Bookmarks tab copy
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Bookmarks (3)" }).click();
+  const card = page.locator(`[data-bookmark-id='${video.bookmarkIds[2]}']`);
+  await card.getByRole("button", { name: "Copy reference" }).click();
+  expect(await readClipboard()).toBe(
+    `${origin}/videos/${video.youtubeId}?t=3\nbookmark: ${video.bookmarks[2].text}\ncaption: row-2 ${video.bookmarks[2].text}`,
+  );
+});

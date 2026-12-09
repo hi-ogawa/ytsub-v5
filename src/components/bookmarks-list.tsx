@@ -163,7 +163,9 @@ function BookmarkCard({
                   formatBookmarkReference({
                     url: getReferenceUrl(bookmark.timestamp),
                     text: bookmark.text,
-                    context: bookmark.context,
+                    context:
+                      (bookmark.side === 0 ? caption.text1 : caption.text2) ||
+                      bookmark.context,
                   })
                 }
               />
