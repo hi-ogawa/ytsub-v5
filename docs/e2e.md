@@ -27,6 +27,7 @@ A test that needs server data creates it through the API under its own user, ins
 ## Write Tests
 
 - Prefer one rich flow test over several thin tests with one assertion each, because each test pays for its own navigation.
+- Add short narrative comments before each logical phase of an E2E test, describing the user action and expected behavior so the comments alone convey the scenario. Use direct, verb-led wording for actions, such as "Pull a video and open it in the viewer."
 - Wrap a helper that performs page actions or calls the server in `test.step(name, fn, { box: true })`, so traces show it as one named step and a failure points at the spec line that called it.
 - Scope selectors when similar text repeats across the page. Prefer `getByTestId`, then `getByRole` scoped to a container, then page-wide `getByText`.
 - Assert UI state through ARIA or `data-*` attributes, not styling classes, so a restyle doesn't break a test. When a component lacks the attribute, add it to the component.
