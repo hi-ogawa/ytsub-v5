@@ -64,6 +64,10 @@ type ReviewLogItem = SelectResultFields<typeof REVIEW_LOG_COLUMNS>;
 
 export const decksRouter = authed.router({
   createDeck: authed
+    .route({
+      description:
+        "Creates a deck with the default options and returns `{ id, name }`.",
+    })
     .input(z.object({ name: z.string().min(1) }))
     .handler(
       async ({ input, context }): Promise<{ id: string; name: string }> => {
@@ -80,6 +84,10 @@ export const decksRouter = authed.router({
     ),
 
   listDecks: authed
+    .route({
+      description:
+        'Returns `{ items }` with each deck\'s `id`, `name`, and `counts` of new, learning, and review cards left for `dayRange`. `dayRange` is a pair of ISO timestamps that covers the user\'s today, from 04:00 to 04:00 the next day in their time zone, such as `{ "start": "2026-01-14T19:00:00.000Z", "end": "2026-01-15T19:00:00.000Z" }` for January 15 in Seoul.',
+    })
     .input(z.object({ dayRange: DAY_RANGE_SCHEMA }))
     .handler(async ({ input, context }): Promise<{ items: DeckSummary[] }> => {
       const rows = await db
@@ -103,6 +111,10 @@ export const decksRouter = authed.router({
     }),
 
   getDeck: authed
+    .route({
+      description:
+        "Returns the deck's `id`, `name`, `options`, and `counts`, where `dayRange` and `counts` are the same as in `decks/listDecks`.",
+    })
     .input(z.object({ id: z.string(), dayRange: DAY_RANGE_SCHEMA }))
     .handler(async ({ input, context }): Promise<DeckDetails> => {
       const deck = await getOwnedDeck({
@@ -131,6 +143,10 @@ export const decksRouter = authed.router({
     }),
 
   updateDeck: authed
+    .route({
+      description:
+        "Renames the deck or changes the options it is given, keeps the rest, and returns `{ id, name }`.",
+    })
     .input(
       z.object({
         id: z.string(),
@@ -166,6 +182,10 @@ export const decksRouter = authed.router({
     ),
 
   deleteDeck: authed
+    .route({
+      description:
+        "Deletes the deck with its cards and their review history, which can't be restored, and returns `{ id }`.",
+    })
     .input(z.object({ id: z.string() }))
     .handler(async ({ input, context }): Promise<{ id: string }> => {
       // Cards and their review logs go with the deck through ON DELETE CASCADE
@@ -187,6 +207,10 @@ export const decksRouter = authed.router({
     }),
 
   getStats: authed
+    .route({
+      description:
+        "Returns the deck's `cards`, with the counts of all its cards and the cards due on each of the next days, and its `reviews`, with the reviews on each of the past days and the retention of cards in review.",
+    })
     .input(z.object({ id: z.string(), dayRange: DAY_RANGE_SCHEMA }))
     .handler(async ({ input, context }): Promise<DeckStats> => {
       const deck = await getOwnedDeck({
@@ -197,6 +221,10 @@ export const decksRouter = authed.router({
     }),
 
   listReviewLogs: authed
+    .route({
+      description:
+        "Returns `{ items, nextCursor? }` with the deck's review history, oldest first, ordered by `reviewedAt`, then `id`. Each log has its `id`, the `cardId` it reviewed, its `rating` from 1 to 4, and `reviewedAt`. The card's scheduling state before the review is in `state`, `due`, `stability`, `difficulty`, `scheduledDays`, `learningStep`, and `lastReview`, and the review left it in `stateAfter`, `dueAfter`, `stabilityAfter`, and `difficultyAfter`. `since` is an ISO timestamp that limits the list to reviews from then on, so a local copy fetches only the reviews after its last one. A log carries no word, so join it on `cardId` with the cards from `cards/listCards`, which carry the `bookmarkId`. `limit` is at most 1000.",
+    })
     .input(
       z.object({
         deckId: z.string(),
@@ -238,6 +266,10 @@ export const decksRouter = authed.router({
     ),
 
   listVideos: authed
+    .route({
+      description:
+        "Returns `{ items }` with every video that has at least one bookmark, all at once and most recently edited first. Each has its `videoId`, `youtubeId`, `title`, `bookmarkCount`, and `cardCount`, the number of its bookmarks that have a card in the deck. Archived videos are left out unless `includeArchived` is true.",
+    })
     .input(
       z.object({
         deckId: z.string(),

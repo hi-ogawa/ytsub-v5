@@ -18,6 +18,10 @@ import {
 
 export const videosRouter = authed.router({
   createVideo: authed
+    .route({
+      description:
+        "Creates a video without captions or bookmarks and returns it. When the user already has a video with the same `youtubeId`, it updates that video's details instead.",
+    })
     .input(
       z.object({
         youtubeId: z.string(),
@@ -51,6 +55,10 @@ export const videosRouter = authed.router({
     }),
 
   createCaptions: authed
+    .route({
+      description:
+        "Adds caption rows to the video, next to the ones it has, and returns `{ inserted }`.",
+    })
     .input(
       z.object({
         videoId: z.number().int(),
@@ -102,6 +110,7 @@ export const videosRouter = authed.router({
     }),
 
   listCaptions: authed
+    .route({ description: "Returns the video's caption rows in `idx` order." })
     .input(z.object({ videoId: z.number().int() }))
     .handler(async ({ input, context }) => {
       // Verify video belongs to user
@@ -128,6 +137,10 @@ export const videosRouter = authed.router({
     }),
 
   updateCaption: authed
+    .route({
+      description:
+        "Changes the text of the video's row at `idx` and returns the row. It doesn't move the row's bookmarks, so a fix that changes a bookmarked word or shifts its position needs `bookmarks/updateBookmark` too.",
+    })
     .input(
       z.object({
         videoId: z.number().int(),
@@ -173,6 +186,10 @@ export const videosRouter = authed.router({
     }),
 
   listVideos: authed
+    .route({
+      description:
+        "Returns `{ items, total }` with the user's videos, most recently added first. Each video has its `editedAt`, and its `archivedAt`, which is `null` for a video that isn't archived. Archived videos are left out unless `includeArchived` is true.",
+    })
     .input(
       z.object({
         limit: z.number().int().optional().default(20),
@@ -205,6 +222,7 @@ export const videosRouter = authed.router({
     ),
 
   getVideo: authed
+    .route({ description: "Returns the video with its `captionCount`." })
     .input(z.object({ id: z.number().int() }))
     .handler(async ({ input, context }) => {
       const video = await db
@@ -230,6 +248,10 @@ export const videosRouter = authed.router({
     }),
 
   importVideo: authed
+    .route({
+      description:
+        "Replaces the whole video with the captions and bookmarks in the call, or creates it when the server doesn't have it. A bookmark left out is deleted. The video keeps its archived flag. Returns `{ videoId, updatedAt, editedAt, captions, bookmarks }`, where `captions` and `bookmarks` are counts.",
+    })
     .input(IMPORT_VIDEO_INPUT_SCHEMA)
     .handler(async ({ input, context }) => {
       // Upsert video
@@ -331,6 +353,10 @@ export const videosRouter = authed.router({
     }),
 
   getFullSession: authed
+    .route({
+      description:
+        "Returns `{ video, captions, bookmarks }`, the whole video, or `null` when the server doesn't have it. `video.id` is the `videoId` that other calls take, and a bookmark points at its row by `captionId`, which is the row's `id`.",
+    })
     .input(z.object({ youtubeId: z.string() }))
     .handler(async ({ input, context }): Promise<ServerSession | null> => {
       const video = await db
@@ -359,6 +385,10 @@ export const videosRouter = authed.router({
     }),
 
   getVideoEditedAt: authed
+    .route({
+      description:
+        "Returns `{ editedAt }`, or `null` when the server doesn't have the video.",
+    })
     .input(z.object({ youtubeId: z.string() }))
     .handler(async ({ input, context }) => {
       const video = await db
@@ -374,9 +404,11 @@ export const videosRouter = authed.router({
       return video ? { editedAt: video.editedAt } : null;
     }),
 
-  // Archiving isn't a content edit, so it leaves edited_at alone and
-  // the video keeps its place and its sync status
   setArchived: authed
+    .route({
+      description:
+        "Sets or clears the video's archived flag and returns `{ archivedAt }`. Archiving isn't a content edit, so it leaves `editedAt` alone, and the video keeps its place in the list and its sync status. A video the server doesn't have gets `NOT_FOUND`.",
+    })
     .input(z.object({ id: z.number().int(), archived: z.boolean() }))
     .handler(async ({ input, context }) => {
       const [row] = await db
@@ -398,6 +430,10 @@ export const videosRouter = authed.router({
     }),
 
   deleteVideo: authed
+    .route({
+      description:
+        "Deletes the video with its captions and bookmarks and returns the video.",
+    })
     .input(z.object({ id: z.number().int() }))
     .handler(async ({ input, context }) => {
       const [row] = await db

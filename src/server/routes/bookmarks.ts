@@ -8,11 +8,15 @@ import { touchVideo } from "./videos.ts";
 
 export const bookmarksRouter = authed.router({
   createBookmarks: authed
+    .route({
+      description:
+        "Adds bookmarks and returns `{ inserted }`. An entry without an `id` gets a new one. Unlike `bookmarks/updateBookmark`, it doesn't check `text` against `offset`.",
+    })
     .input(
       z.object({
         bookmarks: z.array(
           z.object({
-            id: z.string().default(() => crypto.randomUUID()),
+            id: z.string().optional(),
             videoId: z.number().int(),
             captionId: z.number().int().optional(),
             text: z.string(),
@@ -37,7 +41,7 @@ export const bookmarksRouter = authed.router({
         await assertVideoOwner({ videoId, userId: context.userId });
       }
       const rows = input.bookmarks.map((b) => ({
-        id: b.id,
+        id: b.id ?? crypto.randomUUID(),
         videoId: sql.raw(`${b.videoId}`),
         captionId:
           b.captionId !== undefined ? sql.raw(`${b.captionId}`) : undefined,
@@ -66,6 +70,10 @@ export const bookmarksRouter = authed.router({
     }),
 
   listBookmarks: authed
+    .route({
+      description:
+        "Returns `{ items, total }` with the user's bookmarks, or one video's, newest first.",
+    })
     .input(
       z.object({
         videoId: z.number().int().optional(),
@@ -111,6 +119,10 @@ export const bookmarksRouter = authed.router({
     }),
 
   updateBookmark: authed
+    .route({
+      description:
+        "Changes the given fields and returns the bookmark. A `text` that isn't at `offset` in the row's `text1`, or `text2` for a side 1 bookmark, gets `BAD_REQUEST`, and so does a `text` or `offset` change on a bookmark whose `captionId` is null because its row was deleted.",
+    })
     .input(
       z.object({
         id: z.string(),
@@ -172,6 +184,7 @@ export const bookmarksRouter = authed.router({
     }),
 
   deleteBookmark: authed
+    .route({ description: "Deletes the bookmark and returns it." })
     .input(z.object({ id: z.string() }))
     .handler(async ({ input, context }) => {
       await assertBookmarkOwner({

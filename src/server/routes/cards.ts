@@ -38,6 +38,10 @@ import { getOwnedDeck } from "./decks.ts";
 
 export const cardsRouter = authed.router({
   createCards: authed
+    .route({
+      description:
+        "Creates a new card for each bookmark. Returns the `created` cards and the bookmark ids it `skipped` because they already have a card in the deck. Every bookmark must be on the server.",
+    })
     .input(z.object({ deckId: z.string(), bookmarkIds: z.array(z.string()) }))
     .handler(
       async ({
@@ -79,6 +83,10 @@ export const cardsRouter = authed.router({
     ),
 
   importCards: authed
+    .route({
+      description:
+        "Creates cards with a review history from elsewhere, such as Anki. Each `rating` is 1 to 4 for Again, Hard, Good, and Easy, and `reviewedAt` is an ISO timestamp. `dayStart` is an ISO timestamp of when the user's current day started, such as `2026-01-14T19:00:00.000Z` for 04:00 on January 15 in Seoul, and the days between reviews count from it. Each item's reviews replay in time order with the deck's options, so the card ends up with the state and due date the app would have given it, and each review goes into the card's history. An item with no reviews becomes a new card, and with the `\"added\"` order, new cards come up in the order of `items`. Bookmarks and the result work as in `cards/createCards`. The import is saved all at once or not at all.",
+    })
     .input(
       z.object({
         deckId: z.string(),
@@ -182,6 +190,10 @@ export const cardsRouter = authed.router({
     ),
 
   listCards: authed
+    .route({
+      description:
+        "Returns `{ items, nextCursor? }` with the deck's cards, oldest first, with their scheduling state and the `bookmarkId`, `videoId`, and `youtubeId` they point at. Cards whose bookmark is gone aren't listed. `limit` is at most 1000.",
+    })
     .input(
       z.object({
         deckId: z.string(),
@@ -226,6 +238,10 @@ export const cardsRouter = authed.router({
     ),
 
   getStudyQueue: authed
+    .route({
+      description:
+        "Returns the deck's queue for `dayRange`: the next `card` to study, if any, with the time until it comes back after each rating, the `counts` of cards left, and `upcomingLearning`, the learning cards due later today. `dayRange` is the same as in `decks/listDecks`.",
+    })
     .input(z.object({ deckId: z.string(), dayRange: DAY_RANGE_SCHEMA }))
     .handler(async ({ input, context }): Promise<StudyQueueState> => {
       const deck = await getOwnedDeck({
@@ -236,6 +252,10 @@ export const cardsRouter = authed.router({
     }),
 
   deleteCard: authed
+    .route({
+      description:
+        "Deletes the card with its review history and returns `{ id }`.",
+    })
     .input(z.object({ id: z.string() }))
     .handler(async ({ input, context }): Promise<{ id: string }> => {
       const ownedSql = db
@@ -261,6 +281,10 @@ export const cardsRouter = authed.router({
     }),
 
   rateCard: authed
+    .route({
+      description:
+        "Reviews the card with a `rating` from 1 to 4 for Again, Hard, Good, and Easy, saves the review to its history, and returns the queue as `cards/getStudyQueue` does.",
+    })
     .input(
       z.object({
         id: z.string(),
@@ -295,11 +319,11 @@ export const cardsRouter = authed.router({
       return getStudyQueue({ deck, dayRange: input.dayRange, now });
     }),
 
-  /**
-   * Put a card in a state and due time directly, without a review or a log,
-   * such as for tests that need a card that reviews would take days to reach
-   */
   setCardSchedule: authed
+    .route({
+      description:
+        "Puts the card in a `state`, 1 to 3 for Learning, Review, and Relearning, and a `due` time directly, without a review or a log, such as for tests that need a card that reviews would take days to reach.",
+    })
     .input(
       z.object({
         id: z.string(),
@@ -321,6 +345,10 @@ export const cardsRouter = authed.router({
     }),
 
   undoRating: authed
+    .route({
+      description:
+        "Reverts the card's last review, removes it from the history, and returns the queue as `cards/getStudyQueue` does, with this card as `card`. A card with no reviews gets `NOT_FOUND`.",
+    })
     .input(z.object({ id: z.string(), dayRange: DAY_RANGE_SCHEMA }))
     .handler(async ({ input, context }): Promise<StudyQueueState> => {
       const { card, deck } = await getOwnedCard({
