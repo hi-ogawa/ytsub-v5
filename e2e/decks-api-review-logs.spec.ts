@@ -1,9 +1,11 @@
 import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import {
+  addBookmarks,
   addCardsWithHistory,
   createDayRange,
   createTimeHelper,
+  getReviewLogs,
   registerUser,
   rpcTest as test,
 } from "./helper.ts";
@@ -96,4 +98,31 @@ test("pages of review logs add up to one read, even when a page ends between log
     since: time.add({ days: -1 }),
   });
   expect(recent.items).toEqual(all.items.slice(2));
+});
+
+test("a review keeps the time on each side that the rating gave, or none", async ({
+  rpc,
+}) => {
+  const dayRange = createDayRange();
+  const deck = await rpc.decks.createDeck({ name: "Timing" });
+  const {
+    created: [card],
+  } = await rpc.cards.createCards({
+    deckId: deck.id,
+    bookmarkIds: (await addBookmarks(rpc, 1)).bookmarkIds,
+  });
+  await rpc.cards.rateCard({
+    id: card.id,
+    rating: Rating.Again,
+    frontMs: 4200,
+    backMs: 9100,
+    dayRange,
+  });
+  await rpc.cards.rateCard({ id: card.id, rating: Rating.Good, dayRange });
+
+  const logs = await getReviewLogs(rpc, { deckId: deck.id, cardId: card.id });
+  expect(logs).toMatchObject([
+    { rating: Rating.Again, frontMs: 4200, backMs: 9100 },
+    { rating: Rating.Good, frontMs: null, backMs: null },
+  ]);
 });
