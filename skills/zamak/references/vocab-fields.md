@@ -4,9 +4,9 @@ Add bookmarks and Fill bookmarks both return these three fields for each word.
 
 ## translation
 
-The English meaning in this caption, not a dictionary dump. Keep it concise. When the word is an inflected verb or adjective, end with its dictionary form in parentheses, such as `as if wandering lost (헤매다)` for 헤매듯, so the learner can look it up. A noun with a particle needs none, because the noun already shows in the row.
+The English meaning in this caption, not a dictionary dump. That means the sense the caption uses, leaving out the word's unrelated senses, but not a narrower phrasing than that sense. When one core meaning has a few common English renderings, give them rather than only the one that fits the subtitle's wording, such as `accept, humor, play along` for 받아주다 rather than only `play along`, or `worth, share, amount` for 치 rather than `amount for (a period)`. Keep it concise. When the word is an inflected verb or adjective, end with its dictionary form in parentheses, such as `as if wandering lost (헤매다)` for 헤매듯, so the learner can look it up. A noun with a particle needs none, because the noun already shows in the row.
 
-Translate only the picked text, and leave out the words around it, which the row already shows. For 받아주겠다 in 못 받아주겠다, that is `will play along (받아주다)`, without the "can't" of 못. When the pick is one part of a set phrase, give that part's own meaning and leave the phrase to `notes`. For 부린다고 in 억지를 부린다고, that is `showing (a behavior) (부리다)`, with 억지(를) 부리다 (be unreasonable) in the note, because "being unreasonable" would put 억지's meaning on 부리다.
+Translate only the picked text, and leave out the words around it, which the row already shows. For 받아주겠다 in 못 받아주겠다, that is `will accept, humor, play along (받아주다)`, without the "can't" of 못. When the pick is one part of a set phrase, give that part's own meaning and leave the phrase to `notes`. For 부린다고 in 억지를 부린다고, that is `showing (a behavior) (부리다)`, with 억지(를) 부리다 (be unreasonable) in the note, because "being unreasonable" would put 억지's meaning on 부리다.
 
 ## etymology
 
@@ -30,7 +30,7 @@ A note adds what the row and the etymology don't already show. The app shows eac
 - a Hanja homophone the reading hides, such as 豪氣 in 호기롭게 against 好奇 in 호기심, both read 호
 - for an idiom built on a concrete image, that image in one clause, such as for 딴지 걸다: 딴지 (= 딴죽) is a leg-hook trip, so hooking one means raising petty objections
 - when the pick is the less common form in its family, that it is, with the usual one, such as 굉장한 next to 굉장히, the form common in speech
-- a Japanese parallel or gap, only when it actually helps understand the word, such as 생소하다, everyday in Korean while 生疎 is bookish
+- a Japanese parallel or gap, only when it helps more than the English gloss. Hanja can show a register gap, such as 생소하다, everyday in Korean while 生疎 is bookish. A native adverb or noun, or a food or cultural term, often has a direct Japanese word where English needs a clunky paraphrase, such as わざわざ for 굳이, ちょうど for 마침, 地味に for 은근, and 塩辛 for 젓갈. Write the Japanese word plainly, without a label such as "1:1 match".
 - related words, each tagged by what it is: `(.syn)` synonym, `(.ant)` antonym, `(.hon)` honorific form, `(.syn:native)` 순우리말 equivalent, `(.syn:casual)` or `(.syn:formal)` register variant. Separate multiple words with commas. Skip inflection pairs (닫히다 → 닫다) and contractions (뭐 → 무엇).
 
 Leave the note empty only when none of these applies. A literal translation of a phrase still helps when it shows how a construction works, as in the 지킨다는 example below.
