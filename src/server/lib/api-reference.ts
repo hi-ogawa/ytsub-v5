@@ -6,7 +6,8 @@ type JsonSchema = z.core.JSONSchema.BaseSchema;
 /** Lines longer than this break an object's fields onto their own lines */
 const MAX_WIDTH = 80;
 
-const HEADER = `# Zamak Server API Reference
+const HEADER = `\
+# Zamak Server API Reference
 
 Each procedure is a POST to \`/api/<procedure>\` with its input wrapped in \`json\`, and its result comes back wrapped in \`json\` too. Every procedure but the \`auth/\` ones needs a signed-in user. An input is shown as a TypeScript type, where \`?\` marks an optional field and \`=\` its default.`;
 
