@@ -38,7 +38,9 @@ $$
 
 ## Choose an Exponential Key So Insertion Stays Precise
 
-The room runs out because uniform keys live in a bounded range. Each card done takes about $1/W$ of the room left, so the room above the cursor keeps shrinking. A card created at cursor $c$ draws its key from the key's distribution above $c$, and the waiting keys came from the same draw. So the room is the spread of that draw, and the fix is a key whose draw above the cursor has the same spread at every cursor. A draw late in a deck is then no different from a draw on a fresh deck.
+The room runs out because uniform keys live in a bounded range, and each card done takes about $1/W$ of the room left. The obvious fix drops the bound and draws $c+U$, a uniform one unit wide placed at the cursor. Its room never shrinks, but it is not fair. The waiting keys were drawn above older, lower cursors, so they sit less than a unit above $c$, and a key spread over a full unit lands behind them more often than its share. Take a fresh deck with two cards, and take the front at key $c$. The card left is uniform on $(c,1)$, and a card created now draws $c+U$, so it lands ahead with probability $(1-c)/2$ rather than $1/2$.
+
+So the key has to do two things at once. For fairness, a created card draws from the waiting keys' own distribution above $c$. For precision, that draw keeps its spread as the cursor moves. Both hold when the key's distribution above any cursor is its distribution above 0, shifted by $c$.
 
 The figure shows the draw above the cursor after 0, 1 and 2 cards done per waiting card. Each row shades the density of the draw and marks 8 evenly spaced quantiles under it, where 8 draws typically land.
 
@@ -46,7 +48,13 @@ The figure shows the draw above the cursor after 0, 1 and 2 cards done per waiti
 
 The uniform draw always ends at 1, so it gets narrower as the cursor moves and the room runs out. The exponential draw keeps its shape and shifts with the cursor. It loses the same share of what is left over every unit of distance, like a substance with a half-life, so the draw above $c$ is the draw above 0, shifted by $c$.
 
-This property is called **memorylessness**, and only the exponential has it. With $S(x)=P(X>x)$, it asks for $S(c+x)=S(c)\,S(x)$, whose only monotone solutions are $S(x)=e^{-\lambda x}$. Take $\lambda=1$.
+This property is called **memorylessness**. With $S(x)=P(X>x)$, it asks for
+
+$$
+S(c+x)=S(c)\,S(x),
+$$
+
+so the chance of passing $c+x$ is the chance of passing $c$, times a chance of going $x$ further that does not depend on $c$. The only monotone solutions are $S(x)=e^{-\lambda x}$, so only the exponential has it. Take $\lambda=1$.
 
 Drawing above the cursor means drawing an $\text{Exp}(1)$ and adding $c$, and a computer gets an $\text{Exp}(1)$ from a uniform $U$ as $-\ln(1-U)$:
 
@@ -56,7 +64,7 @@ $$
 
 The scheduler stores the exponential key as the card's `position`.
 
-**The waiting cards stay in a uniform shuffle.** At any moment, the waiting keys are $c$ plus independent $\text{Exp}(1)$ draws, one per card. Creating a card keeps this, because it draws exactly that. Taking the front keeps it too. The smallest key becomes the new cursor, and by memorylessness the other keys, measured from it, are again independent $\text{Exp}(1)$ draws. So the waiting keys are always independent draws from one distribution, every order of them is equally likely, and a card created now lands at the front with probability exactly $1/W$.
+**The waiting cards stay in a uniform shuffle.** At any moment, the waiting keys are $c$ plus independent $\text{Exp}(1)$ draws, one per card. Creating a card keeps this, because it draws exactly that. Taking the front keeps it too. The smallest key becomes the new cursor, and by memorylessness the other keys, measured from it, are again independent $\text{Exp}(1)$ draws. This is the step where $c+U$ fails, because the keys left above a uniform's cursor are no longer a unit-wide uniform. So the waiting keys are always independent draws from one distribution, every order of them is equally likely, and a card created now lands at the front with probability exactly $1/W$.
 
 **The cursor grows by about $1/W$ per card done.** The smallest of $W$ independent $\text{Exp}(1)$ draws is $\text{Exp}(W)$, whose mean is $1/W$. With $W_k$ cards waiting when the $k$-th card is done,
 
