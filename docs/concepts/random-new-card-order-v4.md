@@ -54,7 +54,17 @@ $$
 X=c-\ln(1-U),\qquad U\sim\text{Uniform}[0,1).
 $$
 
-The scheduler stores the exponential key as the card's `position`. The smallest of $W$ exponential keys sits about $1/W$ above the cursor, so the cursor grows by about $1/W$ per card done, to about $D/W$. Doubles near $D/W$ are about $D/W\cdot2^{-52}$ apart, so keys tie only once $D$ nears $2^{52}$.
+The scheduler stores the exponential key as the card's `position`.
+
+**The waiting cards stay in a uniform shuffle.** At any moment, the waiting keys are $c$ plus independent $\text{Exp}(1)$ draws, one per card. Creating a card keeps this, because it draws exactly that. Taking the front keeps it too. The smallest key becomes the new cursor, and by memorylessness the other keys, measured from it, are again independent $\text{Exp}(1)$ draws. So the waiting keys are always independent draws from one distribution, every order of them is equally likely, and a card created now lands at the front with probability exactly $1/W$.
+
+**The cursor grows by about $1/W$ per card done.** The smallest of $W$ independent $\text{Exp}(1)$ draws is $\text{Exp}(W)$, whose mean is $1/W$. With $W_k$ cards waiting when the $k$-th card is done,
+
+$$
+c\approx\sum_{k=1}^{D}\frac{1}{W_k}\le D.
+$$
+
+With $W$ steady, that is $D/W$. The worst case studies each card right after creating it, so $W=1$ every time and $c\approx D$. Doubles near $c$ are about $c\cdot2^{-52}$ apart, so two of the $W$ waiting keys share a double with probability about $W^2c\cdot2^{-53}\le W^2D\cdot2^{-53}$. That is about $10^{-4}$ with a million cards done and 1000 waiting.
 
 ![Distinct doubles in one unit of room above the cursor, on a log scale, against cards done per waiting card. For a uniform key, the count falls in a straight line from 2^53 and drops below 20 waiting cards at D/W of about 34. For an exponential key, it stays near 10^15 across the whole range](images/random-new-card-order-precision.svg)
 
