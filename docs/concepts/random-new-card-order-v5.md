@@ -66,7 +66,7 @@ Halfway through a deck with 50 new cards, that is 0.5 rather than 0.02. Late in 
 
 **A key drawn uniform on $(c,1)$** starts the clock at $c$, so it is fair, but the clock must ring by time 1, and it ages. Its rate of ringing at time $t$ is $1/(1-t)$, which grows without bound, so the rings crowd toward 1.
 
-Each card done keeps $1-1/W$ of the time left, because the first of $W$ waiting rings comes about $1/W$ of it after the cursor. Studying alone is harmless. Without new cards, $W$ falls by one with each card done, and the factors multiply to just the share of cards still waiting. New cards are what make the time run out. A learner who keeps about $W$ cards waiting, creating new cards as fast as they study them, keeps the same $1-1/W$ for every card done, so after $n$ cards done the time left is
+Each card done keeps $1-1/W$ of the time left, because the first of $W$ waiting rings comes about $1/W$ of it after the cursor. A learner who keeps creating cards holds about $W$ cards waiting, so $W$ doesn't fall, and every card done keeps the same $1-1/W$. After $n$ cards done, the time left is
 
 $$
 1-c\approx\left(1-\frac{1}{W}\right)^{n}.
