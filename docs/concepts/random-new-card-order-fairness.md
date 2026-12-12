@@ -1,6 +1,6 @@
 # Random New Card Order: Fairness Proof
 
-<!-- TODO: review -->
+TODO: review
 
 This appendix to [Random New Card Order](random-new-card-order.md) proves that a card created during study lands at a uniform place among the waiting cards when its key is the cursor plus an $\text{Exp}(1)$ draw. The whole proof comes down to one ratio, $S(m+x)/S(m)$, and whether it equals $S(x)$.
 
