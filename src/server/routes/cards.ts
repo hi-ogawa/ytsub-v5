@@ -220,7 +220,7 @@ export const cardsRouter = authed.router({
             rowid: card.rowid,
           }),
         });
-        const items = rows.map(({ createdAt, rowid, ...card }) => card);
+        const items = rows.map(({ rowid, ...card }) => card);
         return { items, nextCursor };
       },
     ),

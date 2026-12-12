@@ -149,6 +149,7 @@ export interface CardListItem {
   reps: number;
   lapses: number;
   lastReview: string | null;
+  createdAt: string;
 }
 
 /** The calls the deck list and deck pages make */
