@@ -38,13 +38,13 @@ $$
 
 ## Choose an Exponential Key So Insertion Stays Precise
 
-The room runs out because uniform keys live in a bounded range. Each card done takes about $1/W$ of the room left, so the room above the cursor keeps shrinking. A key avoids this when the room above the cursor looks the same at every cursor, so a draw late in a deck is no different from a draw on a fresh deck.
+The room runs out because uniform keys live in a bounded range. Each card done takes about $1/W$ of the room left, so the room above the cursor keeps shrinking. A card created at cursor $c$ draws its key from the key's distribution above $c$, and the waiting keys came from the same draw. So the room is the spread of that draw, and the fix is a key whose draw above the cursor has the same spread at every cursor. A draw late in a deck is then no different from a draw on a fresh deck.
 
-One way to find such a key is to try a few kinds and watch where the waiting keys sit above the cursor as cards are done. The figure shows 8 waiting keys for each kind, measured from the cursor.
+One way to find such a key is to try a few kinds and look at the draw as the cursor moves. The figure shows the draw above the cursor after 0, 1 and 2 cards done per waiting card, as 8 evenly spaced quantiles measured from the cursor.
 
-![Three columns of waiting keys, measured from the cursor, at 0, 1 and 2 cards done per waiting card. Uniform keys squeeze toward the cursor. Heavy-tailed keys spread away from it, with more of them off the axis each row. Exponential keys sit at the same distances in every row](images/random-new-card-order-shape.svg)
+![Three columns, one per kind of key, each showing the draw above the cursor after 0, 1 and 2 cards done per waiting card, as 8 quantiles measured from the cursor. The uniform draw squeezes toward the cursor. The heavy-tailed draw spreads away from it, with more quantiles off the axis each row. The exponential draw is the same in every row](images/random-new-card-order-shape.svg)
 
-Uniform keys squeeze toward the cursor, so the room runs out. A heavy tail, with $P(X>x)=1/(1+x)$, never runs out of room, but its keys spread away from the cursor. The cursor then grows by a fixed factor per card done, to about $e^{D/W}$, and passes the largest double once $D/W$ reaches about 709. The exponential sits between the two, and its keys sit at the same distances above every cursor. It loses the same share of what is left over every unit of distance, like a substance with a half-life, so the keys above $c$ look like the keys above 0, shifted by $c$.
+The uniform draw squeezes toward the cursor, so the room runs out. A heavy tail, with $P(X>x)=1/(1+x)$, never runs out of room, but its draw spreads away from the cursor. The cursor then grows by a fixed factor per card done, to about $e^{D/W}$, and passes the largest double once $D/W$ reaches about 709. The exponential sits between the two, and its draw is the same above every cursor. It loses the same share of what is left over every unit of distance, like a substance with a half-life, so the draw above $c$ is the draw above 0, shifted by $c$.
 
 This property is called **memorylessness**, and only the exponential has it. With $S(x)=P(X>x)$, it asks for $S(c+x)=S(c)\,S(x)$, whose only monotone solutions are $S(x)=e^{-\lambda x}$. Take $\lambda=1$.
 
