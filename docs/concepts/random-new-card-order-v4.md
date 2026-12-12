@@ -38,7 +38,11 @@ $$
 
 ## Choose an Exponential Key So Insertion Stays Precise
 
-The room runs out because the distribution above the cursor changes as the cursor moves. It would never run out if the distribution above any cursor were the distribution above 0, shifted by $c$. With the survival function $S(x)=P(X>x)$, that asks for
+The room runs out because the distribution above the cursor changes shape as the cursor moves. Given that it is above $c$, a uniform key is spread evenly over $(c,1)$, so its density is a box that gets narrower and taller as $c$ grows. The room would never run out if the key above any cursor had the same shape as the key above 0, shifted by $c$.
+
+![Two panels of densities. On the left, a uniform key given it is above c, for c = 0, 0.5 and 0.9, is a box on c to 1 that gets narrower and taller, reaching height 10 at c = 0.9. On the right, an exponential key given it is above c, for c = 0, 1 and 2, is the same decaying curve shifted right by c](images/random-new-card-order-shape.svg)
+
+With the survival function $S(x)=P(X>x)$, keeping the same shape at every cursor reads
 
 $$
 P(X>c+x\mid X>c)=P(X>x)\quad\Longleftrightarrow\quad S(c+x)=S(c)\cdot S(x).
