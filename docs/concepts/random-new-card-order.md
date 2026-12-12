@@ -38,15 +38,13 @@ $$
 
 ## Choose an Exponential Key So Insertion Stays Fair and Precise
 
-The figure shows the draw above the cursor after 0, 1 and 2 cards done per waiting card. Each row shades the density of the draw and marks 8 evenly spaced quantiles under it, where 8 draws typically land.
-TODO: what's D/W
+The figure shows the draw above the cursor as study goes on, after $D/W$ of 0, 1 and 2, that is 0, 1 and 2 cards done per card waiting. Each row shades the density of the draw and marks 8 evenly spaced quantiles under it, where 8 draws typically land.
 
 ![Two columns, uniform and exponential keys, each showing the draw above the cursor after 0, 1 and 2 cards done per waiting card, as a shaded density with 8 quantiles under it. The uniform cursor moves to 0.63 and 0.86, and the box above it, which always ends at 1, gets narrower and taller. The exponential cursor moves to 1 and 2, and the same curve shifts right with it](images/random-new-card-order-shape.svg)
 
 The uniform draw always ends at 1, so it gets narrower as the cursor moves and the range runs out. The exponential draw keeps its shape and shifts with the cursor. It loses the same share of what is left over every unit of distance, so the draw above $c$ is the draw above 0, shifted by $c$. The next figure checks this. It cuts each density at the cursor, scales what is left back to area 1, and sets a fresh draw at $c$ beside it.
-TODO: flip table x y?
 
-![Two rows, uniform and exponential. On the left, each density from 0 is cut at the cursor c, with the part below c marked done. On the right, the part left above c is scaled back to area 1 and overlaid with a dashed fresh draw at c, the original shape shifted to c. For the uniform, the scaled piece is a box on c to 1 twice as tall, while the fresh draw c + U is a unit-wide box that reaches past 1, so they do not match. For the exponential, the scaled piece and the fresh draw c + Exp(1) are the same curve](images/random-new-card-order-cut.svg)
+![Two columns, uniform and exponential keys. In the top row, each density from 0 is cut at the cursor c, with the part below c marked done. In the bottom row, the part left above c is scaled back to area 1 and overlaid with a dashed fresh draw at c, the original shape shifted to c. For the uniform, the scaled piece is a box on c to 1 twice as tall, while the fresh draw c + U is a unit-wide box that reaches past 1, so they do not match. For the exponential, the scaled piece and the fresh draw c + Exp(1) are the same curve](images/random-new-card-order-cut.svg)
 
 This property is called **memorylessness**. With $S(x)=P(X>x)$, it asks for
 
@@ -56,9 +54,9 @@ $$
 
 so the chance of passing $c+x$ is the chance of passing $c$, times a chance of going $x$ further that does not depend on $c$. The only monotone solutions are $S(x)=e^{-\lambda x}$, so only the exponential has it. The standard notation for this distribution is $\text{Exp}(\lambda)$, where $\lambda$ is the rate and $1/\lambda$ the mean. Take $\lambda=1$.
 
-**Memorylessness keeps the waiting cards in a uniform shuffle.** A waiting key is only known to be above $c$, and the keys are independent, so which card was taken, and where, tells a waiting key nothing more. Each waiting key then follows what is left above $c$, scaled back to area 1, as on the right of the figure above. For the exponential, that is the original shape shifted to $c$, which is exactly how a card created now draws its key. So every waiting key, old or new, follows one distribution, nothing tells them apart, and every order of them is equally likely. A card created now lands at the front with probability exactly $1/W$. The dashed box shows why $c+U$ is unfair, because a uniform cut at $c$ is narrower than the unit-wide box that $c+U$ draws from. The [fairness proof](random-new-card-order-fairness.md) works this out with survival functions.
+**Memorylessness keeps the waiting cards in a uniform shuffle.** A waiting key is only known to be above $c$, and the keys are independent, so which card was taken, and where, tells a waiting key nothing more. Each waiting key then follows what is left above $c$, scaled back to area 1, as on the right of the figure above. For the exponential, that is the original shape shifted to $c$, which is exactly how a card created now draws its key. So every waiting key, old or new, follows one distribution, nothing tells them apart, and every order of them is equally likely. A card created now lands at the front with probability exactly $1/W$. Shifting a uniform with the cursor, $c+U$, would never run out of range either, but the dashed box shows why it is unfair: a uniform cut at $c$ is narrower than the unit-wide box that $c+U$ draws from. The [fairness proof](random-new-card-order-fairness.md) works this out with survival functions.
 
-**The cursor grows by about $1/W$ per card done.** The smallest of $W$ independent $\text{Exp}(1)$ draws is $\text{Exp}(W)$, whose mean is $1/W$. With $W_k$ cards waiting when the $k$-th card is done,
+**The cursor grows by about $1/W$ per card done.** By memorylessness, each waiting key sits an $\text{Exp}(1)$ above the cursor, and the smallest of $W$ such gaps is $\text{Exp}(W)$, whose mean is $1/W$. With $W_k$ cards waiting when the $k$-th card is done,
 
 $$
 c\approx\sum_{k=1}^{D}\frac{1}{W_k}\le D.
@@ -76,7 +74,7 @@ $$
 
 The scheduler stores this key as the card's `position`.
 
-**This is the uniform scheme in another coordinate.** The map $x=-\ln(1-u)$ is increasing, so applying it to every uniform key keeps the order and every probability above the same. Only the stored numbers differ. The uniform range $e^{-D/W}$ becomes the exponential cursor $D/W$.
+**This is the uniform scheme in another coordinate.** The map $x=-\ln(1-u)$ is increasing, so applying it to every uniform key keeps the order and every probability above the same. Only the stored numbers differ. With $W$ steady, each card done keeps $1-1/W$ of the uniform range, so after $D$ cards the range $(1-1/W)^D\approx e^{-D/W}$ becomes the exponential cursor $D/W$.
 
 ![The curve x = −ln(1 − u), with uniform keys u on the horizontal axis and exponential keys x on the vertical axis. The cursor sits at u = 1 − e^(−D/W) and at x = D/W. Waiting keys squeezed into the sliver just below u = 1 come out spread evenly above the cursor in x](images/random-new-card-order-map.svg)
 
