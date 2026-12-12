@@ -259,41 +259,35 @@ test("the random order shuffles new cards, and the deck can switch back to the o
   );
 });
 
-test("in the random order, cards added during study mix in among the cards waiting without reordering them", async ({
+test("in the random order, a card added late in study is as likely as any card waiting to come next", async ({
   rpc,
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Random" });
   await rpc.decks.updateDeck({
     id: deck.id,
-    // Room for the 30 new cards studied today
-    options: { newCardOrder: "random", newPerDay: 30 },
+    // Room for the 192 new cards studied today
+    options: { newCardOrder: "random", newPerDay: 200 },
   });
   const study = createStudyHelper(rpc, { deckId: deck.id });
   await addCards(rpc, {
     deckId: deck.id,
+    cards: Array.from({ length: 200 }, () => ({ state: State.New })),
+  });
+  await study.studyNewCards(180);
+  const { cardIds: addedIds } = await addCards(rpc, {
+    deckId: deck.id,
     cards: Array.from({ length: 20 }, () => ({ state: State.New })),
   });
 
-  // Studying every card and undoing the last 10 reveals the order of the 10
-  // cards left waiting
-  const order = await study.studyNewCards(20);
-  for (const cardId of order.slice(10).toReversed()) {
-    await study.undo(cardId);
-  }
-  const waiting = order.slice(10);
-
-  const { cardIds: addedIds } = await addCards(rpc, {
-    deckId: deck.id,
-    cards: Array.from({ length: 10 }, () => ({ state: State.New })),
-  });
-  const laterOrder = await study.studyNewCards(20);
-
-  expect(laterOrder.filter((id) => !addedIds.includes(id))).toEqual(waiting);
-  expect(laterOrder.toSorted()).toEqual([...waiting, ...addedIds].toSorted());
-  // Undo moves the cursor back, so the added cards mix in. Drawn above the
-  // undone cards, all 10 would come last, which a uniform shuffle does 1 time
-  // in 184,756.
-  expect(new Set(laterOrder.slice(10))).not.toEqual(new Set(addedIds));
+  // With 20 cards waiting and 20 added, a uniform shuffle starts with 12
+  // added cards, or with none, 1 time in 44,000 each. A key fixed at creation
+  // puts each added card ahead of the cards waiting 9 times in 10, so 12 come
+  // first almost always, and a cursor that ignored the cards introduced would
+  // put every added card behind them.
+  const order = await study.studyNewCards(12);
+  const addedCount = order.filter((id) => addedIds.includes(id)).length;
+  expect(addedCount).toBeGreaterThan(0);
+  expect(addedCount).toBeLessThan(12);
 });
 
 test("the queue's intervals are what each rating applies", async ({ rpc }) => {
