@@ -28,19 +28,15 @@ Call that boundary the **cursor** $c$, the largest key among the cards done. All
 
 The scheduler reads the cursor from the cards, as the largest key among the deck's cards that are no longer new. Undoing a rating makes a card new again, so the cursor moves back with it.
 
-This draw is fair, but the range it draws from, $(c,1)$, keeps shrinking toward 1. Each day, the learner studies $S$ of the $W$ cards waiting, which takes the $S$ smallest keys. The $S$-th smallest sits about $S/(W+1)$ of the range above the cursor, so the day keeps
+This draw is fair, but the range it draws from, $(c,1)$, keeps shrinking toward 1. Each day, the learner studies $S$ of the $W$ cards waiting, which takes the $S$ smallest keys. The $S$-th smallest sits about $S/(W+1)$ of the range above the cursor, so each day keeps $1-S/(W+1)$ of the range, and the cards created that day draw their keys inside what is left. With about $W$ cards waiting each morning, however many are created and studied, every day keeps the same share, and after $T$ days the range is
 
 $$
-q=\frac{W+1-S}{W+1}
+1-c\approx\left(1-\frac{S}{W+1}\right)^{T}.
 $$
 
-of the range. The cards created that day draw their keys inside what is left. With about $W$ cards waiting each morning, however many are created and studied, every day keeps the same $q$, and after $T$ days the range is
+The $+1$ matters only when a day studies most of the pile, and otherwise the share is about $1-S/W$.
 
-$$
-1-c\approx q^{T}.
-$$
-
-**The range runs out of bits.** Doubles near 1 are $2^{-53}$ apart, so the range starts with 53 bits of distinct keys, loses $\log_2(1/q)$ bits a day, and runs out after about $53/\log_2(1/q)$ days. A learner who studies 20 of 100 cards waiting each day keeps $q\approx0.8$ and runs out in about 165 days. One who studies all 20 of 20 each day keeps $1/21$ and runs out in about 12 days. One who studies 20 of 1000 keeps $q\approx0.98$ and runs out in about five years. A simulation that keeps 20 cards waiting and studies one at a time saw its first tie after 632 cards.
+**The range runs out of bits.** Doubles near 1 are $2^{-53}$ apart, so the range starts with 53 bits of distinct keys and loses $-\log_2$ of the daily share each day. A learner who studies 20 of 100 cards waiting each day keeps about 0.8, a third of a bit, and runs out in about 165 days. One who studies all 20 of 20 each day keeps $1/21$, over 4 bits, and runs out in about 12 days. One who studies 20 of 1000 keeps about 0.98 and runs out in about five years. A simulation that keeps 20 cards waiting and studies one at a time saw its first tie after 632 cards.
 
 ## Choose an Exponential Key So Insertion Stays Fair and Precise
 
@@ -72,7 +68,7 @@ $$
 c\approx\sum_{k=1}^{D}\frac{1}{W_k}\le D.
 $$
 
-With $W$ steady, that is $D/W$. The worst case studies each card right after creating it, so $W=1$ every time and $c\approx D$. Doubles near $c$ are about $c\cdot2^{-52}$ apart, so two of the $W$ waiting keys share a double with probability about $W^2c\cdot2^{-53}\le W^2D\cdot2^{-53}$. That is about $10^{-4}$ with a million cards done and 1000 waiting. In bits, the exponential key loses one only each time the cursor doubles, while the uniform key loses $\log_2(1/q)$ bits every day.
+With $W$ steady, that is $D/W$. The worst case studies each card right after creating it, so $W=1$ every time and $c\approx D$. Doubles near $c$ are about $c\cdot2^{-52}$ apart, so two of the $W$ waiting keys share a double with probability about $W^2c\cdot2^{-53}\le W^2D\cdot2^{-53}$. That is about $10^{-4}$ with a million cards done and 1000 waiting. In bits, the exponential key loses one only each time the cursor doubles, while the uniform key loses bits every day.
 
 ![Distinct doubles in one unit of range above the cursor, on a log scale, against cards done per waiting card. For a uniform key, the count falls in a straight line from 2^53 and drops below 20 waiting cards at D/W of about 34. For an exponential key, it stays near 10^15 across the whole range](images/random-new-card-order-precision.svg)
 
