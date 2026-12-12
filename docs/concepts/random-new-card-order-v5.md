@@ -32,7 +32,7 @@ The figure compares the ring time of a clock above the current time, for a clock
 
 ![Two columns, uniform and exponential keys, each showing the draw above the cursor after 0, 1 and 2 cards done per waiting card, as a shaded density with 8 quantiles under it. The uniform cursor moves to 0.63 and 0.86, and the box above it, which always ends at 1, gets narrower and taller. The exponential cursor moves to 1 and 2, and the same curve shifts right with it](images/random-new-card-order-shape.svg)
 
-**Fairness follows directly.** The $W$ waiting clocks are identical and don't age, so the next one to ring is equally likely to be any of them, and the same holds after every ring. Every order of the waiting cards is equally likely, whenever each card was created, and a card created now is at the front with probability exactly $1/W$. The [fairness proof](random-new-card-order-fairness.md) works this out from the survival function.
+**The waiting cards stay in a uniform shuffle.** Picture the density of a clock's ring time from 0, and cut it at the current time $c$. A waiting clock is only known not to have rung by $c$, and the clocks are independent, so which card was taken, and when, tells a waiting clock nothing more. Each waiting clock then follows what is left above $c$, scaled back to area 1. For an exponential clock, that is the original shape shifted to $c$, which is exactly a clock started now. So every waiting clock, old or new, follows one distribution, nothing tells them apart, and every order of them is equally likely. A card created now is at the front with probability exactly $1/W$. The [fairness proof](random-new-card-order-fairness.md) works this out with survival functions.
 
 ## Time Advances by About $1/W$ per Card Done
 
