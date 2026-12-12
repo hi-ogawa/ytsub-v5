@@ -48,17 +48,21 @@ $$
 P(X>c+x\mid X>c)=P(X>x)\quad\Longleftrightarrow\quad S(c+x)=S(c)\cdot S(x).
 $$
 
-The only monotone solutions are $S(x)=e^{-\lambda x}$, so **the key must be exponential**. This property is called **memorylessness**. With $\lambda=1$, the fair draw is the cursor plus a fresh exponential, and inverting $S$ gives it as a formula:
+The only monotone solutions are $S(x)=e^{-\lambda x}$, so **the key must be exponential**. This property is called **memorylessness**. Take $\lambda=1$.
+
+The fair draw then takes two steps. The shape above $c$ is the shape above 0 shifted by $c$, so drawing above the cursor means drawing an $\text{Exp}(1)$ and adding $c$. A computer draws an $\text{Exp}(1)$ from a uniform $U$ with the map $-\ln(1-U)$, because $P(-\ln(1-U)>x)=P(U>1-e^{-x})=e^{-x}$. Next to the fair uniform draw, the two read
 
 $$
-X=c+\text{Exp}(1)=c-\ln(1-U),\qquad U\sim\text{Uniform}[0,1).
+\text{uniform: } X=c+(1-c)\,U,\qquad\text{exponential: } X=c-\ln(1-U),\qquad U\sim\text{Uniform}[0,1).
 $$
 
-The scheduler stores this key as the card's `position`. The smallest of $W$ exponential keys sits about $1/W$ above the cursor, so the cursor grows by about $1/W$ per card done, to about $D/W$. Doubles near $D/W$ are about $D/W\cdot2^{-52}$ apart, so keys tie only once $D$ nears $2^{52}$.
+Both add a draw to the cursor. The uniform draw scales $U$ by the room left, $1-c$, which shrinks toward 0 as cards are done. The exponential draw adds the same $\text{Exp}(1)$ at every cursor, so nothing shrinks.
+
+The scheduler stores the exponential key as the card's `position`. The smallest of $W$ exponential keys sits about $1/W$ above the cursor, so the cursor grows by about $1/W$ per card done, to about $D/W$. Doubles near $D/W$ are about $D/W\cdot2^{-52}$ apart, so keys tie only once $D$ nears $2^{52}$.
 
 ![Distinct doubles in one unit of room above the cursor, on a log scale, against cards done per waiting card. For a uniform key, the count falls in a straight line from 2^53 and drops below 20 waiting cards at D/W of about 34. For an exponential key, it stays near 10^15 across the whole range](images/random-new-card-order-precision.svg)
 
-**This is the uniform scheme in another coordinate.** The map $x=-\ln(1-u)$ is increasing and turns a uniform $u$ into an $\text{Exp}(1)$ key. So the order and every probability above stay the same, and only the stored numbers differ. The uniform room $e^{-D/W}$ becomes the exponential cursor $D/W$.
+**This is the uniform scheme in another coordinate.** The map $x=-\ln(1-u)$ that draws the key is increasing, so applying it to every uniform key keeps the order and every probability above the same. Only the stored numbers differ. The uniform room $e^{-D/W}$ becomes the exponential cursor $D/W$.
 
 ![The curve x = −ln(1 − u), with uniform keys u on the horizontal axis and exponential keys x on the vertical axis. The cursor sits at u = 1 − e^(−D/W) and at x = D/W. Waiting keys squeezed into the sliver just below u = 1 come out spread evenly above the cursor in x](images/random-new-card-order-map.svg)
 
