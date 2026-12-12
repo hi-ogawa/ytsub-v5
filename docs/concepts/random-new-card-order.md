@@ -78,8 +78,6 @@ $$
 
 The scheduler stores this key as the card's `position`.
 
-**This is the uniform scheme in another coordinate.** The map $x=-\ln(1-u)$ in the plot above is increasing, so this is the fair uniform draw above the cursor, with each key stored as $-\ln(1-u)$ instead of $u$. The shuffle is the same, and only the stored numbers differ: the sliver below 1 where uniform keys crowd becomes a range above $c$ with plenty of doubles.
-
 ## References
 
 - [Memorylessness](https://en.wikipedia.org/wiki/Memorylessness) (Wikipedia), the property and why the exponential is the only continuous distribution with it
