@@ -64,7 +64,7 @@ $$
 
 The scheduler stores the exponential key as the card's `position`.
 
-**The waiting cards stay in a uniform shuffle.** At any moment, the waiting keys are $c$ plus independent $\text{Exp}(1)$ draws, one per card. Creating a card keeps this, because it draws exactly that. Taking the front keeps it too. The smallest key becomes the new cursor, and by memorylessness the other keys, measured from it, are again independent $\text{Exp}(1)$ draws. This is the step where $c+U$ fails, because the keys left above a uniform's cursor are no longer a unit-wide uniform. So the waiting keys are always independent draws from one distribution, every order of them is equally likely, and a card created now lands at the front with probability exactly $1/W$.
+**The waiting cards stay in a uniform shuffle.** At any moment, the waiting keys are $c$ plus independent $\text{Exp}(1)$ draws, one per card. Creating a card keeps this, because it draws exactly that. Taking the front keeps it too. The smallest key becomes the new cursor, and by memorylessness the other keys, measured from it, are again independent $\text{Exp}(1)$ draws. This is the step where $c+U$ fails, because the keys left above a uniform's cursor are no longer a unit-wide uniform. So the waiting keys are always independent draws from one distribution, every order of them is equally likely, and a card created now lands at the front with probability exactly $1/W$. The [fairness proof](random-new-card-order-fairness.md) works this out from the survival function.
 
 **The cursor grows by about $1/W$ per card done.** The smallest of $W$ independent $\text{Exp}(1)$ draws is $\text{Exp}(W)$, whose mean is $1/W$. With $W_k$ cards waiting when the $k$-th card is done,
 
