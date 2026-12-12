@@ -28,15 +28,21 @@ Call that boundary the **cursor** $c$, the largest key among the cards done. All
 
 The scheduler reads the cursor from the cards, as the largest key among the deck's cards that are no longer new. Undoing a rating makes a card new again, so the cursor moves back with it.
 
-This draw is fair, but it runs out of room. Take a learner who keeps $W$ cards waiting, creating new cards as fast as they study them. The waiting keys are spread evenly over the room above the cursor, $1-c$, so the smallest of them sits about $1/W$ of the room above it. Taking that card moves the cursor there and leaves $1-1/W$ of the room. After $D$ cards done, the room is
+This draw is fair, but it runs out of room. Take a learner who keeps $W$ cards waiting, and each day studies $N$ of them and creates $N$ new ones. The waiting keys are spread evenly over the room above the cursor, $1-c$, so the smallest of them sits about $1/W$ of the room above it, and taking it leaves $1-1/W$ of the room. A day takes $N$ cards, so after $T$ days
 
 $$
-1-c\approx\left(1-\frac{1}{W}\right)^{D}\approx e^{-D/W},
+1-c\approx\left(1-\frac{1}{W}\right)^{NT}\approx e^{-NT/W},
 $$
 
-using $(1-1/W)^W\approx1/e$. So each time the waiting pile turns over, every $W$ cards done, the room shrinks by a factor of $e$. With 20 cards waiting and 20 studied a day, that is a factor of $e$ every day. A deck that adds no new cards is safe. Its $W$ falls by one with each card done, so the factors $1-1/W$ multiply to just the share of cards still waiting, and the room never runs short.
+using $(1-1/W)^W\approx1/e$. The room shrinks by a factor of $e$ each time the waiting pile turns over, every $W/N$ days. A deck that adds no new cards is safe. Its $W$ falls by one with each card done, so the factors $1-1/W$ multiply to just the share of cards still waiting.
 
-**The room shrinks toward 1, where doubles are $2^{-53}$ apart.** So it holds only about $2^{53}e^{-D/W}$ distinct keys. Keys start to tie when that is fewer than the $W$ waiting cards, which happens once $D/W\gt53\ln2-\ln W$, about 34 for 20 cards waiting. A simulation saw its first tie after 632 cards done. At 20 new cards a day, a deck with 20 cards waiting ties within about a month, and one with 1000 waiting within about five years.
+**The room shrinks toward 1, where doubles are $2^{-53}$ apart.** So it holds only about $2^{53}e^{-NT/W}$ distinct keys. Keys start to tie when that is fewer than the $W$ waiting cards, which happens once
+
+$$
+T\gt\frac{W}{N}\left(53\ln2-\ln W\right).
+$$
+
+With 20 cards waiting and 20 studied a day, that is about 34 days, and a simulation of that deck saw its first tie after 632 cards done, about 32 days. With 1000 waiting at the same pace, it is about 1500 days, or four years.
 
 ## Choose an Exponential Key So Insertion Stays Fair and Precise
 
