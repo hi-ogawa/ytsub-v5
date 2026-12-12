@@ -34,9 +34,8 @@ export function formatApiReference(router: AnyRouter): string {
           column: name.length + 1,
         })}`
       : name;
-    sections.push(
-      ["```ts", signature, "```", route.description].join("\n").trim(),
-    );
+    const block = ["```ts", signature, "```"].join("\n");
+    sections.push([block, route.description].join("\n\n").trim());
   });
   return sections.join("\n\n") + "\n";
 }
