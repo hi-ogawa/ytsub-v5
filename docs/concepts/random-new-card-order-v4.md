@@ -38,25 +38,21 @@ $$
 
 ## Choose an Exponential Key So Insertion Stays Precise
 
-The room runs out because the distribution above the cursor changes shape as the cursor moves. Given that it is above $c$, a uniform key is spread evenly over $(c,1)$, so its density is a box that gets narrower and taller as $c$ grows. The room would never run out if the key above any cursor had the same shape as the key above 0, shifted by $c$.
+The room runs out because uniform keys live in a bounded range. Each card done takes about $1/W$ of the room left, so the room above the cursor keeps shrinking. A key avoids this when the room above the cursor looks the same at every cursor, so a draw late in a deck is no different from a draw on a fresh deck.
 
-![Two panels of densities. On the left, a uniform key given it is above c, for c = 0, 0.5 and 0.9, is a box on c to 1 that gets narrower and taller, reaching height 10 at c = 0.9. On the right, an exponential key given it is above c, for c = 0, 1 and 2, is the same decaying curve shifted right by c](images/random-new-card-order-shape.svg)
+One way to find such a key is to try shapes for its density and cut each one at a cursor. What is left above $c$, scaled to area 1, is the density of a key given that it is above $c$.
 
-With the survival function $S(x)=P(X>x)$, keeping the same shape at every cursor reads
+![Three densities, each cut at three cursors. The uniform box on 0 to 1 gets narrower and taller, reaching height 10 at c = 0.9. A heavy tail, density 1/(1 + x)^2, gets lower and wider at c = 2 and 5. The exponential is the same decaying curve shifted right at c = 1 and 2](images/random-new-card-order-shape.svg)
 
-$$
-P(X>c+x\mid X>c)=P(X>x)\quad\Longleftrightarrow\quad S(c+x)=S(c)\cdot S(x).
-$$
+The uniform box gets narrower, so the room runs out. A heavy tail such as $1/(1+x)^2$ has unbounded room, but what is left above $c$ gets wider as $c$ grows. Its cursor then grows by a fixed factor per card done, to about $e^{D/W}$, and passes the largest double once $D/W$ reaches about 709. The exponential sits between the two. It loses the same share of what is left over every unit of distance, like a substance with a half-life, so what is left above $c$ is the curve above 0, shifted by $c$.
 
-The only monotone solutions are $S(x)=e^{-\lambda x}$, so **the key must be exponential**. This property is called **memorylessness**. Take $\lambda=1$.
+This property is called **memorylessness**, and only the exponential has it. With $S(x)=P(X>x)$, it asks for $S(c+x)=S(c)\,S(x)$, whose only monotone solutions are $S(x)=e^{-\lambda x}$. Take $\lambda=1$.
 
-The fair draw then takes two steps. The shape above $c$ is the shape above 0 shifted by $c$, so drawing above the cursor means drawing an $\text{Exp}(1)$ and adding $c$. A computer draws an $\text{Exp}(1)$ from a uniform $U$ with the map $-\ln(1-U)$, because $P(-\ln(1-U)>x)=P(U>1-e^{-x})=e^{-x}$. Next to the fair uniform draw, the two read
+The draw follows from the picture. Drawing above the cursor means drawing an $\text{Exp}(1)$ and adding $c$, and a computer gets an $\text{Exp}(1)$ from a uniform $U$ as $-\ln(1-U)$:
 
 $$
-\text{uniform: } X=c+(1-c)\,U,\qquad\text{exponential: } X=c-\ln(1-U),\qquad U\sim\text{Uniform}[0,1).
+X=c-\ln(1-U),\qquad U\sim\text{Uniform}[0,1).
 $$
-
-Both add a draw to the cursor. The uniform draw scales $U$ by the room left, $1-c$, which shrinks toward 0 as cards are done. The exponential draw adds the same $\text{Exp}(1)$ at every cursor, so nothing shrinks.
 
 The scheduler stores the exponential key as the card's `position`. The smallest of $W$ exponential keys sits about $1/W$ above the cursor, so the cursor grows by about $1/W$ per card done, to about $D/W$. Doubles near $D/W$ are about $D/W\cdot2^{-52}$ apart, so keys tie only once $D$ nears $2^{52}$.
 
@@ -65,8 +61,6 @@ The scheduler stores the exponential key as the card's `position`. The smallest 
 **This is the uniform scheme in another coordinate.** The map $x=-\ln(1-u)$ that draws the key is increasing, so applying it to every uniform key keeps the order and every probability above the same. Only the stored numbers differ. The uniform room $e^{-D/W}$ becomes the exponential cursor $D/W$.
 
 ![The curve x = −ln(1 − u), with uniform keys u on the horizontal axis and exponential keys x on the vertical axis. The cursor sits at u = 1 − e^(−D/W) and at x = D/W. Waiting keys squeezed into the sliver just below u = 1 come out spread evenly above the cursor in x](images/random-new-card-order-map.svg)
-
-Storing $g(u)$ for some other increasing $g$ would not help, because the draw would still compute $g^{-1}(c)$, which is near 1. The exponential draw avoids this, because it only adds the cursor.
 
 ## Place Imported Reviewed Cards at the Cursor
 
