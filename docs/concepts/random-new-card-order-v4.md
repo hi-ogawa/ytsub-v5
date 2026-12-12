@@ -54,7 +54,11 @@ The scheduler stores this key as the card's `position`. The smallest of $W$ expo
 
 ![Distinct doubles in one unit of room above the cursor, on a log scale, against cards done per waiting card. For a uniform key, the count falls in a straight line from 2^53 and drops below 20 waiting cards at D/W of about 34. For an exponential key, it stays near 10^15 across the whole range](images/random-new-card-order-precision.svg)
 
-**This is the uniform scheme in another coordinate.** The map $x=-\ln(1-u)$ is increasing and turns a uniform $u$ into an $\text{Exp}(1)$ key. So the order and every probability above stay the same, and only the stored numbers differ. The uniform room $e^{-D/W}$ becomes the exponential cursor $D/W$. Storing $g(u)$ for some other increasing $g$ would not help, because the draw would still compute $g^{-1}(c)$, which is near 1. The exponential draw avoids this, because it only adds the cursor.
+**This is the uniform scheme in another coordinate.** The map $x=-\ln(1-u)$ is increasing and turns a uniform $u$ into an $\text{Exp}(1)$ key. So the order and every probability above stay the same, and only the stored numbers differ. The uniform room $e^{-D/W}$ becomes the exponential cursor $D/W$.
+
+![The curve x = −ln(1 − u), with uniform keys u on the horizontal axis and exponential keys x on the vertical axis. The cursor sits at u = 1 − e^(−D/W) and at x = D/W. Waiting keys squeezed into the sliver just below u = 1 come out spread evenly above the cursor in x](images/random-new-card-order-map.svg)
+
+Storing $g(u)$ for some other increasing $g$ would not help, because the draw would still compute $g^{-1}(c)$, which is near 1. The exponential draw avoids this, because it only adds the cursor.
 
 ## Place Imported Reviewed Cards at the Cursor
 
