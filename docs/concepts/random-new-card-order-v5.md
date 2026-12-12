@@ -14,7 +14,7 @@ $$
 
 ## Use Clocks That Don't Age
 
-A clock ages when it gets closer to ringing the longer it waits. If clocks aged, a card that joined early would have an edge over one created now, and the race would favor one or the other. So a fair race needs clocks that don't age. A clock that hasn't rung by time $c$ must look, from $c$ on, like a fresh clock started at $c$.
+A clock ages when it gets closer to ringing the longer it waits. If clocks aged, a card that joined early would have an edge over one created now, and the race would favor one or the other. So a fair race needs clocks that don't age. A clock that hasn't rung by time $c$ must look, from $c$ on, like a fresh clock started at $c$. The figure checks this. It cuts the density of a clock's ring time at $c$, scales what is left back to area 1, and sets a fresh clock started at $c$ beside it.
 
 ![Two rows, uniform and exponential. On the left, each density from 0 is cut at the cursor c, with the part below c marked done. On the right, the part left above c is scaled back to area 1 and overlaid with a dashed fresh draw at c, the original shape shifted to c. For the uniform, the scaled piece is a box on c to 1 twice as tall, while the fresh draw c + U is a unit-wide box that reaches past 1, so they do not match. For the exponential, the scaled piece and the fresh draw c + Exp(1) are the same curve](images/random-new-card-order-cut.svg)
 
@@ -26,19 +26,13 @@ $$
 
 The chance of lasting past $c+x$ is the chance of lasting past $c$, times a chance of lasting $x$ more that doesn't depend on $c$. This is **memorylessness**, and its only monotone solutions are $S(x)=e^{-\lambda x}$, so the clocks must be exponential, like unstable atoms that decay at a constant rate. The standard notation for this distribution is $\text{Exp}(\lambda)$, where $\lambda$ is the rate and $1/\lambda$ the mean. Take $\lambda=1$.
 
-A card created at time $c$ starts its clock at $c$. A computer draws $U$ uniform on $[0,1)$, written $U\sim\text{Uniform}[0,1)$. Inverting the exponential's CDF, $U=1-e^{-x}$, turns it into the $\text{Exp}(1)$ draw $-\ln(1-U)$. So the key is
+**Memorylessness keeps the waiting cards in a uniform shuffle.** A waiting clock is only known not to have rung by $c$, and the clocks are independent, so which card was taken, and when, tells a waiting clock nothing more. Each waiting clock then follows what is left above $c$, scaled back to area 1, as on the right of the figure above. For an exponential clock, that is the original shape shifted to $c$, which is exactly a clock started now. So every waiting clock, old or new, follows one distribution, nothing tells them apart, and every order of them is equally likely. A card created now is at the front with probability exactly $1/W$. The [fairness proof](random-new-card-order-fairness.md) works this out with survival functions.
 
-$$
-X=c+\text{Exp}(1)=c-\ln(1-U),\qquad U\sim\text{Uniform}[0,1).
-$$
+## Time Advances by About $1/W$ per Card Done
 
 The figure compares the ring time of a clock above the current time, for a clock that must ring by time 1 and for an exponential clock. The first is squeezed against 1 as time passes. The second keeps its shape and moves with the cursor.
 
 ![Two columns, uniform and exponential keys, each showing the draw above the cursor after 0, 1 and 2 cards done per waiting card, as a shaded density with 8 quantiles under it. The uniform cursor moves to 0.63 and 0.86, and the box above it, which always ends at 1, gets narrower and taller. The exponential cursor moves to 1 and 2, and the same curve shifts right with it](images/random-new-card-order-shape.svg)
-
-**The waiting cards stay in a uniform shuffle.** Cut the density of a clock's ring time at the current time $c$, as in the earlier figure. A waiting clock is only known not to have rung by $c$, and the clocks are independent, so which card was taken, and when, tells a waiting clock nothing more. Each waiting clock then follows what is left above $c$, scaled back to area 1. For an exponential clock, that is the original shape shifted to $c$, which is exactly a clock started now. So every waiting clock, old or new, follows one distribution, nothing tells them apart, and every order of them is equally likely. A card created now is at the front with probability exactly $1/W$. The [fairness proof](random-new-card-order-fairness.md) works this out with survival functions.
-
-## Time Advances by About $1/W$ per Card Done
 
 With $W$ exponential clocks running, the first ring comes after $\text{Exp}(W)$, whose mean is $1/W$. With $W_k$ cards waiting when the $k$-th card is done, the current time is
 
@@ -49,6 +43,14 @@ $$
 With $W$ steady, that is $D/W$. The worst case studies each card right after creating it, so $W=1$ every time and $c\approx D$. Doubles near $c$ are about $c\cdot2^{-52}$ apart, so two of the $W$ waiting keys share a double with probability about $W^2c\cdot2^{-53}\le W^2D\cdot2^{-53}$. That is about $10^{-4}$ with a million cards done and 1000 waiting.
 
 ![Distinct doubles in one unit of room above the cursor, on a log scale, against cards done per waiting card. For a uniform key, the count falls in a straight line from 2^53 and drops below 20 waiting cards at D/W of about 34. For an exponential key, it stays near 10^15 across the whole range](images/random-new-card-order-precision.svg)
+
+## Draw the Key from a Uniform
+
+A clock started at time $c$ rings at $c$ plus an $\text{Exp}(1)$ wait. A computer draws $U$ uniform on $[0,1)$, written $U\sim\text{Uniform}[0,1)$. Inverting the exponential's CDF, $U=1-e^{-x}$, turns it into the $\text{Exp}(1)$ draw $-\ln(1-U)$. So a card created at time $c$ gets the key
+
+$$
+X=c+\text{Exp}(1)=c-\ln(1-U),\qquad U\sim\text{Uniform}[0,1).
+$$
 
 ## Compare Clocks That Age
 

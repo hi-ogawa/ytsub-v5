@@ -36,7 +36,7 @@ $$
 
 **The room shrinks toward 1, where doubles are $2^{-53}$ apart.** So it holds only about $2^{53}e^{-D/W}$ distinct keys. Keys start to tie when that is fewer than the $W$ waiting cards, which happens once $D/W\gt53\ln2-\ln W$, about 34 for 20 cards waiting. A simulation saw its first tie after 632 cards done. At 20 new cards a day, a deck with 20 cards waiting ties within about a month, and one with 1000 waiting within about five years.
 
-## Choose an Exponential Key So Insertion Stays Precise
+## Choose an Exponential Key So Insertion Stays Fair and Precise
 
 The room runs out because uniform keys live in a bounded range, and each card done takes about $1/W$ of the room left. The obvious fix drops the bound and draws $c+U$, a uniform one unit wide placed at the cursor. Its room never shrinks, but it is not fair. The waiting keys were drawn above older, lower cursors, so they sit less than a unit above $c$, and a key spread over a full unit lands behind them more often than its share. Take a fresh deck with two cards, and take the front at key $c$. The card left is uniform on $(c,1)$, and a card created now draws $c+U$, so it lands ahead with probability $(1-c)/2$ rather than $1/2$.
 
@@ -46,7 +46,7 @@ The figure shows the draw above the cursor after 0, 1 and 2 cards done per waiti
 
 ![Two columns, uniform and exponential keys, each showing the draw above the cursor after 0, 1 and 2 cards done per waiting card, as a shaded density with 8 quantiles under it. The uniform cursor moves to 0.63 and 0.86, and the box above it, which always ends at 1, gets narrower and taller. The exponential cursor moves to 1 and 2, and the same curve shifts right with it](images/random-new-card-order-shape.svg)
 
-The uniform draw always ends at 1, so it gets narrower as the cursor moves and the room runs out. The exponential draw keeps its shape and shifts with the cursor. It loses the same share of what is left over every unit of distance, like a substance with a half-life, so the draw above $c$ is the draw above 0, shifted by $c$.
+The uniform draw always ends at 1, so it gets narrower as the cursor moves and the room runs out. The exponential draw keeps its shape and shifts with the cursor. It loses the same share of what is left over every unit of distance, like a substance with a half-life, so the draw above $c$ is the draw above 0, shifted by $c$. The next figure checks this. It cuts each density at the cursor, scales what is left back to area 1, and sets a fresh draw at $c$ beside it.
 
 ![Two rows, uniform and exponential. On the left, each density from 0 is cut at the cursor c, with the part below c marked done. On the right, the part left above c is scaled back to area 1 and overlaid with a dashed fresh draw at c, the original shape shifted to c. For the uniform, the scaled piece is a box on c to 1 twice as tall, while the fresh draw c + U is a unit-wide box that reaches past 1, so they do not match. For the exponential, the scaled piece and the fresh draw c + Exp(1) are the same curve](images/random-new-card-order-cut.svg)
 
@@ -58,15 +58,7 @@ $$
 
 so the chance of passing $c+x$ is the chance of passing $c$, times a chance of going $x$ further that does not depend on $c$. The only monotone solutions are $S(x)=e^{-\lambda x}$, so only the exponential has it. The standard notation for this distribution is $\text{Exp}(\lambda)$, where $\lambda$ is the rate and $1/\lambda$ the mean. Take $\lambda=1$.
 
-Drawing above the cursor means drawing an $\text{Exp}(1)$ and adding $c$. A computer draws $U$ uniform on $[0,1)$, written $U\sim\text{Uniform}[0,1)$. Inverting the exponential's CDF, $U=1-e^{-x}$, turns it into the $\text{Exp}(1)$ draw $-\ln(1-U)$:
-
-$$
-X=c-\ln(1-U),\qquad U\sim\text{Uniform}[0,1).
-$$
-
-The scheduler stores the exponential key as the card's `position`.
-
-**The waiting cards stay in a uniform shuffle.** Cut the key's density at the cursor $c$, as in the earlier figure. A waiting key is only known to be above $c$, and the keys are independent, so which card was taken, and where, tells a waiting key nothing more. Each waiting key then follows what is left above $c$, scaled back to area 1. For the exponential, that is the original shape shifted to $c$, which is exactly how a card created now draws its key. So every waiting key, old or new, follows one distribution, nothing tells them apart, and every order of them is equally likely. A card created now lands at the front with probability exactly $1/W$. The same cut leaves a uniform key a box on $(c,1)$, narrower than the unit-wide box that $c+U$ draws from, which is why $c+U$ is unfair. The [fairness proof](random-new-card-order-fairness.md) works this out with survival functions.
+**Memorylessness keeps the waiting cards in a uniform shuffle.** A waiting key is only known to be above $c$, and the keys are independent, so which card was taken, and where, tells a waiting key nothing more. Each waiting key then follows what is left above $c$, scaled back to area 1, as on the right of the figure above. For the exponential, that is the original shape shifted to $c$, which is exactly how a card created now draws its key. So every waiting key, old or new, follows one distribution, nothing tells them apart, and every order of them is equally likely. A card created now lands at the front with probability exactly $1/W$. The dashed box shows why $c+U$ is unfair, because a uniform cut at $c$ is narrower than the unit-wide box that $c+U$ draws from. The [fairness proof](random-new-card-order-fairness.md) works this out with survival functions.
 
 **The cursor grows by about $1/W$ per card done.** The smallest of $W$ independent $\text{Exp}(1)$ draws is $\text{Exp}(W)$, whose mean is $1/W$. With $W_k$ cards waiting when the $k$-th card is done,
 
@@ -78,7 +70,17 @@ With $W$ steady, that is $D/W$. The worst case studies each card right after cre
 
 ![Distinct doubles in one unit of room above the cursor, on a log scale, against cards done per waiting card. For a uniform key, the count falls in a straight line from 2^53 and drops below 20 waiting cards at D/W of about 34. For an exponential key, it stays near 10^15 across the whole range](images/random-new-card-order-precision.svg)
 
-**This is the uniform scheme in another coordinate.** The map $x=-\ln(1-u)$ that draws the key is increasing, so applying it to every uniform key keeps the order and every probability above the same. Only the stored numbers differ. The uniform room $e^{-D/W}$ becomes the exponential cursor $D/W$.
+## Draw the Key from a Uniform
+
+A card created at cursor $c$ draws an $\text{Exp}(1)$ and adds $c$. A computer draws $U$ uniform on $[0,1)$, written $U\sim\text{Uniform}[0,1)$. Inverting the exponential's CDF, $U=1-e^{-x}$, turns it into the $\text{Exp}(1)$ draw $-\ln(1-U)$:
+
+$$
+X=c-\ln(1-U),\qquad U\sim\text{Uniform}[0,1).
+$$
+
+The scheduler stores this key as the card's `position`.
+
+**This is the uniform scheme in another coordinate.** The map $x=-\ln(1-u)$ is increasing, so applying it to every uniform key keeps the order and every probability above the same. Only the stored numbers differ. The uniform room $e^{-D/W}$ becomes the exponential cursor $D/W$.
 
 ![The curve x = −ln(1 − u), with uniform keys u on the horizontal axis and exponential keys x on the vertical axis. The cursor sits at u = 1 − e^(−D/W) and at x = D/W. Waiting keys squeezed into the sliver just below u = 1 come out spread evenly above the cursor in x](images/random-new-card-order-map.svg)
 
