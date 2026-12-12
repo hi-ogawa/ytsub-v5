@@ -16,9 +16,9 @@ $$
 P_\text{fair}(\text{introduced next})=\frac{1}{W},\qquad P_\text{fixed}(\text{introduced next})\approx\frac{D}{D+W}.
 $$
 
-Halfway through a deck with 50 new cards, that's 0.5 rather than 0.02.
+Halfway through a deck with 50 new cards, that's 0.5 rather than 0.02. Late in a deck the order acts like most recently created first.
 
-![100 cards with keys uniform on 0 to 1. Halfway through, the 50 smallest keys are done and the cursor sits between them and the 50 waiting cards. A key fixed at creation draws from the whole range, so about half the time it lands left of the cursor, at the front. A key drawn above the cursor lands only to its right, at any of the 51 ranks with probability 1/51 each](images/random-new-card-order-insert.svg) Late in a deck the order acts like most recently created first.
+![100 cards with keys uniform on 0 to 1. Halfway through, the 50 smallest keys are done and the cursor sits between them and the 50 waiting cards. A key fixed at creation draws from the whole range, so about half the time it lands left of the cursor, at the front. A key drawn above the cursor lands only to its right, at any of the 51 ranks with probability 1/51 each](images/random-new-card-order-insert.svg)
 
 ## Draw Each Key Above the Cards Already Introduced
 
