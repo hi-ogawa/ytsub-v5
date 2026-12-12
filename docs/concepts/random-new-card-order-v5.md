@@ -66,15 +66,13 @@ Halfway through a deck with 50 new cards, that is 0.5 rather than 0.02. Late in 
 
 **A key drawn uniform on $(c,1)$** starts the clock at $c$, so it is fair, but the clock must ring by time 1, and it ages. Its rate of ringing at time $t$ is $1/(1-t)$, which grows without bound, so the rings crowd toward 1.
 
-Each day, the learner studies $S$ of the $W$ cards waiting, which takes the $S$ smallest keys. The $S$-th smallest sits about $S/(W+1)$ of the time left above the cursor, so each day keeps $1-S/(W+1)$ of the time left, and the cards created that day draw their keys inside what is left. With about $W$ cards waiting each morning, however many are created and studied, every day keeps the same share, and after $T$ days the time left is
+Each day, the learner studies $S$ of the $W$ cards waiting, which takes the $S$ smallest keys. The $S$-th smallest sits about $S/W$ of the time left above the cursor, so each day keeps $1-S/W$ of the time left, and the cards created that day draw their keys inside what is left. With about $W$ cards waiting each morning, however many are created and studied, every day keeps the same share, and after $T$ days the time left is
 
 $$
-1-c\approx\left(1-\frac{S}{W+1}\right)^{T}.
+1-c\approx\left(1-\frac{S}{W}\right)^{T}.
 $$
 
-The $+1$ matters only when a day studies most of the pile, and otherwise the share is about $1-S/W$.
-
-**The time left runs out of bits.** Doubles near 1 are $2^{-53}$ apart, so the time left starts with 53 bits of distinct keys and loses $-\log_2$ of the daily share each day. A learner who studies 20 of 100 cards waiting each day keeps about 0.8, a third of a bit, and runs out in about 165 days. One who studies all 20 of 20 each day keeps $1/21$, over 4 bits, and runs out in about 12 days. One who studies 20 of 1000 keeps about 0.98 and runs out in about five years. A simulation that keeps 20 cards waiting and studies one at a time saw its first tie after 632 cards.
+**The time left runs out of bits.** Doubles near 1 are $2^{-53}$ apart, so the time left starts with 53 bits of distinct keys and loses $-\log_2$ of the daily share each day. A learner who studies 20 of 100 cards waiting each day keeps about 0.8, a third of a bit, and runs out in about 165 days. One who studies 10 of 20 each day keeps half, one bit, and runs out in about 53 days. One who studies 20 of 1000 keeps about 0.98 and runs out in about five years. A simulation that keeps 20 cards waiting and studies one at a time saw its first tie after 632 cards.
 
 This clock is the exponential clock read on a squashed dial. The map $x=-\ln(1-u)$ turns its time $u$ into exponential time $x$, and it is increasing, so the race and every probability stay the same. Only the stored numbers differ, and the time left $e^{-D/W}$ becomes the exponential time $D/W$.
 

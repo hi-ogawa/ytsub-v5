@@ -28,15 +28,13 @@ Call that boundary the **cursor** $c$, the largest key among the cards done. All
 
 The scheduler reads the cursor from the cards, as the largest key among the deck's cards that are no longer new. Undoing a rating makes a card new again, so the cursor moves back with it.
 
-This draw is fair, but the range it draws from, $(c,1)$, keeps shrinking toward 1. Each day, the learner studies $S$ of the $W$ cards waiting, which takes the $S$ smallest keys. The $S$-th smallest sits about $S/(W+1)$ of the range above the cursor, so each day keeps $1-S/(W+1)$ of the range, and the cards created that day draw their keys inside what is left. With about $W$ cards waiting each morning, however many are created and studied, every day keeps the same share, and after $T$ days the range is
+This draw is fair, but the range it draws from, $(c,1)$, keeps shrinking toward 1. Each day, the learner studies $S$ of the $W$ cards waiting, which takes the $S$ smallest keys. The $S$-th smallest sits about $S/W$ of the range above the cursor, so each day keeps $1-S/W$ of the range, and the cards created that day draw their keys inside what is left. With about $W$ cards waiting each morning, however many are created and studied, every day keeps the same share, and after $T$ days the range is
 
 $$
-1-c\approx\left(1-\frac{S}{W+1}\right)^{T}.
+1-c\approx\left(1-\frac{S}{W}\right)^{T}.
 $$
 
-The $+1$ matters only when a day studies most of the pile, and otherwise the share is about $1-S/W$.
-
-**The range runs out of bits.** Doubles near 1 are $2^{-53}$ apart, so the range starts with 53 bits of distinct keys and loses $-\log_2$ of the daily share each day. A learner who studies 20 of 100 cards waiting each day keeps about 0.8, a third of a bit, and runs out in about 165 days. One who studies all 20 of 20 each day keeps $1/21$, over 4 bits, and runs out in about 12 days. One who studies 20 of 1000 keeps about 0.98 and runs out in about five years. A simulation that keeps 20 cards waiting and studies one at a time saw its first tie after 632 cards.
+**The range runs out of bits.** Doubles near 1 are $2^{-53}$ apart, so the range starts with 53 bits of distinct keys and loses $-\log_2$ of the daily share each day. A learner who studies 20 of 100 cards waiting each day keeps about 0.8, a third of a bit, and runs out in about 165 days. One who studies 10 of 20 each day keeps half, one bit, and runs out in about 53 days. One who studies 20 of 1000 keeps about 0.98 and runs out in about five years. A simulation that keeps 20 cards waiting and studies one at a time saw its first tie after 632 cards.
 
 ## Choose an Exponential Key So Insertion Stays Fair and Precise
 
