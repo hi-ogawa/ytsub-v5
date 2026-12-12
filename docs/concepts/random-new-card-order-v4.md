@@ -6,23 +6,29 @@ Two counts carry the whole analysis: $D$ cards done, already taken from the fron
 
 ## Order Cards by a Random Key
 
-Each card has a key, stored as its `position`, and the order is the cards sorted by key. Taking cards from the front sweeps a **cursor** $c$ upward, the largest key among the cards done. All that is known about a waiting key is that it lies above $c$, so the waiting keys are independent draws from the key's distribution conditioned on $X>c$, in a uniformly random order.
-
-**The order stays random exactly when a card created now draws its key from that same conditional distribution.** Its key and the other waiting keys are then independent draws from one distribution, so every rank among the $W$ new cards is equally likely.
-
-A key drawn from one fixed distribution at creation, whatever the cursor, breaks this. With keys uniform on $(0,1)$, the cards done are always the smallest keys, so the cursor is about the share done, and a card created now lands below it, at the front, with about that probability rather than its fair share:
+Each card has a key, stored as its `position`, and the order is the cards sorted by key. A card created later has to land at a uniform rank among the new cards for the order to stay random:
 
 $$
-P_\text{fair}(\text{front})=\frac{1}{W},\qquad P_\text{fixed}(\text{front})\approx\frac{D}{D+W}.
+P_\text{fair}(\text{front})=\frac{1}{W}.
+$$
+
+A key drawn from one fixed distribution at creation breaks this. With keys uniform on $(0,1)$, the cards done are always the smallest keys, so the boundary between done and waiting sits at about the share done, and a card created now lands below it, at the front, with about that probability:
+
+$$
+P_\text{fixed}(\text{front})\approx\frac{D}{D+W}.
 $$
 
 Halfway through a deck with 50 new cards, that's 0.5 rather than 0.02. Late in a deck the order acts like most recently created first.
 
-![100 cards with keys uniform on 0 to 1. Halfway through, the 50 smallest keys are done and the cursor sits between them and the 50 waiting cards. A key fixed at creation draws from the whole range, so about half the time it lands left of the cursor, at the front. A key drawn above the cursor lands only to its right, at any of the 51 ranks with probability 1/51 each](images/random-new-card-order-insert.svg)
+![100 cards with keys uniform on 0 to 1. Halfway through, the 50 smallest keys are done, below a boundary with the 50 waiting cards. A key fixed at creation draws from the whole range, so about half the time it lands below the boundary, at the front](images/random-new-card-order-fixed.svg)
 
-## Insert a Created Card at a Uniform Rank
+## Insert a Created Card Above the Cards Done
 
-With uniform keys, the fair draw is $\text{Uniform}(c,1)$. The cursor is read from the cards, as the largest key among the deck's cards that are no longer new, so undoing a rating, which makes the card new again, moves the cursor back with it.
+That boundary is the **cursor** $c$, the largest key among the cards done. All that is known about a waiting key is that it lies above $c$, so the waiting keys are independent draws from the key's distribution conditioned on $X>c$. **A card created now lands at a uniform rank exactly when it draws its key from that same conditional distribution**, since its key and the waiting keys are then independent draws from one distribution. With uniform keys, that's $\text{Uniform}(c,1)$.
+
+![The same 50 done and 50 waiting cards, with the boundary named the cursor c. A key drawn above the cursor lands only among the waiting cards, at any of the 51 ranks with probability 1/51 each](images/random-new-card-order-above-cursor.svg)
+
+The cursor is read from the cards, as the largest key among the deck's cards that are no longer new, so undoing a rating, which makes the card new again, moves the cursor back with it.
 
 The draw is fair, but it runs out of room. The smallest of $W$ keys uniform on $(c,1)$ sits about $1/W$ of the room above the cursor, so each card done shrinks the room by that fraction, and with $W$ steady,
 
