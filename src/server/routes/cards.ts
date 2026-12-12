@@ -155,7 +155,7 @@ export const cardsRouter = authed.router({
             deckId: deck.id,
             bookmarkId: item.bookmarkId,
             // A reviewed card sits at the cursor rather than above it, since
-            // raising the cursor past cards still waiting would put every
+            // raising the cursor past the remaining new cards would put every
             // card created later behind them
             position:
               card.state === State.New
