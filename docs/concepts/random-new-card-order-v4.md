@@ -28,29 +28,18 @@ Call that boundary the **cursor** $c$, the largest key among the cards done. All
 
 The scheduler reads the cursor from the cards, as the largest key among the deck's cards that are no longer new. Undoing a rating makes a card new again, so the cursor moves back with it.
 
-This draw is fair, but it runs out of room. The waiting keys are spread evenly over the room above the cursor, so the smallest of $W$ of them sits about $1/W$ of the room above it, and taking it keeps $1-1/W$ of the room. With $W_k$ cards waiting when the $k$-th card is done, the room left is
+This draw is fair, but it runs out of room. The smallest of $W$ waiting keys sits about $1/W$ of the room above the cursor, so each card done keeps $1-1/W$ of it. With $W_k$ cards waiting when the $k$-th card is done, the room left is
 
 $$
 1-c\approx\prod_k\left(1-\frac{1}{W_k}\right).
 $$
 
-How fast that shrinks depends on how the pile moves. Take a learner who starts with $W_0$ cards waiting, then creates $A$ cards a day and studies $S$ a day, so that after $T$ days $W_T=W_0+(A-S)T$ are waiting.
+For a learner who creates $A$ cards a day and studies $S$, with $W_0$ waiting at the start and $W_T$ after $T$ days:
 
-**A pile that grows or drains** changes by the same amount with each card done, and the product comes to about
-
-$$
-1-c\approx\left(\frac{W_T}{W_0}\right)^{S/(S-A)}.
-$$
-
-When the pile grows, the room shrinks only as a power of that growth. With 20 waiting, 30 created and 20 studied a day, the pile reaches about 3670 in a year, and the room is still $(20/3670)^2$, about $3\times10^{-5}$. A deck with no new cards, $A=0$, keeps exactly the share of cards still waiting, $W_T/W_0$. A pile that drains with some new cards empties, and then study can only keep pace with what is created, which is the steady pile.
-
-**A steady pile**, with $A=S=N$, stays at $W$, and every card done keeps the same share, so
-
-$$
-1-c\approx\left(1-\frac{1}{W}\right)^{NT}.
-$$
-
-This is the limit of the power law as $A$ approaches $S$, and it shrinks the room geometrically. The steady pile is the case to check, with $W$ as small as the learner keeps it.
+- **Growing pile, $A>S$:** the room is about $(W_0/W_T)^{S/(A-S)}$, a power of the growth. With 20 waiting, 30 created and 20 studied a day, it is still about $3\times10^{-5}$ after a year.
+- **No new cards, $A=0$:** the room is exactly $W_T/W_0$, the share still waiting.
+- **Draining pile, $0<A<S$:** the pile empties, then study keeps pace with what is created, which is the steady pile.
+- **Steady pile, $A=S=N$:** the room is $(1-1/W)^{NT}$ after $T$ days. It shrinks geometrically, so this is the case to check.
 
 **The room shrinks toward 1, where doubles are $2^{-53}$ apart.** It starts with about $2^{53}$ distinct keys and keeps $1-1/W$ of them per card done, and keys start to tie once fewer than $W$ are left. With 20 cards waiting, each card keeps $19/20$ of the room, and $(19/20)^n\cdot2^{53}$ drops below 20 at about $n=660$ cards done, 33 days at 20 a day. A simulation of that deck saw its first tie after 632 cards done. With 1000 waiting, each card keeps $999/1000$, and the drop below 1000 comes at about 30,000 cards done, four years at 20 a day.
 
