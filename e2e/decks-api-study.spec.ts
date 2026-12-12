@@ -247,25 +247,14 @@ test("the random order shuffles new cards, and the deck can switch back to the o
     cards: Array.from({ length: 10 }, () => ({ state: State.New })),
   });
 
-  // Easy graduates each new card, so the next new card follows
-  async function studyNewCards(count: number) {
-    const order: string[] = [];
-    for (let i = 0; i < count; i++) {
-      const queue = await study.getQueue();
-      order.push(queue.card!.id);
-      await study.rate(queue.card!.id, Rating.Easy);
-    }
-    return order;
-  }
-
-  const randomOrder = await studyNewCards(5);
+  const randomOrder = await study.studyNewCards(5);
   expect(randomOrder).not.toEqual(cardIds.slice(0, 5));
 
   await rpc.decks.updateDeck({
     id: deck.id,
     options: { newCardOrder: "added" },
   });
-  expect(await studyNewCards(5)).toEqual(
+  expect(await study.studyNewCards(5)).toEqual(
     cardIds.filter((id) => !randomOrder.includes(id)),
   );
 });
@@ -285,20 +274,9 @@ test("in the random order, cards added during study mix in among the cards waiti
     cards: Array.from({ length: 20 }, () => ({ state: State.New })),
   });
 
-  // Easy graduates each new card, so the next new card follows
-  async function studyNewCards(count: number) {
-    const order: string[] = [];
-    for (let i = 0; i < count; i++) {
-      const queue = await study.getQueue();
-      order.push(queue.card!.id);
-      await study.rate(queue.card!.id, Rating.Easy);
-    }
-    return order;
-  }
-
   // Studying every card and undoing the last 10 reveals the order of the 10
   // cards left waiting
-  const order = await studyNewCards(20);
+  const order = await study.studyNewCards(20);
   for (const cardId of order.slice(10).toReversed()) {
     await study.undo(cardId);
   }
@@ -308,7 +286,7 @@ test("in the random order, cards added during study mix in among the cards waiti
     deckId: deck.id,
     cards: Array.from({ length: 10 }, () => ({ state: State.New })),
   });
-  const laterOrder = await studyNewCards(20);
+  const laterOrder = await study.studyNewCards(20);
 
   expect(laterOrder.filter((id) => !addedIds.includes(id))).toEqual(waiting);
   expect(laterOrder.toSorted()).toEqual([...waiting, ...addedIds].toSorted());
