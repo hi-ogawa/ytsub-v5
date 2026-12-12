@@ -2,21 +2,21 @@
 
 A deck with the random new card order introduces its cards in a shuffled order, while cards keep being created as the learner bookmarks more lines. A **waiting** card is one created but not yet introduced, which the scheduler's state calls new. For the order to stay random, every waiting card should be equally likely to be introduced next, whenever it was created. This document derives what that asks of the key each card is sorted by, and why the [scheduler](../../src/server/lib/scheduling.ts) draws it as the cursor plus an exponential.
 
-Two counts carry the whole analysis: $D$ cards already introduced, and $W$ cards waiting.
+Two counts carry the whole analysis: $D$ cards already introduced, and $W$ new cards, those waiting including one just created.
 
 ## Introduce the Card with the Smallest Key
 
 Each card has a key, stored as its `position`, and the queue introduces the waiting card with the smallest key. This sweeps a **cursor** $c$ upward, the largest key among the cards already introduced. All the scheduler knows about a waiting key is that it lies above $c$, so the waiting keys are independent draws from the key's distribution conditioned on $X>c$.
 
-**A card created now is fair exactly when its key draws from that same conditional distribution.** Its key and the $W$ waiting keys are then independent draws from one distribution, so every order of them is equally likely, and the card is introduced next with probability about $1/W$.
+**A card created now is fair exactly when its key draws from that same conditional distribution.** Its key and the other waiting keys are then independent draws from one distribution, so every order of the $W$ new cards is equally likely.
 
-A key drawn from one fixed distribution at creation, whatever the cursor, breaks this. With keys uniform on $(0,1)$, the cards introduced are always the smallest keys, so the cursor is about the share introduced, and a card created now lands below it, to be introduced next, with about that probability:
+A key drawn from one fixed distribution at creation, whatever the cursor, breaks this. With keys uniform on $(0,1)$, the cards introduced are always the smallest keys, so the cursor is about the share introduced, and a card created now lands below it, to be introduced next, with about that probability rather than its fair share:
 
 $$
-P(\text{introduced next})\approx\frac{D}{D+W}.
+P_\text{fair}(\text{introduced next})=\frac{1}{W},\qquad P_\text{fixed}(\text{introduced next})\approx\frac{D}{D+W}.
 $$
 
-Halfway through a deck with 50 cards waiting, that's 0.5 rather than 0.02. Late in a deck the order acts like most recently created first.
+Halfway through a deck with 50 new cards, that's 0.5 rather than 0.02. Late in a deck the order acts like most recently created first.
 
 ## Draw Each Key Above the Cards Already Introduced
 

@@ -2,21 +2,21 @@
 
 A deck with the random new card order keeps its waiting cards, those created but not yet studied, in a shuffled order, and study takes cards from the front. Cards keep being created while the deck is studied, as the learner bookmarks more lines, and each one has to join the order. This document derives where a created card should land for the order to stay random, and why the [scheduler](../../src/server/lib/scheduling.ts) gives each card a key drawn as the cursor plus an exponential.
 
-Two counts carry the whole analysis: $D$ cards done, already taken from the front, and $W$ cards waiting.
+Two counts carry the whole analysis: $D$ cards done, already taken from the front, and $W$ new cards, those waiting including one just created.
 
 ## Order Cards by a Random Key
 
 Each card has a key, stored as its `position`, and the order is the cards sorted by key. Taking cards from the front sweeps a **cursor** $c$ upward, the largest key among the cards done. All that is known about a waiting key is that it lies above $c$, so the waiting keys are independent draws from the key's distribution conditioned on $X>c$, in a uniformly random order.
 
-**The order stays random exactly when a card created now draws its key from that same conditional distribution.** Its key and the $W$ waiting keys are then independent draws from one distribution, so every rank among them is equally likely, and the card lands at the front with probability about $1/W$.
+**The order stays random exactly when a card created now draws its key from that same conditional distribution.** Its key and the other waiting keys are then independent draws from one distribution, so every rank among the $W$ new cards is equally likely.
 
-A key drawn from one fixed distribution at creation, whatever the cursor, breaks this. With keys uniform on $(0,1)$, the cards done are always the smallest keys, so the cursor is about the share done, and a card created now lands below it, at the front, with about that probability:
+A key drawn from one fixed distribution at creation, whatever the cursor, breaks this. With keys uniform on $(0,1)$, the cards done are always the smallest keys, so the cursor is about the share done, and a card created now lands below it, at the front, with about that probability rather than its fair share:
 
 $$
-P(\text{front})\approx\frac{D}{D+W}.
+P_\text{fair}(\text{front})=\frac{1}{W},\qquad P_\text{fixed}(\text{front})\approx\frac{D}{D+W}.
 $$
 
-Halfway through a deck with 50 cards waiting, that's 0.5 rather than 0.02. Late in a deck the order acts like most recently created first.
+Halfway through a deck with 50 new cards, that's 0.5 rather than 0.02. Late in a deck the order acts like most recently created first.
 
 ## Insert a Created Card at a Uniform Rank
 
