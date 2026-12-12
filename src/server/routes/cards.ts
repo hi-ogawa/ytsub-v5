@@ -21,7 +21,7 @@ import { slicePage } from "../lib/paging.ts";
 import {
   attachRatingIntervals,
   createScheduler,
-  getPositionCursor,
+  getNewCardPositionCursor,
   getStudyQueue,
   replayReviews,
   revertReview,
@@ -54,7 +54,7 @@ export const cardsRouter = authed.router({
         const bookmarkIds = [...new Set(input.bookmarkIds)];
         await assertBookmarksOwner({ bookmarkIds, userId: context.userId });
         const now = new Date().toISOString();
-        const cursor = await getPositionCursor({ deckId: input.deckId });
+        const cursor = await getNewCardPositionCursor({ deckId: input.deckId });
         const rows = bookmarkIds.map((bookmarkId) => ({
           id: crypto.randomUUID(),
           deckId: input.deckId,
@@ -129,7 +129,7 @@ export const cardsRouter = authed.router({
           dayStart: input.dayStart,
         });
         const now = new Date();
-        const cursor = await getPositionCursor({ deckId: deck.id });
+        const cursor = await getNewCardPositionCursor({ deckId: deck.id });
         const cardRows: (typeof cardsTable.$inferInsert)[] = [];
         const logRows: (typeof reviewLogsTable.$inferInsert)[] = [];
         const skipped: string[] = [];
