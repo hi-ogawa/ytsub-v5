@@ -32,6 +32,7 @@ import {
   formatBookmarkReference,
   formatWebVideoUrl,
 } from "../lib/reference-link.ts";
+import { ReviewTimer } from "../lib/review-timer.ts";
 import {
   type UpcomingLearning,
   mapToCardStageType,
@@ -127,6 +128,8 @@ export function StudyPage({
   });
   const [undoableCardId, setUndoableCardId] = useState<string>();
   const [showBack, setShowBack] = useState(false);
+  const [reviewTimer] = useState(() => new ReviewTimer());
+  useEffect(() => reviewTimer.attach(), [reviewTimer]);
   const { ref: playerElementRef, player } = useYouTubePlayer();
   const rateMutation = useMutation({
     ...queries.rateCard.mutationOptions(),
@@ -195,9 +198,19 @@ export function StudyPage({
           storage={storage}
           useSync={useSync}
           showBack={showBack}
-          onShowBack={() => setShowBack(true)}
+          onShowFront={() => reviewTimer.startFront()}
+          onShowBack={() => {
+            reviewTimer.flip();
+            setShowBack(true);
+          }}
           isPending={isPending}
-          onRate={(rating) => rateMutation.mutate({ id: card.id, rating })}
+          onRate={(rating) =>
+            rateMutation.mutate({
+              id: card.id,
+              rating,
+              ...reviewTimer.getTimes(),
+            })
+          }
           videoListHref={videoListHref}
           viewerHref={viewerHref}
         />
@@ -275,6 +288,7 @@ function StudySession({
   storage,
   useSync,
   showBack,
+  onShowFront,
   onShowBack,
   isPending,
   onRate,
@@ -287,6 +301,7 @@ function StudySession({
   storage: CaptionStorage;
   useSync: UseSync;
   showBack: boolean;
+  onShowFront: () => void;
   onShowBack: () => void;
   isPending: boolean;
   onRate: (rating: Grade) => void;
@@ -365,6 +380,7 @@ function StudySession({
           session={session}
           bookmark={bookmark}
           showBack={showBack}
+          onShowFront={onShowFront}
           onShowBack={onShowBack}
           isPending={isPending}
           onRate={onRate}
@@ -440,6 +456,7 @@ function StudyCardView({
   session,
   bookmark,
   showBack,
+  onShowFront,
   onShowBack,
   isPending,
   onRate,
@@ -452,6 +469,7 @@ function StudyCardView({
   session: CaptionSession;
   bookmark: CaptionSessionBookmark;
   showBack: boolean;
+  onShowFront: () => void;
   onShowBack: () => void;
   isPending: boolean;
   onRate: (rating: Grade) => void;
@@ -465,6 +483,14 @@ function StudyCardView({
     onShowBack();
     runtime.repeatRow(bookmark.captionIndex);
   }
+
+  // Each queue response is a new card object, so a card that comes straight
+  // back after Again is timed from its front again
+  useEffect(() => {
+    if (!showBack) {
+      onShowFront();
+    }
+  }, [card]);
 
   useKeyboardShortcuts(
     showBack
