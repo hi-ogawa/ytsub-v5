@@ -267,7 +267,7 @@ function orderNewCardsSql(order: NewCardOrder) {
  * among the deck's cards that are no longer new, or 0 when there are none.
  * Undoing a rating moves it back with the card, since it comes from the cards.
  */
-export async function getNewCardCursor({ deckId }: { deckId: string }) {
+export async function getPositionCursor({ deckId }: { deckId: string }) {
   // One max per state reads one index row each, where a max over the three
   // states would read every card no longer new
   const maxPositionSql = (state: State) =>
