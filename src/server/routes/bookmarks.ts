@@ -16,7 +16,7 @@ export const bookmarksRouter = authed.router({
       z.object({
         bookmarks: z.array(
           z.object({
-            id: z.string().optional(),
+            id: z.string().default(() => crypto.randomUUID()),
             videoId: z.number().int(),
             captionId: z.number().int().optional(),
             text: z.string(),
@@ -41,7 +41,7 @@ export const bookmarksRouter = authed.router({
         await assertVideoOwner({ videoId, userId: context.userId });
       }
       const rows = input.bookmarks.map((b) => ({
-        id: b.id ?? crypto.randomUUID(),
+        id: b.id,
         videoId: sql.raw(`${b.videoId}`),
         captionId:
           b.captionId !== undefined ? sql.raw(`${b.captionId}`) : undefined,
