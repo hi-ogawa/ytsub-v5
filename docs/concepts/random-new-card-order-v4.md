@@ -40,15 +40,15 @@ $$
 
 The room runs out because uniform keys live in a bounded range. Each card done takes about $1/W$ of the room left, so the room above the cursor keeps shrinking. A key avoids this when the room above the cursor looks the same at every cursor, so a draw late in a deck is no different from a draw on a fresh deck.
 
-One way to find such a key is to try shapes for its density and cut each one at a cursor. What is left above $c$, scaled to area 1, is the density of a key given that it is above $c$.
+One way to find such a key is to try a few kinds and watch where the waiting keys sit above the cursor as cards are done. The figure shows 8 waiting keys for each kind, measured from the cursor.
 
-![Three densities, each cut at three cursors. The uniform box on 0 to 1 gets narrower and taller, reaching height 10 at c = 0.9. A heavy tail, density 1/(1 + x)^2, gets lower and wider at c = 2 and 5. The exponential is the same decaying curve shifted right at c = 1 and 2](images/random-new-card-order-shape.svg)
+![Three columns of waiting keys, measured from the cursor, at 0, 1 and 2 cards done per waiting card. Uniform keys squeeze toward the cursor. Heavy-tailed keys spread away from it, with more of them off the axis each row. Exponential keys sit at the same distances in every row](images/random-new-card-order-shape.svg)
 
-The uniform box gets narrower, so the room runs out. A heavy tail such as $1/(1+x)^2$ has unbounded room, but what is left above $c$ gets wider as $c$ grows. Its cursor then grows by a fixed factor per card done, to about $e^{D/W}$, and passes the largest double once $D/W$ reaches about 709. The exponential sits between the two. It loses the same share of what is left over every unit of distance, like a substance with a half-life, so what is left above $c$ is the curve above 0, shifted by $c$.
+Uniform keys squeeze toward the cursor, so the room runs out. A heavy tail, with $P(X>x)=1/(1+x)$, never runs out of room, but its keys spread away from the cursor. The cursor then grows by a fixed factor per card done, to about $e^{D/W}$, and passes the largest double once $D/W$ reaches about 709. The exponential sits between the two, and its keys sit at the same distances above every cursor. It loses the same share of what is left over every unit of distance, like a substance with a half-life, so the keys above $c$ look like the keys above 0, shifted by $c$.
 
 This property is called **memorylessness**, and only the exponential has it. With $S(x)=P(X>x)$, it asks for $S(c+x)=S(c)\,S(x)$, whose only monotone solutions are $S(x)=e^{-\lambda x}$. Take $\lambda=1$.
 
-The draw follows from the picture. Drawing above the cursor means drawing an $\text{Exp}(1)$ and adding $c$, and a computer gets an $\text{Exp}(1)$ from a uniform $U$ as $-\ln(1-U)$:
+Drawing above the cursor means drawing an $\text{Exp}(1)$ and adding $c$, and a computer gets an $\text{Exp}(1)$ from a uniform $U$ as $-\ln(1-U)$:
 
 $$
 X=c-\ln(1-U),\qquad U\sim\text{Uniform}[0,1).
