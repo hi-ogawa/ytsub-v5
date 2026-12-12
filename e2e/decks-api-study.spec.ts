@@ -239,6 +239,7 @@ test("reviews come by their exact due time by default", async ({ rpc }) => {
 test("the random order shuffles new cards in an order that holds through the day and changes the next, and the deck can switch back to the order added", async ({
   rpc,
 }) => {
+  // A deck on the random order with 15 new cards
   const deck = await rpc.decks.createDeck({ name: "Random" });
   await rpc.decks.updateDeck({
     id: deck.id,
@@ -249,6 +250,7 @@ test("the random order shuffles new cards in an order that holds through the day
     cards: Array.from({ length: 15 }, () => ({ state: State.New })),
   });
 
+  // Today, 5 new cards come in the order of today's shuffle
   const todayRange = createDayRange();
   const today = await studyNewCards(rpc, {
     deckId: deck.id,
@@ -257,7 +259,7 @@ test("the random order shuffles new cards in an order that holds through the day
   });
   expect(today).toEqual(shuffleForDay(cardIds, todayRange.start).slice(0, 5));
 
-  // The next day shuffles the ten cards left again, by that day's hash
+  // The next day, the 10 cards left come in a new shuffle
   const tomorrowRange = createDayRange({ startHours: 23, endHours: 47 });
   const tomorrow = await studyNewCards(rpc, {
     deckId: deck.id,
@@ -269,7 +271,7 @@ test("the random order shuffles new cards in an order that holds through the day
     shuffleForDay(left, tomorrowRange.start).slice(0, 5),
   );
 
-  // Back on the order added, the last five come in the order they were added
+  // Back on the order added, the last 5 come in the order they were added
   await rpc.decks.updateDeck({
     id: deck.id,
     options: { newCardOrder: "added" },
@@ -286,6 +288,7 @@ test("the random order shuffles new cards in an order that holds through the day
 test("with the random order, new cards added after others were studied mix in with the older ones", async ({
   rpc,
 }) => {
+  // A deck on the random order with 10 new cards
   const deck = await rpc.decks.createDeck({ name: "Added later" });
   await rpc.decks.updateDeck({
     id: deck.id,
@@ -295,6 +298,8 @@ test("with the random order, new cards added after others were studied mix in wi
     deckId: deck.id,
     cards: Array.from({ length: 10 }, () => ({ state: State.New })),
   });
+
+  // Today, 5 of them are studied
   const dayRange = createDayRange();
   const studied = await studyNewCards(rpc, {
     deckId: deck.id,
@@ -302,14 +307,14 @@ test("with the random order, new cards added after others were studied mix in wi
     count: 5,
   });
 
-  // Five of the ten older cards were studied today, and five more are added
-  // now. Ordered by card id, every added card with an id below the highest id
-  // studied so far would come before all five older cards left. Ordered by the
-  // day's hash, the ten cards left, older and added, come in one shuffled order.
+  // Later the same day, 5 more cards are added. An order by card id would put
+  // those with low ids ahead of every older card left.
   const { cardIds: laterIds } = await addCards(rpc, {
     deckId: deck.id,
     cards: Array.from({ length: 5 }, () => ({ state: State.New })),
   });
+
+  // The 10 cards left, older and added, come in one shuffled order
   const left = [...olderIds.filter((id) => !studied.includes(id)), ...laterIds];
   expect(
     await studyNewCards(rpc, { deckId: deck.id, dayRange, count: 10 }),
