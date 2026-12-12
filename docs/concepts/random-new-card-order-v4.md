@@ -40,11 +40,11 @@ $$
 
 The room runs out because uniform keys live in a bounded range. Each card done takes about $1/W$ of the room left, so the room above the cursor keeps shrinking. A card created at cursor $c$ draws its key from the key's distribution above $c$, and the waiting keys came from the same draw. So the room is the spread of that draw, and the fix is a key whose draw above the cursor has the same spread at every cursor. A draw late in a deck is then no different from a draw on a fresh deck.
 
-The figure shows the draw above the cursor after 0, 1 and 2 cards done per waiting card, measured from the cursor. Each row shades the density of the draw and marks 8 evenly spaced quantiles under it, where 8 draws typically land.
+The figure shows the draw above the cursor after 0, 1 and 2 cards done per waiting card. Each row shades the density of the draw and marks 8 evenly spaced quantiles under it, where 8 draws typically land.
 
-![Two columns, uniform and exponential keys, each showing the draw above the cursor after 0, 1 and 2 cards done per waiting card, measured from the cursor, as a shaded density with 8 quantiles under it. The uniform draw is a box that gets narrower and taller. The exponential draw has the same shape in every row](images/random-new-card-order-shape.svg)
+![Two columns, uniform and exponential keys, each showing the draw above the cursor after 0, 1 and 2 cards done per waiting card, as a shaded density with 8 quantiles under it. The uniform cursor moves to 0.63 and 0.86, and the box above it, which always ends at 1, gets narrower and taller. The exponential cursor moves to 1 and 2, and the same curve shifts right with it](images/random-new-card-order-shape.svg)
 
-The uniform draw gets narrower, so the room runs out. The exponential draw keeps its shape. It loses the same share of what is left over every unit of distance, like a substance with a half-life, so the draw above $c$ is the draw above 0, shifted by $c$.
+The uniform draw always ends at 1, so it gets narrower as the cursor moves and the room runs out. The exponential draw keeps its shape and shifts with the cursor. It loses the same share of what is left over every unit of distance, like a substance with a half-life, so the draw above $c$ is the draw above 0, shifted by $c$.
 
 This property is called **memorylessness**, and only the exponential has it. With $S(x)=P(X>x)$, it asks for $S(c+x)=S(c)\,S(x)$, whose only monotone solutions are $S(x)=e^{-\lambda x}$. Take $\lambda=1$.
 
