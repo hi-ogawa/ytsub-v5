@@ -12,5 +12,5 @@
 <polyline points="601.6,320 601.6,197.7 60,197.7" fill="none" stroke="#222" stroke-dasharray="4 3"/>
 <text x="68" y="191.7" fill="#222">cursor x = D/W</text>
 <text x="593.6" y="312" text-anchor="end" fill="#222">cursor u = 1 − e^(−D/W)</text>
-<text x="345" y="71.3" text-anchor="middle" fill="#148f77">waiting keys: squeezed near u = 1, about 1/W apart in x</text>
+<text x="345" y="71.3" text-anchor="middle" fill="#148f77">keys of remaining cards: squeezed near u = 1, about 1/W apart in x</text>
 </svg>

@@ -4,13 +4,13 @@ A deck with the random new card order shows its new cards in a shuffled order, a
 
 ## Order Cards by a Random Key
 
-Say $D$ cards are done, which means study already took them from the front, and $W$ new cards are waiting, counting a card just created. The order stays random when the created card is equally likely to land at any of the $W$ places, so it lands at the front with probability
+Say $D$ cards are done, which means study already took them from the front, and $W$ new cards remain, counting a card just created. The order stays random when the created card is equally likely to land at any of the $W$ places, so it lands at the front with probability
 
 $$
 P_\text{fair}(\text{front})=\frac{1}{W}.
 $$
 
-A simple way to shuffle is to give each card a random key when it is created, uniform on $(0,1)$, and sort the cards by key. Study takes the smallest keys first, so the boundary between done and waiting sits at about $D/(D+W)$. A created card lands below the boundary, at the front, with about that probability:
+A simple way to shuffle is to give each card a random key when it is created, uniform on $(0,1)$, and sort the cards by key. Study takes the smallest keys first, so the boundary between done and remaining sits at about $D/(D+W)$. A created card lands below the boundary, at the front, with about that probability:
 
 $$
 P_\text{fixed}(\text{front})\approx\frac{D}{D+W}.
@@ -18,35 +18,37 @@ $$
 
 Halfway through a deck with 50 new cards, that is 0.5 rather than 0.02. Late in a deck, the order acts like most recently created first.
 
-![100 cards with keys uniform on 0 to 1. Halfway through, the 50 smallest keys are done, below a boundary with the 50 waiting cards. A key fixed at creation draws from the whole range, so about half the time it lands below the boundary, at the front](images/random-new-card-order-fixed.svg)
+![100 cards with keys uniform on 0 to 1. Halfway through, the 50 smallest keys are done, below a boundary with the 50 remaining cards. A key fixed at creation draws from the whole range, so about half the time it lands below the boundary, at the front](images/random-new-card-order-fixed.svg)
 
 ## Insert a Created Card Above the Cards Done
 
-Call that boundary the **cursor** $c$, the largest key among the cards done. All that is known about a waiting key is that it is above $c$. So a created card is just like a waiting card when its key is drawn the same way, uniform on $(c,1)$, and it then lands at each of the $W$ places with probability $1/W$.
+Call that boundary the **cursor** $c$, the largest key among the cards done. All that is known about a remaining card's key is that it is above $c$. So a created card is just like a remaining card when its key is drawn the same way, uniform on $(c,1)$, and it then lands at each of the $W$ places with probability $1/W$.
 
-![The same 50 done and 50 waiting cards, with the boundary named the cursor c. A key drawn above the cursor lands only among the waiting cards, at any of the 51 ranks with probability 1/51 each](images/random-new-card-order-above-cursor.svg)
+![The same 50 done and 50 remaining cards, with the boundary named the cursor c. A key drawn above the cursor lands only among the remaining cards, at any of the 51 ranks with probability 1/51 each](images/random-new-card-order-above-cursor.svg)
 
 The scheduler reads the cursor from the cards, as the largest key among the deck's cards that are no longer new. Undoing a rating makes a card new again, so the cursor moves back with it.
 
-This draw is fair, but the range it draws from, $(c,1)$, keeps shrinking toward 1. Each day, the learner studies $S$ of the $W$ cards waiting, which takes the $S$ smallest keys. The $S$-th smallest sits about $S/W$ of the range above the cursor, so each day keeps $1-S/W$ of the range, and the cards created that day draw their keys inside what is left. With about $W$ cards waiting each morning, however many are created and studied, every day keeps the same share, and after $T$ days the range is
+This draw is fair, but the range it draws from, $(c,1)$, keeps shrinking toward 1. Each day, the learner studies $S$ of the $W$ remaining cards, which takes the $S$ smallest keys. The $S$-th smallest sits about $S/W$ of the range above the cursor, so each day keeps $1-S/W$ of the range, and the cards created that day draw their keys inside what is left. With about $W$ cards remaining each morning, however many are created and studied, every day keeps the same share, and after $T$ days the range is
 
 $$
 1-c\approx\left(1-\frac{S}{W}\right)^{T}.
 $$
 
-**The range runs out of bits.** Doubles near 1 are $2^{-53}$ apart, so the range starts with 53 bits of distinct keys and loses $-\log_2$ of the daily share each day. A learner who studies 20 of 100 cards waiting each day keeps about 0.8, a third of a bit, and runs out in about 165 days. One who studies 10 of 20 each day keeps half, one bit, and runs out in about 53 days. One who studies 20 of 1000 keeps about 0.98 and runs out in about five years. A simulation that keeps 20 cards waiting and studies one at a time saw its first tie after 632 cards.
+**The range runs out of bits.** Doubles near 1 are $2^{-53}$ apart, so the range starts with 53 bits of distinct keys and loses $-\log_2$ of the daily share each day. A learner who studies 20 of 100 remaining cards each day keeps about 0.8, a third of a bit, and runs out in about 165 days. One who studies 10 of 20 each day keeps half, one bit, and runs out in about 53 days. One who studies 20 of 1000 keeps about 0.98 and runs out in about five years. A simulation that keeps 20 cards remaining and studies one at a time saw its first tie after 632 cards.
 
 ## Choose an Exponential Key So Insertion Stays Fair and Precise
 
-The figure shows the draw above the cursor as study goes on, after $D/W$ of 0, 1 and 2, that is 0, 1 and 2 cards done per card waiting. Each row shades the density of the draw and marks 8 evenly spaced quantiles under it, where 8 draws typically land.
+The figure shows the draw above the cursor as study goes on, after $D/W$ of 0, 1 and 2, that is 0, 1 and 2 cards done per remaining card. Each row shades the density of the draw and marks 8 evenly spaced quantiles under it, where 8 draws typically land.
 
-![Two columns, uniform and exponential keys, each showing the draw above the cursor after 0, 1 and 2 cards done per waiting card, as a shaded density with 8 quantiles under it. The uniform cursor moves to 0.63 and 0.86, and the box above it, which always ends at 1, gets narrower and taller. The exponential cursor moves to 1 and 2, and the same curve shifts right with it](images/random-new-card-order-shape.svg)
+![Two columns, uniform and exponential keys, each showing the draw above the cursor after 0, 1 and 2 cards done per remaining card, as a shaded density with 8 quantiles under it. The uniform cursor moves to 0.63 and 0.86, and the box above it, which always ends at 1, gets narrower and taller. The exponential cursor moves to 1 and 2, and the same curve shifts right with it](images/random-new-card-order-shape.svg)
 
-The uniform draw always ends at 1, so it gets narrower as the cursor moves and the range runs out. The exponential draw keeps its shape and shifts with the cursor. It loses the same share of what is left over every unit of distance, so the draw above $c$ is the draw above 0, shifted by $c$. The next figure checks this. It cuts each density at the cursor, scales what is left back to area 1, and sets a fresh draw at $c$ beside it.
+The uniform draw always ends at 1, so it gets narrower as the cursor moves and the range runs out. The exponential draw keeps its shape and shifts with the cursor. It loses the same share of what is left over every unit of distance, so the draw above $c$ is the draw above 0, shifted by $c$.
+
+That shift is what fairness needs. A remaining card's key is still only known to be above $c$, and the keys are independent, so which card was taken, and where, tells it nothing more. The key then follows the density from 0, cut at $c$ and scaled back to area 1, and a created card is fair when it draws from that same shape. The next figure compares the two.
 
 ![Two columns, uniform and exponential keys. In the top row, each density from 0 is cut at the cursor c, with the part below c marked done. In the bottom row, the part left above c is scaled back to area 1 and overlaid with a dashed fresh draw at c, the original shape shifted to c. For the uniform, the scaled piece is a box on c to 1 twice as tall, while the fresh draw c + U is a unit-wide box that reaches past 1, so they do not match. For the exponential, the scaled piece and the fresh draw c + Exp(1) are the same curve](images/random-new-card-order-cut.svg)
 
-This property is called **memorylessness**. With $S(x)=P(X>x)$, it asks for
+They match only for the exponential. This property is called **memorylessness**. With $S(x)=P(X>x)$, it asks for
 
 $$
 S(c+x)=S(c)\,S(x),
@@ -54,15 +56,15 @@ $$
 
 so the chance of passing $c+x$ is the chance of passing $c$, times a chance of going $x$ further that does not depend on $c$. The only monotone solutions are $S(x)=e^{-\lambda x}$, so only the exponential has it. The standard notation for this distribution is $\text{Exp}(\lambda)$, where $\lambda$ is the rate and $1/\lambda$ the mean. Take $\lambda=1$.
 
-**Memorylessness keeps the waiting cards in a uniform shuffle.** A waiting key is only known to be above $c$, and the keys are independent, so which card was taken, and where, tells a waiting key nothing more. Each waiting key then follows what is left above $c$, scaled back to area 1, as on the right of the figure above. For the exponential, that is the original shape shifted to $c$, which is exactly how a card created now draws its key. So every waiting key, old or new, follows one distribution, nothing tells them apart, and every order of them is equally likely. A card created now lands at the front with probability exactly $1/W$. Shifting a uniform with the cursor, $c+U$, would never run out of range either, but the dashed box shows why it is unfair: a uniform cut at $c$ is narrower than the unit-wide box that $c+U$ draws from. The [fairness proof](random-new-card-order-fairness.md) works this out with survival functions.
+**Memorylessness keeps the remaining cards in a uniform shuffle.** With the exponential, the keys of the remaining cards, old or new, follow one distribution, so nothing tells them apart and every order of them is equally likely. A card created now lands at the front with probability exactly $1/W$. Shifting a uniform with the cursor, $c+U$, would never run out of range either, but the dashed box shows why it is unfair: a uniform cut at $c$ is narrower than the unit-wide box that $c+U$ draws from. The [fairness proof](random-new-card-order-fairness.md) works this out with survival functions.
 
-**The cursor grows by about $1/W$ per card done.** By memorylessness, each waiting key sits an $\text{Exp}(1)$ above the cursor, and the smallest of $W$ such gaps is $\text{Exp}(W)$, whose mean is $1/W$. With $W_k$ cards waiting when the $k$-th card is done,
+**The cursor grows by about $1/W$ per card done.** By memorylessness, the key of each remaining card sits an $\text{Exp}(1)$ above the cursor, and the smallest of $W$ such gaps is $\text{Exp}(W)$, whose mean is $1/W$. With $W_k$ cards remaining when the $k$-th card is done,
 
 $$
 c\approx\sum_{k=1}^{D}\frac{1}{W_k}\le D.
 $$
 
-With $W$ steady, that is $D/W$. The worst case studies each card right after creating it, so $W=1$ every time and $c\approx D$. Doubles near $c$ are about $c\cdot2^{-52}$ apart, so two of the $W$ waiting keys share a double with probability about $W^2c\cdot2^{-53}\le W^2D\cdot2^{-53}$. That is about $10^{-4}$ with a million cards done and 1000 waiting. In bits, the exponential key loses one only each time the cursor doubles, while the uniform key loses bits every day.
+With $W$ steady, that is $D/W$. The worst case studies each card right after creating it, so $W=1$ every time and $c\approx D$. Doubles near $c$ are about $c\cdot2^{-52}$ apart, so the keys of two of the $W$ remaining cards share a double with probability about $W^2c\cdot2^{-53}\le W^2D\cdot2^{-53}$. That is about $10^{-4}$ with a million cards done and 1000 remaining. In bits, the exponential key loses one only each time the cursor doubles, while the uniform key loses bits every day.
 
 ## Draw the Key from a Uniform
 
@@ -76,7 +78,7 @@ The scheduler stores this key as the card's `position`.
 
 **This is the uniform scheme in another coordinate.** The map $x=-\ln(1-u)$ is increasing, so applying it to every uniform key keeps the order and every probability above the same. Only the stored numbers differ. With $W$ steady, each card done keeps $1-1/W$ of the uniform range, so after $D$ cards the range $(1-1/W)^D\approx e^{-D/W}$ becomes the exponential cursor $D/W$.
 
-![The curve x = −ln(1 − u), with uniform keys u on the horizontal axis and exponential keys x on the vertical axis. The cursor sits at u = 1 − e^(−D/W) and at x = D/W. Waiting keys squeezed into the sliver just below u = 1 come out spread evenly above the cursor in x](images/random-new-card-order-map.svg)
+![The curve x = −ln(1 − u), with uniform keys u on the horizontal axis and exponential keys x on the vertical axis. The cursor sits at u = 1 − e^(−D/W) and at x = D/W. Keys of remaining cards squeezed into the sliver just below u = 1 come out spread evenly above the cursor in x](images/random-new-card-order-map.svg)
 
 ## References
 
