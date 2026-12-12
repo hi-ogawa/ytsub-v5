@@ -34,6 +34,8 @@ The figure compares the ring time of a clock above the current time, for a clock
 
 **The waiting cards stay in a uniform shuffle.** Picture the density of a clock's ring time from 0, and cut it at the current time $c$. A waiting clock is only known not to have rung by $c$, and the clocks are independent, so which card was taken, and when, tells a waiting clock nothing more. Each waiting clock then follows what is left above $c$, scaled back to area 1. For an exponential clock, that is the original shape shifted to $c$, which is exactly a clock started now. So every waiting clock, old or new, follows one distribution, nothing tells them apart, and every order of them is equally likely. A card created now is at the front with probability exactly $1/W$. The [fairness proof](random-new-card-order-fairness.md) works this out with survival functions.
 
+![Two rows, uniform and exponential. On the left, each density from 0 is cut at the cursor c, with the part below c marked done. On the right, the part left above c is scaled back to area 1 and overlaid with a dashed fresh draw at c, the original shape shifted to c. For the uniform, the scaled piece is a box on c to 1 twice as tall, while the fresh draw c + U is a unit-wide box that reaches past 1, so they do not match. For the exponential, the scaled piece and the fresh draw c + Exp(1) are the same curve](images/random-new-card-order-cut.svg)
+
 ## Time Advances by About $1/W$ per Card Done
 
 With $W$ exponential clocks running, the first ring comes after $\text{Exp}(W)$, whose mean is $1/W$. With $W_k$ cards waiting when the $k$-th card is done, the current time is
