@@ -14,6 +14,10 @@ const DUMMY_PASSWORD_HASH = `${"0".repeat(32)}:${"0".repeat(64)}`;
 
 export const authRouter = pub.router({
   register: pub
+    .route({
+      description:
+        "Creates a user and logs in as them, returning `{ ok, token }` as `auth/login` does. A taken username gets `CONFLICT`.",
+    })
     .input(
       z.object({
         username: z.string().min(3).max(50),
@@ -49,6 +53,10 @@ export const authRouter = pub.router({
     }),
 
   login: pub
+    .route({
+      description:
+        "Returns `{ ok, token }`. Later calls send the token as `Authorization: Bearer <token>`, and it lasts 30 days. The response also sets a `session` cookie with the same token, URL-encoded.",
+    })
     .input(
       z.object({
         username: z.string().max(50),
@@ -81,23 +89,33 @@ export const authRouter = pub.router({
       return { ok: true, token };
     }),
 
-  logout: pub.handler(async ({ context }) => {
-    deleteCookie(context.resHeaders, "session");
-    return { ok: true };
-  }),
+  logout: pub
+    .route({
+      description:
+        "Clears the `session` cookie. A bearer token stays valid until it expires.",
+    })
+    .handler(async ({ context }) => {
+      deleteCookie(context.resHeaders, "session");
+      return { ok: true };
+    }),
 
-  check: pub.handler(async ({ context }) => {
-    if (!context.reqHeaders) {
-      return { authenticated: false };
-    }
-    const cookie = getCookie(context.reqHeaders, "session");
-    const auth = context.reqHeaders.get("authorization");
-    const token =
-      cookie ?? (auth?.startsWith("Bearer ") ? auth.slice(7) : undefined);
-    if (!token) {
-      return { authenticated: false };
-    }
-    const userId = await verifySessionToken(token);
-    return { authenticated: !!userId };
-  }),
+  check: pub
+    .route({
+      description:
+        "Returns `{ authenticated }`, which says whether the request's session cookie or bearer token is valid.",
+    })
+    .handler(async ({ context }) => {
+      if (!context.reqHeaders) {
+        return { authenticated: false };
+      }
+      const cookie = getCookie(context.reqHeaders, "session");
+      const auth = context.reqHeaders.get("authorization");
+      const token =
+        cookie ?? (auth?.startsWith("Bearer ") ? auth.slice(7) : undefined);
+      if (!token) {
+        return { authenticated: false };
+      }
+      const userId = await verifySessionToken(token);
+      return { authenticated: !!userId };
+    }),
 });

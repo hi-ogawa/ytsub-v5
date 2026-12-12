@@ -1,6 +1,6 @@
 # Use the Server API
 
-This guide is for scripts and agents that read or change a user's videos, bookmarks, and decks on the server, such as applying an AI result without pasting it into the app. The procedures are in `src/server/routes/`.
+This guide is for scripts and agents that read or change a user's videos, bookmarks, and decks on the server, such as applying an AI result without pasting it into the app. It covers how calls work and the common tasks, and [the reference](#look-up-a-procedure) lists every procedure.
 
 ## Call a Procedure
 
@@ -14,7 +14,15 @@ curl -s -X POST https://zamak.hiro18181.workers.dev/api/videos/getFullSession \
 
 Cloudflare rejects Python `urllib`'s default `User-Agent` with 403 (error 1010), so Python scripts need to set a custom `User-Agent` header.
 
-`videos/listVideos` and `bookmarks/listBookmarks` return `{ items, total }` and take `limit` (default 20) and `offset`. `videos/listVideos` leaves out archived videos unless it takes `includeArchived: true`, as [Archive a Video](#archive-a-video) describes.
+Lists come in pages, either by `limit` and `offset` with the `total` in the result, or by a cursor. A cursor result has a `nextCursor` when more items follow, which is the last item's sort key, and passing it back as `cursor` with the same other arguments returns the next page. The last page has no `nextCursor`.
+
+## Look Up a Procedure
+
+The sections below name the procedures each task calls. For each procedure's input, as a TypeScript type, and what it does and returns, read the reference that the server builds from its own code. It needs no sign-in:
+
+```bash
+curl -s https://zamak.hiro18181.workers.dev/api/_reference
+```
 
 ## Log In
 
@@ -39,18 +47,15 @@ To change a video, read it with `getFullSession` first, as the next section desc
 
 ## Edit a Video's Captions and Bookmarks
 
-1. Read the video with `videos/getFullSession { youtubeId }`. It returns `{ video, captions, bookmarks }`, or `null` when the server doesn't have the video. `video.id` is the `videoId` that other calls take. A bookmark points at its row by `captionId`, which is the row's `id`, and a row's position is its `idx`. The video's `vssId1` and `vssId2` name the tracks the rows were first built from, and a rewrite such as Fix captions keeps them.
-2. Fix a row with `videos/updateCaption { videoId, idx, text1?, text2? }`.
-3. Change bookmarks by `id`:
-   - `bookmarks/updateBookmark { id, text?, offset?, context?, translation?, etymology?, notes? }`
-   - `bookmarks/createBookmarks { bookmarks: [{ videoId, captionId, text, side, offset, ... }] }`
-   - `bookmarks/deleteBookmark { id }`
+1. Read the video with `videos/getFullSession`. A row's position is its `idx`. The video's `vssId1` and `vssId2` name the tracks the rows were first built from, and a rewrite such as Fix captions keeps them.
+2. Fix a row with `videos/updateCaption`.
+3. Change bookmarks by `id` with `bookmarks/updateBookmark`, `bookmarks/createBookmarks`, and `bookmarks/deleteBookmark`.
 
 Use these for small fixes, such as one misheard line and the bookmark on its word, rather than rewriting the whole video with `importVideo`. They leave every other row and bookmark untouched.
 
-`updateCaption` doesn't move the row's bookmarks. When a fix changes a bookmarked word or shifts its position, follow it with `updateBookmark`, setting `text` and `offset` to where the word now sits and `context` to the new row text. The server rejects a `text` that isn't at `offset` in the row's `text1`, or `text2` for a side 1 bookmark, so fix the row first. It also rejects `text` and `offset` changes on a bookmark whose `captionId` is null, because its row was deleted.
+`updateCaption` doesn't move the row's bookmarks. When a fix changes a bookmarked word or shifts its position, follow it with `updateBookmark`, setting `text` and `offset` to where the word now sits and `context` to the new row text. `updateBookmark` checks the new `text` against the row, so fix the row first.
 
-`createBookmarks` makes an `id` for an entry without one and returns `{ inserted }`. Unlike `updateBookmark`, it doesn't check `text` against `offset`, so check each entry first, as [Validate Offsets](pair-captions.md#validate-offsets) describes.
+`createBookmarks` doesn't check `text` against `offset`, so check each entry first, as [Validate Offsets](pair-captions.md#validate-offsets) describes.
 
 ## Replace or Create a Video
 
@@ -106,25 +111,15 @@ A yt-dlp code can stand for several tracks. Here `ko` covers the Korean ASR trac
 
 ## Archive a Video
 
-A user archives a video to set it aside, such as one with bookmarks that will never be studied.
-
-- `videos/setArchived { id, archived }` sets or clears the flag and returns `{ archivedAt }`. It rejects a video the server doesn't have with `NOT_FOUND`.
-- Archiving isn't a content edit, so it leaves `editedAt` alone, and `importVideo` keeps the flag.
-- `videos/listVideos` and `decks/listVideos` leave archived videos out unless they take `includeArchived: true`. `videos/listVideos` returns each video's `archivedAt`, which is `null` for a video that isn't archived.
+A user archives a video with `videos/setArchived` to set it aside, such as one with bookmarks that will never be studied. Work across all of the user's videos passes `includeArchived: true` to `videos/listVideos` and `decks/listVideos`, which leave archived videos out by default.
 
 ## Manage Decks and Cards
 
-A deck holds spaced repetition cards, one per bookmark.
+A deck holds spaced repetition cards, one per bookmark. A card needs its bookmark on the server, so take bookmark ids from `getFullSession`.
 
-Decks:
+To make cards for a video's bookmarks, call `cards/createCards` with the deck's id from `decks/listDecks` and all of the video's bookmark ids. It skips the bookmarks that already have a card, so the same call works again after the user adds bookmarks. `decks/listVideos` shows which videos have bookmarks without cards. To bring in cards with their history from elsewhere, such as Anki, use `cards/importCards`.
 
-- `decks/listDecks { dayRange: { start, end } }` returns `{ items }` with each deck's `id`, `name`, and its `counts` of new, learning, and review cards left for `dayRange`, a pair of ISO timestamps that covers the user's today, from 04:00 to 04:00 the next day in their time zone, such as `{ "start": "2026-01-14T19:00:00.000Z", "end": "2026-01-15T19:00:00.000Z" }` for January 15 in Seoul.
-- `decks/createDeck { name }` creates a deck with the default options.
-- `decks/getDeck { id, dayRange }` returns the deck's `name`, `options`, and `counts`, where `dayRange` and `counts` are the same as in `listDecks`.
-- `decks/listVideos { deckId, includeArchived? }` returns `{ items }` with every video that has at least one bookmark and isn't archived, all at once and most recently edited first, with its `videoId`, `youtubeId`, `title`, `bookmarkCount`, and `cardCount`, the number of its bookmarks that have a card in the deck. A video with fewer cards than bookmarks has bookmarks to add, which `cards/createCards` with all of the video's bookmark ids does.
-- `decks/listReviewLogs { deckId, since?, cursor?, limit? }` returns `{ items, nextCursor? }` with the deck's review history, oldest first and 500 by default (up to 1000). Each log has its `id`, the `cardId` it reviewed, its `rating` from 1 to 4, and `reviewedAt`. The card's scheduling state before the review is in `state`, `due`, `stability`, `difficulty`, `scheduledDays`, `learningStep`, and `lastReview`, and the review left it in `stateAfter`, `dueAfter`, `stabilityAfter`, and `difficultyAfter`. Logs are ordered by `reviewedAt`, then `id`. `since` is an ISO timestamp that limits the list to reviews from then on, so a local copy fetches only the reviews after its last one. A log carries no word, so join it on `cardId` with the cards from `cards/listCards`, which carry the `bookmarkId`. Deleting a card deletes its logs, so every log's card is in that list.
-- `decks/updateDeck { id, name?, options? }` renames the deck or changes the options it is given, and keeps the rest.
-- `decks/deleteDeck { id }` deletes the deck with its cards and their review history, which can't be restored.
+A deck's options set how it schedules cards. `decks/createDeck` gives a new deck these defaults, and `decks/updateDeck` changes them:
 
 | Option             | Default         | What it sets                                                                                        |
 | ------------------ | --------------- | --------------------------------------------------------------------------------------------------- |
@@ -135,15 +130,6 @@ Decks:
 | `desiredRetention` | `0.9`           | The chance of remembering a card when it comes due, from 0.7 to 0.99. Higher means more reviews     |
 | `reviewCardOrder`  | `"due"`         | `"due"` keeps the reviews in due order, and `"dueDayRandom"` shuffles the ones due on the same day  |
 | `newCardOrder`     | `"added"`       | `"added"` introduces new cards in the order they were added, and `"random"` in a fixed random order |
-
-`decks/listReviewLogs` and `cards/listCards` page with a cursor. A result has a `nextCursor` when more items follow, which is the last item's sort key, and passing it back as `cursor` with the same other arguments returns the next page. The last page has no `nextCursor`.
-
-Cards:
-
-- `cards/createCards { deckId, bookmarkIds }` creates a new card for each bookmark. It returns the `created` cards and the bookmark ids it `skipped` because they already have a card in the deck. Every bookmark must be on the server, so take the ids from `getFullSession`.
-- `cards/importCards { deckId, dayStart, items: [{ bookmarkId, reviews: [{ rating, reviewedAt }] }] }` creates cards with a review history from elsewhere, such as Anki. Each `rating` is 1 to 4 for Again, Hard, Good, and Easy, and `reviewedAt` is an ISO timestamp. `dayStart` is an ISO timestamp of when the user's current day started, such as `2026-01-14T19:00:00.000Z` for 04:00 on January 15 in Seoul. The server counts the days between reviews from it. The server replays each item's reviews in time order with the deck's options, so the card ends up with the state and due date the app would have given it, and saves each review to the card's history. An item with no reviews becomes a new card, and with the `"added"` order, new cards come up in the order of `items`. Bookmarks and the result work as in `createCards`. The import is saved all at once or not at all, and a few hundred cards with a thousand reviews fit in one call.
-- `cards/listCards { deckId, cursor?, limit? }` returns `{ items, nextCursor? }` with the deck's cards, oldest first and 100 by default (up to 1000), with their scheduling state and the `bookmarkId`, `videoId`, and `youtubeId` they point at. Cards whose bookmark is gone, such as after a push that dropped it, aren't listed.
-- `cards/deleteCard { id }` deletes a card with its review history.
 
 ## Sync With the App
 
