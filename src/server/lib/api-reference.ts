@@ -54,16 +54,8 @@ function formatType({
   indent: number;
   column: number;
 }): string {
-  if (schema.anyOf) {
-    return schema.anyOf
-      .map((option) => formatType({ schema: option, indent, column }))
-      .join(" | ");
-  }
   if (schema.enum) {
     return schema.enum.map((value) => JSON.stringify(value)).join(" | ");
-  }
-  if (schema.const !== undefined) {
-    return JSON.stringify(schema.const);
   }
   switch (schema.type) {
     case "object": {
@@ -75,15 +67,14 @@ function formatType({
         indent,
         column,
       });
-      return items.includes(" | ") ? `(${items})[]` : `${items}[]`;
+      return `${items}[]`;
     }
     case "integer":
     case "number": {
       return "number";
     }
     case "string":
-    case "boolean":
-    case "null": {
+    case "boolean": {
       return schema.type;
     }
     default: {
