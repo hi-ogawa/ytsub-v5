@@ -1,93 +1,93 @@
 # Random New Card Order
 
-A deck with the random new card order introduces its new cards in a shuffled order, and new cards keep arriving while the deck is studied, as the learner bookmarks more lines. For the order to stay random, every card waiting should be equally likely to come next, whenever it was added. This document derives what that asks of each card's sort key, why a card's random id fails it, and why the [scheduler](../../src/server/lib/scheduling.ts) instead stores a position drawn as the cursor plus an exponential.
+A deck with the random new card order shows its new cards in a shuffled order, and study takes cards from the front. The learner keeps creating cards while studying, as they bookmark more lines. This document explains where a created card should go so the order stays random, and why the [scheduler](../../src/server/lib/scheduling.ts) gives each card a key equal to the cursor plus an exponential.
 
-## Sweep a Cursor Through the Keys
+## Order Cards by a Random Key
 
-Each card has a key, drawn independently from one distribution, and the queue introduces the waiting card with the smallest key. Taking the smallest key every time sweeps a **cursor** $c$ upward, the largest key among the cards already introduced. The waiting cards are exactly those with keys above $c$, and that is all the scheduler knows about them, so each waiting key is an independent draw from the key's distribution conditioned on $X>c$.
-
-**An added card is fair exactly when it draws from that same conditional distribution.** Its key and the $M$ waiting keys are then $M+1$ independent draws from one distribution, so every order of them is equally likely, and
+Say $D$ cards are done, which means study already took them from the front, and $W$ new cards are waiting, counting a card just created. The order stays random when the created card is equally likely to land at any of the $W$ places, so it lands at the front with probability
 
 $$
-P(\text{added card comes next})=\frac{1}{M+1}.
+P_\text{fair}(\text{front})=\frac{1}{W}.
 $$
 
-A card that draws from any other distribution lands systematically ahead of the waiting cards or behind them.
-
-## See Why Random Ids Favor Added Cards
-
-The random order used to sort by card id, a random UUID, which acts as a key uniform on $(0,1)$. The cursor then sits near the share $t$ of the original cards already introduced. An added card draws from all of $(0,1)$ rather than from $(c,1)$. Below the cursor it has the smallest key left and comes next, and above it it lands at a uniform place among the waiting cards:
+A simple way to shuffle is to give each card a random key when it is created, uniform on $(0,1)$, and sort the cards by key. Study takes the smallest keys first, so the boundary between done and waiting sits at about $D/(D+W)$. A created card lands below the boundary, at the front, with about that probability:
 
 $$
-P(\text{added card comes next})=t+(1-t)\cdot\frac{1}{M+1}.
+P_\text{fixed}(\text{front})\approx\frac{D}{D+W}.
 $$
 
-**The bias grows as the deck matures.** Halfway through a deck with 50 cards waiting, an added card comes next with probability 0.51 rather than 0.02. Late in a deck the order behaves like newest first, and the cards already waiting are pushed back by every new batch.
+Halfway through a deck with 50 new cards, that is 0.5 rather than 0.02. Late in a deck, the order acts like most recently created first.
 
-## Draw Above the Cursor
+![100 cards with keys uniform on 0 to 1. Halfway through, the 50 smallest keys are done, below a boundary with the 50 waiting cards. A key fixed at creation draws from the whole range, so about half the time it lands below the boundary, at the front](images/random-new-card-order-fixed.svg)
 
-Drawing the added card's key from $(c,1)$ instead gives it the conditional distribution the waiting cards have. Each card stores its key, and the cursor is the largest stored key among the deck's cards that are no longer new. The cursor is read from the cards rather than stored, so undoing a rating, which returns the card to new, moves the cursor back with it.
+## Insert a Created Card Above the Cards Done
 
-## Run Out of Room Near 1
+Call that boundary the **cursor** $c$, the largest key among the cards done. All that is known about a waiting key is that it is above $c$. So a created card is just like a waiting card when its key is drawn the same way, uniform on $(c,1)$, and it then lands at each of the $W$ places with probability $1/W$.
 
-The smallest of $M$ keys uniform on $(c,1)$ sits on average $(1-c)/(M+1)$ above the cursor, so each introduction shrinks the room above the cursor by that fraction. After $K$ introductions with a steady backlog of $M$,
+![The same 50 done and 50 waiting cards, with the boundary named the cursor c. A key drawn above the cursor lands only among the waiting cards, at any of the 51 ranks with probability 1/51 each](images/random-new-card-order-above-cursor.svg)
 
-$$
-1-c\approx\left(1-\frac{1}{M+1}\right)^K\approx e^{-K/M}.
-$$
+The scheduler reads the cursor from the cards, as the largest key among the deck's cards that are no longer new. Undoing a rating makes a card new again, so the cursor moves back with it.
 
-**The room shrinks toward 1, where doubles are a fixed distance apart.** Doubles just below 1 are $2^{-53}$ apart, so the room holds about $2^{53}e^{-K/M}$ distinct keys. Keys start to tie once that is fewer than the $M$ cards that need distinct keys:
+This draw is fair, but the range it draws from, $(c,1)$, keeps shrinking toward 1. Each day, the learner studies $S$ of the $W$ cards waiting, which takes the $S$ smallest keys. The $S$-th smallest sits about $S/W$ of the range above the cursor, so each day keeps $1-S/W$ of the range, and the cards created that day draw their keys inside what is left. With about $W$ cards waiting each morning, however many are created and studied, every day keeps the same share, and after $T$ days the range is
 
 $$
-2^{53}e^{-K/M}\lt M\quad\Longleftrightarrow\quad\frac{K}{M}\gt53\ln2-\ln M.
+1-c\approx\left(1-\frac{S}{W}\right)^{T}.
 $$
 
-For a backlog of 20, that's $K/M\approx34$, or 674 introductions, and a simulation saw its first tie after 632. The limit depends only on the ratio of introductions to backlog, so studying 20 new cards a day against a steady backlog of 20 ties within about a month, and against a backlog of 1000, within about five years. The statistics are right, but the coordinate can't hold them.
+**The range runs out of bits.** Doubles near 1 are $2^{-53}$ apart, so the range starts with 53 bits of distinct keys and loses $-\log_2$ of the daily share each day. A learner who studies 20 of 100 cards waiting each day keeps about 0.8, a third of a bit, and runs out in about 165 days. One who studies 10 of 20 each day keeps half, one bit, and runs out in about 53 days. One who studies 20 of 1000 keeps about 0.98 and runs out in about five years. A simulation that keeps 20 cards waiting and studies one at a time saw its first tie after 632 cards.
 
-## Keep the Room's Shape at Every Cursor
+## Choose an Exponential Key So Insertion Stays Fair and Precise
 
-The room runs out because the distribution above the cursor looks different at every cursor. It would last forever if the distribution above any cursor were the distribution above 0, shifted by $c$. With the survival function $S(x)=P(X>x)$, that asks
+The figure shows the draw above the cursor after 0, 1 and 2 cards done per waiting card. Each row shades the density of the draw and marks 8 evenly spaced quantiles under it, where 8 draws typically land.
+TODO: what's D/W
+
+![Two columns, uniform and exponential keys, each showing the draw above the cursor after 0, 1 and 2 cards done per waiting card, as a shaded density with 8 quantiles under it. The uniform cursor moves to 0.63 and 0.86, and the box above it, which always ends at 1, gets narrower and taller. The exponential cursor moves to 1 and 2, and the same curve shifts right with it](images/random-new-card-order-shape.svg)
+
+The uniform draw always ends at 1, so it gets narrower as the cursor moves and the range runs out. The exponential draw keeps its shape and shifts with the cursor. It loses the same share of what is left over every unit of distance, so the draw above $c$ is the draw above 0, shifted by $c$. The next figure checks this. It cuts each density at the cursor, scales what is left back to area 1, and sets a fresh draw at $c$ beside it.
+TODO: flip table x y?
+
+![Two rows, uniform and exponential. On the left, each density from 0 is cut at the cursor c, with the part below c marked done. On the right, the part left above c is scaled back to area 1 and overlaid with a dashed fresh draw at c, the original shape shifted to c. For the uniform, the scaled piece is a box on c to 1 twice as tall, while the fresh draw c + U is a unit-wide box that reaches past 1, so they do not match. For the exponential, the scaled piece and the fresh draw c + Exp(1) are the same curve](images/random-new-card-order-cut.svg)
+
+This property is called **memorylessness**. With $S(x)=P(X>x)$, it asks for
 
 $$
-P(X>c+x\mid X>c)=P(X>x)\quad\Longleftrightarrow\quad S(c+x)=S(c)\cdot S(x),
+S(c+x)=S(c)\,S(x),
 $$
 
-whose only monotone solutions are $S(x)=e^{-\lambda x}$. **The key must be exponential**, and the property is the one the exponential is known for, **memorylessness**. With $\lambda=1$, drawing above the cursor is the cursor plus an ordinary draw, which inverting $S$ gives in closed form:
+so the chance of passing $c+x$ is the chance of passing $c$, times a chance of going $x$ further that does not depend on $c$. The only monotone solutions are $S(x)=e^{-\lambda x}$, so only the exponential has it. The standard notation for this distribution is $\text{Exp}(\lambda)$, where $\lambda$ is the rate and $1/\lambda$ the mean. Take $\lambda=1$.
+
+**Memorylessness keeps the waiting cards in a uniform shuffle.** A waiting key is only known to be above $c$, and the keys are independent, so which card was taken, and where, tells a waiting key nothing more. Each waiting key then follows what is left above $c$, scaled back to area 1, as on the right of the figure above. For the exponential, that is the original shape shifted to $c$, which is exactly how a card created now draws its key. So every waiting key, old or new, follows one distribution, nothing tells them apart, and every order of them is equally likely. A card created now lands at the front with probability exactly $1/W$. The dashed box shows why $c+U$ is unfair, because a uniform cut at $c$ is narrower than the unit-wide box that $c+U$ draws from. The [fairness proof](random-new-card-order-fairness.md) works this out with survival functions.
+
+**The cursor grows by about $1/W$ per card done.** The smallest of $W$ independent $\text{Exp}(1)$ draws is $\text{Exp}(W)$, whose mean is $1/W$. With $W_k$ cards waiting when the $k$-th card is done,
 
 $$
-X=c+\text{Exp}(1)=c-\ln(1-U),\qquad U\sim\text{Uniform}[0,1).
+c\approx\sum_{k=1}^{D}\frac{1}{W_k}\le D.
 $$
 
-`Math.random()` is in $[0,1)$, so $1-U$ is never 0.
+With $W$ steady, that is $D/W$. The worst case studies each card right after creating it, so $W=1$ every time and $c\approx D$. Doubles near $c$ are about $c\cdot2^{-52}$ apart, so two of the $W$ waiting keys share a double with probability about $W^2c\cdot2^{-53}\le W^2D\cdot2^{-53}$. That is about $10^{-4}$ with a million cards done and 1000 waiting. In bits, the exponential key loses one only each time the cursor doubles, while the uniform key loses bits every day.
 
-## Read It as the Same Order in Another Coordinate
+![Distinct doubles in one unit of range above the cursor, on a log scale, against cards done per waiting card. For a uniform key, the count falls in a straight line from 2^53 and drops below 20 waiting cards at D/W of about 34. For an exponential key, it stays near 10^15 across the whole range](images/random-new-card-order-precision.svg)
 
-The map $x=-\ln(1-u)$ is increasing and carries a uniform $u$ to an $\text{Exp}(1)$ key, so sorting by $x$ gives exactly the order sorting by $u$ would, and the probabilities above are unchanged. Only the numbers stored and computed change. The shrinking room $1-c$ in $u$ becomes a cursor in $x$ that moves up by the mean of the smallest of $M$ exponentials, $1/M$, per introduction. After $K$ introductions the cursor is near $K/M$, while waiting keys are about $1/M$ apart. Doubles near $K/M$ are about $K/M\cdot2^{-52}$ apart, so keys tie only once $K$ nears $2^{52}$.
+## Draw the Key from a Uniform
 
-![Distinct doubles in one unit of room above the cursor, on a log scale, against introductions per card waiting. For a uniform key, the count falls in a straight line from 2^53 and drops below a backlog of 20 at K/M of about 34. For an exponential key, it stays near 10^15 across the whole range](images/random-new-card-order-precision.svg)
+A card created at cursor $c$ draws an $\text{Exp}(1)$ and adds $c$. A computer draws $U$ uniform on $[0,1)$, written $U\sim\text{Uniform}[0,1)$. Inverting the exponential's CDF, $U=1-e^{-x}$, turns it into the $\text{Exp}(1)$ draw $-\ln(1-U)$:
 
-**Storing in the new coordinate isn't enough; the draw must happen there too.** The table compares ways to store and draw a key, which all give the same order in exact arithmetic:
+$$
+X=c-\ln(1-U),\qquad U\sim\text{Uniform}[0,1).
+$$
 
-| Key stored | Added key drawn as                       | Statistics         | Precision                                   |
-| ---------- | ---------------------------------------- | ------------------ | ------------------------------------------- |
-| $u$        | $\text{Uniform}(0,1)$                    | Favors added cards | Fine                                        |
-| $u$        | $\text{Uniform}(c,1)$                    | Fair               | Ties after about $34\cdot M$ introductions  |
-| $g(u)$     | $g\big(\text{Uniform}(g^{-1}(c),1)\big)$ | Fair               | Ties as before, since $g^{-1}(c)$ is near 1 |
-| $x$        | $c+\text{Exp}(1)$                        | Fair               | Fine                                        |
+The scheduler stores this key as the card's `position`.
 
-An increasing map $g$ in general only moves the storage, since its draw passes back through $u$. Memorylessness is what lets the exponential draw above the cursor without ever computing where the cursor sits in $u$.
+**This is the uniform scheme in another coordinate.** The map $x=-\ln(1-u)$ is increasing, so applying it to every uniform key keeps the order and every probability above the same. Only the stored numbers differ. The uniform range $e^{-D/W}$ becomes the exponential cursor $D/W$.
 
-## Place Cards That Arrive Already Reviewed
+![The curve x = −ln(1 − u), with uniform keys u on the horizontal axis and exponential keys x on the vertical axis. The cursor sits at u = 1 − e^(−D/W) and at x = D/W. Waiting keys squeezed into the sliver just below u = 1 come out spread evenly above the cursor in x](images/random-new-card-order-map.svg)
 
-A card imported with review history isn't new, so its position counts toward the cursor. It takes the cursor itself as its position. Drawing above the cursor would raise the cursor past cards still waiting, and every card added later would then land behind them.
+## Place Imported Reviewed Cards at the Cursor
 
-When positions were introduced, cards that were no longer new got 0, so each deck's cursor started at 0, and the new cards waiting drew $\text{Exp}(1)$ from there, as a card added at that moment would.
+A card imported with review history is not new, so the cursor counts its key, even though study never took it from the front. So the card takes the cursor itself as its key. A key above the cursor would raise the cursor past cards still waiting, and every card created later would land behind them.
 
 ## References
 
-- [Random new card order favors cards added after study has started](https://github.com/hi-ogawa/ytsub-v5/issues/798), the analysis, simulations, and alternatives, including Anki's daily reshuffle
+- [Random new card order favors cards added after study has started](https://github.com/hi-ogawa/ytsub-v5/issues/798), the analysis, simulations, and alternatives, including Anki's daily reshuffle and how this approach fits deck groups
 - [Memorylessness](https://en.wikipedia.org/wiki/Memorylessness) (Wikipedia), the property and why the exponential is the only continuous distribution with it
-
-## Appendix: Study Several Decks as One Queue
-
-Each deck sweeps its own cursor, so the argument holds for a deck studied on its own. A queue that merges several decks would compare keys swept to different cursors, and the deck studied least on its own would have the lowest keys and drain first. Memorylessness makes each deck's waiting keys $\text{Exp}(1)$ above its own cursor, so sorting by a key minus its deck's cursor restores a fair merge. A deck tree would then need a cursor at every level, and the queue would read every deck's next card rather than one index row.
+- [Inverse transform sampling](https://en.wikipedia.org/wiki/Inverse_transform_sampling) (Wikipedia), how inverting a distribution's CDF turns a uniform draw into a draw from that distribution
