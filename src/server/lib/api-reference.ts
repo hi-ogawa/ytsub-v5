@@ -9,7 +9,7 @@ const MAX_WIDTH = 80;
 const HEADER = `\
 # Zamak Server API Reference
 
-Each procedure is a POST to \`/api/<procedure>\` with its input wrapped in \`json\`, and its result comes back wrapped in \`json\` too. Every procedure but the \`auth/\` ones needs a signed-in user. An input is shown as a TypeScript type, where \`?\` marks an optional field and \`=\` its default.`;
+Each procedure is a POST to \`/api/<procedure>\` with its input wrapped in \`json\`, and its result comes back wrapped in \`json\` too. Every procedure but the \`auth/\` ones needs a signed-in user. An input is shown as a TypeScript type, where \`?\` marks an optional field.`;
 
 /**
  * Render every procedure in the router as Markdown, with its path, its input,
@@ -108,18 +108,13 @@ function formatObject({
   const required = new Set(schema.required);
   const formatFields = (fieldIndent: number, fieldColumn: number) =>
     properties.map(([key, property]) => {
-      const field = property as JsonSchema;
       const head = `${key}${required.has(key) ? "" : "?"}: `;
       const type = formatType({
-        schema: field,
+        schema: property as JsonSchema,
         indent: fieldIndent,
         column: fieldColumn + head.length,
       });
-      const fallback =
-        field.default === undefined
-          ? ""
-          : ` = ${JSON.stringify(field.default)}`;
-      return `${head}${type}${fallback}`;
+      return `${head}${type}`;
     });
   const inline = `{ ${formatFields(indent, column + 2).join("; ")} }`;
   if (column + inline.length <= MAX_WIDTH && !inline.includes("\n")) {

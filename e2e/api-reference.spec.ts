@@ -15,7 +15,7 @@ test("the reference renders each procedure's input and description without sign-
       "cards/listCards {",
       "  deckId: string;",
       "  cursor?: { createdAt: string; rowid: number };",
-      "  limit?: number = 100;",
+      "  limit?: number;",
       "}",
       "```",
       "",
@@ -25,7 +25,7 @@ test("the reference renders each procedure's input and description without sign-
   expect(reference).toContain(
     [
       "```ts",
-      "decks/listVideos { deckId: string; includeArchived?: boolean = false }",
+      "decks/listVideos { deckId: string; includeArchived?: boolean }",
       "```",
       "",
       "Returns `{ items }` with every video that has at least one bookmark, all at once and most recently edited first. Each has its `videoId`, `youtubeId`, `title`, `bookmarkCount`, and `cardCount`, the number of its bookmarks that have a card in the deck. Archived videos are left out unless `includeArchived` is true.",
