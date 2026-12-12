@@ -30,6 +30,7 @@ import {
   type StudyCounts,
 } from "../../lib/scheduling.ts";
 import { count24HourDays, MINUTE_MS } from "../../utils/date.ts";
+import { mapResult } from "../../utils/drizzle-map-result.ts";
 import { hashString } from "../../utils/math.ts";
 import { db } from "./db.ts";
 import {
@@ -179,16 +180,19 @@ export async function getStudyQueue({
   );
   // The new and review counts stop at today's limits, so they read at most that many rows
   const countUpToSql = (whereSql: typeof newWhereSql, limit: number) =>
-    db.select({ count: count() }).from(
-      joinCardVideoSql({
-        query: db.select({ id: cardsTable.id }).from(cardsTable).$dynamic(),
-        userId: deck.userId,
-      })
-        .where(whereSql)
-        .limit(limit)
-        .as("limited"),
+    mapResult(
+      db.select({ count: count() }).from(
+        joinCardVideoSql({
+          query: db.select({ id: cardsTable.id }).from(cardsTable).$dynamic(),
+          userId: deck.userId,
+        })
+          .where(whereSql)
+          .limit(limit)
+          .as("limited"),
+      ),
+      ([row]) => row.count,
     );
-  const [learningCards, [newCount], reviewCards, [newCard]] = await db.batch([
+  const [learningCards, newCount, reviewCards, [newCard]] = await db.batch([
     selectCardsSql({ userId: deck.userId })
       .where(learningWhereSql)
       .orderBy(asc(cardsTable.due)),
@@ -210,7 +214,7 @@ export async function getStudyQueue({
   );
   const upcomingCards = learningCards.slice(learnAheadCards.length);
   const counts: StudyCounts = {
-    new: newCount.count,
+    new: newCount,
     learning: learnAheadCards.length,
     review: reviewCards.length,
   };

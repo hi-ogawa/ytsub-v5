@@ -8,6 +8,7 @@ import {
   STATS_DAYS,
 } from "../../lib/scheduling.ts";
 import { add24HourDays } from "../../utils/date.ts";
+import { mapResult } from "../../utils/drizzle-map-result.ts";
 import { db } from "./db.ts";
 import { cardsTable, reviewLogsTable } from "./schema.ts";
 
@@ -23,45 +24,30 @@ export async function getDeckStats({
   deckId: string;
   dayRange: DayRange;
 }): Promise<DeckStats> {
-  const [stateRows, dueRows, reviewRows] = await db.batch([
+  const [counts, due, reviews] = await db.batch([
     selectStateCountsSql({ deckId }),
     selectDueCountsSql({ deckId, dayRange }),
     selectReviewCountsSql({ deckId, dayRange }),
   ]);
-
-  const counts: StudyCounts = { new: 0, learning: 0, review: 0 };
-  for (const row of stateRows) {
-    counts[mapToCardStageType(row.state)] += row.count;
-  }
-  const due = Array.from({ length: STATS_DAYS }, () => 0);
-  for (const row of dueRows) {
-    due[row.day] = row.count;
-  }
-
-  const days = Array.from({ length: STATS_DAYS }, (): StudyCounts => ({
-    new: 0,
-    learning: 0,
-    review: 0,
-  }));
-  const retention = { remembered: 0, total: 0 };
-  for (const row of reviewRows) {
-    days[row.day][mapToCardStageType(row.state)] += row.count;
-    if (row.state === State.Review) {
-      retention.remembered += row.count - row.againCount;
-      retention.total += row.count;
-    }
-  }
-
-  return { cards: { counts, due }, reviews: { days, retention } };
+  return { cards: { counts, due }, reviews };
 }
 
 /** The deck's cards counted by state */
 function selectStateCountsSql({ deckId }: { deckId: string }) {
-  return db
-    .select({ state: cardsTable.state, count: count() })
-    .from(cardsTable)
-    .where(eq(cardsTable.deckId, deckId))
-    .groupBy(cardsTable.state);
+  return mapResult(
+    db
+      .select({ state: cardsTable.state, count: count() })
+      .from(cardsTable)
+      .where(eq(cardsTable.deckId, deckId))
+      .groupBy(cardsTable.state),
+    (rows) => {
+      const counts: StudyCounts = { new: 0, learning: 0, review: 0 };
+      for (const row of rows) {
+        counts[mapToCardStageType(row.state)] += row.count;
+      }
+      return counts;
+    },
+  );
 }
 
 /** The deck's scheduled cards counted by due day, from the current day for `STATS_DAYS` days */
@@ -78,22 +64,31 @@ function selectDueCountsSql({
     column: cardsTable.due,
     start: add24HourDays(dayRange.end, -1),
   })})`;
-  return db
-    .select({ day: daySql, count: count() })
-    .from(cardsTable)
-    .where(
-      and(
-        eq(cardsTable.deckId, deckId),
-        // A new card's due date only sets its order
-        inArray(cardsTable.state, [
-          State.Learning,
-          State.Review,
-          State.Relearning,
-        ]),
-        lt(cardsTable.due, dueEnd.toISOString()),
-      ),
-    )
-    .groupBy(daySql);
+  return mapResult(
+    db
+      .select({ day: daySql, count: count() })
+      .from(cardsTable)
+      .where(
+        and(
+          eq(cardsTable.deckId, deckId),
+          // A new card's due date only sets its order
+          inArray(cardsTable.state, [
+            State.Learning,
+            State.Review,
+            State.Relearning,
+          ]),
+          lt(cardsTable.due, dueEnd.toISOString()),
+        ),
+      )
+      .groupBy(daySql),
+    (rows) => {
+      const due = Array.from({ length: STATS_DAYS }, () => 0);
+      for (const row of rows) {
+        due[row.day] = row.count;
+      }
+      return due;
+    },
+  );
 }
 
 /** The deck's reviews counted by day and card state, with their Again ratings, for the `STATS_DAYS` days up to the end of `dayRange` */
@@ -109,22 +104,40 @@ function selectReviewCountsSql({
   const daySql = sql<number>`min(${sql.raw(String(STATS_DAYS - 1))}, ${getDaysSinceSql(
     { column: reviewLogsTable.reviewedAt, start },
   )})`;
-  return db
-    .select({
-      day: daySql,
-      state: reviewLogsTable.state,
-      count: count(),
-      againCount: sql<number>`count(*) filter (where ${reviewLogsTable.rating} = ${Rating.Again})`,
-    })
-    .from(reviewLogsTable)
-    .where(
-      and(
-        eq(reviewLogsTable.deckId, deckId),
-        gte(reviewLogsTable.reviewedAt, start.toISOString()),
-        lt(reviewLogsTable.reviewedAt, dayRange.end.toISOString()),
-      ),
-    )
-    .groupBy(daySql, reviewLogsTable.state);
+  return mapResult(
+    db
+      .select({
+        day: daySql,
+        state: reviewLogsTable.state,
+        count: count(),
+        againCount: sql<number>`count(*) filter (where ${reviewLogsTable.rating} = ${Rating.Again})`,
+      })
+      .from(reviewLogsTable)
+      .where(
+        and(
+          eq(reviewLogsTable.deckId, deckId),
+          gte(reviewLogsTable.reviewedAt, start.toISOString()),
+          lt(reviewLogsTable.reviewedAt, dayRange.end.toISOString()),
+        ),
+      )
+      .groupBy(daySql, reviewLogsTable.state),
+    (rows) => {
+      const days = Array.from({ length: STATS_DAYS }, (): StudyCounts => ({
+        new: 0,
+        learning: 0,
+        review: 0,
+      }));
+      const retention = { remembered: 0, total: 0 };
+      for (const row of rows) {
+        days[row.day][mapToCardStageType(row.state)] += row.count;
+        if (row.state === State.Review) {
+          retention.remembered += row.count - row.againCount;
+          retention.total += row.count;
+        }
+      }
+      return { days, retention };
+    },
+  );
 }
 
 const DAY_SECONDS = 24 * 60 * 60;
