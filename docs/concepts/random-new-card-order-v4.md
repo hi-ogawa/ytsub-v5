@@ -28,13 +28,17 @@ Call that boundary the **cursor** $c$, the largest key among the cards done. All
 
 The scheduler reads the cursor from the cards, as the largest key among the deck's cards that are no longer new. Undoing a rating makes a card new again, so the cursor moves back with it.
 
-This draw is fair, but it runs out of room. Take a learner who keeps $W$ cards waiting, and each day studies $N$ of them and creates $N$ new ones. The waiting keys are spread evenly over the room above the cursor, so the smallest of them sits about $1/W$ of the room above it, and taking it keeps $1-1/W$ of the room. After $T$ days, the room is
+This draw is fair, but it runs out of room. The waiting keys are spread evenly over the room above the cursor, so the smallest of $W$ of them sits about $1/W$ of the room above it, and taking it keeps $1-1/W$ of the room. How fast the room runs out then depends on how $W$ moves, so take a learner who creates $A$ cards a day and studies $S$ a day.
+
+- **$A>S$:** the pile grows, so each card done takes a smaller share than the last, and the room lasts longer.
+- **$A<S$:** the pile drains. With no new cards, the deck runs out first, and the factors multiply to just the share of cards still waiting. Otherwise the pile empties, study can only keep up with what is created, and the learner lands in the next case with a small $W$.
+- **$A=S=N$:** the pile stays at $W$, and each card done keeps the same $1-1/W$. After $T$ days, the room is
 
 $$
 1-c\approx\left(1-\frac{1}{W}\right)^{NT}.
 $$
 
-A deck that adds no new cards is safe. Its $W$ falls by one with each card done, so the factors multiply to just the share of cards still waiting.
+The steady pile is the case to check, with $W$ as small as the learner keeps it.
 
 **The room shrinks toward 1, where doubles are $2^{-53}$ apart.** It starts with about $2^{53}$ distinct keys and keeps $1-1/W$ of them per card done, and keys start to tie once fewer than $W$ are left. With 20 cards waiting, each card keeps $19/20$ of the room, and $(19/20)^n\cdot2^{53}$ drops below 20 at about $n=660$ cards done, 33 days at 20 a day. A simulation of that deck saw its first tie after 632 cards done. With 1000 waiting, each card keeps $999/1000$, and the drop below 1000 comes at about 30,000 cards done, four years at 20 a day.
 
