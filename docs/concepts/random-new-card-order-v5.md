@@ -14,7 +14,11 @@ $$
 
 ## Use Clocks That Don't Age
 
-A clock ages when it gets closer to ringing the longer it waits. If clocks aged, a card that joined early would have an edge over one created now, and the race would favor one or the other. So a fair race needs clocks that don't age. A clock that hasn't rung by time $c$ must look, from $c$ on, like a fresh clock started at $c$. With $S(x)=P(X>x)$, the chance that a clock hasn't rung by time $x$, that reads
+A clock ages when it gets closer to ringing the longer it waits. If clocks aged, a card that joined early would have an edge over one created now, and the race would favor one or the other. So a fair race needs clocks that don't age. A clock that hasn't rung by time $c$ must look, from $c$ on, like a fresh clock started at $c$.
+
+![Two rows, uniform and exponential. On the left, each density from 0 is cut at the cursor c, with the part below c marked done. On the right, the part left above c is scaled back to area 1 and overlaid with a dashed fresh draw at c, the original shape shifted to c. For the uniform, the scaled piece is a box on c to 1 twice as tall, while the fresh draw c + U is a unit-wide box that reaches past 1, so they do not match. For the exponential, the scaled piece and the fresh draw c + Exp(1) are the same curve](images/random-new-card-order-cut.svg)
+
+In terms of $S(x)=P(X>x)$, the chance that a clock hasn't rung by time $x$, looking fresh from $c$ on reads
 
 $$
 S(c+x)=S(c)\,S(x).
@@ -32,9 +36,7 @@ The figure compares the ring time of a clock above the current time, for a clock
 
 ![Two columns, uniform and exponential keys, each showing the draw above the cursor after 0, 1 and 2 cards done per waiting card, as a shaded density with 8 quantiles under it. The uniform cursor moves to 0.63 and 0.86, and the box above it, which always ends at 1, gets narrower and taller. The exponential cursor moves to 1 and 2, and the same curve shifts right with it](images/random-new-card-order-shape.svg)
 
-**The waiting cards stay in a uniform shuffle.** Picture the density of a clock's ring time from 0, and cut it at the current time $c$. A waiting clock is only known not to have rung by $c$, and the clocks are independent, so which card was taken, and when, tells a waiting clock nothing more. Each waiting clock then follows what is left above $c$, scaled back to area 1. For an exponential clock, that is the original shape shifted to $c$, which is exactly a clock started now. So every waiting clock, old or new, follows one distribution, nothing tells them apart, and every order of them is equally likely. A card created now is at the front with probability exactly $1/W$. The [fairness proof](random-new-card-order-fairness.md) works this out with survival functions.
-
-![Two rows, uniform and exponential. On the left, each density from 0 is cut at the cursor c, with the part below c marked done. On the right, the part left above c is scaled back to area 1 and overlaid with a dashed fresh draw at c, the original shape shifted to c. For the uniform, the scaled piece is a box on c to 1 twice as tall, while the fresh draw c + U is a unit-wide box that reaches past 1, so they do not match. For the exponential, the scaled piece and the fresh draw c + Exp(1) are the same curve](images/random-new-card-order-cut.svg)
+**The waiting cards stay in a uniform shuffle.** Cut the density of a clock's ring time at the current time $c$, as in the earlier figure. A waiting clock is only known not to have rung by $c$, and the clocks are independent, so which card was taken, and when, tells a waiting clock nothing more. Each waiting clock then follows what is left above $c$, scaled back to area 1. For an exponential clock, that is the original shape shifted to $c$, which is exactly a clock started now. So every waiting clock, old or new, follows one distribution, nothing tells them apart, and every order of them is equally likely. A card created now is at the front with probability exactly $1/W$. The [fairness proof](random-new-card-order-fairness.md) works this out with survival functions.
 
 ## Time Advances by About $1/W$ per Card Done
 

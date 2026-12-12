@@ -48,6 +48,8 @@ The figure shows the draw above the cursor after 0, 1 and 2 cards done per waiti
 
 The uniform draw always ends at 1, so it gets narrower as the cursor moves and the room runs out. The exponential draw keeps its shape and shifts with the cursor. It loses the same share of what is left over every unit of distance, like a substance with a half-life, so the draw above $c$ is the draw above 0, shifted by $c$.
 
+![Two rows, uniform and exponential. On the left, each density from 0 is cut at the cursor c, with the part below c marked done. On the right, the part left above c is scaled back to area 1 and overlaid with a dashed fresh draw at c, the original shape shifted to c. For the uniform, the scaled piece is a box on c to 1 twice as tall, while the fresh draw c + U is a unit-wide box that reaches past 1, so they do not match. For the exponential, the scaled piece and the fresh draw c + Exp(1) are the same curve](images/random-new-card-order-cut.svg)
+
 This property is called **memorylessness**. With $S(x)=P(X>x)$, it asks for
 
 $$
@@ -64,9 +66,7 @@ $$
 
 The scheduler stores the exponential key as the card's `position`.
 
-**The waiting cards stay in a uniform shuffle.** Picture the key's density from 0, and cut it at the cursor $c$. A waiting key is only known to be above $c$, and the keys are independent, so which card was taken, and where, tells a waiting key nothing more. Each waiting key then follows what is left above $c$, scaled back to area 1. For the exponential, that is the original shape shifted to $c$, which is exactly how a card created now draws its key. So every waiting key, old or new, follows one distribution, nothing tells them apart, and every order of them is equally likely. A card created now lands at the front with probability exactly $1/W$. The same cut leaves a uniform key a box on $(c,1)$, narrower than the unit-wide box that $c+U$ draws from, which is why $c+U$ is unfair. The [fairness proof](random-new-card-order-fairness.md) works this out with survival functions.
-
-![Two rows, uniform and exponential. On the left, each density from 0 is cut at the cursor c, with the part below c marked done. On the right, the part left above c is scaled back to area 1 and overlaid with a dashed fresh draw at c, the original shape shifted to c. For the uniform, the scaled piece is a box on c to 1 twice as tall, while the fresh draw c + U is a unit-wide box that reaches past 1, so they do not match. For the exponential, the scaled piece and the fresh draw c + Exp(1) are the same curve](images/random-new-card-order-cut.svg)
+**The waiting cards stay in a uniform shuffle.** Cut the key's density at the cursor $c$, as in the earlier figure. A waiting key is only known to be above $c$, and the keys are independent, so which card was taken, and where, tells a waiting key nothing more. Each waiting key then follows what is left above $c$, scaled back to area 1. For the exponential, that is the original shape shifted to $c$, which is exactly how a card created now draws its key. So every waiting key, old or new, follows one distribution, nothing tells them apart, and every order of them is equally likely. A card created now lands at the front with probability exactly $1/W$. The same cut leaves a uniform key a box on $(c,1)$, narrower than the unit-wide box that $c+U$ draws from, which is why $c+U$ is unfair. The [fairness proof](random-new-card-order-fairness.md) works this out with survival functions.
 
 **The cursor grows by about $1/W$ per card done.** The smallest of $W$ independent $\text{Exp}(1)$ draws is $\text{Exp}(W)$, whose mean is $1/W$. With $W_k$ cards waiting when the $k$-th card is done,
 
