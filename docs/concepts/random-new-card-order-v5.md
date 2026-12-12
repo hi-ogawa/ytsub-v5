@@ -66,13 +66,13 @@ Halfway through a deck with 50 new cards, that is 0.5 rather than 0.02. Late in 
 
 **A key drawn uniform on $(c,1)$** starts the clock at $c$, so it is fair, but the clock must ring by time 1, and it ages. Its rate of ringing at time $t$ is $1/(1-t)$, which grows without bound, so the rings crowd toward 1.
 
-Take a learner who keeps about $W$ cards waiting, creating new cards as fast as they study them. The first of the waiting rings comes about $1/W$ of the time left after the cursor, so each card done keeps $1-1/W$ of it, and after $n$ cards done the time left is
+Each card done keeps $1-1/W$ of the time left, because the first of $W$ waiting rings comes about $1/W$ of it after the cursor. Studying alone is harmless. Without new cards, $W$ falls by one with each card done, and the factors multiply to just the share of cards still waiting. New cards are what make the time run out. A learner who keeps about $W$ cards waiting, creating new cards as fast as they study them, keeps the same $1-1/W$ for every card done, so after $n$ cards done the time left is
 
 $$
 1-c\approx\left(1-\frac{1}{W}\right)^{n}.
 $$
 
-That halves the time left every $W\ln2\approx0.7W$ cards done. A pile that grows shrinks it more slowly, and a deck with no new cards keeps exactly the share still waiting, so the steady pile is the case to check. Each halving costs one bit. Doubles near 1 are $2^{-53}$ apart, so the time left starts with 53 bits of distinct keys and runs out after about $53\times0.7W\approx37W$ cards done. With 20 cards waiting, that is about 740 cards, roughly a month at 20 a day, and a simulation of that deck saw its first tie after 632. With 1000 waiting, it is about 37,000 cards, around five years.
+That halves the time left every $W\ln2\approx0.7W$ cards done. A pile that grows shrinks it more slowly, so the steady pile is the case to check. Each halving costs one bit. Doubles near 1 are $2^{-53}$ apart, so the time left starts with 53 bits of distinct keys and runs out after about $53\times0.7W\approx37W$ cards done. With 20 cards waiting, that is about 740 cards, roughly a month at 20 a day, and a simulation of that deck saw its first tie after 632. With 1000 waiting, it is about 37,000 cards, around five years.
 
 This clock is the exponential clock read on a squashed dial. The map $x=-\ln(1-u)$ turns its time $u$ into exponential time $x$, and it is increasing, so the race and every probability stay the same. Only the stored numbers differ, and the time left $e^{-D/W}$ becomes the exponential time $D/W$.
 

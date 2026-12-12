@@ -28,13 +28,13 @@ Call that boundary the **cursor** $c$, the largest key among the cards done. All
 
 The scheduler reads the cursor from the cards, as the largest key among the deck's cards that are no longer new. Undoing a rating makes a card new again, so the cursor moves back with it.
 
-This draw is fair, but it runs out of room. Take a learner who keeps about $W$ cards waiting, creating new cards as fast as they study them. The smallest waiting key sits about $1/W$ of the room above the cursor, so each card done keeps $1-1/W$ of the room, and after $n$ cards done the room is
+This draw is fair, but it runs out of room. Each card done keeps $1-1/W$ of the room, because the smallest of $W$ waiting keys sits about $1/W$ of the room above the cursor. Studying alone is harmless. Without new cards, $W$ falls by one with each card done, and the factors multiply to just the share of cards still waiting. **New cards are what make the room run out.** A learner who keeps about $W$ cards waiting, creating new cards as fast as they study them, keeps the same $1-1/W$ for every card done, so after $n$ cards done the room is
 
 $$
 1-c\approx\left(1-\frac{1}{W}\right)^{n}.
 $$
 
-That halves the room every $W\ln2\approx0.7W$ cards done. A pile that grows shrinks it more slowly, and a deck with no new cards keeps exactly the share still waiting, so the steady pile is the case to check.
+That halves the room every $W\ln2\approx0.7W$ cards done. A pile that grows shrinks it more slowly, so the steady pile is the case to check.
 
 **Each halving costs one bit.** Doubles near 1 are $2^{-53}$ apart, so the room starts with 53 bits of distinct keys and runs out after about $53\times0.7W\approx37W$ cards done. With 20 cards waiting, that is about 740 cards, roughly a month at 20 a day, and a simulation of that deck saw its first tie after 632. With 1000 waiting, it is about 37,000 cards, around five years.
 
