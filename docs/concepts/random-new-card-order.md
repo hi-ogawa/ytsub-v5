@@ -38,9 +38,9 @@ $$
 
 ## Choose an Exponential Key So Insertion Stays Fair and Precise
 
-The figure shows the draw above the cursor as study goes on, after $D/W$ of 0, 1 and 2, that is 0, 1 and 2 cards done per remaining card. Each row shades the density of the draw and marks 8 evenly spaced quantiles under it, where 8 draws typically land.
+The figure shows the draw above the cursor at three points as study goes on. Each row shades the density of the draw and marks 8 evenly spaced quantiles under it, where 8 draws typically land.
 
-![Two columns, uniform and exponential keys, each showing the draw above the cursor after 0, 1 and 2 cards done per remaining card, as a shaded density with 8 quantiles under it. The uniform cursor moves to 0.63 and 0.86, and the box above it, which always ends at 1, gets narrower and taller. The exponential cursor moves to 1 and 2, and the same curve shifts right with it](images/random-new-card-order-shape.svg)
+![Two columns, uniform and exponential keys, each showing the draw above the cursor at three points as study goes on, as a shaded density with 8 quantiles under it. The uniform cursor moves to 0.63 and 0.86, and the box above it, which always ends at 1, gets narrower and taller. The exponential cursor moves to 1 and 2, and the same curve shifts right with it](images/random-new-card-order-shape.svg)
 
 The uniform draw always ends at 1, so it gets narrower as the cursor moves and the range runs out. The exponential draw keeps its shape and shifts with the cursor. It loses the same share of what is left over every unit of distance, so the draw above $c$ is the draw above 0, shifted by $c$.
 
