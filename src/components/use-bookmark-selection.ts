@@ -40,10 +40,13 @@ export function useBookmarkSelection({
   contentRef,
   runtime,
   rows,
+  onCreated,
 }: {
   contentRef: React.RefObject<HTMLElement | null>;
   runtime: CaptionPanelRuntime;
   rows: MergedCaption[];
+  /** Called once the new bookmark is saved */
+  onCreated: () => void;
 }) {
   const { selection, clear: cancel } = useCaptionSelection(contentRef);
 
@@ -55,13 +58,15 @@ export function useBookmarkSelection({
     if (!row) {
       return;
     }
-    runtime.createBookmarks([
-      {
-        ...selection,
-        timestamp: row.begin,
-        context: selection.side === 0 ? row.text1 : row.text2,
-      },
-    ]);
+    runtime
+      .createBookmarks([
+        {
+          ...selection,
+          timestamp: row.begin,
+          context: selection.side === 0 ? row.text1 : row.text2,
+        },
+      ])
+      .then(onCreated);
     cancel();
   }
 
