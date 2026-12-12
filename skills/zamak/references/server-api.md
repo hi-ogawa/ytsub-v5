@@ -14,7 +14,7 @@ curl -s -X POST https://zamak.hiro18181.workers.dev/api/videos/getFullSession \
 
 Cloudflare rejects Python `urllib`'s default `User-Agent` with 403 (error 1010), so Python scripts need to set a custom `User-Agent` header.
 
-Lists come in pages. `videos/listVideos` and `bookmarks/listBookmarks` return `{ items, total }` and take `limit` and `offset`. `decks/listReviewLogs` and `cards/listCards` page with a cursor. A result has a `nextCursor` when more items follow, which is the last item's sort key, and passing it back as `cursor` with the same other arguments returns the next page. The last page has no `nextCursor`.
+Lists come in pages, either by `limit` and `offset` with the `total` in the result, or by a cursor. A cursor result has a `nextCursor` when more items follow, which is the last item's sort key, and passing it back as `cursor` with the same other arguments returns the next page. The last page has no `nextCursor`.
 
 ## Look Up a Procedure
 
@@ -47,8 +47,8 @@ To change a video, read it with `getFullSession` first, as the next section desc
 
 ## Edit a Video's Captions and Bookmarks
 
-1. Read the video with `videos/getFullSession { youtubeId }`. It returns `{ video, captions, bookmarks }`, or `null` when the server doesn't have the video. `video.id` is the `videoId` that other calls take. A bookmark points at its row by `captionId`, which is the row's `id`, and a row's position is its `idx`. The video's `vssId1` and `vssId2` name the tracks the rows were first built from, and a rewrite such as Fix captions keeps them.
-2. Fix a row with `videos/updateCaption { videoId, idx, text1?, text2? }`.
+1. Read the video with `videos/getFullSession`. A row's position is its `idx`. The video's `vssId1` and `vssId2` name the tracks the rows were first built from, and a rewrite such as Fix captions keeps them.
+2. Fix a row with `videos/updateCaption`.
 3. Change bookmarks by `id` with `bookmarks/updateBookmark`, `bookmarks/createBookmarks`, and `bookmarks/deleteBookmark`.
 
 Use these for small fixes, such as one misheard line and the bookmark on its word, rather than rewriting the whole video with `importVideo`. They leave every other row and bookmark untouched.
@@ -111,13 +111,13 @@ A yt-dlp code can stand for several tracks. Here `ko` covers the Korean ASR trac
 
 ## Archive a Video
 
-A user archives a video to set it aside, such as one with bookmarks that will never be studied. `videos/setArchived` sets or clears the flag. `videos/listVideos` and `decks/listVideos` leave archived videos out unless they take `includeArchived: true`, so work across all of the user's videos passes it.
+A user archives a video with `videos/setArchived` to set it aside, such as one with bookmarks that will never be studied. Work across all of the user's videos passes `includeArchived: true` to `videos/listVideos` and `decks/listVideos`, which leave archived videos out by default.
 
 ## Manage Decks and Cards
 
 A deck holds spaced repetition cards, one per bookmark. A card needs its bookmark on the server, so take bookmark ids from `getFullSession`.
 
-To make cards for a video's bookmarks, call `cards/createCards` with the deck's id from `decks/listDecks` and all of the video's bookmark ids. It skips the bookmarks that already have a card, so the same call works again after the user adds bookmarks. `decks/listVideos` shows which videos have bookmarks without cards. To bring in cards with their history from elsewhere, such as Anki, use `cards/importCards`, which fits a few hundred cards with a thousand reviews in one call.
+To make cards for a video's bookmarks, call `cards/createCards` with the deck's id from `decks/listDecks` and all of the video's bookmark ids. It skips the bookmarks that already have a card, so the same call works again after the user adds bookmarks. `decks/listVideos` shows which videos have bookmarks without cards. To bring in cards with their history from elsewhere, such as Anki, use `cards/importCards`.
 
 A deck's options set how it schedules cards. `decks/createDeck` gives a new deck these defaults, and `decks/updateDeck` changes them:
 

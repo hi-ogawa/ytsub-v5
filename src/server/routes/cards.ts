@@ -85,7 +85,7 @@ export const cardsRouter = authed.router({
   importCards: authed
     .route({
       description:
-        "Creates cards with a review history from elsewhere, such as Anki. Each `rating` is 1 to 4 for Again, Hard, Good, and Easy, and `reviewedAt` is an ISO timestamp. `dayStart` is an ISO timestamp of when the user's current day started, such as `2026-01-14T19:00:00.000Z` for 04:00 on January 15 in Seoul, and the days between reviews count from it. Each item's reviews replay in time order with the deck's options, so the card ends up with the state and due date the app would have given it, and each review goes into the card's history. An item with no reviews becomes a new card, and with the `\"added\"` order, new cards come up in the order of `items`. Bookmarks and the result work as in `cards/createCards`. The import is saved all at once or not at all.",
+        "Creates cards with a review history from elsewhere, such as Anki. Each `rating` is 1 to 4 for Again, Hard, Good, and Easy, and `reviewedAt` is an ISO timestamp. `dayStart` is an ISO timestamp of when the user's current day started, such as `2026-01-14T19:00:00.000Z` for 04:00 on January 15 in Seoul, and the days between reviews count from it. Each item's reviews replay in time order with the deck's options, so the card ends up with the state and due date the app would have given it, and each review goes into the card's history. An item with no reviews becomes a new card, and with the `\"added\"` order, new cards come up in the order of `items`. Bookmarks and the result work as in `cards/createCards`. The import is saved all at once or not at all, and a few hundred cards with a thousand reviews fit in one call.",
     })
     .input(
       z.object({
@@ -192,7 +192,7 @@ export const cardsRouter = authed.router({
   listCards: authed
     .route({
       description:
-        "Returns `{ items, nextCursor? }` with the deck's cards, oldest first, with their scheduling state and the `bookmarkId`, `videoId`, and `youtubeId` they point at. Cards whose bookmark is gone aren't listed. `limit` is at most 1000.",
+        "Returns `{ items, nextCursor? }` with the deck's cards, oldest first, with their scheduling state and the `bookmarkId`, `videoId`, and `youtubeId` they point at. Cards whose bookmark is gone, such as after a push that dropped it, aren't listed. `limit` is at most 1000.",
     })
     .input(
       z.object({

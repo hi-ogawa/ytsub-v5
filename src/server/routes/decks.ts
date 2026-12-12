@@ -223,7 +223,7 @@ export const decksRouter = authed.router({
   listReviewLogs: authed
     .route({
       description:
-        "Returns `{ items, nextCursor? }` with the deck's review history, oldest first, ordered by `reviewedAt`, then `id`. Each log has its `id`, the `cardId` it reviewed, its `rating` from 1 to 4, and `reviewedAt`. The card's scheduling state before the review is in `state`, `due`, `stability`, `difficulty`, `scheduledDays`, `learningStep`, and `lastReview`, and the review left it in `stateAfter`, `dueAfter`, `stabilityAfter`, and `difficultyAfter`. `since` is an ISO timestamp that limits the list to reviews from then on, so a local copy fetches only the reviews after its last one. A log carries no word, so join it on `cardId` with the cards from `cards/listCards`, which carry the `bookmarkId`. `limit` is at most 1000.",
+        "Returns `{ items, nextCursor? }` with the deck's review history, oldest first, ordered by `reviewedAt`, then `id`. Each log has its `id`, the `cardId` it reviewed, its `rating` from 1 to 4, and `reviewedAt`. The card's scheduling state before the review is in `state`, `due`, `stability`, `difficulty`, `scheduledDays`, `learningStep`, and `lastReview`, and the review left it in `stateAfter`, `dueAfter`, `stabilityAfter`, and `difficultyAfter`. `since` is an ISO timestamp that limits the list to reviews from then on, so a local copy fetches only the reviews after its last one. A log carries no word, so join it on `cardId` with the cards from `cards/listCards`, which carry the `bookmarkId`. Deleting a card deletes its logs, so every log's card is in that list. `limit` is at most 1000.",
     })
     .input(
       z.object({

@@ -18,7 +18,7 @@ test("the reference renders each procedure's input and description without sign-
       "  limit?: number = 100;",
       "}",
       "```",
-      "Returns `{ items, nextCursor? }` with the deck's cards, oldest first, with their scheduling state and the `bookmarkId`, `videoId`, and `youtubeId` they point at. Cards whose bookmark is gone aren't listed. `limit` is at most 1000.",
+      "Returns `{ items, nextCursor? }` with the deck's cards, oldest first, with their scheduling state and the `bookmarkId`, `videoId`, and `youtubeId` they point at. Cards whose bookmark is gone, such as after a push that dropped it, aren't listed. `limit` is at most 1000.",
     ].join("\n"),
   );
   expect(sections).toContain(

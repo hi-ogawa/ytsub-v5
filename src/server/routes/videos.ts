@@ -139,7 +139,7 @@ export const videosRouter = authed.router({
   updateCaption: authed
     .route({
       description:
-        "Changes the text of the video's row at `idx` and returns the row. It doesn't move the row's bookmarks, so a fix that changes a bookmarked word or shifts its position needs `bookmarks/updateBookmark` too.",
+        "Changes the text of the video's row at `idx` and returns the row. It doesn't move the row's bookmarks.",
     })
     .input(
       z.object({
