@@ -74,13 +74,11 @@ $$
 X=c-\ln(1-U),\qquad U\sim\text{Uniform}[0,1).
 $$
 
-![The curve −ln(1 − U) for U from 0 to 1. It starts at 0, rises slowly through about 0.69 at U = 0.5, and climbs steeply as U approaches 1](images/random-new-card-order-inverse.svg)
+![The curve X = c − ln(1 − U) for U from 0 to 1. It crosses the vertical axis at the cursor c, rises slowly through about c + 0.69 at U = 0.5, and climbs steeply as U approaches 1](images/random-new-card-order-inverse.svg)
 
 The scheduler stores this key as the card's `position`.
 
-**This is the uniform scheme in another coordinate.** The map $x=-\ln(1-u)$ is increasing, so applying it to every uniform key keeps the order and every probability above the same. Only the stored numbers differ. With $W$ steady, each card done keeps $1-1/W$ of the uniform range, so after $D$ cards the range $(1-1/W)^D\approx e^{-D/W}$ becomes the exponential cursor $D/W$.
-
-![The curve x = −ln(1 − u), with uniform keys u on the horizontal axis and exponential keys x on the vertical axis. The cursor sits at u = 1 − e^(−D/W) and at x = D/W. Keys of remaining cards squeezed into the sliver just below u = 1 come out spread evenly above the cursor in x](images/random-new-card-order-map.svg)
+**This is the uniform scheme in another coordinate.** The map $x=-\ln(1-u)$ in the plot above is increasing, so this is the fair uniform draw above the cursor, with each key stored as $-\ln(1-u)$ instead of $u$. The shuffle is the same, and only the stored numbers differ: the sliver below 1 where uniform keys crowd becomes a range above $c$ with plenty of doubles.
 
 ## References
 
