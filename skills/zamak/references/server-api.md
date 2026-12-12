@@ -126,15 +126,15 @@ Decks:
 - `decks/updateDeck { id, name?, options? }` renames the deck or changes the options it is given, and keeps the rest.
 - `decks/deleteDeck { id }` deletes the deck with its cards and their review history, which can't be restored.
 
-| Option             | Default         | What it sets                                                                                        |
-| ------------------ | --------------- | --------------------------------------------------------------------------------------------------- |
-| `newPerDay`        | `20`            | The most new cards in a day                                                                         |
-| `reviewsPerDay`    | `200`           | The most reviews in a day                                                                           |
-| `learningSteps`    | `["1m", "10m"]` | The waits before a new card comes back, in minutes (`m`), hours (`h`), or days (`d`)                |
-| `relearningSteps`  | `["10m"]`       | The same for a card the user forgot                                                                 |
-| `desiredRetention` | `0.9`           | The chance of remembering a card when it comes due, from 0.7 to 0.99. Higher means more reviews     |
-| `reviewCardOrder`  | `"due"`         | `"due"` keeps the reviews in due order, and `"dueDayRandom"` shuffles the ones due on the same day  |
-| `newCardOrder`     | `"added"`       | `"added"` introduces new cards in the order they were added, and `"random"` in a fixed random order |
+| Option             | Default         | What it sets                                                                                                        |
+| ------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `newPerDay`        | `20`            | The most new cards in a day                                                                                         |
+| `reviewsPerDay`    | `200`           | The most reviews in a day                                                                                           |
+| `learningSteps`    | `["1m", "10m"]` | The waits before a new card comes back, in minutes (`m`), hours (`h`), or days (`d`)                                |
+| `relearningSteps`  | `["10m"]`       | The same for a card the user forgot                                                                                 |
+| `desiredRetention` | `0.9`           | The chance of remembering a card when it comes due, from 0.7 to 0.99. Higher means more reviews                     |
+| `reviewCardOrder`  | `"due"`         | `"due"` keeps the reviews in due order, and `"dueDayRandom"` shuffles the ones due on the same day                  |
+| `newCardOrder`     | `"added"`       | `"added"` introduces new cards in the order they were added, and `"random"` in a random order that changes each day |
 
 `decks/listReviewLogs` and `cards/listCards` page with a cursor. A result has a `nextCursor` when more items follow, which is the last item's sort key, and passing it back as `cursor` with the same other arguments returns the next page. The last page has no `nextCursor`.
 

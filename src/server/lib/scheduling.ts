@@ -1,4 +1,14 @@
-import { and, asc, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  eq,
+  gte,
+  inArray,
+  lt,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { SelectResultFields } from "drizzle-orm/query-builders/select.types";
 import type { SQLiteSelect } from "drizzle-orm/sqlite-core";
 import {
@@ -188,7 +198,7 @@ export async function getStudyQueue({
         .limit(limit)
         .as("limited"),
     );
-  const [learningCards, [newCount], reviewCards, [newCard]] = await db.batch([
+  const [learningCards, [newCount], reviewCards, newCards] = await db.batch([
     selectCardsSql({ userId: deck.userId })
       .where(learningWhereSql)
       .orderBy(asc(cardsTable.due)),
@@ -199,10 +209,7 @@ export async function getStudyQueue({
       .where(reviewWhereSql)
       .orderBy(asc(cardsTable.due))
       .limit(reviewLeft),
-    selectCardsSql({ userId: deck.userId })
-      .where(newWhereSql)
-      .orderBy(...orderNewCardsSql(deck.newCardOrder))
-      .limit(1),
+    selectNewCardsSql({ deck, whereSql: newWhereSql }),
   ]);
   // The cards come sorted by due time, so the upcoming ones follow those due within the limit
   const learnAheadCards = learningCards.filter(
@@ -221,7 +228,11 @@ export async function getStudyQueue({
     learningCard && learningCard.due <= now.toISOString()
       ? learningCard
       : counts.new > 0
-        ? newCard
+        ? pickNewCard({
+            cards: newCards,
+            order: deck.newCardOrder,
+            dayStart: dayRange.start,
+          })
         : counts.review > 0
           ? pickReviewCard({
               cards: reviewCards,
@@ -245,20 +256,55 @@ export async function getStudyQueue({
 }
 
 /**
- * The sort that picks the next new card, which reads one row from an index of
- * `(deck_id, state, due)` or `(deck_id, state, id)`
+ * The new cards `pickNewCard` picks from. The order added reads one row from
+ * the index of `(deck_id, state, due)`, and the random order reads every new
+ * card in the deck.
  */
-function orderNewCardsSql(order: NewCardOrder) {
-  switch (order) {
+function selectNewCardsSql({
+  deck,
+  whereSql,
+}: {
+  deck: DeckRow;
+  whereSql: SQL | undefined;
+}) {
+  const query = selectCardsSql({ userId: deck.userId }).where(whereSql);
+  switch (deck.newCardOrder) {
     case "added": {
       // A new card is due when it was created
-      return [asc(cardsTable.due), sql`${cardsTable}.rowid`];
+      return query
+        .orderBy(asc(cardsTable.due), sql`${cardsTable}.rowid`)
+        .limit(1);
     }
     case "random": {
-      // Card ids are random UUIDs, so their order is a fixed shuffle that needs
-      // no stored position and holds while cards are added or reviewed. Ids
-      // ordered by time, such as UUID v7, would make this the order added.
-      return [asc(cardsTable.id)];
+      return query;
+    }
+  }
+}
+
+/** The first of the new cards in the deck's new card order */
+function pickNewCard({
+  cards,
+  order,
+  dayStart,
+}: {
+  cards: CardWithVideo[];
+  order: NewCardOrder;
+  dayStart: Date;
+}) {
+  switch (order) {
+    case "added": {
+      return cards[0];
+    }
+    case "random": {
+      // By a hash of the day and the card, so each day takes an even sample of
+      // the new cards left, including those added since. A fixed order, such
+      // as by card id, puts the added cards that land before the point it has
+      // reached ahead of every older card.
+      const sortable = cards.map((card) => ({
+        card,
+        hash: hashCardDay({ card, dayStart }),
+      }));
+      return sortable.sort((a, b) => a.hash - b.hash)[0]?.card;
     }
   }
 }
@@ -285,11 +331,22 @@ function pickReviewCard({
       const sortable = cards.map((card) => ({
         card,
         day: count24HourDays({ from: dayStart, to: new Date(card.due) }),
-        hash: hashString(`${dayStart.toISOString()}:${card.id}`),
+        hash: hashCardDay({ card, dayStart }),
       }));
       return sortable.sort((a, b) => a.day - b.day || a.hash - b.hash)[0]?.card;
     }
   }
+}
+
+/** A hash of the card and the day, which orders cards the same way through the day */
+function hashCardDay({
+  card,
+  dayStart,
+}: {
+  card: CardWithVideo;
+  dayStart: Date;
+}) {
+  return hashString(`${dayStart.toISOString()}:${card.id}`);
 }
 
 /** Add how long each rating made at `now` would put the card off */

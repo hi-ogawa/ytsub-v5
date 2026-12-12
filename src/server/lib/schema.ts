@@ -168,7 +168,6 @@ export const cardsTable = sqliteTable(
   (t) => [
     unique().on(t.deckId, t.bookmarkId),
     index("idx_cards_deck_state_due").on(t.deckId, t.state, t.due),
-    index("idx_cards_deck_state_id").on(t.deckId, t.state, t.id),
   ],
 );
 

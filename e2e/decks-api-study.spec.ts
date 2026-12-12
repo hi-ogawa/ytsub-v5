@@ -1,6 +1,8 @@
 import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
+import type { DayRangeInput } from "../src/lib/scheduling.ts";
 import { HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
+import { hashString } from "../src/utils/math.ts";
 import {
   addCards,
   addCardsWithHistory,
@@ -9,6 +11,7 @@ import {
   createTimeHelper,
   registerUser,
   rpcTest as test,
+  type TestRpcClient,
 } from "./helper.ts";
 
 test.beforeEach(async ({ rpc }) => {
@@ -233,7 +236,7 @@ test("reviews come by their exact due time by default", async ({ rpc }) => {
   expect(order).toEqual(cardIds);
 });
 
-test("the random order introduces new cards by card id, and the deck can switch back to the order added", async ({
+test("the random order shuffles new cards in an order that holds through the day and changes the next, and the deck can switch back to the order added", async ({
   rpc,
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Random" });
@@ -241,34 +244,72 @@ test("the random order introduces new cards by card id, and the deck can switch 
     id: deck.id,
     options: { newCardOrder: "random" },
   });
-  const study = createStudyHelper(rpc, { deckId: deck.id });
   const { cardIds } = await addCards(rpc, {
     deckId: deck.id,
-    cards: Array.from({ length: 10 }, () => ({ state: State.New })),
+    cards: Array.from({ length: 15 }, () => ({ state: State.New })),
   });
 
-  // Easy graduates each new card, so the next new card follows
-  async function studyNewCards(count: number) {
-    const order: string[] = [];
-    for (let i = 0; i < count; i++) {
-      const queue = await study.getQueue();
-      order.push(queue.card!.id);
-      await study.rate(queue.card!.id, Rating.Easy);
-    }
-    return order;
-  }
+  const todayRange = createDayRange();
+  const today = await studyNewCards(rpc, {
+    deckId: deck.id,
+    dayRange: todayRange,
+    count: 5,
+  });
+  expect(today).toEqual(shuffleForDay(cardIds, todayRange.start).slice(0, 5));
 
-  const randomOrder = await studyNewCards(5);
-  expect(randomOrder).toEqual(cardIds.toSorted().slice(0, 5));
-  expect(randomOrder).not.toEqual(cardIds.slice(0, 5));
+  const tomorrowRange = createDayRange({ startHours: 23, endHours: 47 });
+  const tomorrow = await studyNewCards(rpc, {
+    deckId: deck.id,
+    dayRange: tomorrowRange,
+    count: 5,
+  });
+  const left = cardIds.filter((id) => !today.includes(id));
+  expect(tomorrow).toEqual(
+    shuffleForDay(left, tomorrowRange.start).slice(0, 5),
+  );
 
   await rpc.decks.updateDeck({
     id: deck.id,
     options: { newCardOrder: "added" },
   });
-  expect(await studyNewCards(5)).toEqual(
-    cardIds.filter((id) => !randomOrder.includes(id)),
-  );
+  expect(
+    await studyNewCards(rpc, {
+      deckId: deck.id,
+      dayRange: tomorrowRange,
+      count: 5,
+    }),
+  ).toEqual(left.filter((id) => !tomorrow.includes(id)));
+});
+
+test("with the random order, new cards added after others were studied mix in with the older ones", async ({
+  rpc,
+}) => {
+  const deck = await rpc.decks.createDeck({ name: "Added later" });
+  await rpc.decks.updateDeck({
+    id: deck.id,
+    options: { newCardOrder: "random" },
+  });
+  const { cardIds: olderIds } = await addCards(rpc, {
+    deckId: deck.id,
+    cards: Array.from({ length: 10 }, () => ({ state: State.New })),
+  });
+  const dayRange = createDayRange();
+  const studied = await studyNewCards(rpc, {
+    deckId: deck.id,
+    dayRange,
+    count: 5,
+  });
+
+  // Ordered by card id, the added cards whose ids fall below the ones studied
+  // so far would all come first
+  const { cardIds: laterIds } = await addCards(rpc, {
+    deckId: deck.id,
+    cards: Array.from({ length: 5 }, () => ({ state: State.New })),
+  });
+  const left = [...olderIds.filter((id) => !studied.includes(id)), ...laterIds];
+  expect(
+    await studyNewCards(rpc, { deckId: deck.id, dayRange, count: 10 }),
+  ).toEqual(shuffleForDay(left, dayRange.start));
 });
 
 test("the queue's intervals are what each rating applies", async ({ rpc }) => {
@@ -432,3 +473,33 @@ test("undo of a card without reviews isn't found", async ({ rpc }) => {
   } = await addCards(rpc, { deckId: deck.id, cards: [{ state: State.New }] });
   await expect(study.undo(cardId)).rejects.toMatchObject({ code: "NOT_FOUND" });
 });
+
+/**
+ * Study `count` new cards, checking the queue gives the same card again before
+ * each rating. Easy graduates each one, so the next new card follows.
+ */
+async function studyNewCards(
+  rpc: TestRpcClient,
+  {
+    deckId,
+    dayRange,
+    count,
+  }: { deckId: string; dayRange: DayRangeInput; count: number },
+) {
+  const study = createStudyHelper(rpc, { deckId, dayRange });
+  const order: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const queue = await study.getQueue();
+    expect((await study.getQueue()).card!.id).toBe(queue.card!.id);
+    order.push(queue.card!.id);
+    await study.rate(queue.card!.id, Rating.Easy);
+  }
+  return order;
+}
+
+/** The card ids in the random new card order for the day starting at `dayStart` */
+function shuffleForDay(cardIds: string[], dayStart: string) {
+  return cardIds.toSorted(
+    (a, b) => hashString(`${dayStart}:${a}`) - hashString(`${dayStart}:${b}`),
+  );
+}
