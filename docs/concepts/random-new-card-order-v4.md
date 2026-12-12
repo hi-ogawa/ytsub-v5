@@ -28,20 +28,15 @@ Call that boundary the **cursor** $c$, the largest key among the cards done. All
 
 The scheduler reads the cursor from the cards, as the largest key among the deck's cards that are no longer new. Undoing a rating makes a card new again, so the cursor moves back with it.
 
-This draw is fair, but it runs out of room. The smallest of $W$ waiting keys sits about $1/W$ of the room above the cursor, so each card done keeps $1-1/W$ of it. With $W_k$ cards waiting when the $k$-th card is done, the room left is
+This draw is fair, but it runs out of room. Take a learner who keeps about $W$ cards waiting, creating new cards as fast as they study them. The smallest waiting key sits about $1/W$ of the room above the cursor, so each card done keeps $1-1/W$ of the room, and after $n$ cards done the room is
 
 $$
-1-c\approx\prod_k\left(1-\frac{1}{W_k}\right).
+1-c\approx\left(1-\frac{1}{W}\right)^{n}.
 $$
 
-For a learner who creates $A$ cards a day and studies $S$, with $W_0$ waiting at the start and $W_T$ after $T$ days:
+That halves the room every $W\ln2\approx0.7W$ cards done. A pile that grows shrinks it more slowly, and a deck with no new cards keeps exactly the share still waiting, so the steady pile is the case to check.
 
-- **Growing pile, $A>S$:** the room is about $(W_0/W_T)^{S/(A-S)}$, a power of the growth. With 20 waiting, 30 created and 20 studied a day, it is still about $3\times10^{-5}$ after a year.
-- **No new cards, $A=0$:** the room is exactly $W_T/W_0$, the share still waiting.
-- **Draining pile, $0<A<S$:** the pile empties, then study keeps pace with what is created, which is the steady pile.
-- **Steady pile, $A=S=N$:** the room is $(1-1/W)^{NT}$ after $T$ days. It shrinks geometrically, so this is the case to check.
-
-**The room shrinks toward 1, where doubles are $2^{-53}$ apart.** It starts with about $2^{53}$ distinct keys and keeps $1-1/W$ of them per card done, and keys start to tie once fewer than $W$ are left. With 20 cards waiting, each card keeps $19/20$ of the room, and $(19/20)^n\cdot2^{53}$ drops below 20 at about $n=660$ cards done, 33 days at 20 a day. A simulation of that deck saw its first tie after 632 cards done. With 1000 waiting, each card keeps $999/1000$, and the drop below 1000 comes at about 30,000 cards done, four years at 20 a day.
+**Each halving costs one bit.** Doubles near 1 are $2^{-53}$ apart, so the room starts with 53 bits of distinct keys and runs out after about $53\times0.7W\approx37W$ cards done. With 20 cards waiting, that is about 740 cards, roughly a month at 20 a day, and a simulation of that deck saw its first tie after 632. With 1000 waiting, it is about 37,000 cards, around five years.
 
 ## Choose an Exponential Key So Insertion Stays Fair and Precise
 
@@ -73,7 +68,7 @@ $$
 c\approx\sum_{k=1}^{D}\frac{1}{W_k}\le D.
 $$
 
-With $W$ steady, that is $D/W$. The worst case studies each card right after creating it, so $W=1$ every time and $c\approx D$. Doubles near $c$ are about $c\cdot2^{-52}$ apart, so two of the $W$ waiting keys share a double with probability about $W^2c\cdot2^{-53}\le W^2D\cdot2^{-53}$. That is about $10^{-4}$ with a million cards done and 1000 waiting.
+With $W$ steady, that is $D/W$. The worst case studies each card right after creating it, so $W=1$ every time and $c\approx D$. Doubles near $c$ are about $c\cdot2^{-52}$ apart, so two of the $W$ waiting keys share a double with probability about $W^2c\cdot2^{-53}\le W^2D\cdot2^{-53}$. That is about $10^{-4}$ with a million cards done and 1000 waiting. In bits, the exponential key loses one only each time the cursor doubles, while the uniform key loses one every $0.7W$ cards.
 
 ![Distinct doubles in one unit of room above the cursor, on a log scale, against cards done per waiting card. For a uniform key, the count falls in a straight line from 2^53 and drops below 20 waiting cards at D/W of about 34. For an exponential key, it stays near 10^15 across the whole range](images/random-new-card-order-precision.svg)
 

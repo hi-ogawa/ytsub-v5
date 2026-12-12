@@ -40,7 +40,7 @@ $$
 c\approx\sum_{k=1}^{D}\frac{1}{W_k}\le D.
 $$
 
-With $W$ steady, that is $D/W$. The worst case studies each card right after creating it, so $W=1$ every time and $c\approx D$. Doubles near $c$ are about $c\cdot2^{-52}$ apart, so two of the $W$ waiting keys share a double with probability about $W^2c\cdot2^{-53}\le W^2D\cdot2^{-53}$. That is about $10^{-4}$ with a million cards done and 1000 waiting.
+With $W$ steady, that is $D/W$. The worst case studies each card right after creating it, so $W=1$ every time and $c\approx D$. Doubles near $c$ are about $c\cdot2^{-52}$ apart, so two of the $W$ waiting keys share a double with probability about $W^2c\cdot2^{-53}\le W^2D\cdot2^{-53}$. That is about $10^{-4}$ with a million cards done and 1000 waiting. In bits, the exponential key loses one only each time the cursor doubles, while the uniform key loses one every $0.7W$ cards.
 
 ![Distinct doubles in one unit of room above the cursor, on a log scale, against cards done per waiting card. For a uniform key, the count falls in a straight line from 2^53 and drops below 20 waiting cards at D/W of about 34. For an exponential key, it stays near 10^15 across the whole range](images/random-new-card-order-precision.svg)
 
@@ -66,20 +66,13 @@ Halfway through a deck with 50 new cards, that is 0.5 rather than 0.02. Late in 
 
 **A key drawn uniform on $(c,1)$** starts the clock at $c$, so it is fair, but the clock must ring by time 1, and it ages. Its rate of ringing at time $t$ is $1/(1-t)$, which grows without bound, so the rings crowd toward 1.
 
-The first of $W$ waiting rings comes about $1/W$ of the time left after the cursor, so each card done keeps $1-1/W$ of it. With $W_k$ cards waiting when the $k$-th card is done, the time left is
+Take a learner who keeps about $W$ cards waiting, creating new cards as fast as they study them. The first of the waiting rings comes about $1/W$ of the time left after the cursor, so each card done keeps $1-1/W$ of it, and after $n$ cards done the time left is
 
 $$
-1-c\approx\prod_k\left(1-\frac{1}{W_k}\right).
+1-c\approx\left(1-\frac{1}{W}\right)^{n}.
 $$
 
-For a learner who creates $A$ cards a day and studies $S$, with $W_0$ waiting at the start and $W_T$ after $T$ days:
-
-- **Growing pile, $A>S$:** the time left is about $(W_0/W_T)^{S/(A-S)}$, a power of the growth.
-- **No new cards, $A=0$:** the time left is exactly $W_T/W_0$, the share still waiting.
-- **Draining pile, $0<A<S$:** the pile empties, then study keeps pace with what is created, which is the steady pile.
-- **Steady pile, $A=S=N$:** the time left is $(1-1/W)^{NT}$ after $T$ days. It shrinks geometrically, so this is the case to check.
-
-Doubles near 1 are $2^{-53}$ apart, so the time left starts with about $2^{53}$ distinct keys, and keys start to tie once fewer than $W$ are left. With 20 cards waiting, $(19/20)^n\cdot2^{53}$ drops below 20 at about $n=660$ cards done, 33 days at 20 a day, and a simulation of that deck saw its first tie after 632. With 1000 waiting, the drop below 1000 comes at about 30,000 cards done, four years at 20 a day.
+That halves the time left every $W\ln2\approx0.7W$ cards done. A pile that grows shrinks it more slowly, and a deck with no new cards keeps exactly the share still waiting, so the steady pile is the case to check. Each halving costs one bit. Doubles near 1 are $2^{-53}$ apart, so the time left starts with 53 bits of distinct keys and runs out after about $53\times0.7W\approx37W$ cards done. With 20 cards waiting, that is about 740 cards, roughly a month at 20 a day, and a simulation of that deck saw its first tie after 632. With 1000 waiting, it is about 37,000 cards, around five years.
 
 This clock is the exponential clock read on a squashed dial. The map $x=-\ln(1-u)$ turns its time $u$ into exponential time $x$, and it is increasing, so the race and every probability stay the same. Only the stored numbers differ, and the time left $e^{-D/W}$ becomes the exponential time $D/W$.
 
