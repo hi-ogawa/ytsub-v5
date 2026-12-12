@@ -54,9 +54,9 @@ $$
 S(c+x)=S(c)\,S(x),
 $$
 
-so the chance of passing $c+x$ is the chance of passing $c$, times a chance of going $x$ further that does not depend on $c$. The only monotone solutions are $S(x)=e^{-\lambda x}$, so only the exponential has it. Take $\lambda=1$.
+so the chance of passing $c+x$ is the chance of passing $c$, times a chance of going $x$ further that does not depend on $c$. The only monotone solutions are $S(x)=e^{-\lambda x}$, so only the exponential has it. The standard notation for this distribution is $\text{Exp}(\lambda)$, where $\lambda$ is the rate and $1/\lambda$ the mean. Take $\lambda=1$.
 
-Drawing above the cursor means drawing an $\text{Exp}(1)$ and adding $c$. A computer draws a uniform $U$, and inverting the exponential's CDF, $U=1-e^{-x}$, turns it into the $\text{Exp}(1)$ draw $-\ln(1-U)$:
+Drawing above the cursor means drawing an $\text{Exp}(1)$ and adding $c$. A computer draws $U$ uniform on $[0,1)$, written $U\sim\text{Uniform}[0,1)$. Inverting the exponential's CDF, $U=1-e^{-x}$, turns it into the $\text{Exp}(1)$ draw $-\ln(1-U)$:
 
 $$
 X=c-\ln(1-U),\qquad U\sim\text{Uniform}[0,1).

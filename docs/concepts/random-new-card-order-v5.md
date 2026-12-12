@@ -20,9 +20,9 @@ $$
 S(c+x)=S(c)\,S(x).
 $$
 
-The chance of lasting past $c+x$ is the chance of lasting past $c$, times a chance of lasting $x$ more that doesn't depend on $c$. This is **memorylessness**, and its only monotone solutions are $S(x)=e^{-\lambda x}$, so the clocks must be exponential, like unstable atoms that decay at a constant rate. Take $\lambda=1$.
+The chance of lasting past $c+x$ is the chance of lasting past $c$, times a chance of lasting $x$ more that doesn't depend on $c$. This is **memorylessness**, and its only monotone solutions are $S(x)=e^{-\lambda x}$, so the clocks must be exponential, like unstable atoms that decay at a constant rate. The standard notation for this distribution is $\text{Exp}(\lambda)$, where $\lambda$ is the rate and $1/\lambda$ the mean. Take $\lambda=1$.
 
-A card created at time $c$ starts its clock at $c$. A computer draws a uniform $U$, and inverting the exponential's CDF, $U=1-e^{-x}$, turns it into the $\text{Exp}(1)$ draw $-\ln(1-U)$. So the key is
+A card created at time $c$ starts its clock at $c$. A computer draws $U$ uniform on $[0,1)$, written $U\sim\text{Uniform}[0,1)$. Inverting the exponential's CDF, $U=1-e^{-x}$, turns it into the $\text{Exp}(1)$ draw $-\ln(1-U)$. So the key is
 
 $$
 X=c+\text{Exp}(1)=c-\ln(1-U),\qquad U\sim\text{Uniform}[0,1).
