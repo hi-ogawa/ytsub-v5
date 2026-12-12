@@ -16,11 +16,11 @@ import {
   ID_BATCH_SIZE,
   REVIEW_LOG_BATCH_SIZE,
 } from "../lib/db.ts";
-import { drawNewCardPosition } from "../lib/new-card-position.ts";
 import { slicePage } from "../lib/paging.ts";
 import {
   attachRatingIntervals,
   createScheduler,
+  drawNewCardPosition,
   getNewCardPositionCursor,
   getStudyQueue,
   replayReviews,
