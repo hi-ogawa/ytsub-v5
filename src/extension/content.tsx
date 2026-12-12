@@ -73,8 +73,8 @@ function mountOverlay({
           <CaptionOverlay
             storage={storage}
             youtubeId={youtubeId}
-            useSync={({ youtubeId }) =>
-              useExtensionSync({ storage, bgRpc, youtubeId })
+            useSync={({ runtime }) =>
+              useExtensionSync({ storage, bgRpc, runtime })
             }
             videoListPageTarget={{
               type: "handler",

@@ -29,7 +29,7 @@ export function VideoViewerPage({ storage }: { storage: CaptionStorage }) {
             storage={storage}
             youtubeId={youtubeId}
             startTime={getStartTime(searchParams)}
-            useSync={({ youtubeId }) => useWebSync({ storage, youtubeId })}
+            useSync={({ runtime }) => useWebSync({ storage, runtime })}
             videoListPageTarget={{ type: "link", href: "/" }}
           />
         ) : (

@@ -127,7 +127,7 @@ function CaptionPanelNotStored({
   runtime: CaptionPanelRuntime;
   useSync: UseSync;
 }) {
-  const sync = useSync({ youtubeId: runtime.youtubeId });
+  const sync = useSync({ runtime });
 
   if (sync.state === "checking") {
     return <PanelMessage>Loading…</PanelMessage>;
@@ -142,7 +142,7 @@ function CaptionPanelNotStored({
             type="button"
             className="rounded bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
             disabled={sync.state === "syncing"}
-            onClick={() => sync.onPull(runtime)}
+            onClick={sync.onPull}
           >
             {sync.state === "syncing" ? "Downloading…" : "Download"}
           </button>
@@ -225,7 +225,7 @@ function CaptionPanelWithSession({
     captionPanelPreferences.useValue("autoScroll");
   const [textSize, setTextSize] = captionPanelPreferences.useValue("textSize");
   const { tracks, loadingTracks, tracksError } = state;
-  const sync = useSync({ youtubeId: runtime.youtubeId });
+  const sync = useSync({ runtime });
 
   return (
     <div
@@ -252,11 +252,7 @@ function CaptionPanelWithSession({
             {getLangNameFromVssId(session.vssId2)}
           </span>
         )}
-        <SyncIndicator
-          sync={sync}
-          runtime={runtime}
-          videoListPageTarget={videoListPageTarget}
-        />
+        <SyncIndicator sync={sync} videoListPageTarget={videoListPageTarget} />
         <SettingsDropdown
           runtime={runtime}
           session={session}

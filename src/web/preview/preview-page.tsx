@@ -74,7 +74,7 @@ export function Component() {
           deckId={deckId}
           decksHref={getPageHref({ page: "decks" })}
           videoListHref={getPageHref({ page: "list" })}
-          useSync={({ youtubeId }) => createPreviewSync(youtubeId)}
+          useSync={({ runtime }) => createPreviewSync(runtime.youtubeId)}
           viewerHref={getWatchHref}
           renderHeader={(parts) => (
             <WebAppHeader

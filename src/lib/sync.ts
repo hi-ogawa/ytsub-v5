@@ -63,8 +63,8 @@ export type SyncStatus = {
   state: SyncState;
   error?: string;
   onCheck: () => void;
-  onPush: (runtime: CaptionPanelRuntime) => void;
-  onPull: (runtime: CaptionPanelRuntime) => void;
+  onPush: () => void;
+  onPull: () => void;
 };
 
-export type UseSync = (options: { youtubeId: string }) => SyncStatus;
+export type UseSync = (options: { runtime: CaptionPanelRuntime }) => SyncStatus;

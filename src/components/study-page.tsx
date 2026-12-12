@@ -315,7 +315,7 @@ function StudySession({
   const bookmark = session?.bookmarks.find(
     (entry) => entry.id === card.bookmarkId,
   );
-  const sync = useSync({ youtubeId });
+  const sync = useSync({ runtime });
   // Cueing loads only the video's thumbnail, and the reveal's play fetches it.
   // The cue starts at the card's line when its session is already loaded, as
   // after a reveal tapped before the player was ready: the browser may block
@@ -352,11 +352,7 @@ function StudySession({
       ) : restoring ? (
         <StudyMessage>Loading…</StudyMessage>
       ) : !session || !bookmark ? (
-        <StudyMissingBookmark
-          sync={sync}
-          runtime={runtime}
-          videoListHref={videoListHref}
-        />
+        <StudyMissingBookmark sync={sync} videoListHref={videoListHref} />
       ) : (
         <StudyCardView
           card={card}
@@ -382,11 +378,9 @@ function StudySession({
  */
 function StudyMissingBookmark({
   sync,
-  runtime,
   videoListHref,
 }: {
   sync: SyncStatus;
-  runtime: CaptionPanelRuntime;
   videoListHref: string;
 }) {
   switch (sync.state) {
@@ -403,7 +397,7 @@ function StudyMissingBookmark({
               type="button"
               className="rounded bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
               disabled={sync.state === "syncing"}
-              onClick={() => sync.onPull(runtime)}
+              onClick={sync.onPull}
             >
               {sync.state === "syncing" ? "Downloading…" : "Download"}
             </button>
@@ -485,7 +479,6 @@ function StudyCardView({
   const syncIndicator = (
     <SyncIndicator
       sync={sync}
-      runtime={runtime}
       videoListPageTarget={{ type: "link", href: videoListHref }}
     />
   );
