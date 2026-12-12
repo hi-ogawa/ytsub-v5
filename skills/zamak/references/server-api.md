@@ -18,13 +18,11 @@ Lists come in pages. `videos/listVideos` and `bookmarks/listBookmarks` return `{
 
 ## Look Up a Procedure
 
-The server serves a reference of every procedure as Markdown, with its input as a TypeScript type and what it does and returns. It comes from the running server's code, so it always matches what is deployed, and it needs no sign-in:
+The sections below name the procedures each task calls. For each procedure's input, as a TypeScript type, and what it does and returns, read the reference that the server builds from its own code. It needs no sign-in:
 
 ```bash
 curl -s https://zamak.hiro18181.workers.dev/api/_reference
 ```
-
-The procedures are in `src/server/routes/`, where each one's description sits next to its input schema.
 
 ## Log In
 
