@@ -162,13 +162,16 @@ export const cardsTable = sqliteTable(
     reps: int().notNull().default(0),
     lapses: int().notNull().default(0),
     lastReview: text("last_review"),
+    // The key of the random new card order. The migration's default of 0 is
+    // left out here, so every insert draws one.
+    position: real().notNull(),
     createdAt: text("created_at").notNull().default(ISO_NOW),
     updatedAt: text("updated_at").notNull().default(ISO_NOW),
   },
   (t) => [
     unique().on(t.deckId, t.bookmarkId),
     index("idx_cards_deck_state_due").on(t.deckId, t.state, t.due),
-    index("idx_cards_deck_state_id").on(t.deckId, t.state, t.id),
+    index("idx_cards_deck_state_position").on(t.deckId, t.state, t.position),
   ],
 );
 

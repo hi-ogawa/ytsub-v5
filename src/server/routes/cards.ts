@@ -1,7 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
-import type { Grade, State } from "ts-fsrs";
+import { type Grade, State } from "ts-fsrs";
 import z from "zod";
 import {
   type CardListItem,
@@ -16,10 +16,12 @@ import {
   ID_BATCH_SIZE,
   REVIEW_LOG_BATCH_SIZE,
 } from "../lib/db.ts";
+import { drawNewCardPosition } from "../lib/new-card-position.ts";
 import { slicePage } from "../lib/paging.ts";
 import {
   attachRatingIntervals,
   createScheduler,
+  getNewCardCursor,
   getStudyQueue,
   replayReviews,
   revertReview,
@@ -52,11 +54,13 @@ export const cardsRouter = authed.router({
         const bookmarkIds = [...new Set(input.bookmarkIds)];
         await assertBookmarksOwner({ bookmarkIds, userId: context.userId });
         const now = new Date().toISOString();
+        const cursor = await getNewCardCursor({ deckId: input.deckId });
         const rows = bookmarkIds.map((bookmarkId) => ({
           id: crypto.randomUUID(),
           deckId: input.deckId,
           bookmarkId,
           due: now,
+          position: drawNewCardPosition({ cursor }),
         }));
         const created = [];
         for (let i = 0; i < rows.length; i += CARD_BATCH_SIZE) {
@@ -125,6 +129,7 @@ export const cardsRouter = authed.router({
           dayStart: input.dayStart,
         });
         const now = new Date();
+        const cursor = await getNewCardCursor({ deckId: deck.id });
         const cardRows: (typeof cardsTable.$inferInsert)[] = [];
         const logRows: (typeof reviewLogsTable.$inferInsert)[] = [];
         const skipped: string[] = [];
@@ -149,6 +154,13 @@ export const cardsRouter = authed.router({
             ...card,
             deckId: deck.id,
             bookmarkId: item.bookmarkId,
+            // A reviewed card sits at the cursor rather than above it, since
+            // raising the cursor past cards still waiting would put every
+            // card created later behind them
+            position:
+              card.state === State.New
+                ? drawNewCardPosition({ cursor })
+                : cursor,
           });
           logRows.push(...logs);
         }

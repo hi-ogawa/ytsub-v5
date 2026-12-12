@@ -233,7 +233,7 @@ test("reviews come by their exact due time by default", async ({ rpc }) => {
   expect(order).toEqual(cardIds);
 });
 
-test("the random order introduces new cards by card id, and the deck can switch back to the order added", async ({
+test("the random order shuffles new cards, and the deck can switch back to the order added", async ({
   rpc,
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Random" });
@@ -259,7 +259,6 @@ test("the random order introduces new cards by card id, and the deck can switch 
   }
 
   const randomOrder = await studyNewCards(5);
-  expect(randomOrder).toEqual(cardIds.toSorted().slice(0, 5));
   expect(randomOrder).not.toEqual(cardIds.slice(0, 5));
 
   await rpc.decks.updateDeck({
