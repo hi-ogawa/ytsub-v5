@@ -35,6 +35,7 @@ test("create and list decks and cards", async ({ rpc }) => {
   expect(items[0].videoId).toBeGreaterThan(0);
   expect(items[0].youtubeId).toMatch(/^cards-/);
   expect(items[0].state).toBe(State.New);
+  expect(new Date(items[0].createdAt).toISOString()).toBe(items[0].createdAt);
 
   const decks = await rpc.decks.listDecks({ dayRange });
   expect(decks.items).toEqual([

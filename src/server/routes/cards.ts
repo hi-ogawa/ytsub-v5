@@ -204,7 +204,7 @@ export const cardsRouter = authed.router({
   listCards: authed
     .route({
       description:
-        "Returns `{ items, nextCursor? }` with the deck's cards, oldest first, with their scheduling state and the `bookmarkId`, `videoId`, and `youtubeId` they point at. Cards whose bookmark is gone, such as after a push that dropped it, aren't listed. `limit` is at most 1000.",
+        "Returns `{ items, nextCursor? }` with the deck's cards, oldest first, with their scheduling state, the `bookmarkId`, `videoId`, and `youtubeId` they point at, and `createdAt`, the ISO timestamp of when the card was created. Cards whose bookmark is gone, such as after a push that dropped it, aren't listed. `limit` is at most 1000.",
     })
     .input(
       z.object({
@@ -244,7 +244,7 @@ export const cardsRouter = authed.router({
             rowid: card.rowid,
           }),
         });
-        const items = rows.map(({ createdAt, rowid, ...card }) => card);
+        const items = rows.map(({ rowid, ...card }) => card);
         return { items, nextCursor };
       },
     ),
