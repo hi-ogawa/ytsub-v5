@@ -11,6 +11,17 @@ export function RootLayout() {
   );
 }
 
+export function AuthLayout() {
+  const authQuery = useQuery(orpc.auth.check.queryOptions());
+  if (authQuery.isPending) {
+    return null;
+  }
+  if (!authQuery.data?.authenticated) {
+    return <Navigate to="/login" replace />;
+  }
+  return <Outlet />;
+}
+
 export function GuestLayout() {
   const authQuery = useQuery(orpc.auth.check.queryOptions());
   if (authQuery.isPending) {

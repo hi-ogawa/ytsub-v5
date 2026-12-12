@@ -25,3 +25,13 @@ YouTube's own scripts share the main world, so code outside Zamak can call the f
 ## Keep Server Calls and Secrets in the Background
 
 The background service worker reads the session token and calls the server for the caption panel. The token stays out of the content script, so other scripts on the YouTube page can't read Zamak's credentials.
+
+## Play the Study Page's Embed Through the Player Page
+
+The study page plays each card's line in a YouTube embed. The web app controls the embed with YouTube's IFrame API script, but an extension page runs only scripts from its own package. An embed framed directly by an extension page fails too, because extension pages send no `Referer` and YouTube refuses an embed without one.
+
+So the study page frames a small player page on an ordinary web origin, which runs YouTube's script and holds the embed. The diagram shows the messages the two exchange with `postMessage`:
+
+![The extension's study page sends calls of YouTube's player functions, such as `cueVideoById` and `playVideo`, to the player page it frames, on its own static host. The player page runs YouTube's IFrame API on the embed it frames, and sends back ready, then the player state, time, and command count.](images/player-page.svg)
+
+The player page is a universal YouTube player for extension pages, not part of the app. It makes no server calls and holds no session or data, so it's one static HTML file, `src/player/index.html`, served by a Worker of its own and framed at a fixed URL in every build. Published extensions keep framing the path they were built with, so a change that breaks the messages goes out at a new path. [Deployment](../deployment.md#player-page) covers deploying it.

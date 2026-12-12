@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Zamak player</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: black;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="player"></div>
+    <script>
+      // Relays a YouTube player to whichever page frames this one, for
+      // extension pages, which can't run YouTube's IFrame API. The page holds
+      // nothing but the player, so any page may use it, and the state it
+      // reports is only about the videos that page cued.
+      //
+      // Published extensions frame this page, so a change that breaks its
+      // messages goes out at a new path. src/extension/lib/framed-player.ts is
+      // the other side and types the messages.
+
+      // The script keeps its names to itself, because it shares the global
+      // scope with YouTube's scripts. Only the callback that YouTube's script
+      // calls is global.
+      (() => {
+        /** How often the position is sent while playing, which the framing page projects forward between */
+        const STATE_INTERVAL_MS = 250;
+
+        /** YouTube's `YT.PlayerState` values that this page reads */
+        const PLAYER_STATE = { UNSTARTED: -1, PLAYING: 1 };
+
+        let commandCount = 0;
+        // A cue switches videos asynchronously, and a play that arrives before
+        // the switch ends is dropped, so commands wait until the cue's state
+        // change other than UNSTARTED
+        let cueing = false;
+        const heldCommands = [];
+
+        function post(event) {
+          window.parent.postMessage(event, "*");
+        }
+
+        function postState(player) {
+          post({
+            type: "state",
+            state: player.getPlayerState(),
+            time: player.getCurrentTime(),
+            commandCount,
+          });
+        }
+
+        // Called by YouTube's script once `YT` is usable
+        window.onYouTubeIframeAPIReady = () => {
+          const player = new YT.Player(document.getElementById("player"), {
+            width: "100%",
+            height: "100%",
+            events: {
+              onReady: () => {
+                window.addEventListener("message", (event) => {
+                  // The embed posts to this page too, and its messages aren't
+                  // commands. A command names a player function and its
+                  // arguments.
+                  if (event.source === window.parent) {
+                    heldCommands.push(event.data);
+                    runCommands(player);
+                  }
+                });
+                setInterval(() => {
+                  if (player.getPlayerState() === PLAYER_STATE.PLAYING) {
+                    postState(player);
+                  }
+                }, STATE_INTERVAL_MS);
+                post({ type: "ready" });
+              },
+              onStateChange: (event) => {
+                if (event.data !== PLAYER_STATE.UNSTARTED) {
+                  cueing = false;
+                }
+                postState(player);
+                runCommands(player);
+              },
+            },
+          });
+        };
+
+        function runCommands(player) {
+          while (!cueing && heldCommands.length > 0) {
+            const { method, args } = heldCommands.shift();
+            player[method](...args);
+            cueing = method === "cueVideoById";
+            commandCount++;
+            postState(player);
+          }
+        }
+      })();
+    </script>
+    <script src="https://www.youtube.com/iframe_api"></script>
+  </body>
+</html>

@@ -9,9 +9,13 @@ import { createAppQueryClient } from "../lib/query-client.ts";
 import { setRpcConfig } from "../lib/rpc-client.ts";
 import { chromeStorage } from "./lib/chrome-storage.ts";
 import { getServerUrl } from "./lib/server-url.ts";
+import { DeckDetailsPage } from "./routes/deck-details.tsx";
+import { DeckListPage } from "./routes/deck-list.tsx";
+import { DeckStatsPage } from "./routes/deck-stats.tsx";
+import { DeckStudyPage } from "./routes/deck-study.tsx";
 import { LoginPage } from "./routes/login.tsx";
 import { RegisterPage } from "./routes/register.tsx";
-import { GuestLayout, RootLayout } from "./routes/root.tsx";
+import { AuthLayout, GuestLayout, RootLayout } from "./routes/root.tsx";
 import { VideoListPage } from "./routes/video-list.tsx";
 import "../styles.css";
 
@@ -71,6 +75,32 @@ function createAppRouter(serverUrl: string) {
             {
               path: "/register",
               element: <RegisterPage serverUrl={serverUrl} />,
+            },
+          ],
+        },
+        {
+          Component: AuthLayout,
+          children: [
+            {
+              path: "/decks",
+              element: <DeckListPage serverUrl={serverUrl} />,
+            },
+            {
+              path: "/decks/:deckId",
+              element: <DeckDetailsPage serverUrl={serverUrl} />,
+            },
+            {
+              path: "/decks/:deckId/study",
+              element: (
+                <DeckStudyPage
+                  storage={idbCaptionStorage}
+                  serverUrl={serverUrl}
+                />
+              ),
+            },
+            {
+              path: "/decks/:deckId/stats",
+              element: <DeckStatsPage serverUrl={serverUrl} />,
             },
           ],
         },

@@ -8,6 +8,7 @@ import type { VideoListSync } from "../../components/use-video-list-sync.ts";
 import { VideoList } from "../../components/video-list.tsx";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import type { SyncStatus } from "../../lib/sync.ts";
+import { mountYouTubePlayer } from "../../lib/youtube-iframe-api.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 import { getStartTime, VideoViewer } from "../routes/video-viewer.tsx";
 import {
@@ -71,6 +72,7 @@ export function Component() {
         <StudyPage
           source={studySource}
           storage={storage}
+          mountPlayer={mountYouTubePlayer}
           deckId={deckId}
           decksHref={getPageHref({ page: "decks" })}
           videoListHref={getPageHref({ page: "list" })}

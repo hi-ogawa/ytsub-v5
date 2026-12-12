@@ -1,9 +1,9 @@
 import { useParams } from "react-router";
 import { StudyPage } from "../../components/study-page.tsx";
+import { useServerSync } from "../../components/use-server-sync.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
-import { orpc } from "../../lib/rpc-client.ts";
-import { getTodayRange } from "../../lib/scheduling.ts";
-import { useWebSync } from "../components/use-web-sync.ts";
+import { serverDeckSource } from "../../lib/server-deck-source.ts";
+import { mountYouTubePlayer } from "../../lib/youtube-iframe-api.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 
 export function DeckStudyPage({ storage }: { storage: CaptionStorage }) {
@@ -11,26 +11,10 @@ export function DeckStudyPage({ storage }: { storage: CaptionStorage }) {
 
   return (
     <StudyPage
-      source={{
-        getStudyQueue: ({ deckId }) =>
-          orpc.cards.getStudyQueue.call({
-            deckId,
-            dayRange: getTodayRange(),
-          }),
-        rateCard: ({ id, rating }) =>
-          orpc.cards.rateCard.call({
-            id,
-            rating,
-            dayRange: getTodayRange(),
-          }),
-        undoRating: ({ id }) =>
-          orpc.cards.undoRating.call({
-            id,
-            dayRange: getTodayRange(),
-          }),
-      }}
+      source={serverDeckSource}
       storage={storage}
-      useSync={({ youtubeId }) => useWebSync({ storage, youtubeId })}
+      mountPlayer={mountYouTubePlayer}
+      useSync={({ youtubeId }) => useServerSync({ storage, youtubeId })}
       deckId={deckId!}
       decksHref="/decks"
       videoListHref="/"
