@@ -20,3 +20,7 @@ Each push or pull records the edit time it synced. To decide the sync status, th
 Every edit sets a new edit time, and sync copies edit times exactly, so a difference always means an edit. The diagram shows the status each pair of answers leads to.
 
 ![](images/sync-state.svg)
+
+## Push a Synced Video on Its Own
+
+A video that was in sync before an edit pushes on its own after each edit. Before pushing, the app checks the server's edit time again and pushes only when it still equals the synced one, so another device's push turns the status into a conflict instead. Every other status waits for a click: a first push is a deliberate step, and a pull or a conflict would replace one side's edits.

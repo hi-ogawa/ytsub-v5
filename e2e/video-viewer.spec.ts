@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { type Page, expect } from "@playwright/test";
 import {
   addBookmarks,
   getOffsetFromListCenter,
@@ -168,3 +168,36 @@ test("copies web viewer reference from caption row, bookmark popover, and bookma
     `${origin}/videos/${video.youtubeId}?t=3\nbookmark: ${video.bookmarks[2].text}\ncaption: row-2 ${video.bookmarks[2].text}`,
   );
 });
+
+test("an edit on a synced video uploads on its own", async ({ page, rpc }) => {
+  await registerUser(rpc);
+  const video = await addBookmarks(rpc, 2);
+  await page.goto("/");
+  await pullVideo(page, video.youtubeId);
+  await page.goto(`/videos/${video.youtubeId}`);
+  const status = page.getByTestId("sync-status");
+  await expect(status).toHaveAttribute("data-sync-state", "synced");
+
+  await deleteFirstBookmark(page);
+  await expect
+    .poll(async () => {
+      const session = await rpc.videos.getFullSession({
+        youtubeId: video.youtubeId,
+      });
+      return session!.bookmarks.map((b) => b.text);
+    })
+    .toEqual([video.bookmarks[1].text]);
+  await expect(status).toHaveAttribute("data-sync-state", "synced");
+});
+
+async function deleteFirstBookmark(page: Page) {
+  page.once("dialog", (dialog) => dialog.accept());
+  await page
+    .locator("[data-index='0']")
+    .getByTestId("bookmark-highlight")
+    .click();
+  await page
+    .getByTestId("bookmark-popover")
+    .getByRole("button", { name: "Delete bookmark" })
+    .click();
+}

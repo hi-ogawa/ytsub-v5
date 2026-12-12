@@ -103,7 +103,7 @@ test("download from the panel header replaces captions and bookmarks in place", 
   await expect(host.getByRole("tab", { name: "Bookmarks (3)" })).toBeVisible();
 });
 
-test("a bookmark added after pulling a video without bookmarks is ready to push", async ({
+test("a bookmark added after pulling a video without bookmarks uploads on its own", async ({
   context,
   page,
   extensionId,
@@ -124,7 +124,15 @@ test("a bookmark added after pulling a video without bookmarks is ready to push"
   await expect(status).toHaveAttribute("data-sync-state", "synced");
 
   await createBookmarkAt(host, { index: 0, start: 0, end: 5 });
-  await expect(status).toHaveAttribute("data-sync-state", "push");
+  await expect
+    .poll(async () => {
+      const session = await rpc.videos.getFullSession({
+        youtubeId: data.video.youtubeId,
+      });
+      return session!.bookmarks.length;
+    })
+    .toBe(1);
+  await expect(status).toHaveAttribute("data-sync-state", "synced");
 });
 
 test("shows conflict when local bookmarks and server data both exist", async ({
@@ -192,7 +200,7 @@ test("a failed push shows its error under the panel header", async ({
   await expect(status).toHaveAttribute("data-sync-state", "push");
 });
 
-test("an upload clicked from a stale status stops at conflict", async ({
+test("an edit after another device's push stops at conflict without uploading", async ({
   context,
   page,
   extensionId,
@@ -208,12 +216,11 @@ test("an upload clicked from a stale status stops at conflict", async ({
   await expect(status).toHaveAttribute("data-sync-state", "synced");
 
   // Another device pushes while this tab keeps focus, so nothing re-checks
+  // until the edit
   await editOnServer(rpc, youtubeId);
   await createBookmarkAt(host, { index: 1, start: 0, end: 5 });
-  await expect(status).toHaveAttribute("data-sync-state", "push");
-  await status.click();
   await expect(status).toHaveAttribute("data-sync-state", "conflict");
-  await expect(host.getByTestId("sync-error")).toHaveText(
-    "Upload failed: the server copy changed on another device",
-  );
+  await expect(host.getByTestId("sync-error")).toHaveCount(0);
+  const session = await rpc.videos.getFullSession({ youtubeId });
+  expect(session!.bookmarks).toHaveLength(1);
 });
