@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="680" height="340" viewBox="0 0 680 340" font-family="Helvetica, Arial, sans-serif" font-size="13">
 <rect width="680" height="340" fill="#fff"/>
-<text x="80" y="22" fill="#222" font-size="14">Distinct doubles in one unit of room above the cursor</text>
+<text x="80" y="22" fill="#222" font-size="14">Distinct doubles in one unit of range above the cursor</text>
 <line x1="80" y1="270" x2="640" y2="270" stroke="#444"/><line x1="80" y1="40" x2="80" y2="270" stroke="#444"/>
 <line x1="80" y1="270" x2="640" y2="270" stroke="#444"/><text x="72" y="274" text-anchor="end" fill="#444">10^0</text>
 <line x1="80" y1="202.4" x2="640" y2="202.4" stroke="#eee"/><text x="72" y="206.4" text-anchor="end" fill="#444">10^5</text>
