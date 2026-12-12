@@ -56,7 +56,7 @@ $$
 
 so the chance of passing $c+x$ is the chance of passing $c$, times a chance of going $x$ further that does not depend on $c$. The only monotone solutions are $S(x)=e^{-\lambda x}$, so only the exponential has it. Take $\lambda=1$.
 
-Drawing above the cursor means drawing an $\text{Exp}(1)$ and adding $c$, and a computer gets an $\text{Exp}(1)$ from a uniform $U$ as $-\ln(1-U)$:
+Drawing above the cursor means drawing an $\text{Exp}(1)$ and adding $c$. A computer draws a uniform $U$, and inverting the exponential's CDF, $U=1-e^{-x}$, turns it into the $\text{Exp}(1)$ draw $-\ln(1-U)$:
 
 $$
 X=c-\ln(1-U),\qquad U\sim\text{Uniform}[0,1).
@@ -88,3 +88,4 @@ A card imported with review history is not new, so the cursor counts its key, ev
 
 - [Random new card order favors cards added after study has started](https://github.com/hi-ogawa/ytsub-v5/issues/798), the analysis, simulations, and alternatives, including Anki's daily reshuffle and how this approach fits deck groups
 - [Memorylessness](https://en.wikipedia.org/wiki/Memorylessness) (Wikipedia), the property and why the exponential is the only continuous distribution with it
+- [Inverse transform sampling](https://en.wikipedia.org/wiki/Inverse_transform_sampling) (Wikipedia), how inverting a distribution's CDF turns a uniform draw into a draw from that distribution

@@ -22,7 +22,7 @@ $$
 
 The chance of lasting past $c+x$ is the chance of lasting past $c$, times a chance of lasting $x$ more that doesn't depend on $c$. This is **memorylessness**, and its only monotone solutions are $S(x)=e^{-\lambda x}$, so the clocks must be exponential, like unstable atoms that decay at a constant rate. Take $\lambda=1$.
 
-A card created at time $c$ starts its clock at $c$. A computer gets an $\text{Exp}(1)$ from a uniform $U$ as $-\ln(1-U)$, so the key is
+A card created at time $c$ starts its clock at $c$. A computer draws a uniform $U$, and inverting the exponential's CDF, $U=1-e^{-x}$, turns it into the $\text{Exp}(1)$ draw $-\ln(1-U)$. So the key is
 
 $$
 X=c+\text{Exp}(1)=c-\ln(1-U),\qquad U\sim\text{Uniform}[0,1).
@@ -74,4 +74,5 @@ A card imported with review history is not new, so its alarm has already rung. I
 
 - [Random new card order favors cards added after study has started](https://github.com/hi-ogawa/ytsub-v5/issues/798), the analysis, simulations, and alternatives, including Anki's daily reshuffle and how this approach fits deck groups
 - [Memorylessness](https://en.wikipedia.org/wiki/Memorylessness) (Wikipedia), the property and why the exponential is the only continuous distribution with it
+- [Inverse transform sampling](https://en.wikipedia.org/wiki/Inverse_transform_sampling) (Wikipedia), how inverting a distribution's CDF turns a uniform draw into a draw from that distribution
 - [Poisson point process](https://en.wikipedia.org/wiki/Poisson_point_process) (Wikipedia), the race of memoryless clocks, where the next ring among $W$ clocks comes after $\text{Exp}(W)$
