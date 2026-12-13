@@ -75,3 +75,48 @@ test("theme toggle: cycle, persist, and system default", async ({ page }) => {
   await menu.click();
   await expect(theme).toHaveAttribute("data-theme", "system");
 });
+
+declare global {
+  interface Window {
+    __e2e_themeWrites: number;
+  }
+}
+
+test("a theme change in one tab reaches another tab without a write back", async ({
+  page,
+  context,
+}) => {
+  // Count each tab's writes to the theme entry
+  await context.addInitScript(() => {
+    const setItem = Storage.prototype.setItem;
+    window.__e2e_themeWrites = 0;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "zamak:theme") {
+        window.__e2e_themeWrites++;
+      }
+      setItem.call(this, key, value);
+    };
+  });
+  const other = await context.newPage();
+  await page.goto("/");
+  await other.goto("/");
+
+  // Change the theme in one tab, and the other follows
+  await page.getByTestId("header-menu").click();
+  await page.getByTestId("theme-toggle").click();
+  await expect(page.getByTestId("theme-toggle")).toHaveAttribute(
+    "data-theme",
+    "light",
+  );
+  await other.getByTestId("header-menu").click();
+  await expect(other.getByTestId("theme-toggle")).toHaveAttribute(
+    "data-theme",
+    "light",
+  );
+
+  // Only the tab that made the change wrote it
+  const countWrites = (target: typeof page) =>
+    target.evaluate(() => window.__e2e_themeWrites);
+  expect(await countWrites(page)).toBe(1);
+  expect(await countWrites(other)).toBe(0);
+});
