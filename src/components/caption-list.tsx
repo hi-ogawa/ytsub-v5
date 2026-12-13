@@ -444,11 +444,14 @@ function BookmarkWord({
         // The portal escapes the panel element that sets --caption-text-size,
         // so the popover sizes its text from the preference itself. Its width
         // is in em so that larger text doesn't squeeze each line to a few words.
-        className="leading-[1.33]"
+        // Its height is capped so a long bookmark near the panel's edge scrolls
+        // rather than running off screen.
+        className="overflow-y-auto leading-[1.33]"
         style={{
           fontSize: `${textSize - 2}px`,
           width: "21em",
           maxWidth: "var(--radix-popover-content-available-width)",
+          maxHeight: "var(--radix-popover-content-available-height)",
         }}
         side="top"
         avoidCollisions
@@ -545,7 +548,7 @@ function BookmarkNotes({ notes }: { notes: string }) {
   return (
     <div
       ref={overflow.ref}
-      className="mt-1 max-h-[8em] overflow-y-auto text-muted-foreground"
+      className="mt-1 max-h-[12em] overflow-y-auto text-muted-foreground"
     >
       {notes}
       {!overflow.isAtEnd && (
