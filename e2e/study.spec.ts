@@ -385,14 +385,10 @@ test("a review logs the time on the card's front and back", async ({
   await page.clock.fastForward(10_000);
   await showAnswer.click();
   await page.clock.fastForward(20_000);
+  // Good keeps the card learning, so it comes back once the rating is saved
   await page.keyboard.press("Enter");
+  await expect(showAnswer).toBeVisible();
 
-  await expect
-    .poll(
-      async () =>
-        (await getReviewLogs(rpc, { deckId: deck.id, cardId })).length,
-    )
-    .toBe(2);
   const [first, second] = await getReviewLogs(rpc, {
     deckId: deck.id,
     cardId,
