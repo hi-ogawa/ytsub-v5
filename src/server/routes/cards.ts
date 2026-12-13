@@ -302,6 +302,8 @@ export const cardsRouter = authed.router({
         id: z.string(),
         // Again, Hard, Good, and Easy
         rating: z.number().int().min(1).max(4),
+        frontMs: z.number().int().min(0).optional(),
+        backMs: z.number().int().min(0).optional(),
         dayRange: DAY_RANGE_SCHEMA,
       }),
     )
@@ -326,7 +328,9 @@ export const cardsRouter = authed.router({
           .update(cardsTable)
           .set({ ...update, updatedAt: now.toISOString() })
           .where(eq(cardsTable.id, input.id)),
-        db.insert(reviewLogsTable).values(log),
+        db
+          .insert(reviewLogsTable)
+          .values({ ...log, frontMs: input.frontMs, backMs: input.backMs }),
       ]);
       return getStudyQueue({ deck, dayRange: input.dayRange, now });
     }),

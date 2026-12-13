@@ -17,10 +17,9 @@ export function DeckStudyPage({ storage }: { storage: CaptionStorage }) {
             deckId,
             dayRange: getTodayRange(),
           }),
-        rateCard: ({ id, rating }) =>
+        rateCard: (input) =>
           orpc.cards.rateCard.call({
-            id,
-            rating,
+            ...input,
             dayRange: getTodayRange(),
           }),
         undoRating: ({ id }) =>

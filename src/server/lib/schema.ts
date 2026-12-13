@@ -187,6 +187,8 @@ export const reviewLogsTable = sqliteTable(
       .references(() => decksTable.id, { onDelete: "cascade" }),
     rating: int().notNull(),
     reviewedAt: text("reviewed_at").notNull(),
+    frontMs: int("front_ms"),
+    backMs: int("back_ms"),
     // The card before the review, as ts-fsrs's review log holds it
     state: int().notNull().$type<State>(),
     due: text().notNull(),
