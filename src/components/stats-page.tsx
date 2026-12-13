@@ -126,10 +126,8 @@ function DailyLoad({ dailyLoad }: { dailyLoad: CardStats["dailyLoad"] }) {
         <b className="text-foreground tabular-nums">{rounded}</b>{" "}
         {rounded === 1 ? "review" : "reviews"} a day
       </p>
-      <p>
-        Each card in review comes back once per interval, so this is the average
-        over a full cycle. It ignores when cards come due, and it grows as new
-        cards graduate.
+      <p className="mt-1 text-xs">
+        Each card in review counts once per interval, whatever day it comes due.
       </p>
     </div>
   );
