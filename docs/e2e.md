@@ -1,6 +1,6 @@
 # E2E Tests
 
-The web app tests in `e2e/` and the extension tests in `e2e/ext/` run against a local server as the `main` Playwright project. The subtitle extraction tests in `e2e/youtube/` run against real YouTube pages as the `youtube` project, which runs only when named with `--project=youtube`, as `pnpm test-youtube` does, so `pnpm test-e2e` and CI never depend on YouTube.
+The web app tests in `e2e/` and the extension tests in `e2e/ext/` run against a local server as the `main` Playwright project. The subtitle extraction tests in `e2e/youtube/` run against real YouTube pages as the `youtube` project, which runs only when named, so `pnpm test-e2e` and CI never depend on YouTube.
 
 ```sh
 pnpm test-e2e                          # web app and extension against the production build preview server
@@ -9,7 +9,7 @@ pnpm test-e2e e2e/ext                  # extension tests only
 pnpm test-e2e -x                       # stop at the first failure
 E2E_SERVER=dev pnpm test-e2e           # against the dev server
 E2E_TRACE=1 pnpm test-e2e              # enable trace
-pnpm test-youtube                      # real YouTube pages
+pnpm test-e2e --project=youtube        # real YouTube pages
 ```
 
 ## YouTube Dependency

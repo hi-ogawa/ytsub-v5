@@ -2,14 +2,14 @@
 
 ## Quick Reference
 
-| Command                 | What it does                                                                                       |
-| ----------------------- | -------------------------------------------------------------------------------------------------- |
-| `pnpm tsc && pnpm lint` | Type checks, then formats .ts, .tsx, .md, and .json and lints .ts and .tsx. The check for a change |
-| `pnpm build`            | Builds the web app                                                                                 |
-| `pnpm test`             | Runs the unit tests in `src/` with vitest                                                          |
-| `pnpm test-e2e`         | Runs the web app and extension e2e tests, which CI runs in full                                    |
-| `pnpm build-ext`        | Builds the Chrome extension                                                                        |
-| `pnpm test-youtube`     | Runs the subtitle extraction tests against real YouTube pages                                      |
+| Command                           | What it does                                                                                       |
+| --------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `pnpm tsc && pnpm lint`           | Type checks, then formats .ts, .tsx, .md, and .json and lints .ts and .tsx. The check for a change |
+| `pnpm build`                      | Builds the web app                                                                                 |
+| `pnpm test`                       | Runs the unit tests in `src/` with vitest                                                          |
+| `pnpm test-e2e`                   | Runs the web app and extension e2e tests, which CI runs in full                                    |
+| `pnpm build-ext`                  | Builds the Chrome extension                                                                        |
+| `pnpm test-e2e --project=youtube` | Runs the subtitle extraction tests against real YouTube pages                                      |
 
 ## Docs
 
