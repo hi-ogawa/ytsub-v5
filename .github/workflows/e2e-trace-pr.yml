@@ -6,7 +6,6 @@ on:
     types: [opened, reopened, synchronize]
     paths:
       - "e2e/**/*.spec.ts"
-      - "!e2e/youtube/**"
 
 permissions:
   contents: read
@@ -27,7 +26,6 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
-      # e2e/youtube specs run against real YouTube under a separate config.
       - name: Select changed specs from the whole PR diff
         id: selection
         shell: bash
@@ -35,7 +33,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          tests=$(git diff --name-only --diff-filter=AMR "$BASE_SHA...$HEAD_SHA" -- ':(glob)e2e/**/*.spec.ts' ':(exclude,glob)e2e/youtube/**' | paste -sd ' ' -)
+          tests=$(git diff --name-only --diff-filter=AMR "$BASE_SHA...$HEAD_SHA" -- ':(glob)e2e/**/*.spec.ts' | paste -sd ' ' -)
           printf 'tests=%s\n' "$tests" >> "$GITHUB_OUTPUT"
 
   trace:
