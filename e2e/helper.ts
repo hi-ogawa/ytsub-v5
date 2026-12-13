@@ -1,5 +1,6 @@
 import { exec } from "node:child_process";
 import { globSync, statSync } from "node:fs";
+import path from "node:path";
 import { promisify } from "node:util";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
@@ -12,7 +13,7 @@ import {
   test as baseTest,
   type BrowserContext,
 } from "@playwright/test";
-import type { Grade, State } from "ts-fsrs";
+import { type Grade, Rating, type State } from "ts-fsrs";
 import type { DayRangeInput, StudyCounts } from "../src/lib/scheduling.ts";
 import type { Router } from "../src/server/rpc.ts";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
@@ -113,9 +114,11 @@ export async function getReviewLogs(
 }
 
 function findDbPath() {
-  return globSync(
+  const [file] = globSync(
     ".wrangler/state/e2e/v3/d1/miniflare-D1DatabaseObject/*.sqlite",
-  ).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
+  ).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
+  // sqlite3 3.55 reads an argument that starts with a dot as a dot-command
+  return path.resolve(file);
 }
 
 /**
@@ -371,6 +374,25 @@ export function createStudyHelper(
       test.step(
         "Undo the last rating",
         () => rpc.cards.undoRating({ id: cardId, dayRange }),
+        { box: true },
+      ),
+    /** Rates the next `count` cards Easy, which graduates new cards so the next new card follows, and returns their ids in order */
+    studyNewCards: (count: number) =>
+      test.step(
+        `Study ${count} new cards`,
+        async () => {
+          const order: string[] = [];
+          for (let i = 0; i < count; i++) {
+            const queue = await rpc.cards.getStudyQueue({ deckId, dayRange });
+            order.push(queue.card!.id);
+            await rpc.cards.rateCard({
+              id: queue.card!.id,
+              rating: Rating.Easy,
+              dayRange,
+            });
+          }
+          return order;
+        },
         { box: true },
       ),
   };

@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, count, eq, gte, inArray, lt, max, sql } from "drizzle-orm";
 import type { SelectResultFields } from "drizzle-orm/query-builders/select.types";
 import type { SQLiteSelect } from "drizzle-orm/sqlite-core";
 import {
@@ -45,7 +45,7 @@ type CardRow = typeof cardsTable.$inferSelect;
 /** The card's scheduler state, which a review rewrites */
 type CardSchedule = Omit<
   CardRow,
-  "id" | "deckId" | "bookmarkId" | "createdAt" | "updatedAt"
+  "id" | "deckId" | "bookmarkId" | "position" | "createdAt" | "updatedAt"
 >;
 type ScheduledCard = Pick<CardRow, "id"> & CardSchedule;
 type ReviewLogRow = typeof reviewLogsTable.$inferSelect;
@@ -246,7 +246,7 @@ export async function getStudyQueue({
 
 /**
  * The sort that picks the next new card, which reads one row from an index of
- * `(deck_id, state, due)` or `(deck_id, state, id)`
+ * `(deck_id, state, due)` or `(deck_id, state, position)`
  */
 function orderNewCardsSql(order: NewCardOrder) {
   switch (order) {
@@ -255,12 +255,44 @@ function orderNewCardsSql(order: NewCardOrder) {
       return [asc(cardsTable.due), sql`${cardsTable}.rowid`];
     }
     case "random": {
-      // Card ids are random UUIDs, so their order is a fixed shuffle that needs
-      // no stored position and holds while cards are added or reviewed. Ids
-      // ordered by time, such as UUID v7, would make this the order added.
-      return [asc(cardsTable.id)];
+      // Each card draws its position above the cards already introduced, so
+      // every remaining new card is equally likely next (`drawNewCardPosition`)
+      return [asc(cardsTable.position)];
     }
   }
+}
+
+/**
+ * A position for a card created now, for the random new card order, which
+ * introduces the new card with the smallest position. The cursor is the
+ * largest position among the deck's cards that are no longer new, and drawing
+ * `cursor + Exp(1)` puts the card at a uniform place among the remaining new
+ * cards.
+ * See docs/concepts/random-new-card-order.md.
+ */
+export function drawNewCardPosition({ cursor }: { cursor: number }) {
+  return cursor - Math.log(1 - Math.random());
+}
+
+/**
+ * The cursor `drawNewCardPosition` draws above, which is the largest position
+ * among the deck's cards that are no longer new, or 0 when there are none.
+ * Undoing a rating moves it back with the card, since it comes from the cards.
+ */
+export async function getNewCardPositionCursor({ deckId }: { deckId: string }) {
+  // One max per state reads one index row each, where a max over the three
+  // states would read every card no longer new
+  const maxPositionSql = (state: State) =>
+    db
+      .select({ position: max(cardsTable.position) })
+      .from(cardsTable)
+      .where(and(eq(cardsTable.deckId, deckId), eq(cardsTable.state, state)));
+  const results = await db.batch([
+    maxPositionSql(State.Learning),
+    maxPositionSql(State.Review),
+    maxPositionSql(State.Relearning),
+  ]);
+  return Math.max(0, ...results.map(([row]) => row?.position ?? 0));
 }
 
 /** The first of the review cards, which come sorted by due time, in the deck's review order */

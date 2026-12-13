@@ -4,6 +4,7 @@ import {
   RequestHeadersPlugin,
   ResponseHeadersPlugin,
 } from "@orpc/server/plugins";
+import { formatApiReference } from "./lib/api-reference.ts";
 import { router } from "./rpc.ts";
 
 const handler = new RPCHandler(router, {
@@ -27,6 +28,12 @@ const handler = new RPCHandler(router, {
 export default {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
+
+    if (request.method === "GET" && url.pathname === "/api/_reference") {
+      return new Response(formatApiReference(router), {
+        headers: { "content-type": "text/markdown; charset=utf-8" },
+      });
+    }
 
     if (url.pathname.startsWith("/api")) {
       const { response } = await handler.handle(request, {

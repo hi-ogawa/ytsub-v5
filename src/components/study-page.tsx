@@ -39,6 +39,7 @@ import {
   type RatingIntervals,
   type StudySource,
 } from "../lib/scheduling.ts";
+import { StudyTimer } from "../lib/study-timer.ts";
 import type { SyncStatus, UseSync } from "../lib/sync.ts";
 import { getLangCodeFromVssId, getLangNameFromVssId } from "../lib/youtube.ts";
 import { formatDuration, formatTimeUntil } from "../utils/duration.ts";
@@ -64,6 +65,13 @@ import {
 
 /** Caption rows shown on each side of the word's row */
 const CONTEXT_ROWS = 10;
+
+/** A rating with the time the card's front and back were shown */
+interface TimedRating {
+  rating: Grade;
+  frontMs: number;
+  backMs: number;
+}
 
 const RATINGS: {
   rating: Grade;
@@ -197,7 +205,9 @@ export function StudyPage({
           showBack={showBack}
           onShowBack={() => setShowBack(true)}
           isPending={isPending}
-          onRate={(rating) => rateMutation.mutate({ id: card.id, rating })}
+          onRate={(timedRating) =>
+            rateMutation.mutate({ id: card.id, ...timedRating })
+          }
           videoListHref={videoListHref}
           viewerHref={viewerHref}
         />
@@ -289,7 +299,7 @@ function StudySession({
   showBack: boolean;
   onShowBack: () => void;
   isPending: boolean;
-  onRate: (rating: Grade) => void;
+  onRate: (timedRating: TimedRating) => void;
   videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
@@ -454,14 +464,22 @@ function StudyCardView({
   showBack: boolean;
   onShowBack: () => void;
   isPending: boolean;
-  onRate: (rating: Grade) => void;
+  onRate: (timedRating: TimedRating) => void;
   videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
+  const studyTimer = useMemo(() => new StudyTimer(), [card]);
+  useEffect(() => studyTimer.start(), [studyTimer]);
+
+  function rate(rating: Grade) {
+    onRate({ rating, ...studyTimer.getTimes() });
+  }
+
   // Mobile browsers play with sound only from a tap, so the reveal plays the
   // line from its handler. A card rated Again comes back with its row still
   // repeating, which plays again rather than toggling off.
   function onShowAnswer() {
+    studyTimer.flip();
     onShowBack();
     runtime.repeatRow(bookmark.captionIndex);
   }
@@ -473,11 +491,11 @@ function StudyCardView({
           ...Object.fromEntries(
             RATINGS.map(({ rating, key }) => [
               key,
-              isPending ? undefined : () => onRate(rating),
+              isPending ? undefined : () => rate(rating),
             ]),
           ),
           // Enter rates Good, the usual answer, with a key that is hard to miss
-          Enter: isPending ? undefined : () => onRate(Rating.Good),
+          Enter: isPending ? undefined : () => rate(Rating.Good),
         }
       : { Enter: isPending ? undefined : onShowAnswer },
   );
@@ -543,7 +561,7 @@ function StudyCardView({
           <RatingBar
             intervals={card.intervals}
             disabled={isPending}
-            onRate={onRate}
+            onRate={rate}
           />
         ) : (
           <button

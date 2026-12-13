@@ -52,13 +52,14 @@ export default defineConfig({
   ],
   projects: [
     {
-      name: "app",
+      name: "main",
       testDir: "./e2e",
-      testIgnore: ["e2e/ext/**", "e2e/youtube/**"],
+      testIgnore: ["e2e/youtube/**"],
     },
     {
-      name: "ext",
-      testDir: "./e2e/ext",
+      name: "youtube",
+      testDir: "./e2e/youtube",
+      default: false,
     },
   ],
 });

@@ -545,7 +545,7 @@ function BookmarkNotes({ notes }: { notes: string }) {
   return (
     <div
       ref={overflow.ref}
-      className="mt-1 max-h-[8em] overflow-y-auto text-muted-foreground"
+      className="mt-1 max-h-[12em] overflow-y-auto text-muted-foreground"
     >
       {notes}
       {!overflow.isAtEnd && (
