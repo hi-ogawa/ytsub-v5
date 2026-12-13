@@ -114,11 +114,11 @@ export async function getReviewLogs(
 }
 
 function findDbPath() {
-  return globSync(
+  const [file] = globSync(
     ".wrangler/state/e2e/v3/d1/miniflare-D1DatabaseObject/*.sqlite",
-  )
-    .map((file) => path.resolve(file))
-    .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
+  ).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
+  // sqlite3 3.55 reads an argument that starts with a dot as a dot-command
+  return path.resolve(file);
 }
 
 /**
