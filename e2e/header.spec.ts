@@ -1,12 +1,6 @@
 import { expect } from "@playwright/test";
 import { addBookmarks, registerUser, test } from "./helper.ts";
 
-declare global {
-  interface Window {
-    __e2e_themeWrites: number;
-  }
-}
-
 test("header logo navigates back, logout redirects to login", async ({
   page,
   rpc,
@@ -82,6 +76,12 @@ test("theme toggle: cycle, persist, and system default", async ({ page }) => {
   await expect(theme).toHaveAttribute("data-theme", "system");
 });
 
+declare global {
+  interface Window {
+    __e2e_themeWrites: number;
+  }
+}
+
 test("a theme change in one tab reaches another tab without a write back", async ({
   page,
   context,
@@ -104,6 +104,10 @@ test("a theme change in one tab reaches another tab without a write back", async
   // Change the theme in one tab, and the other follows
   await page.getByTestId("header-menu").click();
   await page.getByTestId("theme-toggle").click();
+  await expect(page.getByTestId("theme-toggle")).toHaveAttribute(
+    "data-theme",
+    "light",
+  );
   await other.getByTestId("header-menu").click();
   await expect(other.getByTestId("theme-toggle")).toHaveAttribute(
     "data-theme",
