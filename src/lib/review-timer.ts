@@ -1,22 +1,14 @@
 /**
- * Times a card's front and back while the page is visible. Losing window
- * focus doesn't pause it, because clicking the YouTube embed on the back moves
- * focus into its iframe.
+ * Times a card's front and back while the page is visible, starting on the
+ * front when it's created. Losing window focus doesn't pause it, because
+ * clicking the YouTube embed on the back moves focus into its iframe.
  */
 export class ReviewTimer {
-  private side?: "front" | "back";
+  private side: "front" | "back" = "front";
   private frontMs = 0;
   private backMs = 0;
   /** When the current stretch of visible time began, unset while hidden */
-  private countedFrom?: number;
-
-  /** Starts timing a card's front from zero */
-  startFront() {
-    this.side = "front";
-    this.frontMs = 0;
-    this.backMs = 0;
-    this.countedFrom = isPageVisible() ? performance.now() : undefined;
-  }
+  private countedFrom = isPageVisible() ? performance.now() : undefined;
 
   /** Ends the front and starts the back */
   flip() {
@@ -47,7 +39,7 @@ export class ReviewTimer {
       const elapsed = now - this.countedFrom;
       if (this.side === "front") {
         this.frontMs += elapsed;
-      } else if (this.side === "back") {
+      } else {
         this.backMs += elapsed;
       }
     }

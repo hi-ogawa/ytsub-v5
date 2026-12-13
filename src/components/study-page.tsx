@@ -66,6 +66,13 @@ import {
 /** Caption rows shown on each side of the word's row */
 const CONTEXT_ROWS = 10;
 
+/** A rating with the time the card's front and back were shown */
+interface TimedRating {
+  rating: Grade;
+  frontMs: number;
+  backMs: number;
+}
+
 const RATINGS: {
   rating: Grade;
   label: string;
@@ -128,8 +135,9 @@ export function StudyPage({
   });
   const [undoableCardId, setUndoableCardId] = useState<string>();
   const [showBack, setShowBack] = useState(false);
-  const [reviewTimer] = useState(() => new ReviewTimer());
-  useEffect(() => reviewTimer.attach(), [reviewTimer]);
+  // Counts the cards shown, so a card that comes straight back after Again
+  // shows as a new card view
+  const [cardViewCount, setCardViewCount] = useState(0);
   const { ref: playerElementRef, player } = useYouTubePlayer();
   const rateMutation = useMutation({
     ...queries.rateCard.mutationOptions(),
@@ -138,6 +146,7 @@ export function StudyPage({
       queryClient.setQueryData(queueQueryKey, next);
       setUndoableCardId(id);
       setShowBack(false);
+      setCardViewCount((count) => count + 1);
     },
   });
   const undoMutation = useMutation({
@@ -147,6 +156,7 @@ export function StudyPage({
       queryClient.setQueryData(queueQueryKey, next);
       setUndoableCardId(undefined);
       setShowBack(false);
+      setCardViewCount((count) => count + 1);
     },
   });
   const isPending = rateMutation.isPending || undoMutation.isPending;
@@ -197,20 +207,11 @@ export function StudyPage({
           player={player}
           storage={storage}
           useSync={useSync}
+          cardViewCount={cardViewCount}
           showBack={showBack}
-          onShowFront={() => reviewTimer.startFront()}
-          onShowBack={() => {
-            reviewTimer.flip();
-            setShowBack(true);
-          }}
+          onShowBack={() => setShowBack(true)}
           isPending={isPending}
-          onRate={(rating) =>
-            rateMutation.mutate({
-              id: card.id,
-              rating,
-              ...reviewTimer.getTimes(),
-            })
-          }
+          onRate={(review) => rateMutation.mutate({ id: card.id, ...review })}
           videoListHref={videoListHref}
           viewerHref={viewerHref}
         />
@@ -287,8 +288,8 @@ function StudySession({
   player,
   storage,
   useSync,
+  cardViewCount,
   showBack,
-  onShowFront,
   onShowBack,
   isPending,
   onRate,
@@ -300,11 +301,11 @@ function StudySession({
   player?: YouTubeEmbedPlayer;
   storage: CaptionStorage;
   useSync: UseSync;
+  cardViewCount: number;
   showBack: boolean;
-  onShowFront: () => void;
   onShowBack: () => void;
   isPending: boolean;
-  onRate: (rating: Grade) => void;
+  onRate: (review: TimedRating) => void;
   videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
@@ -374,13 +375,13 @@ function StudySession({
         />
       ) : (
         <StudyCardView
+          key={cardViewCount}
           card={card}
           runtime={runtime}
           sync={sync}
           session={session}
           bookmark={bookmark}
           showBack={showBack}
-          onShowFront={onShowFront}
           onShowBack={onShowBack}
           isPending={isPending}
           onRate={onRate}
@@ -456,7 +457,6 @@ function StudyCardView({
   session,
   bookmark,
   showBack,
-  onShowFront,
   onShowBack,
   isPending,
   onRate,
@@ -469,28 +469,28 @@ function StudyCardView({
   session: CaptionSession;
   bookmark: CaptionSessionBookmark;
   showBack: boolean;
-  onShowFront: () => void;
   onShowBack: () => void;
   isPending: boolean;
-  onRate: (rating: Grade) => void;
+  onRate: (review: TimedRating) => void;
   videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
+  // Mounted once per card shown, so the front is timed from here
+  const [reviewTimer] = useState(() => new ReviewTimer());
+  useEffect(() => reviewTimer.attach(), [reviewTimer]);
+
+  function rate(rating: Grade) {
+    onRate({ rating, ...reviewTimer.getTimes() });
+  }
+
   // Mobile browsers play with sound only from a tap, so the reveal plays the
   // line from its handler. A card rated Again comes back with its row still
   // repeating, which plays again rather than toggling off.
   function onShowAnswer() {
+    reviewTimer.flip();
     onShowBack();
     runtime.repeatRow(bookmark.captionIndex);
   }
-
-  // Each queue response is a new card object, so a card that comes straight
-  // back after Again is timed from its front again
-  useEffect(() => {
-    if (!showBack) {
-      onShowFront();
-    }
-  }, [card]);
 
   useKeyboardShortcuts(
     showBack
@@ -499,11 +499,11 @@ function StudyCardView({
           ...Object.fromEntries(
             RATINGS.map(({ rating, key }) => [
               key,
-              isPending ? undefined : () => onRate(rating),
+              isPending ? undefined : () => rate(rating),
             ]),
           ),
           // Enter rates Good, the usual answer, with a key that is hard to miss
-          Enter: isPending ? undefined : () => onRate(Rating.Good),
+          Enter: isPending ? undefined : () => rate(Rating.Good),
         }
       : { Enter: isPending ? undefined : onShowAnswer },
   );
@@ -569,7 +569,7 @@ function StudyCardView({
           <RatingBar
             intervals={card.intervals}
             disabled={isPending}
-            onRate={onRate}
+            onRate={rate}
           />
         ) : (
           <button
