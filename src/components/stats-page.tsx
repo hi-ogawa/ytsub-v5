@@ -122,7 +122,7 @@ function DailyLoad({ dailyLoad }: { dailyLoad: CardStats["dailyLoad"] }) {
   return (
     <div className="mt-4 text-sm text-muted-foreground">
       <p>
-        <span className="font-medium text-foreground">Daily load</span> about{" "}
+        <span className="font-medium text-foreground">Average load</span>{" "}
         <b className="text-foreground tabular-nums">{rounded}</b>{" "}
         {rounded === 1 ? "review" : "reviews"} a day
       </p>
