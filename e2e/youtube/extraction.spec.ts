@@ -6,22 +6,14 @@ import {
   parseJson3,
   pickBestTrack,
 } from "../../src/lib/youtube";
-
-/** Billlie's "cloud palace", a real video with manual ko and en subtitles */
-const YOUTUBE_ID = "7GU_VQfgMT0";
+import { REAL_VIDEO } from "./helper";
 
 test("extractVideoData: metadata + pick tracks", async ({ page }) => {
-  await page.goto(`https://www.youtube.com/watch?v=${YOUTUBE_ID}`);
+  await page.goto(`https://www.youtube.com/watch?v=${REAL_VIDEO.youtubeId}`);
 
   const result = await page.evaluate(extractVideoData);
 
-  expect(result.video).toEqual({
-    youtubeId: YOUTUBE_ID,
-    title: "Billlie | 'cloud palace' 𝐁efore sunrise live",
-    channelName: "Billlie",
-    channelId: "UCyc9sUCxELTDK9vELO5Fzeg",
-    duration: 210,
-  });
+  expect(result.video).toEqual(REAL_VIDEO);
 
   const track1 = pickBestTrack(result.captionTracks, "ko");
   const track2 = pickBestTrack(result.captionTracks, "en");
@@ -36,19 +28,13 @@ test("extractVideoData: metadata + pick tracks", async ({ page }) => {
 test("fetchPlayerApi: metadata + fetch & parse both tracks", async ({
   page,
 }) => {
-  await page.goto(`https://www.youtube.com/watch?v=${YOUTUBE_ID}`);
+  await page.goto(`https://www.youtube.com/watch?v=${REAL_VIDEO.youtubeId}`);
 
   const result = await page.evaluate(fetchPlayerApi, {
-    youtubeId: YOUTUBE_ID,
+    youtubeId: REAL_VIDEO.youtubeId,
   });
 
-  expect(result.video).toEqual({
-    youtubeId: YOUTUBE_ID,
-    title: "Billlie | 'cloud palace' 𝐁efore sunrise live",
-    channelName: "Billlie",
-    channelId: "UCyc9sUCxELTDK9vELO5Fzeg",
-    duration: 210,
-  });
+  expect(result.video).toEqual(REAL_VIDEO);
 
   const track1 = pickBestTrack(result.captionTracks, "ko");
   const track2 = pickBestTrack(result.captionTracks, "en");
