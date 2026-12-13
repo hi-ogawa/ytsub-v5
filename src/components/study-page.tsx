@@ -205,7 +205,9 @@ export function StudyPage({
           showBack={showBack}
           onShowBack={() => setShowBack(true)}
           isPending={isPending}
-          onRate={(review) => rateMutation.mutate({ id: card.id, ...review })}
+          onRate={(timedRating) =>
+            rateMutation.mutate({ id: card.id, ...timedRating })
+          }
           videoListHref={videoListHref}
           viewerHref={viewerHref}
         />
@@ -297,7 +299,7 @@ function StudySession({
   showBack: boolean;
   onShowBack: () => void;
   isPending: boolean;
-  onRate: (review: TimedRating) => void;
+  onRate: (timedRating: TimedRating) => void;
   videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
@@ -462,7 +464,7 @@ function StudyCardView({
   showBack: boolean;
   onShowBack: () => void;
   isPending: boolean;
-  onRate: (review: TimedRating) => void;
+  onRate: (timedRating: TimedRating) => void;
   videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
