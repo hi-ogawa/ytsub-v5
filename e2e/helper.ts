@@ -12,7 +12,7 @@ import {
   test as baseTest,
   type BrowserContext,
 } from "@playwright/test";
-import type { Grade, State } from "ts-fsrs";
+import { type Grade, Rating, type State } from "ts-fsrs";
 import type { DayRangeInput, StudyCounts } from "../src/lib/scheduling.ts";
 import type { Router } from "../src/server/rpc.ts";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
@@ -371,6 +371,25 @@ export function createStudyHelper(
       test.step(
         "Undo the last rating",
         () => rpc.cards.undoRating({ id: cardId, dayRange }),
+        { box: true },
+      ),
+    /** Rates the next `count` cards Easy, which graduates new cards so the next new card follows, and returns their ids in order */
+    studyNewCards: (count: number) =>
+      test.step(
+        `Study ${count} new cards`,
+        async () => {
+          const order: string[] = [];
+          for (let i = 0; i < count; i++) {
+            const queue = await rpc.cards.getStudyQueue({ deckId, dayRange });
+            order.push(queue.card!.id);
+            await rpc.cards.rateCard({
+              id: queue.card!.id,
+              rating: Rating.Easy,
+              dayRange,
+            });
+          }
+          return order;
+        },
         { box: true },
       ),
   };
