@@ -135,9 +135,6 @@ export function StudyPage({
   });
   const [undoableCardId, setUndoableCardId] = useState<string>();
   const [showBack, setShowBack] = useState(false);
-  // Counts the cards shown, so a card that comes straight back after Again
-  // shows as a new card view
-  const [cardViewCount, setCardViewCount] = useState(0);
   const { ref: playerElementRef, player } = useYouTubePlayer();
   const rateMutation = useMutation({
     ...queries.rateCard.mutationOptions(),
@@ -146,7 +143,6 @@ export function StudyPage({
       queryClient.setQueryData(queueQueryKey, next);
       setUndoableCardId(id);
       setShowBack(false);
-      setCardViewCount((count) => count + 1);
     },
   });
   const undoMutation = useMutation({
@@ -156,7 +152,6 @@ export function StudyPage({
       queryClient.setQueryData(queueQueryKey, next);
       setUndoableCardId(undefined);
       setShowBack(false);
-      setCardViewCount((count) => count + 1);
     },
   });
   const isPending = rateMutation.isPending || undoMutation.isPending;
@@ -207,7 +202,6 @@ export function StudyPage({
           player={player}
           storage={storage}
           useSync={useSync}
-          cardViewCount={cardViewCount}
           showBack={showBack}
           onShowBack={() => setShowBack(true)}
           isPending={isPending}
@@ -288,7 +282,6 @@ function StudySession({
   player,
   storage,
   useSync,
-  cardViewCount,
   showBack,
   onShowBack,
   isPending,
@@ -301,7 +294,6 @@ function StudySession({
   player?: YouTubeEmbedPlayer;
   storage: CaptionStorage;
   useSync: UseSync;
-  cardViewCount: number;
   showBack: boolean;
   onShowBack: () => void;
   isPending: boolean;
@@ -375,7 +367,6 @@ function StudySession({
         />
       ) : (
         <StudyCardView
-          key={cardViewCount}
           card={card}
           runtime={runtime}
           sync={sync}
@@ -475,8 +466,9 @@ function StudyCardView({
   videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
-  // Mounted once per card shown, so the front is timed from here
-  const [reviewTimer] = useState(() => new ReviewTimer());
+  // Each queue response is a new card object, so a card that comes straight
+  // back after Again is timed from its front again
+  const reviewTimer = useMemo(() => new ReviewTimer(), [card]);
   useEffect(() => reviewTimer.attach(), [reviewTimer]);
 
   function rate(rating: Grade) {
