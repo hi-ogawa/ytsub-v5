@@ -1,6 +1,6 @@
 # E2E Tests
 
-The web app tests in `e2e/` and the extension tests in `e2e/ext/` run against a local server as the `local` Playwright project. Tests against real YouTube pages sit beside the tests of what they cover, such as subtitle extraction in `e2e/ext/subtitle-extraction.spec.ts`, and carry the `@youtube` tag, which the `youtube` project selects and `local` leaves out. `pnpm test-e2e` runs `local`, and `pnpm test-youtube` runs `youtube`, so CI never depends on YouTube.
+The web app tests in `e2e/` and the extension tests in `e2e/ext/` run against a local server as the `main` Playwright project. Tests against real YouTube pages sit beside the tests of what they cover, such as subtitle extraction in `e2e/ext/subtitle-extraction.spec.ts`, and carry the `@youtube` tag, which the `youtube` project selects and `main` leaves out. `pnpm test-e2e` runs `main`, and `pnpm test-youtube` runs `youtube`, so CI never depends on YouTube.
 
 ```sh
 pnpm test-e2e                          # web app and extension against the production build preview server

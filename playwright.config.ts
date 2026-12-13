@@ -52,7 +52,7 @@ export default defineConfig({
   ],
   projects: [
     {
-      name: "local",
+      name: "main",
       testDir: "./e2e",
       grepInvert: /@youtube/,
     },
@@ -62,13 +62,6 @@ export default defineConfig({
       name: "youtube",
       testDir: "./e2e",
       grep: /@youtube/,
-      expect: {
-        timeout: 10_000,
-      },
-      use: {
-        actionTimeout: 10_000,
-        navigationTimeout: 30_000,
-      },
     },
   ],
 });
