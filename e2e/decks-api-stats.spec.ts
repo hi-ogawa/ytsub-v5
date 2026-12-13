@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
+import { sum } from "../src/utils/math.ts";
 import {
   addCards,
   addCardsWithHistory,
@@ -42,6 +43,41 @@ test("card stats count cards by state and due day", async ({ rpc }) => {
   // The overdue card and the one in a minute are today, and the last card is
   // past the 30 days
   expect(stats.cards.due).toEqual([2, 2, ...Array(27).fill(0), 1]);
+});
+
+test("card stats sum the daily load of cards in review", async ({ rpc }) => {
+  const deck = await rpc.decks.createDeck({ name: "Stats" });
+  const dayRange = createDayRange();
+  const time = createTimeHelper(dayRange.start);
+  await addCardsWithHistory(rpc, {
+    deckId: deck.id,
+    dayStart: dayRange.start,
+    cards: [
+      {
+        reviews: [{ rating: Rating.Easy, reviewedAt: time.add({ days: -20 }) }],
+      },
+      {
+        reviews: [{ rating: Rating.Easy, reviewedAt: time.add({ days: -2 }) }],
+      },
+      // Relearning, which is left out
+      {
+        reviews: [
+          { rating: Rating.Easy, reviewedAt: time.add({ days: -20 }) },
+          { rating: Rating.Again, reviewedAt: time.add({ minutes: -1 }) },
+        ],
+      },
+    ],
+  });
+
+  const { items } = await rpc.cards.listCards({ deckId: deck.id });
+  const intervals = items
+    .filter((card) => card.state === State.Review)
+    .map((card) => card.scheduledDays);
+  expect(intervals).toHaveLength(2);
+  const stats = await rpc.decks.getStats({ id: deck.id, dayRange });
+  expect(stats.cards.dailyLoad).toBeCloseTo(
+    sum(intervals.map((days) => 1 / days)),
+  );
 });
 
 test("review stats count reviews by day and state, with retention", async ({

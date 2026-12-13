@@ -113,6 +113,11 @@ export interface CardStats {
    * includes overdue cards
    */
   due: number[];
+  /**
+   * The reviews a day the cards in review average, as each comes back once per
+   * interval. It leaves out when they come due, so it isn't a forecast.
+   */
+  dailyLoad: number;
 }
 
 export interface ReviewStats {
