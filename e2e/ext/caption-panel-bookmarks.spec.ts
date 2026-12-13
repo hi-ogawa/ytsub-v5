@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect } from "@playwright/test";
-import { getOffsetFromListCenter } from "../helper";
+import { getOffsetFromListCenter, readClipboard } from "../helper";
 import {
   createBookmarkAt,
   openPanelWithTracks,
@@ -486,4 +486,35 @@ test("popover go-to-bookmark switches to bookmarks tab and flashes the card", as
   await goToBookmark(2);
   await expect(cards.nth(1)).toHaveAttribute("data-flash");
   await expect(cards.nth(0)).not.toHaveAttribute("data-flash");
+});
+
+test("copies YouTube watch reference from caption row and bookmark in the extension", async ({
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+    origin: "https://www.youtube.com",
+  });
+  const { ytPage, host, youtubeId } = await openPanelWithTracks(context);
+  await createBookmarkAt(host, { index: 1, start: 0, end: 5 });
+
+  const video = ytPage.locator("video");
+  const isPaused = () =>
+    video.evaluate((element: HTMLVideoElement) => element.paused);
+
+  // Copy a caption row's YouTube reference and check that playback stays paused
+  const row1 = host.locator("[data-index='1']");
+  await row1.hover();
+  await row1.getByRole("button", { name: "Copy reference" }).click();
+  expect(await readClipboard(ytPage)).toBe(
+    `https://www.youtube.com/watch?v=${youtubeId}&t=4s\n${getMockCaptionText("ko", 1)}`,
+  );
+  expect(await isPaused()).toBe(true);
+
+  // Open the bookmark popover and copy its labeled YouTube reference
+  await row1.getByTestId("bookmark-highlight").click();
+  const popover = host.getByTestId("bookmark-popover");
+  await popover.getByRole("button", { name: "Copy reference" }).click();
+  expect(await readClipboard(ytPage)).toBe(
+    `https://www.youtube.com/watch?v=${youtubeId}&t=4s\nbookmark: ko-1a\ncaption: ${getMockCaptionText("ko", 1)}`,
+  );
 });

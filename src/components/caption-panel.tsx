@@ -32,11 +32,13 @@ export function CaptionPanel({
   player,
   useSync,
   videoListPageTarget,
+  getReferenceUrl,
 }: {
   runtime: CaptionPanelRuntime;
   player?: YouTubePlayer;
   useSync: UseSync;
   videoListPageTarget: VideoListPageTarget;
+  getReferenceUrl: (time: number) => string;
 }) {
   const restoreQuery = useQuery({
     queryKey: ["caption-panel-restore", runtime.youtubeId],
@@ -84,6 +86,7 @@ export function CaptionPanel({
         session={state.session}
         useSync={useSync}
         videoListPageTarget={videoListPageTarget}
+        getReferenceUrl={getReferenceUrl}
       />
     );
   }
@@ -209,12 +212,14 @@ function CaptionPanelWithSession({
   session,
   useSync,
   videoListPageTarget,
+  getReferenceUrl,
 }: {
   runtime: CaptionPanelRuntime;
   state: CaptionPanelState;
   session: CaptionSession;
   useSync: UseSync;
   videoListPageTarget: VideoListPageTarget;
+  getReferenceUrl: (time: number) => string;
 }) {
   const [autoScroll, setAutoScroll] =
     captionPanelPreferences.useValue("autoScroll");
@@ -283,6 +288,7 @@ function CaptionPanelWithSession({
         runtime={runtime}
         session={session}
         autoScroll={autoScroll}
+        getReferenceUrl={getReferenceUrl}
       />
     </div>
   );

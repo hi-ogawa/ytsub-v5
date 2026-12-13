@@ -1,5 +1,6 @@
 import { exec } from "node:child_process";
 import { globSync, statSync } from "node:fs";
+import path from "node:path";
 import { promisify } from "node:util";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
@@ -12,7 +13,7 @@ import {
   test as baseTest,
   type BrowserContext,
 } from "@playwright/test";
-import type { Grade, State } from "ts-fsrs";
+import { type Grade, Rating, type State } from "ts-fsrs";
 import type { DayRangeInput, StudyCounts } from "../src/lib/scheduling.ts";
 import type { Router } from "../src/server/rpc.ts";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
@@ -113,9 +114,11 @@ export async function getReviewLogs(
 }
 
 function findDbPath() {
-  return globSync(
+  const [file] = globSync(
     ".wrangler/state/e2e/v3/d1/miniflare-D1DatabaseObject/*.sqlite",
-  ).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
+  ).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
+  // sqlite3 3.55 reads an argument that starts with a dot as a dot-command
+  return path.resolve(file);
 }
 
 /**
@@ -373,6 +376,25 @@ export function createStudyHelper(
         () => rpc.cards.undoRating({ id: cardId, dayRange }),
         { box: true },
       ),
+    /** Rates the next `count` cards Easy, which graduates new cards so the next new card follows, and returns their ids in order */
+    studyNewCards: (count: number) =>
+      test.step(
+        `Study ${count} new cards`,
+        async () => {
+          const order: string[] = [];
+          for (let i = 0; i < count; i++) {
+            const queue = await rpc.cards.getStudyQueue({ deckId, dayRange });
+            order.push(queue.card!.id);
+            await rpc.cards.rateCard({
+              id: queue.card!.id,
+              rating: Rating.Easy,
+              dayRange,
+            });
+          }
+          return order;
+        },
+        { box: true },
+      ),
   };
 }
 
@@ -461,6 +483,44 @@ export async function expectStudyCounts(
         String(counts.review),
       ]);
     },
+    { box: true },
+  );
+}
+
+/** Read the page's clipboard text as a named trace step. */
+export async function readClipboard(page: Page): Promise<string> {
+  return await test.step(
+    "Read clipboard",
+    () => page.evaluate(() => navigator.clipboard.readText()),
+    { box: true },
+  );
+}
+
+/**
+ * Select text inside a caption `[data-offset]` span's text node. Playwright's
+ * `selectText()` uses `selectNodeContents`, which leaves range endpoints on
+ * the element rather than the text node in light DOM.
+ */
+export async function selectCaptionText(
+  locator: Locator,
+  range?: { start: number; end: number },
+): Promise<string> {
+  return await test.step(
+    "Select caption text",
+    () =>
+      locator.evaluate((element, opts) => {
+        const textNode = element.firstChild!;
+        const text = textNode.textContent ?? "";
+        const start = opts?.start ?? 0;
+        const end = opts?.end ?? text.length;
+        const domRange = document.createRange();
+        domRange.setStart(textNode, start);
+        domRange.setEnd(textNode, end);
+        const selection = document.getSelection()!;
+        selection.removeAllRanges();
+        selection.addRange(domRange);
+        return text.slice(start, end).trim();
+      }, range),
     { box: true },
   );
 }

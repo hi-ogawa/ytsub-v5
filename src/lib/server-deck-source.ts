@@ -20,8 +20,8 @@ export const serverDeckSource: DeckSource & StatsSource & StudySource = {
   getStats: (input) => orpc.decks.getStats.call(input),
   getStudyQueue: ({ deckId }) =>
     orpc.cards.getStudyQueue.call({ deckId, dayRange: getTodayRange() }),
-  rateCard: ({ id, rating }) =>
-    orpc.cards.rateCard.call({ id, rating, dayRange: getTodayRange() }),
+  rateCard: (input) =>
+    orpc.cards.rateCard.call({ ...input, dayRange: getTodayRange() }),
   undoRating: ({ id }) =>
     orpc.cards.undoRating.call({ id, dayRange: getTodayRange() }),
 };

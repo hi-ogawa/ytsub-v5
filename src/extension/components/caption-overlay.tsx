@@ -12,6 +12,7 @@ import { ResizablePanel } from "../../components/resizable-panel.tsx";
 import { captionPanelPreferences } from "../../lib/caption-panel-preferences.ts";
 import { CaptionPanelRuntime } from "../../lib/caption-panel-runtime.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
+import { formatYouTubeVideoUrl } from "../../lib/reference-link.ts";
 import type { UseSync } from "../../lib/sync.ts";
 import { fetchPlayerApi, fetchTrackJson3 } from "../../lib/youtube.ts";
 import { getVideoPlayer } from "../lib/youtube-page.ts";
@@ -96,6 +97,7 @@ function ExtensionViewer({
       player={player}
       useSync={useSync}
       videoListPageTarget={videoListPageTarget}
+      getReferenceUrl={(time) => formatYouTubeVideoUrl({ youtubeId, time })}
     />
   );
 }

@@ -9,6 +9,7 @@ import { useServerSync } from "../../components/use-server-sync.ts";
 import { useYouTubePlayer } from "../../components/youtube-player.tsx";
 import { CaptionPanelRuntime } from "../../lib/caption-panel-runtime.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
+import { formatWebVideoUrl } from "../../lib/reference-link.ts";
 import type { UseSync } from "../../lib/sync.ts";
 import type { YouTubePlayer } from "../../lib/youtube-iframe-api.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
@@ -122,6 +123,13 @@ function ViewerCaptionPanel({
       player={player}
       useSync={useSync}
       videoListPageTarget={videoListPageTarget}
+      getReferenceUrl={(time) =>
+        formatWebVideoUrl({
+          origin: window.location.origin,
+          youtubeId,
+          time,
+        })
+      }
     />
   );
 }

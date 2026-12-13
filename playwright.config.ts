@@ -20,6 +20,7 @@ export default defineConfig({
   // The CI runner has 4 vCPUs, and each worker runs a Chromium, so more workers
   // only slow each test down there. Locally, Playwright uses half the cores.
   workers: process.env.CI ? 3 : undefined,
+  fullyParallel: true,
   globalSetup: "./e2e/global-setup.ts",
   webServer: {
     command:
@@ -51,22 +52,14 @@ export default defineConfig({
   ],
   projects: [
     {
-      name: "app",
+      name: "main",
       testDir: "./e2e",
-      testIgnore: ["e2e/ext/**"],
-      grepInvert: /@youtube/,
+      testIgnore: ["e2e/youtube/**"],
     },
-    {
-      name: "ext",
-      testDir: "./e2e/ext",
-      grepInvert: /@youtube/,
-    },
-    // Tests tagged @youtube, wherever they live, run against real YouTube
-    // pages, so only `pnpm test-youtube` runs them
     {
       name: "youtube",
-      testDir: "./e2e",
-      grep: /@youtube/,
+      testDir: "./e2e/youtube",
+      default: false,
     },
   ],
 });

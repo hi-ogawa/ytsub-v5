@@ -4,8 +4,33 @@ import type { CaptionPanelRuntime } from "../lib/caption-panel-runtime.ts";
 import {
   type BookmarkSelection,
   extractBookmarkSelection,
-} from "../lib/extension-bookmarks.ts";
+} from "../lib/caption-session-bookmarks.ts";
 import { getSelectionAt } from "../utils/get-selection.ts";
+
+/**
+ * Tracks text selected inside `containerRef` within a caption row.
+ */
+export function useCaptionSelection(
+  containerRef: React.RefObject<HTMLElement | null>,
+) {
+  const [selection, setSelection] = useState<BookmarkSelection>();
+
+  useEffect(() => {
+    const handler = () => {
+      const sel = getSelectionAt(containerRef.current) ?? undefined;
+      setSelection(sel ? extractBookmarkSelection(sel) : undefined);
+    };
+    document.addEventListener("selectionchange", handler);
+    return () => document.removeEventListener("selectionchange", handler);
+  }, []);
+
+  function clear() {
+    getSelectionAt(containerRef.current)?.removeAllRanges();
+    setSelection(undefined);
+  }
+
+  return { selection, clear };
+}
 
 /**
  * Tracks text selected inside `contentRef` as a bookmark candidate, and
@@ -20,16 +45,7 @@ export function useBookmarkSelection({
   runtime: CaptionPanelRuntime;
   rows: MergedCaption[];
 }) {
-  const [selection, setSelection] = useState<BookmarkSelection>();
-
-  useEffect(() => {
-    const handler = () => {
-      const sel = getSelectionAt(contentRef.current) ?? undefined;
-      setSelection(sel ? extractBookmarkSelection(sel) : undefined);
-    };
-    document.addEventListener("selectionchange", handler);
-    return () => document.removeEventListener("selectionchange", handler);
-  }, []);
+  const { selection, clear: cancel } = useCaptionSelection(contentRef);
 
   function create() {
     if (!selection) {
@@ -47,11 +63,6 @@ export function useBookmarkSelection({
       },
     ]);
     cancel();
-  }
-
-  function cancel() {
-    getSelectionAt(contentRef.current)?.removeAllRanges();
-    setSelection(undefined);
   }
 
   return { selection, create, cancel };

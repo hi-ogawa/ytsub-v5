@@ -5,6 +5,7 @@ import type { CaptionPanelRuntime } from "../lib/caption-panel-runtime.ts";
 import type { YouTubeCaptionTrack } from "../lib/youtube.ts";
 import { downloadText } from "../utils/download-text.ts";
 import { DropdownMenuItem } from "./ui/dropdown-menu.tsx";
+import { useTimedState } from "./use-timed-flag.ts";
 
 export function AiPromptCopy({
   runtime,
@@ -14,7 +15,7 @@ export function AiPromptCopy({
   tracks: YouTubeCaptionTrack[];
 }) {
   const [selected, setSelected] = useState<AiTask>(AI_TASKS[0].task);
-  const [copied, setCopied] = useState(false);
+  const [copied, triggerCopied] = useTimedState(1500);
   const { youtubeId } = runtime;
 
   function getPrompt() {
@@ -27,8 +28,7 @@ export function AiPromptCopy({
 
   function copyPrompt() {
     navigator.clipboard.writeText(getPrompt());
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    triggerCopied();
   }
 
   function downloadPrompt() {

@@ -6,11 +6,14 @@ import {
   type CaptionSession,
   sortBookmarks,
 } from "../lib/caption-panel-runtime.ts";
-import type { ExtensionBookmark } from "../lib/extension-bookmarks.ts";
+import type {
+  BookmarkSelection,
+  CaptionSessionBookmark,
+} from "../lib/caption-session-bookmarks.ts";
 import { getLangCodeFromVssId } from "../lib/youtube.ts";
 import {
   type BookmarksListHandle,
-  ExtensionBookmarksList,
+  CaptionSessionBookmarksList,
 } from "./bookmarks-list.tsx";
 import { CaptionList, type CaptionListHandle } from "./caption-list.tsx";
 import { useBookmarkSelection } from "./use-bookmark-selection.ts";
@@ -19,10 +22,12 @@ export function CaptionPanelContent({
   runtime,
   session,
   autoScroll,
+  getReferenceUrl,
 }: {
   runtime: CaptionPanelRuntime;
   session: CaptionSession;
   autoScroll: boolean;
+  getReferenceUrl: (time: number) => string;
 }) {
   const [activeTab, setActiveTab] = useState<Tab>("captions");
   const contentRef = useRef<HTMLDivElement>(null);
@@ -43,7 +48,7 @@ export function CaptionPanelContent({
     getLangCodeFromVssId(session.vssId2),
   ];
 
-  function scrollToBookmarkCaption(bookmark?: ExtensionBookmark) {
+  function scrollToBookmarkCaption(bookmark?: CaptionSessionBookmark) {
     if (bookmark) {
       captionListRef.current?.scrollToIndex(bookmark.captionIndex);
     }
@@ -111,6 +116,8 @@ export function CaptionPanelContent({
             languages={languages}
             autoScroll={autoScroll}
             bookmarks={sortedBookmarks}
+            selection={bookmarkSelection.selection}
+            getReferenceUrl={getReferenceUrl}
             onGoToBookmark={onGoToBookmark}
           />
         </div>
@@ -128,7 +135,7 @@ export function CaptionPanelContent({
               <p className="text-sm text-muted-foreground">No bookmarks yet</p>
             </div>
           ) : (
-            <ExtensionBookmarksList
+            <CaptionSessionBookmarksList
               ref={bookmarksListRef}
               bookmarks={sortedBookmarks}
               rows={session.rows}
@@ -136,6 +143,7 @@ export function CaptionPanelContent({
               currentIndex={currentIndex}
               isPlaying={isPlaying}
               repeatIndex={repeatIndex}
+              getReferenceUrl={getReferenceUrl}
               onClickBookmark={(bookmark) =>
                 runtime.playOrToggleRow(bookmark.captionIndex)
               }
@@ -263,6 +271,8 @@ function CaptionViewer({
   languages,
   autoScroll,
   bookmarks,
+  selection,
+  getReferenceUrl,
   onGoToBookmark,
 }: {
   ref: React.Ref<CaptionListHandle>;
@@ -270,7 +280,9 @@ function CaptionViewer({
   rows: MergedCaption[];
   languages: [string, string];
   autoScroll: boolean;
-  bookmarks: ExtensionBookmark[];
+  bookmarks: CaptionSessionBookmark[];
+  selection?: BookmarkSelection;
+  getReferenceUrl: (time: number) => string;
   onGoToBookmark: (bookmarkId: string) => void;
 }) {
   const { currentIndex, isPlaying, repeatIndex } = useSyncExternalStore(
@@ -288,6 +300,8 @@ function CaptionViewer({
       repeatIndex={repeatIndex}
       autoScroll={autoScroll}
       bookmarks={bookmarks}
+      selection={selection}
+      getReferenceUrl={getReferenceUrl}
       onPlayOrToggleRow={(index) => runtime.playOrToggleRow(index)}
       onToggleRepeat={(index) => runtime.toggleRepeat(index)}
       onGoToBookmark={onGoToBookmark}

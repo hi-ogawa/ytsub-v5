@@ -96,4 +96,4 @@ In `_base.py`, `_extract_visitor_data()` tries these sources in order:
 2. Compare the client configs in `_base.py` with `fetchPlayerApi()` in `src/lib/youtube.ts`.
 3. Check that our client doesn't newly require SUBS POT.
 4. Check the default client priority, and consider switching if our client is deprioritized.
-5. Update our code if needed, and run `pnpm test-youtube` to verify.
+5. Update our code if needed, and run `pnpm test-e2e --project=youtube` to verify.
