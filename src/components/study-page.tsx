@@ -468,8 +468,6 @@ function StudyCardView({
   videoListHref: string;
   viewerHref: (youtubeId: string, time: number) => string;
 }) {
-  // Each queue response is a new card object, so a card that comes straight
-  // back after Again is timed from its front again
   const studyTimer = useMemo(() => new StudyTimer(), [card]);
   useEffect(() => studyTimer.start(), [studyTimer]);
 
