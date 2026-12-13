@@ -32,7 +32,6 @@ import {
   formatBookmarkReference,
   formatWebVideoUrl,
 } from "../lib/reference-link.ts";
-import { ReviewTimer } from "../lib/review-timer.ts";
 import {
   type UpcomingLearning,
   mapToCardStageType,
@@ -40,6 +39,7 @@ import {
   type RatingIntervals,
   type StudySource,
 } from "../lib/scheduling.ts";
+import { StudyTimer } from "../lib/study-timer.ts";
 import type { SyncStatus, UseSync } from "../lib/sync.ts";
 import { getLangCodeFromVssId, getLangNameFromVssId } from "../lib/youtube.ts";
 import { formatDuration, formatTimeUntil } from "../utils/duration.ts";
@@ -468,18 +468,18 @@ function StudyCardView({
 }) {
   // Each queue response is a new card object, so a card that comes straight
   // back after Again is timed from its front again
-  const reviewTimer = useMemo(() => new ReviewTimer(), [card]);
-  useEffect(() => reviewTimer.start(), [reviewTimer]);
+  const studyTimer = useMemo(() => new StudyTimer(), [card]);
+  useEffect(() => studyTimer.start(), [studyTimer]);
 
   function rate(rating: Grade) {
-    onRate({ rating, ...reviewTimer.getTimes() });
+    onRate({ rating, ...studyTimer.getTimes() });
   }
 
   // Mobile browsers play with sound only from a tap, so the reveal plays the
   // line from its handler. A card rated Again comes back with its row still
   // repeating, which plays again rather than toggling off.
   function onShowAnswer() {
-    reviewTimer.flip();
+    studyTimer.flip();
     onShowBack();
     runtime.repeatRow(bookmark.captionIndex);
   }

@@ -3,7 +3,7 @@
  * focus doesn't pause it, because clicking the YouTube embed on the back moves
  * focus into its iframe.
  */
-export class ReviewTimer {
+export class StudyTimer {
   private side: "front" | "back" = "front";
   private frontMs = 0;
   private backMs = 0;
