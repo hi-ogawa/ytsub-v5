@@ -12,9 +12,9 @@ import { db } from "./db.ts";
 import { cardsTable, reviewLogsTable } from "./schema.ts";
 
 /**
- * Count the deck's cards by state and by due date from `dayRange` on, and its
- * reviews up to the end of `dayRange` by day and card state, with their
- * retention
+ * Count the deck's cards by state and by due date from `dayRange` on, with the
+ * daily load of its cards in review, and its reviews up to the end of
+ * `dayRange` by day and card state, with their retention
  */
 export async function getDeckStats({
   deckId,
@@ -30,8 +30,12 @@ export async function getDeckStats({
   ]);
 
   const counts: StudyCounts = { new: 0, learning: 0, review: 0 };
+  let dailyLoad = 0;
   for (const row of stateRows) {
     counts[mapToCardStageType(row.state)] += row.count;
+    if (row.state === State.Review) {
+      dailyLoad = row.dailyLoad;
+    }
   }
   const due = Array.from({ length: STATS_DAYS }, () => 0);
   for (const row of dueRows) {
@@ -52,13 +56,20 @@ export async function getDeckStats({
     }
   }
 
-  return { cards: { counts, due }, reviews: { days, retention } };
+  return { cards: { counts, due, dailyLoad }, reviews: { days, retention } };
 }
 
-/** The deck's cards counted by state */
+/**
+ * The deck's cards counted by state, with the reviews a day they average over
+ * their intervals
+ */
 function selectStateCountsSql({ deckId }: { deckId: string }) {
   return db
-    .select({ state: cardsTable.state, count: count() })
+    .select({
+      state: cardsTable.state,
+      count: count(),
+      dailyLoad: sql<number>`total(1.0 / max(1, ${cardsTable.scheduledDays}))`,
+    })
     .from(cardsTable)
     .where(eq(cardsTable.deckId, deckId))
     .groupBy(cardsTable.state);

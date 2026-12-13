@@ -64,7 +64,10 @@ export function StatsPage({
           </div>
           {isLoaded && (
             <>
-              <DueChart due={stats.cards.due} today={today} />
+              <div>
+                <DueChart due={stats.cards.due} today={today} />
+                <DailyLoad dailyLoad={stats.cards.dailyLoad} />
+              </div>
               <div>
                 <ReviewChart days={stats.reviews.days} today={today} />
                 <Retention
@@ -111,6 +114,24 @@ function DueChart({ due, today }: { due: number[]; today: Date }) {
       }
       note="Overdue cards count as today. Later days fill up as you study new cards and reviewed cards get rescheduled."
     />
+  );
+}
+
+function DailyLoad({ dailyLoad }: { dailyLoad: CardStats["dailyLoad"] }) {
+  const rounded = Math.round(dailyLoad);
+  return (
+    <div className="mt-4 text-sm text-muted-foreground">
+      <p>
+        <span className="font-medium text-foreground">Daily load</span> about{" "}
+        <b className="text-foreground tabular-nums">{rounded}</b>{" "}
+        {rounded === 1 ? "review" : "reviews"} a day
+      </p>
+      <p>
+        Each card in review comes back once per interval, so this is the average
+        over a full cycle. It ignores when cards come due, and it grows as new
+        cards graduate.
+      </p>
+    </div>
   );
 }
 

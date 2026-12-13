@@ -115,6 +115,7 @@ test("open a deck's stats", async ({ page, rpc }) => {
   await expect(dueSummary).toHaveText(/^0 cards on \w+, \w+ \d+$/);
   await page.getByRole("heading", { name: "Stats" }).hover();
   await expect(dueSummary).toContainText("1 card today");
+  await expect(page.getByText("Daily load about 1 review a day")).toBeVisible();
 
   const reviewChart = page.getByRole("region", { name: "Last 30 days" });
   await expect(reviewChart.getByTestId("chart-summary")).toHaveText(

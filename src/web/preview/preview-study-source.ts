@@ -23,6 +23,7 @@ const DEFAULT_STATS: DeckStats = {
       62, 35, 44, 21, 38, 29, 33, 24, 18, 27, 15, 22, 12, 19, 16, 9, 14, 11, 17,
       8, 12, 6, 10, 13, 5, 9, 7, 11, 4, 8,
     ],
+    dailyLoad: 23.4,
   },
   reviews: {
     days: [
@@ -204,7 +205,7 @@ export async function createPreviewStudySource(options: {
       const due = Array.from({ length: STATS_DAYS }, () => 0);
       due[0] = counts.learning + counts.review;
       return {
-        cards: { counts, due },
+        cards: { counts, due, dailyLoad: 0 },
         reviews: {
           days: Array.from({ length: STATS_DAYS }, () => ({
             new: 0,
