@@ -423,20 +423,23 @@ function BookmarkWord({
       <PopoverTrigger asChild>
         <span
           ref={triggerRef}
-          className="inline-block cursor-pointer"
+          // The inline-block box is sized by its line height rather than the
+          // font, so its background stays inside the line for any font, and
+          // the line height under the row's leaves a gap between highlights
+          // on adjacent wrapped lines.
+          className={cn(
+            "inline-block cursor-pointer leading-tight underline decoration-2 underline-offset-2",
+            filled
+              ? "bg-highlight-alt-bg decoration-highlight-alt-border"
+              : "bg-highlight-bg decoration-highlight-border",
+          )}
           data-testid="bookmark-highlight"
           data-offset={offset}
           onClick={(e) => e.stopPropagation()}
         >
-          <span
-            className={
-              filled
-                ? "border-b-2 border-highlight-alt-border bg-highlight-alt-bg"
-                : "border-b-2 border-highlight-border bg-highlight-bg"
-            }
-          >
-            {children}
-          </span>
+          {/* Keeps the text out of the wrapper's data-offset, so a selection
+              that starts inside a bookmark doesn't map to an offset. */}
+          <span>{children}</span>
         </span>
       </PopoverTrigger>
       <PopoverContent
