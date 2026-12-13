@@ -9,7 +9,6 @@
 | `pnpm test`             | Runs the unit tests in `src/` with vitest                                                          |
 | `pnpm test-e2e`         | Runs the web app and extension e2e tests, which CI runs in full                                    |
 | `pnpm build-ext`        | Builds the Chrome extension                                                                        |
-| `pnpm test-youtube`     | Runs the subtitle extraction tests against real YouTube pages                                      |
 
 ## Docs
 
