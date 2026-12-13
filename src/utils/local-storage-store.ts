@@ -24,8 +24,11 @@ export function createLocalStorageStore<State>({
   globalThis.addEventListener("storage", (event) => {
     if (event.key === key) {
       receiving = true;
-      store.update(parse(parseJson(event.newValue)));
-      receiving = false;
+      try {
+        store.update(parse(parseJson(event.newValue)));
+      } finally {
+        receiving = false;
+      }
     }
   });
   store.subscribe(() => {
