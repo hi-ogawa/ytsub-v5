@@ -1,5 +1,6 @@
 import { exec } from "node:child_process";
 import { globSync, statSync } from "node:fs";
+import path from "node:path";
 import { promisify } from "node:util";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
@@ -113,8 +114,11 @@ export async function getReviewLogs(
 }
 
 function findDbPath() {
+  // sqlite3 3.55 reads an argument that starts with a dot as a dot-command
   return globSync(
-    ".wrangler/state/e2e/v3/d1/miniflare-D1DatabaseObject/*.sqlite",
+    path.resolve(
+      ".wrangler/state/e2e/v3/d1/miniflare-D1DatabaseObject/*.sqlite",
+    ),
   ).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
 }
 
