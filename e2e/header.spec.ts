@@ -1,6 +1,12 @@
 import { expect } from "@playwright/test";
 import { addBookmarks, registerUser, test } from "./helper.ts";
 
+declare global {
+  interface Window {
+    __e2e_themeWrites: number;
+  }
+}
+
 test("header logo navigates back, logout redirects to login", async ({
   page,
   rpc,
@@ -83,11 +89,10 @@ test("a theme change in one tab reaches another tab without a write back", async
   // Count each tab's writes to the theme entry
   await context.addInitScript(() => {
     const setItem = Storage.prototype.setItem;
-    const counter = globalThis as { themeWrites?: number };
-    counter.themeWrites = 0;
+    window.__e2e_themeWrites = 0;
     Storage.prototype.setItem = function (key, value) {
       if (key === "zamak:theme") {
-        counter.themeWrites!++;
+        window.__e2e_themeWrites++;
       }
       setItem.call(this, key, value);
     };
@@ -107,7 +112,7 @@ test("a theme change in one tab reaches another tab without a write back", async
 
   // Only the tab that made the change wrote it
   const countWrites = (target: typeof page) =>
-    target.evaluate(() => (globalThis as { themeWrites?: number }).themeWrites);
+    target.evaluate(() => window.__e2e_themeWrites);
   expect(await countWrites(page)).toBe(1);
   expect(await countWrites(other)).toBe(0);
 });
