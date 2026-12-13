@@ -1,11 +1,12 @@
 import { expect } from "@playwright/test";
-import { State } from "ts-fsrs";
+import { Rating, State } from "ts-fsrs";
 import { HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import {
   addBookmarks,
   addCards,
   editOnServer,
   expectStudyCounts,
+  getReviewLogs,
   pullVideo,
   readClipboard,
   registerUser,
@@ -348,4 +349,62 @@ test("copies reference from the study card back", async ({ page, rpc }) => {
   expect(await readClipboard(page)).toBe(
     `${origin}/videos/${video.youtubeId}?t=2\nselected: ${selectedText}\ncaption: row-1 ${video.bookmarks[1].text}`,
   );
+});
+
+test("a review logs the time on the card's front and back", async ({
+  page,
+  rpc,
+}) => {
+  await registerUser(rpc);
+  const video = await addBookmarks(rpc, 1);
+  const [bookmark] = video.bookmarks;
+  // The fake clock moves performance.now(), which the timer reads, at real
+  // speed, so times are checked as ranges around each skip
+  await page.clock.install();
+  await page.goto("/");
+  await pullVideo(page, video.youtubeId);
+  const deck = await rpc.decks.createDeck({ name: "Timing" });
+  const {
+    cardIds: [cardId],
+  } = await addCards(rpc, {
+    deckId: deck.id,
+    cards: [{ bookmarkId: bookmark.id, state: State.New }],
+  });
+  await page.goto(`/decks/${deck.id}/study`);
+  const showAnswer = page.getByRole("button", { name: "Show answer" });
+
+  await expect(showAnswer).toBeVisible();
+  await page.clock.fastForward(30_000);
+  await showAnswer.click();
+  await page.clock.fastForward(50_000);
+  // 1 rates Again
+  await page.keyboard.press("1");
+
+  // Again brings the same card straight back, timed from its front again
+  await expect(showAnswer).toBeVisible();
+  await page.clock.fastForward(10_000);
+  await showAnswer.click();
+  await page.clock.fastForward(20_000);
+  await page.keyboard.press("Enter");
+
+  await expect
+    .poll(
+      async () =>
+        (await getReviewLogs(rpc, { deckId: deck.id, cardId })).length,
+    )
+    .toBe(2);
+  const [first, second] = await getReviewLogs(rpc, {
+    deckId: deck.id,
+    cardId,
+  });
+  expect(first.rating).toBe(Rating.Again);
+  expect(first.frontMs).toBeGreaterThanOrEqual(30_000);
+  expect(first.frontMs).toBeLessThan(40_000);
+  expect(first.backMs).toBeGreaterThanOrEqual(50_000);
+  expect(first.backMs).toBeLessThan(60_000);
+  expect(second.rating).toBe(Rating.Good);
+  expect(second.frontMs).toBeGreaterThanOrEqual(10_000);
+  expect(second.frontMs).toBeLessThan(20_000);
+  expect(second.backMs).toBeGreaterThanOrEqual(20_000);
+  expect(second.backMs).toBeLessThan(30_000);
 });
