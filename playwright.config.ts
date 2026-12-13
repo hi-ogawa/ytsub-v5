@@ -56,8 +56,6 @@ export default defineConfig({
       testDir: "./e2e",
       testIgnore: ["e2e/youtube/**"],
     },
-    // These tests run against real YouTube pages, so they run only when
-    // `--project=youtube` names them
     {
       name: "youtube",
       testDir: "./e2e/youtube",

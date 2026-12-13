@@ -33,7 +33,6 @@ export function getMockCaptionText(languageCode: string, index: number) {
  * carries only what the content script reads: `ytcfg` and a `<video>`. The
  * video has no source, so `play()` only clears `paused` and `currentTime` stays
  * where the last seek put it, which lets tests assert exact times.
- * Changes to the real page or API shape are covered by `pnpm test-e2e --project=youtube`.
  *
  * A status line under the video mirrors its play state and current time, so
  * trace snapshots show what the player did between assertions.
