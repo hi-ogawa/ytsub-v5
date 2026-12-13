@@ -52,14 +52,8 @@ export default defineConfig({
   ],
   projects: [
     {
-      name: "app",
+      name: "local",
       testDir: "./e2e",
-      testIgnore: ["e2e/ext/**"],
-      grepInvert: /@youtube/,
-    },
-    {
-      name: "ext",
-      testDir: "./e2e/ext",
       grepInvert: /@youtube/,
     },
     // Tests tagged @youtube, wherever they live, run against real YouTube

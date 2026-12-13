@@ -18,7 +18,7 @@
     "lint-check": "vp check && pnpm lint-dead-code",
     "lint-dead-code": "fallow dead-code --unused-exports --unused-types",
     "test": "vitest",
-    "test-e2e": "pnpm build-ext && playwright test --project=app --project=ext",
+    "test-e2e": "pnpm build-ext && playwright test --project=local",
     "test-youtube": "playwright test --project=youtube",
     "release": "node scripts/check-commit.ts && wrangler d1 migrations apply DB --remote && wrangler deploy",
     "release-preview": "wrangler d1 migrations apply DB --remote --config wrangler.preview-migrations.jsonc && wrangler preview",
