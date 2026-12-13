@@ -469,7 +469,7 @@ function StudyCardView({
   // Each queue response is a new card object, so a card that comes straight
   // back after Again is timed from its front again
   const reviewTimer = useMemo(() => new ReviewTimer(), [card]);
-  useEffect(() => reviewTimer.attach(), [reviewTimer]);
+  useEffect(() => reviewTimer.start(), [reviewTimer]);
 
   function rate(rating: Grade) {
     onRate({ rating, ...reviewTimer.getTimes() });
