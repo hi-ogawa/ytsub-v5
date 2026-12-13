@@ -35,7 +35,7 @@ A note adds what the row and the etymology don't already show. The app shows eac
 
 Leave the note empty only when none of these applies. A literal translation of a phrase still helps when it shows how a construction works, as in the 지킨다는 example below.
 
-An inflected word is a stem (어간) plus endings (어미). When the pick carries an ending beyond the basics a learner at this level knows (-아/어요, -았/었-, -고, -는), or a construction made of several pieces, start the note with its breakdown: the stem, each ending or construction, and what it does. The note then goes on as above. A contracted construction can look like a different ending, so expand it to its full form. In an auxiliary construction, such as V-아/어 보다, 주다, 드리다, or 있다, the -아/어 attaches to the main verb and the later endings to the auxiliary. For example:
+An inflected word is a stem (어간) plus endings (어미). When the pick carries an ending beyond the basics a learner at this level knows (-아/어요, -았/었-, -고, -는), or a construction made of several pieces, start the note with its breakdown: the stem, each ending or construction, and what it does. The note then goes on as above. A contracted construction can look like a different ending, so expand it to its full form. In an auxiliary construction, such as V-아/어 보다, 주다, 드리다, or 있다, the -아/어 attaches to the main verb and the later endings to the auxiliary. Leave the stem unglossed when `translation` already gives its meaning, and gloss it inline when its literal sense differs from the translation, as in an extended or idiomatic use. For example:
 
 - 헤매듯: `헤매- + -듯 (as if)`
 - 떠나던: `떠나- + -던 (recalls an action in progress in the past)`
@@ -43,6 +43,7 @@ An inflected word is a stem (어간) plus endings (어미). When the pick carrie
 - 지킨다는 약속: `지킨- + -다는 (= -다고 하는) + 약속: a promise that says "I'll protect it"`
 - 고백하래: `고백하- + -래 (= -라고 해: says to)`, not -ㄹ래 ("want to")
 - 그래 봤자일 거 같다: `그렇- + -어 + 보- + -았자 (even if, it's no use) + 이- + -ㄹ 거 같다 (probably)`, not `보- + -아 봤자`
+- 깨버리셔야겠어요 (in 흥을 깨버리셔야겠어요): `깨- (break) + -어 버리- (completely, with frustration) + -시- (honorific) + -어야겠어요 (must, rhetorical here)`
 
 A noun with a particle gets a breakdown only when the noun is bound or the particle does something other than its default job. Name a bound noun (의존 명사), such as 외, 데, or 치, as bound, because it doesn't read as a word without its modifier, and say what an unusual particle does. A basic particle in its usual role, such as 이 in 죄책감이 or 씩 in 덩이씩, needs no breakdown. For example:
 
