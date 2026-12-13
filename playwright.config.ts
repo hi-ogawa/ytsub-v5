@@ -54,14 +54,13 @@ export default defineConfig({
     {
       name: "main",
       testDir: "./e2e",
-      grepInvert: /@youtube/,
+      testIgnore: ["e2e/youtube/**"],
     },
-    // Tests tagged @youtube, wherever they live, run against real YouTube
-    // pages, so they run only when `--project=youtube` names them
+    // These tests run against real YouTube pages, so they run only when
+    // `--project=youtube` names them
     {
       name: "youtube",
-      testDir: "./e2e",
-      grep: /@youtube/,
+      testDir: "./e2e/youtube",
       default: false,
     },
   ],
