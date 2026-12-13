@@ -57,11 +57,12 @@ export default defineConfig({
       grepInvert: /@youtube/,
     },
     // Tests tagged @youtube, wherever they live, run against real YouTube
-    // pages, so only `pnpm test-youtube` runs them
+    // pages, so they run only when `--project=youtube` names them
     {
       name: "youtube",
       testDir: "./e2e",
       grep: /@youtube/,
+      default: false,
     },
   ],
 });
