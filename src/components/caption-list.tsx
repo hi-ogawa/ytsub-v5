@@ -428,7 +428,7 @@ function BookmarkWord({
           // the line height under the row's leaves a gap between highlights
           // on adjacent wrapped lines.
           className={cn(
-            "inline-block cursor-pointer leading-tight underline decoration-2 underline-offset-3",
+            "inline-block cursor-pointer leading-tight underline decoration-2 underline-offset-4",
             filled
               ? "bg-highlight-alt-bg decoration-highlight-alt-border"
               : "bg-highlight-bg decoration-highlight-border",
