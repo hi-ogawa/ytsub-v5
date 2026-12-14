@@ -45,7 +45,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.70.1",
+    "@cloudflare/vite-plugin": "^2.0.3",
     "@cloudflare/workers-types": "^5.20261120.1",
     "@hiogawa/playwright-trace-pack": "https://pkg.pr.new/hi-ogawa/playwright-trace-pack/@hiogawa/playwright-trace-pack@e73104d",
     "@playwright/test": "^1.65.1",
@@ -55,6 +55,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "6.3.0",
+    "cf": "^1.1.0",
     "fallow": "^3.45.0",
     "oxc-transform-react": "^0.158.0",
     "sharp": "^0.35.5",
