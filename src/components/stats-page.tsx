@@ -161,7 +161,7 @@ function ReviewChart({
           ...segment,
           values: ratings.map((day) => day[rating]),
         }));
-  const totals = days.map((day) => day.review + day.new + day.learning);
+  const totals = days.map((day) => day.new + day.learning + day.review);
   const total = sum(totals);
   return (
     <DayBarChart
@@ -202,9 +202,9 @@ function ReviewChart({
 
 /** Bottom to top */
 const STAGE_SEGMENTS = [
-  { label: "Review", className: "bg-green-600", stage: "review" },
   { label: "New", className: "bg-blue-500", stage: "new" },
   { label: "Learning", className: "bg-red-500", stage: "learning" },
+  { label: "Review", className: "bg-green-600", stage: "review" },
 ] as const;
 
 /**

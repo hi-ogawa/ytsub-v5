@@ -123,7 +123,7 @@ test("open a deck's stats", async ({ page, rpc }) => {
   );
   await reviewChart.getByRole("button", { name: "3 reviews today" }).hover();
   await expect(reviewChart.getByTestId("chart-summary")).toHaveText(
-    "3 reviews today (2 review, 1 new, 0 learning)",
+    "3 reviews today (1 new, 0 learning, 2 review)",
   );
   // The same reviews by rating, and the choice stays after a reload
   await reviewChart.getByRole("button", { name: "Rating" }).click();
