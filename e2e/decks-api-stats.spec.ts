@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
+import { createEmptyReviewDay } from "../src/lib/scheduling.ts";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../src/utils/date.ts";
 import { sum } from "../src/utils/math.ts";
 import {
@@ -80,7 +81,7 @@ test("card stats sum the daily load of cards in review", async ({ rpc }) => {
   );
 });
 
-test("review stats count reviews by day and state, with retention", async ({
+test("review stats count reviews by day, state, and rating, with retention", async ({
   rpc,
 }) => {
   const deck = await rpc.decks.createDeck({ name: "Stats" });
@@ -127,15 +128,13 @@ test("review stats count reviews by day and state, with retention", async ({
     id: deck.id,
     dayRange,
   });
-  const expected = Array.from({ length: 30 }, () => ({
-    new: 0,
-    learning: 0,
-    review: 0,
-  }));
-  expected[0].review = 1;
-  expected[19] = { new: 0, learning: 1, review: 1 };
-  expected[28].review = 1;
-  expected[29] = { new: 1, learning: 0, review: 1 };
+  const expected = Array.from({ length: 30 }, createEmptyReviewDay);
+  expected[0].review.good = 1;
+  expected[19].review.again = 1;
+  expected[19].learning.good = 1;
+  expected[28].review.hard = 1;
+  expected[29].review.good = 1;
+  expected[29].new.again = 1;
   expect(stats.reviews.days).toEqual(expected);
   // Only Again on a card in review counts as forgotten
   expect(stats.reviews.retention).toEqual({ remembered: 3, total: 4 });

@@ -125,6 +125,16 @@ test("open a deck's stats", async ({ page, rpc }) => {
   await expect(reviewChart.getByTestId("chart-summary")).toHaveText(
     "3 reviews today (2 review, 1 new, 0 learning)",
   );
+  // The same reviews by rating, and the choice stays after a reload
+  await reviewChart.getByRole("button", { name: "Rating" }).click();
+  await expect(reviewChart.getByTestId("chart-summary")).toHaveText(
+    "Again: 0% of new, 50% of reviews",
+  );
+  await page.reload();
+  await reviewChart.getByRole("button", { name: "3 reviews today" }).hover();
+  await expect(reviewChart.getByTestId("chart-summary")).toHaveText(
+    "3 reviews today (1 again, 0 hard, 1 good, 1 easy)",
+  );
   await expect(page.getByText("Retention 50%, target 90%")).toBeVisible();
   await expect(page.getByText("Remembered in 1 of 2 reviews")).toBeVisible();
 

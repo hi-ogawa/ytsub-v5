@@ -1,11 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import {
+  type CardStageType,
   type CardStats,
   formatRetentionPercent,
   getTodayRange,
   type ReviewStats,
   type StatsSource,
 } from "../lib/scheduling.ts";
+import {
+  type ReviewChartView,
+  statsPreferences,
+} from "../lib/stats-preferences.ts";
 import { sum } from "../utils/math.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
 import { DayBarChart } from "./day-bar-chart.tsx";
@@ -140,44 +145,123 @@ function ReviewChart({
   days: ReviewStats["days"];
   today: Date;
 }) {
-  const totals = days.map((day) => day.review + day.new + day.learning);
+  const [view, setView] = statsPreferences.useValue("reviewChartView");
+  const segments =
+    view === "state"
+      ? STAGE_SEGMENTS.map(({ stage, ...segment }) => ({
+          ...segment,
+          values: days.map((day) => sum(Object.values(day[stage]))),
+        }))
+      : RATING_SEGMENTS.map(({ rating, ...segment }) => ({
+          ...segment,
+          values: days.map(
+            (day) =>
+              day.new[rating] + day.learning[rating] + day.review[rating],
+          ),
+        }));
+  const totals = days.map((_, i) =>
+    sum(segments.map((segment) => segment.values[i])),
+  );
   return (
     <DayBarChart
       title={`Last ${days.length} days`}
       today={today}
       firstOffset={1 - days.length}
-      segments={[
-        {
-          label: "Review",
-          className: "bg-green-600",
-          values: days.map((day) => day.review),
-        },
-        {
-          label: "New",
-          className: "bg-blue-500",
-          values: days.map((day) => day.new),
-        },
-        {
-          label: "Learning",
-          className: "bg-red-500",
-          values: days.map((day) => day.learning),
-        },
-      ]}
+      segments={segments}
       unit={{ one: "review", other: "reviews" }}
       summary={
-        <>
-          About{" "}
-          <b className="text-foreground">
-            {Math.round(sum(totals) / days.length)}
-          </b>{" "}
-          reviews a day, on{" "}
-          <b className="text-foreground">
-            {totals.filter((total) => total > 0).length}
-          </b>{" "}
-          of {days.length} days
-        </>
+        view === "state" ? (
+          <>
+            About{" "}
+            <b className="text-foreground">
+              {Math.round(sum(totals) / days.length)}
+            </b>{" "}
+            reviews a day, on{" "}
+            <b className="text-foreground">
+              {totals.filter((total) => total > 0).length}
+            </b>{" "}
+            of {days.length} days
+          </>
+        ) : (
+          <>
+            Again:{" "}
+            <b className="text-foreground">
+              {formatAgainRate({ days, stage: "new" })}
+            </b>{" "}
+            of new,{" "}
+            <b className="text-foreground">
+              {formatAgainRate({ days, stage: "review" })}
+            </b>{" "}
+            of reviews
+          </>
+        )
       }
+      controls={<ReviewChartViewToggle view={view} onChange={setView} />}
     />
+  );
+}
+
+/** Bottom to top */
+const STAGE_SEGMENTS = [
+  { label: "Review", className: "bg-green-600", stage: "review" },
+  { label: "New", className: "bg-blue-500", stage: "new" },
+  { label: "Learning", className: "bg-red-500", stage: "learning" },
+] as const;
+
+/**
+ * Bottom to top, with Again on the baseline, where its band compares across
+ * days. The colors leave out the stages' green, blue, and red, so a color
+ * keeps one meaning across the toggle, and Good, the bulk, stays neutral.
+ */
+const RATING_SEGMENTS = [
+  { label: "Again", className: "bg-orange-600", rating: "again" },
+  { label: "Hard", className: "bg-amber-500", rating: "hard" },
+  { label: "Good", className: "bg-zinc-400", rating: "good" },
+  { label: "Easy", className: "bg-violet-500", rating: "easy" },
+] as const;
+
+/** The share of a stage's reviews rated Again */
+function formatAgainRate({
+  days,
+  stage,
+}: {
+  days: ReviewStats["days"];
+  stage: CardStageType;
+}) {
+  const again = sum(days.map((day) => day[stage].again));
+  const total = sum(days.map((day) => sum(Object.values(day[stage]))));
+  return total === 0 ? "–" : `${Math.round((again / total) * 100)}%`;
+}
+
+function ReviewChartViewToggle({
+  view,
+  onChange,
+}: {
+  view: ReviewChartView;
+  onChange: (view: ReviewChartView) => void;
+}) {
+  const options = [
+    { value: "state", label: "State" },
+    { value: "rating", label: "Rating" },
+  ] as const;
+  return (
+    <div
+      role="group"
+      aria-label="Count reviews by"
+      className="flex rounded-md border border-border p-0.5 text-xs"
+    >
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={view === option.value}
+          className={`rounded px-2 py-1 ${view === option.value ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+          onClick={() => onChange(option.value)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
   );
 }
 

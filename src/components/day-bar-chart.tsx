@@ -23,6 +23,7 @@ export function DayBarChart({
   unit,
   summary,
   note,
+  controls,
 }: {
   title: string;
   today: Date;
@@ -34,6 +35,8 @@ export function DayBarChart({
   unit: { one: string; other: string };
   summary: React.ReactNode;
   note?: string;
+  /** Shown across from the title */
+  controls?: React.ReactNode;
 }) {
   const [selectedIndex, setSelectedIndex] = useState<number>();
   const bars = segments[0].values.map((_, i) => {
@@ -70,7 +73,10 @@ export function DayBarChart({
 
   return (
     <section aria-label={title}>
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        {controls}
+      </div>
       <p
         data-testid="chart-summary"
         className="min-h-5 text-sm text-muted-foreground tabular-nums"

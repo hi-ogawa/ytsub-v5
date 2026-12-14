@@ -1,9 +1,11 @@
 import { and, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
-import { Rating, State } from "ts-fsrs";
+import { type Grade, Rating, State } from "ts-fsrs";
 import {
+  createEmptyReviewDay,
   type DayRange,
   type DeckStats,
   mapToCardStageType,
+  mapToRatingType,
   type StudyCounts,
   STATS_DAYS,
 } from "../../lib/scheduling.ts";
@@ -14,7 +16,7 @@ import { cardsTable, reviewLogsTable } from "./schema.ts";
 /**
  * Count the deck's cards by state and by due date from `dayRange` on, with the
  * daily load of its cards in review, and its reviews up to the end of
- * `dayRange` by day and card state, with their retention
+ * `dayRange` by day, card state, and rating, with their retention
  */
 export async function getDeckStats({
   deckId,
@@ -42,16 +44,16 @@ export async function getDeckStats({
     due[row.day] = row.count;
   }
 
-  const days = Array.from({ length: STATS_DAYS }, (): StudyCounts => ({
-    new: 0,
-    learning: 0,
-    review: 0,
-  }));
+  const days = Array.from({ length: STATS_DAYS }, createEmptyReviewDay);
   const retention = { remembered: 0, total: 0 };
   for (const row of reviewRows) {
-    days[row.day][mapToCardStageType(row.state)] += row.count;
+    days[row.day][mapToCardStageType(row.state)][
+      mapToRatingType(row.rating as Grade)
+    ] += row.count;
     if (row.state === State.Review) {
-      retention.remembered += row.count - row.againCount;
+      if (row.rating !== Rating.Again) {
+        retention.remembered += row.count;
+      }
       retention.total += row.count;
     }
   }
@@ -107,7 +109,7 @@ function selectDueCountsSql({
     .groupBy(daySql);
 }
 
-/** The deck's reviews counted by day and card state, with their Again ratings, for the `STATS_DAYS` days up to the end of `dayRange` */
+/** The deck's reviews counted by day, card state, and rating, for the `STATS_DAYS` days up to the end of `dayRange` */
 function selectReviewCountsSql({
   deckId,
   dayRange,
@@ -124,8 +126,8 @@ function selectReviewCountsSql({
     .select({
       day: daySql,
       state: reviewLogsTable.state,
+      rating: reviewLogsTable.rating,
       count: count(),
-      againCount: sql<number>`count(*) filter (where ${reviewLogsTable.rating} = ${Rating.Again})`,
     })
     .from(reviewLogsTable)
     .where(
@@ -135,7 +137,7 @@ function selectReviewCountsSql({
         lt(reviewLogsTable.reviewedAt, dayRange.end.toISOString()),
       ),
     )
-    .groupBy(daySql, reviewLogsTable.state);
+    .groupBy(daySql, reviewLogsTable.state, reviewLogsTable.rating);
 }
 
 const DAY_SECONDS = 24 * 60 * 60;

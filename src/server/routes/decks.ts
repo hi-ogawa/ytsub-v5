@@ -209,7 +209,7 @@ export const decksRouter = authed.router({
   getStats: authed
     .route({
       description:
-        "Returns the deck's `cards`, with the counts of all its cards and the cards due on each of the next days, and its `reviews`, with the reviews on each of the past days and the retention of cards in review.",
+        "Returns the deck's `cards`, with the counts of all its cards and the cards due on each of the next days, and its `reviews`, with the reviews on each of the past days by card state and rating, and the retention of cards in review.",
     })
     .input(z.object({ id: z.string(), dayRange: DAY_RANGE_SCHEMA }))
     .handler(async ({ input, context }): Promise<DeckStats> => {

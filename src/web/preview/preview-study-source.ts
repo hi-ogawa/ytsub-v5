@@ -1,6 +1,7 @@
 import { type Grade, Rating, State } from "ts-fsrs";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import {
+  createEmptyReviewDay,
   type DeckEdit,
   type DeckOptions,
   type DeckSource,
@@ -8,6 +9,7 @@ import {
   mapToCardStageType,
   type StudyCard,
   type StudyQueueState,
+  type RatingCounts,
   type RatingIntervals,
   type StudyCounts,
   type StudySource,
@@ -31,12 +33,39 @@ const DEFAULT_STATS: DeckStats = {
       36, 52, 43, 48, 40, 55, 46, 51, 38, 57, 49,
     ].map((review, i) =>
       review === 0
-        ? { new: 0, learning: 0, review }
-        : { new: i % 6 === 2 ? 10 : 20, learning: 14 + ((i * 7) % 13), review },
+        ? createEmptyReviewDay()
+        : {
+            new: splitByRating(i % 6 === 2 ? 10 : 20, {
+              again: 0.4 + (i % 3) * 0.1,
+              hard: 0.05,
+              easy: 0.05,
+            }),
+            learning: splitByRating(14 + ((i * 7) % 13), {
+              again: 0.15,
+              hard: 0.1,
+              easy: 0,
+            }),
+            review: splitByRating(review, {
+              again: 0.02 + (i % 4) * 0.01,
+              hard: 0.02,
+              easy: 0.02,
+            }),
+          },
     ),
     retention: { remembered: 1003, total: 1067 },
   },
 };
+
+/** Rounded shares of `total` for each rating but Good, which takes the rest */
+function splitByRating(
+  total: number,
+  shares: Omit<RatingCounts, "good">,
+): RatingCounts {
+  const again = Math.round(total * shares.again);
+  const hard = Math.round(total * shares.hard);
+  const easy = Math.round(total * shares.easy);
+  return { again, hard, good: total - again - hard - easy, easy };
+}
 
 type FixtureCard = Omit<StudyCard, "intervals"> & { step: number };
 
@@ -207,11 +236,7 @@ export async function createPreviewStudySource(options: {
       return {
         cards: { counts, due, dailyLoad: 0 },
         reviews: {
-          days: Array.from({ length: STATS_DAYS }, () => ({
-            new: 0,
-            learning: 0,
-            review: 0,
-          })),
+          days: Array.from({ length: STATS_DAYS }, createEmptyReviewDay),
           retention: { remembered: 0, total: 0 },
         },
       };
