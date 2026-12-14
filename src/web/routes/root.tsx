@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Navigate, Outlet, useRouteLoaderData } from "react-router";
-import { loadYoutubeIframeApi } from "../../components/youtube-player.tsx";
+import { loadYoutubeIframeApi } from "../../lib/youtube-iframe-api.ts";
 
 export async function authLoader() {
   const response = await fetch("/api/auth/check", {

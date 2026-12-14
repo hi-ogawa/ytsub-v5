@@ -1,7 +1,6 @@
 import { Link, useParams } from "react-router";
 import { DeckPage } from "../../components/deck-page.tsx";
-import { orpc } from "../../lib/rpc-client.ts";
-import { getTodayRange } from "../../lib/scheduling.ts";
+import { serverDeckSource } from "../../lib/server-deck-source.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 
 export function DeckDetailsPage() {
@@ -24,15 +23,7 @@ export function DeckDetailsPage() {
       />
       <main className="flex-1 overflow-auto">
         <DeckPage
-          source={{
-            getDeck: ({ id }) =>
-              orpc.decks.getDeck.call({
-                id,
-                dayRange: getTodayRange(),
-              }),
-            updateDeck: (deck) => orpc.decks.updateDeck.call(deck),
-            deleteDeck: ({ id }) => orpc.decks.deleteDeck.call({ id }),
-          }}
+          source={serverDeckSource}
           deckId={deckId!}
           decksHref="/decks"
           studyHref={`/decks/${deckId}/study`}

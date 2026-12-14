@@ -1,4 +1,4 @@
-import type { YouTubePlayer } from "../../components/youtube-player.tsx";
+import type { YouTubePlayer } from "../../lib/youtube-iframe-api.ts";
 
 /**
  * YouTube navigates as a single-page app, so the content script runs once and
