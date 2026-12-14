@@ -13,6 +13,6 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
-    "types": ["vite/client", "@cloudflare/workers-types", "@types/chrome"]
+    "types": ["vite/client", "@types/chrome"]
   }
 }

@@ -9,7 +9,6 @@ export default defineConfig({
     tailwindcss(),
     cloudflare({
       inspectorPort: false,
-      types: { includeRuntime: false },
       persistState: process.env.APP_PERSIST_TO
         ? {
             path: process.env.APP_PERSIST_TO,
