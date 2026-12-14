@@ -226,5 +226,6 @@ function createPreviewSync(youtubeId: string): SyncStatus {
     onCheck: () => {},
     onPush: () => {},
     onPull: () => {},
+    onPushAfterEdit: () => {},
   };
 }

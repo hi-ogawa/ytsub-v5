@@ -23,11 +23,14 @@ export function CaptionPanelContent({
   session,
   autoScroll,
   getReferenceUrl,
+  onEdited,
 }: {
   runtime: CaptionPanelRuntime;
   session: CaptionSession;
   autoScroll: boolean;
   getReferenceUrl: (time: number) => string;
+  /** Called once an edit of the session is saved */
+  onEdited: () => void;
 }) {
   const [activeTab, setActiveTab] = useState<Tab>("captions");
   const contentRef = useRef<HTMLDivElement>(null);
@@ -81,7 +84,13 @@ export function CaptionPanelContent({
     contentRef,
     runtime,
     rows: session.rows,
+    onCreated: onEdited,
   });
+
+  async function deleteBookmark(id: string) {
+    await runtime.deleteBookmark(id);
+    onEdited();
+  }
 
   return (
     <div ref={contentRef} className="flex min-h-0 flex-[1_0_0] flex-col">
@@ -119,6 +128,7 @@ export function CaptionPanelContent({
             selection={bookmarkSelection.selection}
             getReferenceUrl={getReferenceUrl}
             onGoToBookmark={onGoToBookmark}
+            onDeleteBookmark={deleteBookmark}
           />
         </div>
 
@@ -150,7 +160,7 @@ export function CaptionPanelContent({
               onToggleRepeat={(captionIndex) =>
                 runtime.toggleRepeat(captionIndex)
               }
-              onDeleteBookmark={(id) => runtime.deleteBookmark(id)}
+              onDeleteBookmark={deleteBookmark}
               onGoToCaption={onGoToCaption}
             />
           )}
@@ -274,6 +284,7 @@ function CaptionViewer({
   selection,
   getReferenceUrl,
   onGoToBookmark,
+  onDeleteBookmark,
 }: {
   ref: React.Ref<CaptionListHandle>;
   runtime: CaptionPanelRuntime;
@@ -284,6 +295,7 @@ function CaptionViewer({
   selection?: BookmarkSelection;
   getReferenceUrl: (time: number) => string;
   onGoToBookmark: (bookmarkId: string) => void;
+  onDeleteBookmark: (bookmarkId: string) => void;
 }) {
   const { currentIndex, isPlaying, repeatIndex } = useSyncExternalStore(
     runtime.playbackStore.subscribe,
@@ -305,7 +317,7 @@ function CaptionViewer({
       onPlayOrToggleRow={(index) => runtime.playOrToggleRow(index)}
       onToggleRepeat={(index) => runtime.toggleRepeat(index)}
       onGoToBookmark={onGoToBookmark}
-      onDeleteBookmark={(id) => runtime.deleteBookmark(id)}
+      onDeleteBookmark={onDeleteBookmark}
     />
   );
 }

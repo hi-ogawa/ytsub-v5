@@ -40,6 +40,7 @@ export function SettingsDropdown({
   textSize,
   onSetTextSize,
   videoListPageTarget,
+  onEdited,
 }: {
   runtime: CaptionPanelRuntime;
   session: CaptionSession;
@@ -49,6 +50,8 @@ export function SettingsDropdown({
   textSize: number;
   onSetTextSize: (value: number) => void;
   videoListPageTarget: VideoListPageTarget;
+  /** Called once an edit of the session is saved */
+  onEdited: () => void;
 }) {
   const hasBookmarks = session.bookmarks.length > 0;
 
@@ -58,6 +61,7 @@ export function SettingsDropdown({
     mutationFn: async (raw: string) => {
       const { update, summary } = applyVideoData({ raw, session });
       await runtime.updateSession(update);
+      onEdited();
       return summary;
     },
     onSuccess: (summary) => alert(summary),
@@ -139,7 +143,7 @@ export function SettingsDropdown({
         <DropdownMenuItem
           onClick={() => {
             if (confirm("Clear all bookmarks for this video?")) {
-              runtime.clearBookmarks();
+              runtime.clearBookmarks().then(onEdited);
             }
           }}
           disabled={!hasBookmarks}

@@ -58,38 +58,54 @@ export function useSyncStatus({
 
   const syncMutation = useMutation({
     mutationFn: async (action: {
-      direction: "push" | "pull";
+      direction: "push" | "pull" | "push-after-edit";
       runtime: CaptionPanelRuntime;
     }) => {
-      if (action.direction === "push") {
-        // Push replaces the server copy wholesale, so a push clicked from a
-        // stale status would drop edits made on another device since the last
-        // check. Pull needs no such check, because local edits recompute the
-        // status at once.
-        const latestSyncState = await transport.checkServer();
-        queryClient.setQueryData(serverQueryKey, latestSyncState);
-        if (!latestSyncState.authenticated) {
-          throw new Error("signed out");
-        }
-        const localEntry = await storage.getVideoIndexEntry(youtubeId);
-        const latestState = computeSyncState({
-          localEditedAt: localEntry?.editedAt,
-          syncedEditedAt: localEntry?.syncedEditedAt,
-          serverEditedAt: latestSyncState.serverEditedAt,
-        });
-        if (latestState !== "push" && latestState !== "empty") {
-          throw new Error("the server copy changed on another device");
-        }
-        await storage.ensureVideoIndexEntry(youtubeId);
-        const { editedAt } = await transport.push(action.runtime);
-        await storage.markSynced({ youtubeId, editedAt });
-      } else {
+      if (action.direction === "pull") {
         const { session, editedAt } = await transport.fetchSession();
         await storage.saveSession(session, { syncedEditedAt: editedAt });
         action.runtime.loadSession(session);
+        return;
       }
+      // Push replaces the server copy wholesale, so a push started from a
+      // stale status would drop edits made on another device since the last
+      // check. Pull needs no such check, because local edits recompute the
+      // status at once.
+      const latestSyncState = await transport.checkServer();
+      queryClient.setQueryData(serverQueryKey, latestSyncState);
+      const localEntry = await storage.getVideoIndexEntry(youtubeId);
+      const times = {
+        localEditedAt: localEntry?.editedAt,
+        syncedEditedAt: localEntry?.syncedEditedAt,
+        serverEditedAt: latestSyncState.serverEditedAt,
+      };
+      if (action.direction === "push-after-edit") {
+        // A first push is a deliberate step, and a pull or a conflict
+        // replaces data, so only a video that was in sync before the edit
+        // pushes. Any other keeps the status it shows.
+        const wasSynced =
+          times.serverEditedAt !== undefined &&
+          computeSyncState(times) === "push";
+        if (!latestSyncState.authenticated || !wasSynced) {
+          return;
+        }
+      } else {
+        if (!latestSyncState.authenticated) {
+          throw new Error("signed out");
+        }
+        const latestState = computeSyncState(times);
+        if (latestState !== "push" && latestState !== "empty") {
+          throw new Error("the server copy changed on another device");
+        }
+      }
+      await storage.ensureVideoIndexEntry(youtubeId);
+      const { editedAt } = await transport.push(action.runtime);
+      await storage.markSynced({ youtubeId, editedAt });
     },
     onSuccess: () => serverQuery.refetch(),
+    // One at a time, so a push after an edit made during another push checks
+    // the server after that push is marked synced
+    scope: { id: `sync-${youtubeId}` },
   });
 
   const getState = (): SyncState => {
@@ -126,5 +142,7 @@ export function useSyncStatus({
     onCheck: () => checkMutation.mutate(),
     onPush: (runtime) => syncMutation.mutate({ direction: "push", runtime }),
     onPull: (runtime) => syncMutation.mutate({ direction: "pull", runtime }),
+    onPushAfterEdit: (runtime) =>
+      syncMutation.mutate({ direction: "push-after-edit", runtime }),
   };
 }
