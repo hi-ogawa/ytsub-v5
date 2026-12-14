@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import type { CaptionPanelRuntime } from "../lib/caption-panel-runtime.ts";
 import type {
   CaptionStorage,
@@ -21,12 +22,17 @@ export type SyncTransport = {
     authenticated: boolean;
     serverEditedAt?: string;
   }>;
-  push: (runtime: CaptionPanelRuntime) => Promise<{ editedAt: string }>;
+  /** Pushes the stored session with the edit times of its index entry */
+  push: () => Promise<{ editedAt: string }>;
   fetchSession: () => Promise<{
     session: PersistedCaptionSession;
     editedAt: string;
   }>;
 };
+
+type SyncAction =
+  | { direction: "push"; auto: boolean }
+  | { direction: "pull"; runtime: CaptionPanelRuntime };
 
 /** Per-video sync for the caption panel, over a client's transport. */
 export function useSyncStatus({
@@ -57,31 +63,37 @@ export function useSyncStatus({
   });
 
   const syncMutation = useMutation({
-    mutationFn: async (action: {
-      direction: "push" | "pull";
-      runtime: CaptionPanelRuntime;
-    }) => {
+    mutationFn: async (action: SyncAction) => {
       if (action.direction === "push") {
-        // Push replaces the server copy wholesale, so a push clicked from a
+        // Push replaces the server copy wholesale, so a push started from a
         // stale status would drop edits made on another device since the last
         // check. Pull needs no such check, because local edits recompute the
         // status at once.
         const latestSyncState = await transport.checkServer();
         queryClient.setQueryData(serverQueryKey, latestSyncState);
-        if (!latestSyncState.authenticated) {
-          throw new Error("signed out");
-        }
         const localEntry = await storage.getVideoIndexEntry(youtubeId);
-        const latestState = computeSyncState({
+        const times = {
           localEditedAt: localEntry?.editedAt,
           syncedEditedAt: localEntry?.syncedEditedAt,
           serverEditedAt: latestSyncState.serverEditedAt,
-        });
-        if (latestState !== "push" && latestState !== "empty") {
-          throw new Error("the server copy changed on another device");
+        };
+        if (action.auto) {
+          // Whatever stops it, such as another device's push, already shows
+          // in the status
+          if (!latestSyncState.authenticated || !isAutoPushReady(times)) {
+            return;
+          }
+        } else {
+          if (!latestSyncState.authenticated) {
+            throw new Error("signed out");
+          }
+          const latestState = computeSyncState(times);
+          if (latestState !== "push" && latestState !== "empty") {
+            throw new Error("the server copy changed on another device");
+          }
         }
         await storage.ensureVideoIndexEntry(youtubeId);
-        const { editedAt } = await transport.push(action.runtime);
+        const { editedAt } = await transport.push();
         await storage.markSynced({ youtubeId, editedAt });
       } else {
         const { session, editedAt } = await transport.fetchSession();
@@ -91,6 +103,31 @@ export function useSyncStatus({
     },
     onSuccess: () => serverQuery.refetch(),
   });
+
+  const localEntry = entryQuery.data ?? undefined;
+  const autoPushEditedAt =
+    serverQuery.data?.authenticated &&
+    !syncMutation.isPending &&
+    isAutoPushReady({
+      localEditedAt: localEntry?.editedAt,
+      syncedEditedAt: localEntry?.syncedEditedAt,
+      serverEditedAt: serverQuery.data.serverEditedAt,
+    })
+      ? localEntry?.editedAt
+      : undefined;
+  const { mutate } = syncMutation;
+  const autoPushedEditedAt = useRef<string>(undefined);
+
+  // Pushes each edit of a synced video once. Edits made during a push go out
+  // together when it finishes, and a failed push waits for the next edit
+  // instead of retrying in a loop.
+  useEffect(() => {
+    if (!autoPushEditedAt || autoPushEditedAt === autoPushedEditedAt.current) {
+      return;
+    }
+    autoPushedEditedAt.current = autoPushEditedAt;
+    mutate({ direction: "push", auto: true });
+  }, [autoPushEditedAt, mutate]);
 
   const getState = (): SyncState => {
     if (syncMutation.isPending) {
@@ -108,7 +145,6 @@ export function useSyncStatus({
     if (entryQuery.isPending) {
       return "checking";
     }
-    const localEntry = entryQuery.data ?? undefined;
     return computeSyncState({
       localEditedAt: localEntry?.editedAt,
       syncedEditedAt: localEntry?.syncedEditedAt,
@@ -124,7 +160,21 @@ export function useSyncStatus({
       ? `${variables?.direction === "pull" ? "Download" : "Upload"} failed: ${error.message}`
       : undefined,
     onCheck: () => checkMutation.mutate(),
-    onPush: (runtime) => syncMutation.mutate({ direction: "push", runtime }),
+    onPush: () => syncMutation.mutate({ direction: "push", auto: false }),
     onPull: (runtime) => syncMutation.mutate({ direction: "pull", runtime }),
   };
+}
+
+/**
+ * Only a video that was in sync before its local edits pushes on its own. A
+ * first push is a deliberate step, and a pull or a conflict replaces data.
+ */
+function isAutoPushReady(times: {
+  localEditedAt?: string;
+  syncedEditedAt?: string;
+  serverEditedAt?: string;
+}): boolean {
+  return (
+    times.serverEditedAt !== undefined && computeSyncState(times) === "push"
+  );
 }

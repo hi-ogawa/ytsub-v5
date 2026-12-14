@@ -86,7 +86,7 @@ function getSyncAction({
   switch (sync.state) {
     case "push":
     case "empty": {
-      return { type: "handler", onClick: () => onPush(runtime) };
+      return { type: "handler", onClick: onPush };
     }
     case "pull": {
       return { type: "handler", onClick: () => onPull(runtime) };
