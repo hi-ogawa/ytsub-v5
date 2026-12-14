@@ -98,5 +98,5 @@ In the Cloudflare dashboard, open the `zamak` Worker, then go to Settings > Buil
 If the dashboard sets up non-production branch builds instead, Previews still get created, but the PR comment has no Preview URL. Switch the Worker to Previews with the [`cf` CLI](https://developers.cloudflare.com/cf/get-started/), taking the Worker's ID from `cf workers scripts search --name zamak`:
 
 ```sh
-cf workers-builds workers migrate-to-previews <worker-id> --deploy-command "pnpm release-preview"
+cf builds workers migrate-to-previews <worker-id> --deploy-command "pnpm release-preview"
 ```
