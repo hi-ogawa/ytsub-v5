@@ -60,6 +60,9 @@ export default defineConfig({
       name: "youtube",
       testDir: "./e2e/youtube",
       default: false,
+      // The waits on real YouTube, such as the first caption row and the first
+      // play, measured 0.25–1 s, with occasional spikes past the default 2 s
+      expect: { timeout: 5000 },
     },
   ],
 });
