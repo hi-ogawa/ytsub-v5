@@ -428,9 +428,11 @@ function BookmarkWord({
           // the line height under the row's leaves a gap between highlights
           // on adjacent wrapped lines. The underline is an inset shadow, which
           // adds no height and stays flush with the background, where a text
-          // decoration's position depends on the font and pixel rounding.
+          // decoration's position depends on the font and pixel rounding. The
+          // box is shifted down and the text back up, so the underline clears
+          // the lowest Hangul strokes without changing the layout.
           className={cn(
-            "inline-block cursor-pointer leading-tight",
+            "relative top-0.5 inline-block cursor-pointer leading-tight",
             filled
               ? "bg-highlight-alt-bg shadow-[inset_0_-2px_0_var(--color-highlight-alt-border)]"
               : "bg-highlight-bg shadow-[inset_0_-2px_0_var(--color-highlight-border)]",
@@ -441,7 +443,7 @@ function BookmarkWord({
         >
           {/* Keeps the text out of the wrapper's data-offset, so a selection
               that starts inside a bookmark doesn't map to an offset. */}
-          <span>{children}</span>
+          <span className="relative -top-0.5">{children}</span>
         </span>
       </PopoverTrigger>
       <PopoverContent
