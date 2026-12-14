@@ -1,9 +1,10 @@
 {
-  "include": ["src", "e2e", "scripts", "*.ts"],
+  "include": ["src", "e2e", "scripts", "*.ts", ".cloudflare/types"],
   "compilerOptions": {
     "verbatimModuleSyntax": true,
     "lib": ["DOM", "ESNext"],
     "skipLibCheck": true,
+    "module": "preserve",
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "moduleDetection": "force",

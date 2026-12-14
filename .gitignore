@@ -9,3 +9,4 @@ e2e/.auth.json
 # Python, for the skills' scripts
 .venv/
 __pycache__/
+.cloudflare/

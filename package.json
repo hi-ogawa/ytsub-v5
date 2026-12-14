@@ -13,7 +13,7 @@
     "dev-full": "pnpm run '/^(dev|dev-ext)$/'",
     "build-full": "pnpm build && pnpm build-ext",
     "generate-extension-key": "node scripts/generate-extension-key.ts",
-    "tsc": "tsc -b",
+    "tsc": "cf workers types --no-include-runtime && tsc -b",
     "lint": "vp check --fix && pnpm lint-dead-code",
     "lint-check": "vp check && pnpm lint-dead-code",
     "lint-dead-code": "fallow dead-code --unused-exports --unused-types",
@@ -21,13 +21,12 @@
     "test-e2e": "pnpm build-ext && playwright test",
     "release": "node scripts/check-commit.ts && wrangler d1 migrations apply DB --remote && wrangler deploy",
     "release-preview": "wrangler d1 migrations apply DB --remote --config wrangler.preview-migrations.jsonc && wrangler preview",
-    "types": "wrangler types --no-include-runtime",
-    "db:migrate": "CI=true wrangler d1 migrations apply DB --local",
-    "db:reset": "rm -rf .wrangler/state/v3/d1 && pnpm db:migrate",
+    "db:migrate": "cf d1 migrations apply 2ba37284-043a-405b-ad1d-b045f96387b1 --local --dir src/server/migrations",
+    "db:reset": "rm -rf .cloudflare/state/v3/d1 && pnpm db:migrate",
     "db:bootstrap": "pnpm db:reset && pnpm db:seed",
-    "db:clear": "wrangler d1 execute DB --local --file scripts/db-clear.sql -y",
+    "db:clear": "cf d1 raw 2ba37284-043a-405b-ad1d-b045f96387b1 --local --sql \"$(cat scripts/db-clear.sql)\"",
     "db:seed-gen": "node scripts/db-seed-gen.ts scripts/db-seed-json/*/import.json > scripts/db-seed.sql",
-    "db:seed": "wrangler d1 execute DB --local --file scripts/db-seed.sql -y"
+    "db:seed": "cf d1 raw 2ba37284-043a-405b-ad1d-b045f96387b1 --local --sql \"$(cat scripts/db-seed.sql)\""
   },
   "dependencies": {
     "@orpc/client": "^1.16.4",
