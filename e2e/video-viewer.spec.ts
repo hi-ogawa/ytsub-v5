@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { type Page, expect } from "@playwright/test";
 import {
   addBookmarks,
   getOffsetFromListCenter,
@@ -168,3 +168,75 @@ test("copies web viewer reference from caption row, bookmark popover, and bookma
     `${origin}/videos/${video.youtubeId}?t=3\nbookmark: ${video.bookmarks[2].text}\ncaption: row-2 ${video.bookmarks[2].text}`,
   );
 });
+
+test("an edit on a synced video uploads on its own", async ({ page, rpc }) => {
+  await registerUser(rpc);
+  const video = await addBookmarks(rpc, 2);
+  await page.goto("/");
+  await pullVideo(page, video.youtubeId);
+  await page.goto(`/videos/${video.youtubeId}`);
+  const status = page.getByTestId("sync-status");
+  await expect(status).toHaveAttribute("data-sync-state", "synced");
+
+  await deleteBookmarkAt(page, 0);
+  await expect
+    .poll(async () => {
+      const session = await rpc.videos.getFullSession({
+        youtubeId: video.youtubeId,
+      });
+      return session!.bookmarks.map((b) => b.text);
+    })
+    .toEqual([video.bookmarks[1].text]);
+  await expect(status).toHaveAttribute("data-sync-state", "synced");
+});
+
+test("an edit made during an upload goes out after it", async ({
+  page,
+  rpc,
+}) => {
+  await registerUser(rpc);
+  const video = await addBookmarks(rpc, 2);
+  await page.goto("/");
+  await pullVideo(page, video.youtubeId);
+  await page.goto(`/videos/${video.youtubeId}`);
+  const status = page.getByTestId("sync-status");
+  await expect(status).toHaveAttribute("data-sync-state", "synced");
+
+  // The first upload reaches the server, but its response waits until the
+  // second edit is saved
+  const uploaded = Promise.withResolvers<void>();
+  const uploadReleased = Promise.withResolvers<void>();
+  await page.route("**/api/videos/importVideo", async (route) => {
+    const response = await route.fetch();
+    uploaded.resolve();
+    await uploadReleased.promise;
+    await route.fulfill({ response });
+  });
+  await deleteBookmarkAt(page, 0);
+  await uploaded.promise;
+  await deleteBookmarkAt(page, 1);
+  uploadReleased.resolve();
+
+  await expect
+    .poll(async () => {
+      const session = await rpc.videos.getFullSession({
+        youtubeId: video.youtubeId,
+      });
+      return session!.bookmarks.length;
+    })
+    .toBe(0);
+  await expect(status).toHaveAttribute("data-sync-state", "synced");
+});
+
+/** Delete the bookmark on a caption row from its popover */
+async function deleteBookmarkAt(page: Page, index: number) {
+  page.once("dialog", (dialog) => dialog.accept());
+  await page
+    .locator(`[data-index='${index}']`)
+    .getByTestId("bookmark-highlight")
+    .click();
+  await page
+    .getByTestId("bookmark-popover")
+    .getByRole("button", { name: "Delete bookmark" })
+    .click();
+}

@@ -1,4 +1,5 @@
 import { useSyncStatus } from "../../components/use-sync-status.ts";
+import type { CaptionPanelRuntime } from "../../lib/caption-panel-runtime.ts";
 import { serverSessionToLocal } from "../../lib/caption-session.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import { orpc } from "../../lib/rpc-client.ts";
@@ -7,14 +8,15 @@ import type { SyncStatus } from "../../lib/sync.ts";
 /** Per-video sync for the web viewer's caption panel, which calls the server directly. */
 export function useWebSync({
   storage,
-  youtubeId,
+  runtime,
 }: {
   storage: CaptionStorage;
-  youtubeId: string;
+  runtime: CaptionPanelRuntime;
 }): SyncStatus {
+  const { youtubeId } = runtime;
   return useSyncStatus({
     storage,
-    youtubeId,
+    runtime,
     transport: {
       checkServer: async () => {
         const { authenticated } = await orpc.auth.check.call({});

@@ -1,5 +1,4 @@
 import { Link } from "react-router";
-import type { CaptionPanelRuntime } from "../lib/caption-panel-runtime.ts";
 import type { SyncStatus } from "../lib/sync.ts";
 import type { VideoListPageTarget } from "./caption-panel.tsx";
 import { syncStateDisplay } from "./sync-state.tsx";
@@ -12,16 +11,14 @@ import { Tooltip } from "./ui/tooltip.tsx";
  */
 export function SyncIndicator({
   sync,
-  runtime,
   videoListPageTarget,
 }: {
   sync: SyncStatus;
-  runtime: CaptionPanelRuntime;
   videoListPageTarget: VideoListPageTarget;
 }) {
   const { state } = sync;
   const { icon, label, tone, hint } = syncStateDisplay(state);
-  const action = getSyncAction({ sync, runtime, videoListPageTarget });
+  const action = getSyncAction({ sync, videoListPageTarget });
   const description = action && hint ? `${label}: ${hint}` : label;
   const className = [
     "flex shrink-0 rounded border p-0.5",
@@ -72,11 +69,9 @@ export function SyncIndicator({
 
 function getSyncAction({
   sync,
-  runtime,
   videoListPageTarget,
 }: {
   sync: SyncStatus;
-  runtime: CaptionPanelRuntime;
   videoListPageTarget: VideoListPageTarget;
 }):
   | { type: "handler"; onClick: () => void }
@@ -86,10 +81,10 @@ function getSyncAction({
   switch (sync.state) {
     case "push":
     case "empty": {
-      return { type: "handler", onClick: () => onPush(runtime) };
+      return { type: "handler", onClick: onPush };
     }
     case "pull": {
-      return { type: "handler", onClick: () => onPull(runtime) };
+      return { type: "handler", onClick: onPull };
     }
     // The video list resolves conflicts and holds sign-in.
     case "conflict":

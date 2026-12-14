@@ -1,4 +1,5 @@
 import { useSyncStatus } from "../../components/use-sync-status.ts";
+import type { CaptionPanelRuntime } from "../../lib/caption-panel-runtime.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import type { SyncStatus } from "../../lib/sync.ts";
 import type { bgRpcHandlers } from "../background.ts";
@@ -12,15 +13,16 @@ import type { RpcClient } from "../lib/extension-rpc.ts";
 export function useExtensionSync({
   storage,
   bgRpc,
-  youtubeId,
+  runtime,
 }: {
   storage: CaptionStorage;
   bgRpc: RpcClient<typeof bgRpcHandlers>;
-  youtubeId: string;
+  runtime: CaptionPanelRuntime;
 }): SyncStatus {
+  const { youtubeId } = runtime;
   return useSyncStatus({
     storage,
-    youtubeId,
+    runtime,
     transport: {
       checkServer: () => bgRpc.getSyncState({ youtubeId }),
       // The background reads the session from the database itself.

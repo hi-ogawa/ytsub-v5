@@ -90,6 +90,7 @@ export class CaptionPanelRuntime {
   readonly trackSource?: CaptionTrackSource;
   private readonly startTime?: number;
   private readonly buildTask = new RestartableTask();
+  private readonly editListeners = new Set<() => void>();
   private player?: YouTubePlayer;
 
   constructor(options: {
@@ -294,6 +295,18 @@ export class CaptionPanelRuntime {
     const session = { ...this.getSession(), ...update };
     this.store.update({ session });
     await this.saveSession(session);
+    for (const listener of this.editListeners) {
+      listener();
+    }
+  }
+
+  /**
+   * Listen for the user's edits of the session, called once each is saved. A
+   * pull or a session built from new tracks isn't an edit.
+   */
+  subscribeEdits(listener: () => void): () => void {
+    this.editListeners.add(listener);
+    return () => this.editListeners.delete(listener);
   }
 
   private async saveSession(session: CaptionSession): Promise<void> {
