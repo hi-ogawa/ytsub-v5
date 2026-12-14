@@ -140,18 +140,13 @@ function ReviewChart({
   days: ReviewStats["days"];
   today: Date;
 }) {
-  const totals = days.map((day) => day.review + day.new + day.learning);
+  const totals = days.map((day) => day.new + day.learning + day.review);
   return (
     <DayBarChart
       title={`Last ${days.length} days`}
       today={today}
       firstOffset={1 - days.length}
       segments={[
-        {
-          label: "Review",
-          className: "bg-green-600",
-          values: days.map((day) => day.review),
-        },
         {
           label: "New",
           className: "bg-blue-500",
@@ -161,6 +156,11 @@ function ReviewChart({
           label: "Learning",
           className: "bg-red-500",
           values: days.map((day) => day.learning),
+        },
+        {
+          label: "Review",
+          className: "bg-green-600",
+          values: days.map((day) => day.review),
         },
       ]}
       unit={{ one: "review", other: "reviews" }}

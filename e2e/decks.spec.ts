@@ -123,7 +123,7 @@ test("open a deck's stats", async ({ page, rpc }) => {
   );
   await reviewChart.getByRole("button", { name: "3 reviews today" }).hover();
   await expect(reviewChart.getByTestId("chart-summary")).toHaveText(
-    "3 reviews today (2 review, 1 new, 0 learning)",
+    "3 reviews today (1 new, 0 learning, 2 review)",
   );
   await expect(page.getByText("Retention 50%, target 90%")).toBeVisible();
   await expect(page.getByText("Remembered in 1 of 2 reviews")).toBeVisible();
