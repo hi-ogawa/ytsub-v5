@@ -1,4 +1,4 @@
-import { type Grade, State } from "ts-fsrs";
+import { type Grade, Rating, State } from "ts-fsrs";
 import z from "zod";
 
 export const TIMESTAMP_SCHEMA = z.iso
@@ -120,12 +120,19 @@ export interface CardStats {
   dailyLoad: number;
 }
 
+export type RatingType = "again" | "hard" | "good" | "easy";
+
+/** A count for each rating a review can give */
+export type RatingCounts = Record<RatingType, number>;
+
 export interface ReviewStats {
   /**
    * Reviews on each of the last `STATS_DAYS` days, ending with today, by the
    * card's state before the review
    */
   days: StudyCounts[];
+  /** The same reviews by rating */
+  ratings: RatingCounts[];
   /** Reviews on cards in review, and how many of them weren't rated Again */
   retention: { remembered: number; total: number };
 }
@@ -201,6 +208,23 @@ export function mapToCardStageType(state: State): CardStageType {
     }
     case State.Review: {
       return "review";
+    }
+  }
+}
+
+export function mapToRatingType(rating: Grade): RatingType {
+  switch (rating) {
+    case Rating.Again: {
+      return "again";
+    }
+    case Rating.Hard: {
+      return "hard";
+    }
+    case Rating.Good: {
+      return "good";
+    }
+    case Rating.Easy: {
+      return "easy";
     }
   }
 }
