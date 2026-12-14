@@ -1,7 +1,6 @@
 import { type Grade, Rating, State } from "ts-fsrs";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import {
-  createEmptyReviewDay,
   type DeckEdit,
   type DeckOptions,
   type DeckSource,
@@ -9,7 +8,6 @@ import {
   mapToCardStageType,
   type StudyCard,
   type StudyQueueState,
-  type RatingCounts,
   type RatingIntervals,
   type StudyCounts,
   type StudySource,
@@ -17,6 +15,15 @@ import {
   type StatsSource,
 } from "../../lib/scheduling.ts";
 import { DAY_MS, MINUTE_MS } from "../../utils/date.ts";
+
+const REVIEW_DAYS: StudyCounts[] = [
+  22, 18, 31, 27, 0, 34, 29, 33, 38, 26, 41, 35, 30, 0, 0, 58, 44, 39, 47, 36,
+  52, 43, 48, 40, 55, 46, 51, 38, 57, 49,
+].map((review, i) =>
+  review === 0
+    ? { new: 0, learning: 0, review }
+    : { new: i % 6 === 2 ? 10 : 20, learning: 14 + ((i * 7) % 13), review },
+);
 
 const DEFAULT_STATS: DeckStats = {
   cards: {
@@ -28,44 +35,18 @@ const DEFAULT_STATS: DeckStats = {
     dailyLoad: 23.4,
   },
   reviews: {
-    days: [
-      22, 18, 31, 27, 0, 34, 29, 33, 38, 26, 41, 35, 30, 0, 0, 58, 44, 39, 47,
-      36, 52, 43, 48, 40, 55, 46, 51, 38, 57, 49,
-    ].map((review, i) =>
-      review === 0
-        ? createEmptyReviewDay()
-        : {
-            new: splitByRating(i % 6 === 2 ? 10 : 20, {
-              again: 0.4 + (i % 3) * 0.1,
-              hard: 0.05,
-              easy: 0.05,
-            }),
-            learning: splitByRating(14 + ((i * 7) % 13), {
-              again: 0.15,
-              hard: 0.1,
-              easy: 0,
-            }),
-            review: splitByRating(review, {
-              again: 0.02 + (i % 4) * 0.01,
-              hard: 0.02,
-              easy: 0.02,
-            }),
-          },
-    ),
+    days: REVIEW_DAYS,
+    // Again varies from day to day, and Hard and Easy are rare
+    ratings: REVIEW_DAYS.map((day, i) => {
+      const total = day.new + day.learning + day.review;
+      const again = Math.round(total * (0.1 + (i % 4) * 0.03));
+      const hard = Math.round(total * 0.03);
+      const easy = Math.round(total * 0.02);
+      return { again, hard, good: total - again - hard - easy, easy };
+    }),
     retention: { remembered: 1003, total: 1067 },
   },
 };
-
-/** Rounded shares of `total` for each rating but Good, which takes the rest */
-function splitByRating(
-  total: number,
-  shares: Omit<RatingCounts, "good">,
-): RatingCounts {
-  const again = Math.round(total * shares.again);
-  const hard = Math.round(total * shares.hard);
-  const easy = Math.round(total * shares.easy);
-  return { again, hard, good: total - again - hard - easy, easy };
-}
 
 type FixtureCard = Omit<StudyCard, "intervals"> & { step: number };
 
@@ -236,7 +217,17 @@ export async function createPreviewStudySource(options: {
       return {
         cards: { counts, due, dailyLoad: 0 },
         reviews: {
-          days: Array.from({ length: STATS_DAYS }, createEmptyReviewDay),
+          days: Array.from({ length: STATS_DAYS }, () => ({
+            new: 0,
+            learning: 0,
+            review: 0,
+          })),
+          ratings: Array.from({ length: STATS_DAYS }, () => ({
+            again: 0,
+            hard: 0,
+            good: 0,
+            easy: 0,
+          })),
           retention: { remembered: 0, total: 0 },
         },
       };

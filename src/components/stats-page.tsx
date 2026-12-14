@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import {
-  type CardStageType,
   type CardStats,
   formatRetentionPercent,
   getTodayRange,
@@ -74,7 +73,11 @@ export function StatsPage({
                 <DailyLoad dailyLoad={stats.cards.dailyLoad} />
               </div>
               <div>
-                <ReviewChart days={stats.reviews.days} today={today} />
+                <ReviewChart
+                  days={stats.reviews.days}
+                  ratings={stats.reviews.ratings}
+                  today={today}
+                />
                 <Retention
                   retention={stats.reviews.retention}
                   desiredRetention={deck.options.desiredRetention}
@@ -140,9 +143,11 @@ function DailyLoad({ dailyLoad }: { dailyLoad: CardStats["dailyLoad"] }) {
 
 function ReviewChart({
   days,
+  ratings,
   today,
 }: {
   days: ReviewStats["days"];
+  ratings: ReviewStats["ratings"];
   today: Date;
 }) {
   const [view, setView] = statsPreferences.useValue("reviewChartView");
@@ -150,18 +155,14 @@ function ReviewChart({
     view === "state"
       ? STAGE_SEGMENTS.map(({ stage, ...segment }) => ({
           ...segment,
-          values: days.map((day) => sum(Object.values(day[stage]))),
+          values: days.map((day) => day[stage]),
         }))
       : RATING_SEGMENTS.map(({ rating, ...segment }) => ({
           ...segment,
-          values: days.map(
-            (day) =>
-              day.new[rating] + day.learning[rating] + day.review[rating],
-          ),
+          values: ratings.map((day) => day[rating]),
         }));
-  const totals = days.map((_, i) =>
-    sum(segments.map((segment) => segment.values[i])),
-  );
+  const totals = days.map((day) => day.review + day.new + day.learning);
+  const total = sum(totals);
   return (
     <DayBarChart
       title={`Last ${days.length} days`}
@@ -173,9 +174,7 @@ function ReviewChart({
         view === "state" ? (
           <>
             About{" "}
-            <b className="text-foreground">
-              {Math.round(sum(totals) / days.length)}
-            </b>{" "}
+            <b className="text-foreground">{Math.round(total / days.length)}</b>{" "}
             reviews a day, on{" "}
             <b className="text-foreground">
               {totals.filter((total) => total > 0).length}
@@ -183,17 +182,17 @@ function ReviewChart({
             of {days.length} days
           </>
         ) : (
-          <>
-            Again:{" "}
-            <b className="text-foreground">
-              {formatAgainRate({ days, stage: "new" })}
-            </b>{" "}
-            of new,{" "}
-            <b className="text-foreground">
-              {formatAgainRate({ days, stage: "review" })}
-            </b>{" "}
-            of reviews
-          </>
+          segments.map((segment, i) => (
+            <span key={segment.label}>
+              {i > 0 && ", "}
+              {segment.label}{" "}
+              <b className="text-foreground">
+                {total === 0
+                  ? "–"
+                  : `${Math.round((sum(segment.values) / total) * 100)}%`}
+              </b>
+            </span>
+          ))
         )
       }
       controls={<ReviewChartViewToggle view={view} onChange={setView} />}
@@ -219,19 +218,6 @@ const RATING_SEGMENTS = [
   { label: "Good", className: "bg-zinc-400", rating: "good" },
   { label: "Easy", className: "bg-violet-500", rating: "easy" },
 ] as const;
-
-/** The share of a stage's reviews rated Again */
-function formatAgainRate({
-  days,
-  stage,
-}: {
-  days: ReviewStats["days"];
-  stage: CardStageType;
-}) {
-  const again = sum(days.map((day) => day[stage].again));
-  const total = sum(days.map((day) => sum(Object.values(day[stage]))));
-  return total === 0 ? "–" : `${Math.round((again / total) * 100)}%`;
-}
 
 function ReviewChartViewToggle({
   view,

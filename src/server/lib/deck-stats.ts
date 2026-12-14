@@ -1,11 +1,11 @@
 import { and, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { type Grade, Rating, State } from "ts-fsrs";
 import {
-  createEmptyReviewDay,
   type DayRange,
   type DeckStats,
   mapToCardStageType,
   mapToRatingType,
+  type RatingCounts,
   type StudyCounts,
   STATS_DAYS,
 } from "../../lib/scheduling.ts";
@@ -16,7 +16,7 @@ import { cardsTable, reviewLogsTable } from "./schema.ts";
 /**
  * Count the deck's cards by state and by due date from `dayRange` on, with the
  * daily load of its cards in review, and its reviews up to the end of
- * `dayRange` by day, card state, and rating, with their retention
+ * `dayRange` by day, both by card state and by rating, with their retention
  */
 export async function getDeckStats({
   deckId,
@@ -44,12 +44,21 @@ export async function getDeckStats({
     due[row.day] = row.count;
   }
 
-  const days = Array.from({ length: STATS_DAYS }, createEmptyReviewDay);
+  const days = Array.from({ length: STATS_DAYS }, (): StudyCounts => ({
+    new: 0,
+    learning: 0,
+    review: 0,
+  }));
+  const ratings = Array.from({ length: STATS_DAYS }, (): RatingCounts => ({
+    again: 0,
+    hard: 0,
+    good: 0,
+    easy: 0,
+  }));
   const retention = { remembered: 0, total: 0 };
   for (const row of reviewRows) {
-    days[row.day][mapToCardStageType(row.state)][
-      mapToRatingType(row.rating as Grade)
-    ] += row.count;
+    days[row.day][mapToCardStageType(row.state)] += row.count;
+    ratings[row.day][mapToRatingType(row.rating as Grade)] += row.count;
     if (row.state === State.Review) {
       if (row.rating !== Rating.Again) {
         retention.remembered += row.count;
@@ -58,7 +67,10 @@ export async function getDeckStats({
     }
   }
 
-  return { cards: { counts, due, dailyLoad }, reviews: { days, retention } };
+  return {
+    cards: { counts, due, dailyLoad },
+    reviews: { days, ratings, retention },
+  };
 }
 
 /**

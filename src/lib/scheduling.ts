@@ -128,27 +128,13 @@ export type RatingCounts = Record<RatingType, number>;
 export interface ReviewStats {
   /**
    * Reviews on each of the last `STATS_DAYS` days, ending with today, by the
-   * card's state before the review and by rating
+   * card's state before the review
    */
-  days: Record<CardStageType, RatingCounts>[];
+  days: StudyCounts[];
+  /** The same reviews by rating */
+  ratings: RatingCounts[];
   /** Reviews on cards in review, and how many of them weren't rated Again */
   retention: { remembered: number; total: number };
-}
-
-export type ReviewDay = ReviewStats["days"][number];
-
-export function createEmptyReviewDay(): ReviewDay {
-  const createRatingCounts = (): RatingCounts => ({
-    again: 0,
-    hard: 0,
-    good: 0,
-    easy: 0,
-  });
-  return {
-    new: createRatingCounts(),
-    learning: createRatingCounts(),
-    review: createRatingCounts(),
-  };
 }
 
 export interface DeckStats {
