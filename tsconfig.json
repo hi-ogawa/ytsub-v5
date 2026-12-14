@@ -4,7 +4,6 @@
     "verbatimModuleSyntax": true,
     "lib": ["DOM", "ESNext"],
     "skipLibCheck": true,
-    "module": "preserve",
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "moduleDetection": "force",

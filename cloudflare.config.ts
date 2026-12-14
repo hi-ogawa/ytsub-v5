@@ -1,11 +1,10 @@
 import { bindings, defineConfig } from "cf/config";
-import * as entrypoint from "./src/server/index.ts" with { type: "cf-worker" };
 
 export default defineConfig(({ isPreview }) => ({
   worker: {
     name: "zamak",
     compatibilityDate: "2026-03-03",
-    entrypoint,
+    entrypoint: "./src/server/index.ts",
     workersDev: true,
     assets: {
       notFoundHandling: "single-page-application",
