@@ -30,7 +30,7 @@ export default defineConfig({
     url: `http://localhost:${port}`,
     reuseExistingServer: false,
     env: {
-      APP_PERSIST_TO: ".wrangler/state/e2e",
+      APP_PERSIST_TO: ".cloudflare/state/e2e",
     },
   },
   expect: {

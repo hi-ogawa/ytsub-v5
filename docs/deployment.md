@@ -5,7 +5,8 @@
 - **Runtime**: Cloudflare Workers (entry: `src/server/index.ts`)
 - **Database**: Cloudflare D1 (`zamak` for production, `zamak-staging` for Previews)
 - **Assets**: SPA mode, worker-first for `/api/*`
-- **Auth**: secrets as Cloudflare secrets (not in `wrangler.jsonc`)
+- **Auth**: secrets as Cloudflare secrets (not in `cloudflare.config.ts`)
+- **CLI**: [`cf`](https://developers.cloudflare.com/cf/), with the Worker configured in `cloudflare.config.ts`
 - **CI/CD**: [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/), connected to this repo
 
 ## Deploys and Previews
@@ -21,13 +22,15 @@ Workers Builds doesn't keep `main` builds in commit order, so an older commit's 
 
 Migrations run before the new code goes live, so code can rely on the schema of its own commit. If the deploy step fails after migrating, production runs the old code on the new schema until the next deploy.
 
-Previews don't inherit production bindings or secrets. The `previews` block in `wrangler.jsonc` binds `DB` to `zamak-staging`, and `wrangler.preview-migrations.jsonc` exists only so `wrangler d1 migrations apply` can reach that database. All Previews share it, so two open PRs with different new migrations conflict, and a closed PR can leave a migration behind. Its data is disposable, so fix such a conflict in place, for example by dropping its tables, including `d1_migrations`, and applying the migrations again.
+`cf deploy` and `cf previews deploy` run with `--prebuilt`, so they deploy what `pnpm build` wrote to `.cloudflare/output` instead of building again. Without it, `cf` would build with its own detected command, `vp build`, which doesn't read `vite.web.config.ts`. A Preview needs a build made for Previews, so `pnpm release-preview` builds again with `CLOUDFLARE_PREVIEW_BUILD=true`, which is how `cf previews deploy` marks its own builds.
+
+Previews don't inherit production bindings or secrets. `cloudflare.config.ts` binds `DB` to `zamak-staging` when it builds a Preview. `cf d1` commands take a database ID rather than a binding, so the release scripts name each database by its ID. All Previews share it, so two open PRs with different new migrations conflict, and a closed PR can leave a migration behind. Its data is disposable, so fix such a conflict in place, for example by dropping its tables, including `d1_migrations`, and applying the migrations again.
 
 To try the extension against a Preview, set its server URL in the Advanced dialog to the Preview URL. Previews use the staging database, so register a separate account there.
 
 ## Deploying Manually
 
-Run the same command from a machine logged in with `pnpm wrangler login`:
+Run the same command from a machine logged in with `pnpm cf auth login`:
 
 ```sh
 pnpm build
@@ -50,26 +53,18 @@ This changes once a version with sign-in is published. From then on, every deplo
 To see what is pending on production:
 
 ```sh
-pnpm wrangler d1 migrations list DB --remote
+pnpm cf d1 migrations list 2ba37284-043a-405b-ad1d-b045f96387b1 --dir src/server/migrations
 ```
 
 ## Secrets Management
 
-Production secrets are set via `pnpm wrangler secret`:
+Production secrets are set with `cf workers secrets update`, which creates a new Worker version with the secret:
 
 ```sh
-# Set individual secret
-echo "value" | pnpm wrangler secret put SECRET_NAME
-
-# Or bulk from a key=value file
-pnpm wrangler secret bulk .dev.vars.production
+echo "value" | pnpm cf workers secrets update SECRET_NAME --worker zamak --type secret_text
 ```
 
-Previews read secrets from the Preview base config instead:
-
-```sh
-pnpm wrangler preview base-config secret put SECRET_NAME
-```
+Previews read secrets from the Previews Base configuration instead. `cf` has no command for it, so set them in the Cloudflare dashboard: open the `zamak` Worker, go to Settings, and select **Previews Base** under Variables and secrets. New Previews get those secrets when they are created.
 
 Current secrets, needed in both places:
 
@@ -79,11 +74,11 @@ The values in `.dev.vars` are dev-only defaults. Secrets override them in produc
 
 ## Initial Setup
 
-These steps are one-time. Create the D1 databases and put each returned `database_id` in the config files:
+These steps are one-time. Create the D1 databases and put each returned ID in `cloudflare.config.ts` and in the `release` and `release-preview` scripts:
 
 ```sh
-pnpm wrangler d1 create zamak          # wrangler.jsonc, top-level d1_databases
-pnpm wrangler d1 create zamak-staging  # wrangler.jsonc previews block and wrangler.preview-migrations.jsonc
+pnpm cf d1 create --name zamak
+pnpm cf d1 create --name zamak-staging
 ```
 
 Set the secrets for production and Previews as above.

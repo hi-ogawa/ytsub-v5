@@ -1,5 +1,5 @@
 {
-  "include": ["src", "e2e", "scripts", "*.ts"],
+  "include": ["src", "e2e", "scripts", "*.ts", ".cloudflare/types"],
   "compilerOptions": {
     "verbatimModuleSyntax": true,
     "lib": ["DOM", "ESNext"],
@@ -12,6 +12,6 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
-    "types": ["vite/client", "@cloudflare/workers-types", "@types/chrome"]
+    "types": ["vite/client", "@types/chrome"]
   }
 }

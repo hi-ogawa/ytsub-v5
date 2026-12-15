@@ -1,7 +1,6 @@
 node_modules/
 dist/
 *.tsbuildinfo
-.wrangler/
 test-results/
 e2e/.auth.json
 .dev.vars.production
@@ -9,3 +8,6 @@ e2e/.auth.json
 # Python, for the skills' scripts
 .venv/
 __pycache__/
+
+# Build Output, generated types, and local state from cf and the Vite plugin
+.cloudflare/

@@ -13,21 +13,20 @@
     "dev-full": "pnpm run '/^(dev|dev-ext)$/'",
     "build-full": "pnpm build && pnpm build-ext",
     "generate-extension-key": "node scripts/generate-extension-key.ts",
-    "tsc": "tsc -b",
+    "tsc": "cf workers types && tsc -b",
     "lint": "vp check --fix && pnpm lint-dead-code",
     "lint-check": "vp check && pnpm lint-dead-code",
     "lint-dead-code": "fallow dead-code --unused-exports --unused-types",
     "test": "vitest",
     "test-e2e": "pnpm build-ext && playwright test",
-    "release": "node scripts/check-commit.ts && wrangler d1 migrations apply DB --remote && wrangler deploy",
-    "release-preview": "wrangler d1 migrations apply DB --remote --config wrangler.preview-migrations.jsonc && wrangler preview",
-    "types": "wrangler types --no-include-runtime",
-    "db:migrate": "CI=true wrangler d1 migrations apply DB --local",
-    "db:reset": "rm -rf .wrangler/state/v3/d1 && pnpm db:migrate",
+    "release": "node scripts/check-commit.ts && cf d1 migrations apply 2ba37284-043a-405b-ad1d-b045f96387b1 --dir src/server/migrations && cf deploy --prebuilt",
+    "release-preview": "cf d1 migrations apply 7cc3f1ba-42a6-4186-96ab-65f0d756fe89 --dir src/server/migrations && CLOUDFLARE_PREVIEW_BUILD=true pnpm build && cf previews deploy --prebuilt",
+    "db:migrate": "cf d1 migrations apply 2ba37284-043a-405b-ad1d-b045f96387b1 --local --dir src/server/migrations",
+    "db:reset": "rm -rf .cloudflare/state/v3/d1 && pnpm db:migrate",
     "db:bootstrap": "pnpm db:reset && pnpm db:seed",
-    "db:clear": "wrangler d1 execute DB --local --file scripts/db-clear.sql -y",
+    "db:clear": "cf d1 raw 2ba37284-043a-405b-ad1d-b045f96387b1 --local --sql \"$(cat scripts/db-clear.sql)\"",
     "db:seed-gen": "node scripts/db-seed-gen.ts scripts/db-seed-json/*/import.json > scripts/db-seed.sql",
-    "db:seed": "wrangler d1 execute DB --local --file scripts/db-seed.sql -y"
+    "db:seed": "cf d1 raw 2ba37284-043a-405b-ad1d-b045f96387b1 --local --sql \"$(cat scripts/db-seed.sql)\""
   },
   "dependencies": {
     "@orpc/client": "^1.16.4",
@@ -45,8 +44,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.70.1",
-    "@cloudflare/workers-types": "^5.20261120.1",
+    "@cloudflare/vite-plugin": "^2.0.3",
     "@hiogawa/playwright-trace-pack": "https://pkg.pr.new/hi-ogawa/playwright-trace-pack/@hiogawa/playwright-trace-pack@e73104d",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/vite": "^4.3.5",
@@ -55,6 +53,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "6.3.0",
+    "cf": "^1.1.0",
     "fallow": "^3.45.0",
     "oxc-transform-react": "^0.158.0",
     "sharp": "^0.35.5",
@@ -62,8 +61,7 @@
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vite-plus": "^1.7.0",
-    "vitest": "catalog:",
-    "wrangler": "4.165.0"
+    "vitest": "catalog:"
   },
   "packageManager": "pnpm@12.21.0+sha512.66fd8278ee28935ce951792d34367ff3af5c432a2756445823029533835b8da529bbe0be5130afd56ed0713fb8789e47bad82d93bd5ae2fe54b15562d6276ef0"
 }

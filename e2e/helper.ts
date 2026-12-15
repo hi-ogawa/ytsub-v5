@@ -69,7 +69,7 @@ export const rpcTest = baseTest.extend<{ rpc: TestRpcClient }>({
 });
 
 // Write to miniflare's D1 sqlite file directly instead of going through
-// wrangler CLI (0.15s vs 2s per call). WAL mode lets this run alongside the
+// cf CLI (0.15s vs 1.5s per call). WAL mode lets this run alongside the
 // dev server, but writers still take turns, so `.timeout` waits out a write
 // the server is still finishing instead of failing with "database is locked".
 // The timeout is only an upper bound; sqlite3 proceeds as soon as the lock frees.
@@ -115,7 +115,7 @@ export async function getReviewLogs(
 
 function findDbPath() {
   const [file] = globSync(
-    ".wrangler/state/e2e/v3/d1/miniflare-D1DatabaseObject/*.sqlite",
+    ".cloudflare/state/e2e/v3/d1/miniflare-D1DatabaseObject/*.sqlite",
   ).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
   // sqlite3 3.55 reads an argument that starts with a dot as a dot-command
   return path.resolve(file);

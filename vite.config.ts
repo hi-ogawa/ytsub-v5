@@ -8,7 +8,7 @@ export default defineConfig({
       partitionByNewline: true,
       groups: [["builtin"], ["external"]],
     },
-    ignorePatterns: ["worker-configuration.d.ts", "scripts/**/*.json"],
+    ignorePatterns: ["scripts/**/*.json"],
   },
   lint: {
     categories: {
