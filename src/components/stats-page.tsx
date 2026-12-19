@@ -108,7 +108,7 @@ function DueChart({ due, today }: { due: number[]; today: Date }) {
         <>
           <b className="text-foreground">{due[0]}</b>{" "}
           {due[0] === 1 ? "card" : "cards"} today, then about{" "}
-          <b className="text-foreground">{Math.round(nextWeekAverage)}</b> a day
+          <b className="text-foreground">{nextWeekAverage.toFixed(1)}</b> a day
           over the next week
         </>
       }
@@ -167,7 +167,7 @@ function ReviewChart({
         <>
           About{" "}
           <b className="text-foreground">
-            {Math.round(sum(totals) / days.length)}
+            {(sum(totals) / days.length).toFixed(1)}
           </b>{" "}
           reviews a day, on{" "}
           <b className="text-foreground">

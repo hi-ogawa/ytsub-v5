@@ -105,7 +105,7 @@ test("open a deck's stats", async ({ page, rpc }) => {
   });
   const dueSummary = dueChart.getByTestId("chart-summary");
   await expect(dueSummary).toHaveText(
-    "1 card today, then about 0 a day over the next week",
+    "1 card today, then about 0.0 a day over the next week",
   );
   // Pointing at a bar shows its day above the chart
   await expect(dueChart.getByRole("button")).toHaveCount(30);
@@ -119,7 +119,7 @@ test("open a deck's stats", async ({ page, rpc }) => {
 
   const reviewChart = page.getByRole("region", { name: "Last 30 days" });
   await expect(reviewChart.getByTestId("chart-summary")).toHaveText(
-    "About 0 reviews a day, on 1 of 30 days",
+    "About 0.1 reviews a day, on 1 of 30 days",
   );
   await reviewChart.getByRole("button", { name: "3 reviews today" }).hover();
   await expect(reviewChart.getByTestId("chart-summary")).toHaveText(
