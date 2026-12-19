@@ -21,6 +21,7 @@ export function DayBarChart({
   firstOffset,
   segments,
   unit,
+  getUnitDetail,
   summary,
   note,
 }: {
@@ -32,6 +33,8 @@ export function DayBarChart({
   segments: Segment[];
   /** What a bar counts, in the singular and the plural */
   unit: { one: string; other: string };
+  /** Words after a day's unit, such as what its count covers */
+  getUnitDetail?: (index: number) => string;
   summary: React.ReactNode;
   note?: string;
 }) {
@@ -39,6 +42,7 @@ export function DayBarChart({
   const bars = segments[0].values.map((_, i) => {
     const values = segments.map((segment) => segment.values[i]);
     return {
+      index: i,
       offset: firstOffset + i,
       date: addCalendarDays(today, firstOffset + i),
       values,
@@ -59,7 +63,8 @@ export function DayBarChart({
             month: "short",
             day: "numeric",
           })}`;
-    return `${bar.total === 1 ? unit.one : unit.other} ${day}${formatBreakdown(bar.values)}`;
+    const unitDetail = getUnitDetail ? ` ${getUnitDetail(bar.index)}` : "";
+    return `${bar.total === 1 ? unit.one : unit.other}${unitDetail} ${day}${formatBreakdown(bar.values)}`;
   }
 
   function formatBreakdown(values: number[]) {

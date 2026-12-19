@@ -126,6 +126,8 @@ export interface ReviewStats {
    * card's state before the review
    */
   days: StudyCounts[];
+  /** Distinct cards reviewed on each of the same days */
+  cardCounts: number[];
   /** Reviews on cards in review, and how many of them weren't rated Again */
   retention: { remembered: number; total: number };
 }

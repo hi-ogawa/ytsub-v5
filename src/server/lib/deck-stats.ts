@@ -14,7 +14,8 @@ import { cardsTable, reviewLogsTable } from "./schema.ts";
 /**
  * Count the deck's cards by state and by due date from `dayRange` on, with the
  * daily load of its cards in review, and its reviews up to the end of
- * `dayRange` by day and card state, with their retention
+ * `dayRange` by day and card state, with the cards they cover and their
+ * retention
  */
 export async function getDeckStats({
   deckId,
@@ -47,16 +48,21 @@ export async function getDeckStats({
     learning: 0,
     review: 0,
   }));
+  const cardCounts = Array.from({ length: STATS_DAYS }, () => 0);
   const retention = { remembered: 0, total: 0 };
   for (const row of reviewRows) {
     days[row.day][mapToCardStageType(row.state)] += row.count;
+    cardCounts[row.day] += row.cardCount;
     if (row.state === State.Review) {
       retention.remembered += row.count - row.againCount;
       retention.total += row.count;
     }
   }
 
-  return { cards: { counts, due, dailyLoad }, reviews: { days, retention } };
+  return {
+    cards: { counts, due, dailyLoad },
+    reviews: { days, cardCounts, retention },
+  };
 }
 
 /**
@@ -107,7 +113,12 @@ function selectDueCountsSql({
     .groupBy(daySql);
 }
 
-/** The deck's reviews counted by day and card state, with their Again ratings, for the `STATS_DAYS` days up to the end of `dayRange` */
+/**
+ * The deck's reviews counted by day and card state, with their Again ratings
+ * and their distinct cards, for the `STATS_DAYS` days up to the end of
+ * `dayRange`. Summing a day's card counts over its states counts each card
+ * once, even when it was reviewed in more than one state that day.
+ */
 function selectReviewCountsSql({
   deckId,
   dayRange,
@@ -120,12 +131,20 @@ function selectReviewCountsSql({
   const daySql = sql<number>`min(${sql.raw(String(STATS_DAYS - 1))}, ${getDaysSinceSql(
     { column: reviewLogsTable.reviewedAt, start },
   )})`;
-  return db
+  const cardReviewsSql = db
     .select({
-      day: daySql,
+      day: daySql.as("day"),
       state: reviewLogsTable.state,
-      count: count(),
-      againCount: sql<number>`count(*) filter (where ${reviewLogsTable.rating} = ${Rating.Again})`,
+      count: count().as("count"),
+      againCount:
+        sql<number>`count(*) filter (where ${reviewLogsTable.rating} = ${Rating.Again})`.as(
+          "again_count",
+        ),
+      // Marks one of a card's states on each day, so the outer query counts the card once
+      isFirstOfCard:
+        sql<number>`row_number() over (partition by ${daySql}, ${reviewLogsTable.cardId}) = 1`.as(
+          "is_first_of_card",
+        ),
     })
     .from(reviewLogsTable)
     .where(
@@ -135,7 +154,18 @@ function selectReviewCountsSql({
         lt(reviewLogsTable.reviewedAt, dayRange.end.toISOString()),
       ),
     )
-    .groupBy(daySql, reviewLogsTable.state);
+    .groupBy(daySql, reviewLogsTable.cardId, reviewLogsTable.state)
+    .as("card_reviews");
+  return db
+    .select({
+      day: cardReviewsSql.day,
+      state: cardReviewsSql.state,
+      count: sql<number>`sum(${cardReviewsSql.count})`,
+      againCount: sql<number>`sum(${cardReviewsSql.againCount})`,
+      cardCount: sql<number>`sum(${cardReviewsSql.isFirstOfCard})`,
+    })
+    .from(cardReviewsSql)
+    .groupBy(sql`${cardReviewsSql.day}`, cardReviewsSql.state);
 }
 
 const DAY_SECONDS = 24 * 60 * 60;

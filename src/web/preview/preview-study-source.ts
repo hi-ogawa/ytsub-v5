@@ -16,6 +16,15 @@ import {
 } from "../../lib/scheduling.ts";
 import { DAY_MS, MINUTE_MS } from "../../utils/date.ts";
 
+const PREVIEW_REVIEW_DAYS: StudyCounts[] = [
+  22, 18, 31, 27, 0, 34, 29, 33, 38, 26, 41, 35, 30, 0, 0, 58, 44, 39, 47, 36,
+  52, 43, 48, 40, 55, 46, 51, 38, 57, 49,
+].map((review, i) =>
+  review === 0
+    ? { new: 0, learning: 0, review }
+    : { new: i % 6 === 2 ? 10 : 20, learning: 14 + ((i * 7) % 13), review },
+);
+
 const DEFAULT_STATS: DeckStats = {
   cards: {
     counts: { new: 120, learning: 8, review: 812 },
@@ -26,14 +35,9 @@ const DEFAULT_STATS: DeckStats = {
     dailyLoad: 23.4,
   },
   reviews: {
-    days: [
-      22, 18, 31, 27, 0, 34, 29, 33, 38, 26, 41, 35, 30, 0, 0, 58, 44, 39, 47,
-      36, 52, 43, 48, 40, 55, 46, 51, 38, 57, 49,
-    ].map((review, i) =>
-      review === 0
-        ? { new: 0, learning: 0, review }
-        : { new: i % 6 === 2 ? 10 : 20, learning: 14 + ((i * 7) % 13), review },
-    ),
+    days: PREVIEW_REVIEW_DAYS,
+    // Learning reviews mostly repeat the same day's new cards
+    cardCounts: PREVIEW_REVIEW_DAYS.map((day) => day.new + day.review),
     retention: { remembered: 1003, total: 1067 },
   },
 };
@@ -212,6 +216,7 @@ export async function createPreviewStudySource(options: {
             learning: 0,
             review: 0,
           })),
+          cardCounts: Array.from({ length: STATS_DAYS }, () => 0),
           retention: { remembered: 0, total: 0 },
         },
       };

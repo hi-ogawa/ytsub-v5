@@ -69,7 +69,11 @@ export function StatsPage({
                 <DailyLoad dailyLoad={stats.cards.dailyLoad} />
               </div>
               <div>
-                <ReviewChart days={stats.reviews.days} today={today} />
+                <ReviewChart
+                  days={stats.reviews.days}
+                  cardCounts={stats.reviews.cardCounts}
+                  today={today}
+                />
                 <Retention
                   retention={stats.reviews.retention}
                   desiredRetention={deck.options.desiredRetention}
@@ -118,13 +122,12 @@ function DueChart({ due, today }: { due: number[]; today: Date }) {
 }
 
 function DailyLoad({ dailyLoad }: { dailyLoad: CardStats["dailyLoad"] }) {
-  const rounded = Math.round(dailyLoad);
   return (
     <div className="mt-4 text-sm text-muted-foreground">
       <p>
         <span className="font-medium text-foreground">Average load</span>{" "}
-        <b className="text-foreground tabular-nums">{rounded}</b>{" "}
-        {rounded === 1 ? "review" : "reviews"} a day
+        <b className="text-foreground tabular-nums">{dailyLoad.toFixed(1)}</b>{" "}
+        reviews a day
       </p>
       <p className="mt-1 text-xs">
         Each card in review counts once per interval, whatever day it comes due.
@@ -135,9 +138,11 @@ function DailyLoad({ dailyLoad }: { dailyLoad: CardStats["dailyLoad"] }) {
 
 function ReviewChart({
   days,
+  cardCounts,
   today,
 }: {
   days: ReviewStats["days"];
+  cardCounts: ReviewStats["cardCounts"];
   today: Date;
 }) {
   const totals = days.map((day) => day.new + day.learning + day.review);
@@ -164,13 +169,20 @@ function ReviewChart({
         },
       ]}
       unit={{ one: "review", other: "reviews" }}
+      getUnitDetail={(index) =>
+        `of ${cardCounts[index]} ${cardCounts[index] === 1 ? "card" : "cards"}`
+      }
       summary={
         <>
           About{" "}
           <b className="text-foreground">
             {Math.round(sum(totals) / days.length)}
           </b>{" "}
-          reviews a day, on{" "}
+          reviews of{" "}
+          <b className="text-foreground">
+            {Math.round(sum(cardCounts) / days.length)}
+          </b>{" "}
+          cards a day, on{" "}
           <b className="text-foreground">
             {totals.filter((total) => total > 0).length}
           </b>{" "}
@@ -193,7 +205,7 @@ function Retention({
       <p>
         <span className="font-medium text-foreground">Retention</span>{" "}
         <b className="text-foreground">
-          {total === 0 ? "–" : `${Math.round((remembered / total) * 100)}%`}
+          {total === 0 ? "–" : `${((remembered / total) * 100).toFixed(1)}%`}
         </b>
         , target {formatRetentionPercent(desiredRetention)}%
       </p>

@@ -115,17 +115,19 @@ test("open a deck's stats", async ({ page, rpc }) => {
   await expect(dueSummary).toHaveText(/^0 cards on \w+, \w+ \d+$/);
   await page.getByRole("heading", { name: "Stats" }).hover();
   await expect(dueSummary).toContainText("1 card today");
-  await expect(page.getByText("Average load 1 review a day")).toBeVisible();
+  await expect(page.getByText("Average load 1.0 reviews a day")).toBeVisible();
 
   const reviewChart = page.getByRole("region", { name: "Last 30 days" });
   await expect(reviewChart.getByTestId("chart-summary")).toHaveText(
-    "About 0 reviews a day, on 1 of 30 days",
+    "About 0 reviews of 0 cards a day, on 1 of 30 days",
   );
-  await reviewChart.getByRole("button", { name: "3 reviews today" }).hover();
+  await reviewChart
+    .getByRole("button", { name: "3 reviews of 1 card today" })
+    .hover();
   await expect(reviewChart.getByTestId("chart-summary")).toHaveText(
-    "3 reviews today (1 new, 0 learning, 2 review)",
+    "3 reviews of 1 card today (1 new, 0 learning, 2 review)",
   );
-  await expect(page.getByText("Retention 50%, target 90%")).toBeVisible();
+  await expect(page.getByText("Retention 50.0%, target 90%")).toBeVisible();
   await expect(page.getByText("Remembered in 1 of 2 reviews")).toBeVisible();
 
   const header = page.getByRole("banner");

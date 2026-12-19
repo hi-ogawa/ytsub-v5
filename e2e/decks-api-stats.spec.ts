@@ -137,6 +137,13 @@ test("review stats count reviews by day and state, with retention", async ({
   expected[28].review = 1;
   expected[29] = { new: 1, learning: 0, review: 1 };
   expect(stats.reviews.days).toEqual(expected);
+  // A card reviewed in two states on one day counts once
+  const expectedCardCounts = Array(30).fill(0);
+  expectedCardCounts[0] = 1;
+  expectedCardCounts[19] = 1;
+  expectedCardCounts[28] = 1;
+  expectedCardCounts[29] = 2;
+  expect(stats.reviews.cardCounts).toEqual(expectedCardCounts);
   // Only Again on a card in review counts as forgotten
   expect(stats.reviews.retention).toEqual({ remembered: 3, total: 4 });
 });
