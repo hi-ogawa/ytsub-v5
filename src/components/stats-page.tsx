@@ -122,12 +122,13 @@ function DueChart({ due, today }: { due: number[]; today: Date }) {
 }
 
 function DailyLoad({ dailyLoad }: { dailyLoad: CardStats["dailyLoad"] }) {
+  const rounded = Math.round(dailyLoad);
   return (
     <div className="mt-4 text-sm text-muted-foreground">
       <p>
         <span className="font-medium text-foreground">Average load</span>{" "}
-        <b className="text-foreground tabular-nums">{dailyLoad.toFixed(1)}</b>{" "}
-        reviews a day
+        <b className="text-foreground tabular-nums">{rounded}</b>{" "}
+        {rounded === 1 ? "review" : "reviews"} a day
       </p>
       <p className="mt-1 text-xs">
         Each card in review counts once per interval, whatever day it comes due.
@@ -205,7 +206,7 @@ function Retention({
       <p>
         <span className="font-medium text-foreground">Retention</span>{" "}
         <b className="text-foreground">
-          {total === 0 ? "–" : `${((remembered / total) * 100).toFixed(1)}%`}
+          {total === 0 ? "–" : `${Math.round((remembered / total) * 100)}%`}
         </b>
         , target {formatRetentionPercent(desiredRetention)}%
       </p>
