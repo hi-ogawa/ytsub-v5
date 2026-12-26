@@ -166,21 +166,13 @@
   animation: flash-highlight 3s ease-out;
 }
 
-/* A speaker-change marker hides its ">>" and shows a muted "»" in its place,
-   and one inside a caption row starts a new line. Generated content isn't part
-   of the text, so selection and copy still see ">>". The zero line height
-   keeps the hidden text from making the line taller. */
+/* A speaker-change marker hides its ">>" behind an icon, and one inside a
+   caption row starts a new line. Generated content isn't part of the text, so
+   selection and copy still see ">>". The zero line height keeps the hidden
+   text from making the line taller. */
 [data-speaker-turn] {
   font-size: 0;
   line-height: 0;
-}
-
-[data-speaker-turn]::after {
-  content: "»";
-  font-size: calc(var(--caption-text-size) * 0.85);
-  line-height: 1;
-  color: var(--color-muted-foreground);
-  opacity: 0.7;
 }
 
 [data-speaker-turn="inline"]::before {

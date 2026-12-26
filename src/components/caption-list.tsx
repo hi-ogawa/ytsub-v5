@@ -1,4 +1,4 @@
-import { ExternalLink, Trash2 } from "lucide-react";
+import { ChevronsRight, ExternalLink, Trash2 } from "lucide-react";
 import {
   useEffect,
   useImperativeHandle,
@@ -383,8 +383,9 @@ function HighlightedText({
 /**
  * Renders `text.slice(begin, end)` as spans keyed by offset, with each `>>`,
  * which YouTube's auto-generated captions put where the speaker changes, in a
- * span of its own. The characters stay in the DOM, so a selection across a
- * marker still matches the caption text.
+ * span of its own that shows a chevrons icon in their place. The characters
+ * stay in the DOM, so a selection across a marker still matches the caption
+ * text.
  */
 function renderPlainText({
   text,
@@ -413,6 +414,10 @@ function renderPlainText({
         data-speaker-turn={offset > 0 ? "inline" : "start"}
       >
         {">>"}
+        <ChevronsRight
+          aria-hidden
+          className="inline size-[calc(var(--caption-text-size)*0.8)] align-[calc(var(--caption-text-size)*-0.1)] text-muted-foreground opacity-70"
+        />
       </span>,
     );
     cursor = offset + 2;
