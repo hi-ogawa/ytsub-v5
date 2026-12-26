@@ -383,8 +383,8 @@ function HighlightedText({
 /**
  * Renders `text.slice(begin, end)` as spans keyed by offset, with each `>>`,
  * which YouTube's auto-generated captions put where the speaker changes, in a
- * muted span of its own. The characters stay in the DOM, so selection offsets
- * still match the caption text.
+ * span of its own. The characters stay in the DOM, so a selection across a
+ * marker still matches the caption text.
  */
 function renderPlainText({
   text,
@@ -410,8 +410,7 @@ function renderPlainText({
       <span
         key={`t${offset}`}
         data-offset={offset}
-        data-speaker-turn={offset > 0 ? "inline" : undefined}
-        className="mr-[0.1em] align-[0.08em] text-[0.72em] tracking-[-0.12em] text-muted-foreground opacity-60"
+        data-speaker-turn={offset > 0 ? "inline" : "start"}
       >
         {">>"}
       </span>,

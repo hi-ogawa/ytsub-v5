@@ -77,7 +77,7 @@ test("bookmarks text after a speaker-change marker at its offset in the caption"
   // The markers stay in the text, each in a span of its own
   const side = page.locator("[data-index='0'] [data-side='0']");
   await expect(side).toHaveText(data.captions[0].text1);
-  await expect(side.locator("[data-speaker-turn]")).toHaveText(">>");
+  await expect(side.locator("[data-speaker-turn]")).toHaveText([">>", ">>"]);
 
   await selectCaptionText(side.locator("[data-offset]").last(), {
     start: 1,
