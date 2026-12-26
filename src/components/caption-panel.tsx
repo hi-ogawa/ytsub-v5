@@ -8,6 +8,7 @@ import type {
   CaptionSession,
 } from "../lib/caption-panel-runtime.ts";
 import type { UseSync } from "../lib/sync.ts";
+import type { YouTubePlayer } from "../lib/youtube-iframe-api.ts";
 import { getLangNameFromVssId } from "../lib/youtube.ts";
 import { CaptionPanelContent } from "./caption-panel-content.tsx";
 import {
@@ -16,7 +17,6 @@ import {
 } from "./settings-menu.tsx";
 import { SyncIndicator } from "./sync-indicator.tsx";
 import { TrackPicker } from "./track-picker.tsx";
-import type { YouTubePlayer } from "./youtube-player.tsx";
 
 /**
  * How the caption panel opens the video list. The web app links to its

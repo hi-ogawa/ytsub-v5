@@ -1,11 +1,14 @@
-import { useSyncStatus } from "../../components/use-sync-status.ts";
-import { serverSessionToLocal } from "../../lib/caption-session.ts";
-import type { CaptionStorage } from "../../lib/caption-storage.ts";
-import { orpc } from "../../lib/rpc-client.ts";
-import type { SyncStatus } from "../../lib/sync.ts";
+import { serverSessionToLocal } from "../lib/caption-session.ts";
+import type { CaptionStorage } from "../lib/caption-storage.ts";
+import { orpc } from "../lib/rpc-client.ts";
+import type { SyncStatus } from "../lib/sync.ts";
+import { useSyncStatus } from "./use-sync-status.ts";
 
-/** Per-video sync for the web viewer's caption panel, which calls the server directly. */
-export function useWebSync({
+/**
+ * Per-video sync through the RPC client, which the web app and the extension's
+ * page each configure to call the server directly
+ */
+export function useServerSync({
   storage,
   youtubeId,
 }: {

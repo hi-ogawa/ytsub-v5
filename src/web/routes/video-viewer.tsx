@@ -5,15 +5,13 @@ import {
   CaptionPanel,
 } from "../../components/caption-panel.tsx";
 import { useKeyboardShortcuts } from "../../components/use-keyboard-shortcuts.ts";
-import {
-  type YouTubePlayer,
-  useYouTubePlayer,
-} from "../../components/youtube-player.tsx";
+import { useServerSync } from "../../components/use-server-sync.ts";
+import { useYouTubePlayer } from "../../components/youtube-player.tsx";
 import { CaptionPanelRuntime } from "../../lib/caption-panel-runtime.ts";
 import type { CaptionStorage } from "../../lib/caption-storage.ts";
 import { formatWebVideoUrl } from "../../lib/reference-link.ts";
 import type { UseSync } from "../../lib/sync.ts";
-import { useWebSync } from "../components/use-web-sync.ts";
+import type { YouTubePlayer } from "../../lib/youtube-iframe-api.ts";
 import { WebAppHeader } from "../components/web-app-header.tsx";
 
 export function VideoViewerPage({ storage }: { storage: CaptionStorage }) {
@@ -29,7 +27,7 @@ export function VideoViewerPage({ storage }: { storage: CaptionStorage }) {
             storage={storage}
             youtubeId={youtubeId}
             startTime={getStartTime(searchParams)}
-            useSync={({ youtubeId }) => useWebSync({ storage, youtubeId })}
+            useSync={({ youtubeId }) => useServerSync({ storage, youtubeId })}
             videoListPageTarget={{ type: "link", href: "/" }}
           />
         ) : (

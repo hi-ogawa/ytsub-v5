@@ -1,10 +1,10 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import type {
   YouTubeCueOptions,
   YouTubeEmbedPlayer,
   YouTubeIframeApi,
   YouTubePlayerOptions,
-} from "../src/components/youtube-player.tsx";
+} from "../src/lib/youtube-iframe-api.ts";
 
 /**
  * Replace the web app's embedded YouTube player with one that only records
@@ -14,8 +14,14 @@ import type {
  *
  * The player's box shows its video, position, state, and play count, so trace snapshots
  * show what the app asked of it between assertions.
+ *
+ * The player runs in the page, or in the frame that `frameSelector` finds,
+ * such as the player page that the extension frames.
  */
-export async function mockYouTubePlayer(page: Page) {
+export async function mockYouTubePlayer(
+  page: Page,
+  options?: { frameSelector?: string },
+) {
   await page.context().route("https://www.youtube.com/**", async (route) => {
     if (new URL(route.request().url()).pathname === "/iframe_api") {
       await route.fulfill({
@@ -27,21 +33,36 @@ export async function mockYouTubePlayer(page: Page) {
     }
   });
 
+  const getFrame = async () =>
+    options?.frameSelector
+      ? (await page.locator(options.frameSelector).elementHandle())!
+          .contentFrame()
+          .then((frame) => frame!)
+      : page.mainFrame();
+
   return {
     makeReady: async () => {
-      // The app creates the player once the API script loads
-      await page.waitForFunction(() => window.__e2e_youtubePlayer?.ready);
-      await page.evaluate(() => window.__e2e_youtubePlayer.ready!());
+      const frame = await getFrame();
+      // The waits poll from the test, because Chrome throttles timers and
+      // animation frames in an off-screen cross-origin frame, such as the
+      // player page before a reveal, which stalls `waitForFunction`.
+      // The app creates the player once the API script loads.
+      await expect
+        .poll(() => frame.evaluate(() => !!window.__e2e_youtubePlayer?.ready))
+        .toBe(true);
+      await frame.evaluate(() => window.__e2e_youtubePlayer.ready!());
       // The caption panel takes the player in an effect after a render, so a
       // key pressed before then wouldn't reach the player
-      await page.waitForFunction(() => window.__e2e_youtubePlayer.followed);
+      await expect
+        .poll(() => frame.evaluate(() => !!window.__e2e_youtubePlayer.followed))
+        .toBe(true);
     },
-    getPlayCount: () =>
-      page.evaluate(() => window.__e2e_youtubePlayer.playCount),
-    getIsPlaying: () =>
-      page.evaluate(() => window.__e2e_youtubePlayer.isPlaying),
-    getLastCue: () =>
-      page.evaluate(() => window.__e2e_youtubePlayer.cues.at(-1)),
+    getPlayCount: async () =>
+      (await getFrame()).evaluate(() => window.__e2e_youtubePlayer.playCount),
+    getIsPlaying: async () =>
+      (await getFrame()).evaluate(() => window.__e2e_youtubePlayer.isPlaying),
+    getLastCue: async () =>
+      (await getFrame()).evaluate(() => window.__e2e_youtubePlayer.cues.at(-1)),
   };
 }
 
@@ -76,6 +97,7 @@ function installIframeApi() {
   youtubeWindow.YT = {
     Player: class implements YouTubeEmbedPlayer {
       private element: HTMLElement;
+      private events: YouTubePlayerOptions["events"];
       private isReady = false;
       private videoId?: string;
       private currentTime: number;
@@ -86,6 +108,7 @@ function installIframeApi() {
           throw new Error("Invalid video id");
         }
         this.element = element;
+        this.events = options.events;
         this.videoId = options.videoId;
         this.currentTime = options.playerVars?.start ?? 0;
         element.style.cssText +=
@@ -124,6 +147,8 @@ function installIframeApi() {
         this.videoId = cue.videoId;
         this.currentTime = cue.startSeconds ?? 0;
         this.render();
+        // As the real API does once the new video is cued (YT.PlayerState.CUED 5)
+        setTimeout(() => this.events?.onStateChange?.({ data: 5 }));
       }
       getCurrentTime() {
         return this.currentTime;

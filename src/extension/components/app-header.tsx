@@ -1,7 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, LogOut, Settings } from "lucide-react";
+import { ExternalLink, Layers, LogOut, Settings } from "lucide-react";
 import { useState } from "react";
-import { AppHeader } from "../../components/app-header.tsx";
+import { useNavigate } from "react-router";
+import {
+  AppHeader,
+  type HeaderBackLink,
+} from "../../components/app-header.tsx";
 import {
   Dialog,
   DialogContent,
@@ -17,11 +21,16 @@ declare const __DEV_EXT__: boolean;
 
 export function ExtensionAppHeader({
   serverUrl,
+  breadcrumb,
+  backLink,
   status,
 }: {
   serverUrl: string;
+  breadcrumb?: React.ReactNode;
+  backLink?: HeaderBackLink;
   status?: React.ReactNode;
 }) {
+  const navigate = useNavigate();
   const authQuery = useQuery(orpc.auth.check.queryOptions());
   const authenticated = authQuery.data?.authenticated === true;
   const auth = useAuth();
@@ -33,9 +42,20 @@ export function ExtensionAppHeader({
       <AppHeader
         homeHref="/"
         badge="ext"
+        breadcrumb={breadcrumb}
+        backLink={backLink}
         status={status}
         menuItems={
           <>
+            {authenticated && (
+              <DropdownMenuItem
+                onSelect={() => navigate("/decks")}
+                className="gap-2"
+              >
+                <Layers className="size-4" />
+                Decks
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem
               onSelect={(event) => {
                 event.preventDefault();

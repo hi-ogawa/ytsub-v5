@@ -41,6 +41,10 @@ import {
 } from "../lib/scheduling.ts";
 import { StudyTimer } from "../lib/study-timer.ts";
 import type { SyncStatus, UseSync } from "../lib/sync.ts";
+import type {
+  MountYouTubePlayer,
+  YouTubeEmbedPlayer,
+} from "../lib/youtube-iframe-api.ts";
 import { getLangCodeFromVssId, getLangNameFromVssId } from "../lib/youtube.ts";
 import { formatDuration, formatTimeUntil } from "../utils/duration.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
@@ -58,10 +62,7 @@ import {
 import { useCaptionSelection } from "./use-bookmark-selection.ts";
 import { useKeyboardShortcuts } from "./use-keyboard-shortcuts.ts";
 import { useScrollOverflow } from "./use-scroll-overflow.ts";
-import {
-  useYouTubePlayer,
-  type YouTubeEmbedPlayer,
-} from "./youtube-player.tsx";
+import { useMountedPlayer } from "./youtube-player.tsx";
 
 /** Caption rows shown on each side of the word's row */
 const CONTEXT_ROWS = 10;
@@ -101,6 +102,7 @@ const RATINGS: {
 export function StudyPage({
   source,
   storage,
+  mountPlayer,
   useSync,
   deckId,
   decksHref,
@@ -110,6 +112,7 @@ export function StudyPage({
 }: {
   source: StudySource;
   storage: CaptionStorage;
+  mountPlayer: MountYouTubePlayer;
   useSync: UseSync;
   deckId: string;
   decksHref: string;
@@ -135,7 +138,7 @@ export function StudyPage({
   });
   const [undoableCardId, setUndoableCardId] = useState<string>();
   const [showBack, setShowBack] = useState(false);
-  const { ref: playerElementRef, player } = useYouTubePlayer();
+  const { ref: playerElementRef, player } = useMountedPlayer(mountPlayer);
   const rateMutation = useMutation({
     ...queries.rateCard.mutationOptions(),
     onMutate: () => player?.pauseVideo(),

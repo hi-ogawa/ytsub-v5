@@ -40,6 +40,16 @@ The extension on the Chrome Web Store is version 0.2.0. It predates server sync 
 
 This changes once a version with sign-in is published. From then on, every deploy must keep the API compatible with the published extension, because users get extension updates only after store review, while the server changes on every deploy.
 
+## Player Page
+
+The player page that the extension's study page frames is one static HTML file, `src/player/index.html`, served by its own Worker, `zamak-player`, rather than with the app. Nothing deploys it automatically. After changing it, deploy it from a machine logged in with `pnpm wrangler login`:
+
+```sh
+pnpm release-player
+```
+
+Published extensions keep framing the page they were built with. A change that keeps the messages compatible can replace it in place. A change that breaks them goes out at a new path, such as `src/player/v2/index.html`, deployed before the extension build that frames it, and the old page stays.
+
 ## Adding a New Migration
 
 1. Create `src/server/migrations/NNNN_description.sql` (next sequential number)
