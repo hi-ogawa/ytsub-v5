@@ -70,7 +70,7 @@ export function DayBarChart({
 
   return (
     <section aria-label={title}>
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h3 className="text-lg font-semibold">{title}</h3>
       <p
         data-testid="chart-summary"
         className="min-h-5 text-sm text-muted-foreground tabular-nums"

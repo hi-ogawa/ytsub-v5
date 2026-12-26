@@ -165,11 +165,6 @@ export interface DeckSource {
   updateDeck(input: DeckEdit): Promise<{ id: string }>;
   /** Deletes the deck's cards and their review history too */
   deleteDeck(input: { id: string }): Promise<{ id: string }>;
-}
-
-/** The calls the stats page makes */
-export interface StatsSource {
-  getDeck(input: { id: string }): Promise<DeckDetails>;
   getStats(input: { id: string; dayRange: DayRangeInput }): Promise<DeckStats>;
 }
 

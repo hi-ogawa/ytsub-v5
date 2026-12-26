@@ -40,3 +40,24 @@ export function StudyCountsView({
     </span>
   );
 }
+
+/**
+ * The same counts with each queue named, which teaches what the bare colored
+ * numbers elsewhere mean
+ */
+export function LabelledStudyCounts({ counts }: { counts: StudyCounts }) {
+  return (
+    <p className="text-sm text-muted-foreground tabular-nums">
+      <span className="font-medium text-foreground">Today:</span>{" "}
+      {QUEUES.map((queue, index) => (
+        <span key={queue.key}>
+          {index > 0 && " · "}
+          <b className={counts[queue.key] ? queue.className : undefined}>
+            {counts[queue.key]}
+          </b>{" "}
+          {queue.label.toLowerCase()}
+        </span>
+      ))}
+    </p>
+  );
+}

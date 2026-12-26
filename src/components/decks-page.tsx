@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Layers, Loader2, Plus, Settings } from "lucide-react";
+import { ChartColumn, Layers, Loader2, Plus } from "lucide-react";
 import { type SubmitEvent, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { DeckSource, DeckSummary } from "../lib/scheduling.ts";
@@ -89,10 +89,10 @@ function DeckRow({
       </Link>
       <Link
         to={deckHref}
-        title="Manage deck"
+        title="Deck stats"
         className="flex w-11 flex-none items-center justify-center rounded-r-md border-l border-border text-muted-foreground hover:bg-muted hover:text-foreground"
       >
-        <Settings className="size-4" />
+        <ChartColumn className="size-4" />
       </Link>
     </div>
   );

@@ -32,11 +32,11 @@ export function DeckDetailsPage() {
               }),
             updateDeck: (deck) => orpc.decks.updateDeck.call(deck),
             deleteDeck: ({ id }) => orpc.decks.deleteDeck.call({ id }),
+            getStats: (input) => orpc.decks.getStats.call(input),
           }}
           deckId={deckId!}
           decksHref="/decks"
           studyHref={`/decks/${deckId}/study`}
-          statsHref={`/decks/${deckId}/stats`}
         />
       </main>
     </>

@@ -12,7 +12,6 @@ import {
   type StudyCounts,
   type StudySource,
   STATS_DAYS,
-  type StatsSource,
 } from "../../lib/scheduling.ts";
 import { DAY_MS, MINUTE_MS } from "../../utils/date.ts";
 
@@ -72,7 +71,7 @@ export async function createPreviewStudySource(options: {
   storage: CaptionStorage;
   youtubeIds: string[];
   serverOnlyYoutubeId: string;
-}): Promise<DeckSource & StudySource & StatsSource> {
+}): Promise<DeckSource & StudySource> {
   const decks: FixtureDeck[] = [
     {
       id: "default",
