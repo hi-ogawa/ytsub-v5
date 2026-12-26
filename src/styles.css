@@ -166,6 +166,13 @@
   animation: flash-highlight 3s ease-out;
 }
 
+/* A speaker change inside a caption row starts a new line. Generated content
+   isn't part of the text, so bookmark selection offsets don't move. */
+[data-speaker-turn="inline"]::before {
+  content: "\A";
+  white-space: pre;
+}
+
 /* Shows the element only after a grace period, so a wait that ends quickly
    shows nothing instead of flashing a loading message. */
 @keyframes delayed-reveal {

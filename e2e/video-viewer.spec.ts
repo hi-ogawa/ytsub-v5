@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import {
   addBookmarks,
+  createVideoData,
   getOffsetFromListCenter,
   pullVideo,
   readClipboard,
@@ -58,6 +59,32 @@ test("?t link marks and shows its caption before the player plays", async ({
   await expect(row).toHaveAttribute("aria-current", "true");
   await expect.poll(() => getOffsetFromListCenter(row)).toBeLessThan(2);
   await expect(page.locator("[data-index='0']")).not.toBeInViewport();
+});
+
+test("bookmarks text after a speaker-change marker at its offset in the caption", async ({
+  page,
+  rpc,
+}) => {
+  await registerUser(rpc);
+  const data = createVideoData([
+    [">> 오늘 컨셉은 뭐죠? >> 배추는 어디 있어?", ">> The concept? >> Where?"],
+  ]);
+  await rpc.videos.importVideo(data);
+  await page.goto("/");
+  await pullVideo(page, data.video.youtubeId);
+  await page.goto(`/videos/${data.video.youtubeId}`);
+
+  // The markers stay in the text, each in a span of its own
+  const side = page.locator("[data-index='0'] [data-side='0']");
+  await expect(side).toHaveText(data.captions[0].text1);
+  await expect(side.locator("[data-speaker-turn]")).toHaveText(">>");
+
+  await selectCaptionText(side.locator("[data-offset]").last(), {
+    start: 1,
+    end: 4,
+  });
+  await page.getByRole("button", { name: "Create bookmark" }).click();
+  await expect(side.getByTestId("bookmark-highlight")).toHaveText("배추는");
 });
 
 test("k plays and pauses the video", async ({ page, player, rpc }) => {
