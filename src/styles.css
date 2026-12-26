@@ -166,6 +166,21 @@
   animation: flash-highlight 3s ease-out;
 }
 
+/* A speaker-change marker hides its ">>" behind an icon, and one inside a
+   caption row starts a new line. Generated content isn't part of the text, so
+   selection and copy still see ">>". The zero line height keeps the hidden
+   text from making the line taller. */
+[data-speaker-turn] {
+  font-size: 0;
+  line-height: 0;
+}
+
+[data-speaker-turn="inline"]::before {
+  content: "\A";
+  white-space: pre;
+  font-size: var(--caption-text-size);
+}
+
 /* Shows the element only after a grace period, so a wait that ends quickly
    shows nothing instead of flashing a loading message. */
 @keyframes delayed-reveal {

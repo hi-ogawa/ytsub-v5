@@ -1,4 +1,4 @@
-import { ExternalLink, Trash2 } from "lucide-react";
+import { ChevronsRight, ExternalLink, Trash2 } from "lucide-react";
 import {
   useEffect,
   useImperativeHandle,
@@ -342,7 +342,7 @@ function HighlightedText({
   onPopoverOpenChange?: (open: boolean) => void;
 }) {
   if (marks.length === 0) {
-    return <span data-offset={0}>{text}</span>;
+    return <>{renderPlainText({ text, begin: 0, end: text.length })}</>;
   }
   const sorted = [...marks].sort(
     (a, b) => a.bookmark.offset - b.bookmark.offset,
@@ -352,9 +352,7 @@ function HighlightedText({
   for (const { bookmark, bookmarkNumber } of sorted) {
     if (bookmark.offset > cursor) {
       parts.push(
-        <span key={`t${cursor}`} data-offset={cursor}>
-          {text.slice(cursor, bookmark.offset)}
-        </span>,
+        ...renderPlainText({ text, begin: cursor, end: bookmark.offset }),
       );
     }
     const end = bookmark.offset + bookmark.text.length;
@@ -377,13 +375,61 @@ function HighlightedText({
     cursor = end;
   }
   if (cursor < text.length) {
+    parts.push(...renderPlainText({ text, begin: cursor, end: text.length }));
+  }
+  return <>{parts}</>;
+}
+
+/**
+ * Renders `text.slice(begin, end)` as spans keyed by offset, with each `>>`,
+ * which YouTube's auto-generated captions put where the speaker changes, in a
+ * span of its own that shows a chevrons icon in their place. The characters
+ * stay in the DOM, so a selection across a marker still matches the caption
+ * text.
+ */
+function renderPlainText({
+  text,
+  begin,
+  end,
+}: {
+  text: string;
+  begin: number;
+  end: number;
+}): React.ReactNode[] {
+  const parts: React.ReactNode[] = [];
+  let cursor = begin;
+  for (const match of text.slice(begin, end).matchAll(/>>/g)) {
+    const offset = begin + match.index;
+    if (offset > cursor) {
+      parts.push(
+        <span key={`t${cursor}`} data-offset={cursor}>
+          {text.slice(cursor, offset)}
+        </span>,
+      );
+    }
+    parts.push(
+      <span
+        key={`t${offset}`}
+        data-offset={offset}
+        data-speaker-turn={offset > 0 ? "inline" : "start"}
+      >
+        {">>"}
+        <ChevronsRight
+          aria-hidden
+          className="inline size-[calc(var(--caption-text-size)*0.8)] align-[calc(var(--caption-text-size)*-0.1)] text-muted-foreground opacity-70"
+        />
+      </span>,
+    );
+    cursor = offset + 2;
+  }
+  if (cursor < end) {
     parts.push(
       <span key={`t${cursor}`} data-offset={cursor}>
-        {text.slice(cursor)}
+        {text.slice(cursor, end)}
       </span>,
     );
   }
-  return <>{parts}</>;
+  return parts;
 }
 
 function BookmarkWord({
