@@ -1,85 +1,59 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   type CardStats,
+  type DeckSource,
   formatRetentionPercent,
   getTodayRange,
   type ReviewStats,
-  type StatsSource,
 } from "../lib/scheduling.ts";
 import { sum } from "../utils/math.ts";
 import { createQueryUtils } from "../utils/query-utils.ts";
 import { DayBarChart } from "./day-bar-chart.tsx";
-import { DeckBreadcrumb } from "./deck-breadcrumb.tsx";
 
 /** A deck's cards by state, the days they come due, and its recent reviews */
-export function StatsPage({
+export function DeckStatsView({
   source,
   deckId,
-  decksHref,
-  deckHref,
-  renderHeader,
+  desiredRetention,
 }: {
-  source: StatsSource;
+  source: Pick<DeckSource, "getStats">;
   deckId: string;
-  decksHref: string;
-  deckHref: string;
-  /** The host app's header, given the deck's path for its breadcrumb slot */
-  renderHeader: (parts: { breadcrumb: React.ReactNode }) => React.ReactNode;
+  desiredRetention: number;
 }) {
-  const queries = createQueryUtils(source);
   // The day is part of the key, so the charts' dates always match their data
   const dayRange = getTodayRange();
   const today = new Date(dayRange.start);
   const statsQuery = useQuery(
-    queries.getStats.queryOptions({ id: deckId, dayRange }),
+    createQueryUtils(source).getStats.queryOptions({ id: deckId, dayRange }),
   );
-  const deckQuery = useQuery(queries.getDeck.queryOptions({ id: deckId }));
-  const stats = statsQuery.data;
-  const deck = deckQuery.data;
-  const error = statsQuery.error ?? deckQuery.error;
-  const isLoaded = stats && deck;
+  const { data: stats, error } = statsQuery;
 
   return (
-    <>
-      {renderHeader({
-        breadcrumb: (
-          <DeckBreadcrumb
-            deckName={deck?.name}
-            decksHref={decksHref}
-            deckHref={deckHref}
-          />
-        ),
-      })}
-      <main className="flex-1 overflow-auto">
-        <div className="mx-auto flex max-w-5xl flex-col gap-10 p-4 sm:p-8">
-          <div className="-mb-4">
-            <h1 className="text-2xl font-bold">Stats</h1>
-            {error && (
-              <p className="text-sm text-destructive">{String(error)}</p>
-            )}
-            {!isLoaded && !error && (
-              <p className="text-sm text-muted-foreground">Loading…</p>
-            )}
-            {isLoaded && <CardTotal counts={stats.cards.counts} />}
+    <div className="flex flex-col gap-10">
+      <div className="-mb-4">
+        <h2 className="text-xl font-bold">Stats</h2>
+        {error && <p className="text-sm text-destructive">{String(error)}</p>}
+        {!stats && !error && (
+          <p className="text-sm text-muted-foreground">Loading…</p>
+        )}
+        {stats && <CardTotal counts={stats.cards.counts} />}
+      </div>
+      {stats && (
+        <>
+          <div>
+            <DueChart due={stats.cards.due} today={today} />
+            <DailyLoad dailyLoad={stats.cards.dailyLoad} />
           </div>
-          {isLoaded && (
-            <>
-              <div>
-                <DueChart due={stats.cards.due} today={today} />
-                <DailyLoad dailyLoad={stats.cards.dailyLoad} />
-              </div>
-              <div>
-                <ReviewChart days={stats.reviews.days} today={today} />
-                <Retention
-                  retention={stats.reviews.retention}
-                  desiredRetention={deck.options.desiredRetention}
-                />
-              </div>
-            </>
-          )}
-        </div>
-      </main>
-    </>
+          <div>
+            <ReviewChart days={stats.reviews.days} today={today} />
+            <Retention
+              retention={stats.reviews.retention}
+              desiredRetention={desiredRetention}
+            />
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 

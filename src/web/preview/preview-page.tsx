@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, useLoaderData, useSearchParams } from "react-router";
 import { DeckPage } from "../../components/deck-page.tsx";
 import { DecksPage } from "../../components/decks-page.tsx";
-import { StatsPage } from "../../components/stats-page.tsx";
 import { StudyPage } from "../../components/study-page.tsx";
 import type { VideoListSync } from "../../components/use-video-list-sync.ts";
 import { VideoList } from "../../components/video-list.tsx";
@@ -18,7 +17,7 @@ import {
 } from "./preview-fixtures.ts";
 import { createPreviewStudySource } from "./preview-study-source.ts";
 
-// The list, watch, deck, stats, and study pages with fixture data, fake sync, and
+// The list, watch, deck, and study pages with fixture data, fake sync, and
 // fake decks, for looking at the UI without logging in. Edits last until the
 // page reloads. Keep tests off this page, so they run against what users run.
 
@@ -37,7 +36,7 @@ export function shouldRevalidate() {
   return false;
 }
 
-const PAGES = ["list", "watch", "decks", "deck", "stats", "study"] as const;
+const PAGES = ["list", "watch", "decks", "deck", "study"] as const;
 
 export function Component() {
   const [searchParams] = useSearchParams();
@@ -89,28 +88,6 @@ export function Component() {
     );
   }
 
-  if (page === "stats") {
-    return (
-      <div className="flex h-dvh flex-col">
-        <StatsPage
-          source={studySource}
-          deckId={deckId}
-          decksHref={getPageHref({ page: "decks" })}
-          deckHref={getPageHref({ page: "deck", deck: deckId })}
-          renderHeader={(parts) => (
-            <WebAppHeader
-              homeHref="/_preview"
-              decksHref={getPageHref({ page: "decks" })}
-              authenticated={false}
-              badge="preview"
-              {...parts}
-            />
-          )}
-        />
-      </div>
-    );
-  }
-
   return (
     <div className="flex h-dvh flex-col">
       <WebAppHeader
@@ -144,7 +121,6 @@ export function Component() {
             deckId={deckId}
             decksHref={getPageHref({ page: "decks" })}
             studyHref={getStudyHref(deckId)}
-            statsHref={getPageHref({ page: "stats", deck: deckId })}
           />
         ) : (
           <WatchPreview

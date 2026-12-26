@@ -6,7 +6,6 @@ import type { CaptionStorage } from "../lib/caption-storage.ts";
 import { createAppQueryClient } from "../lib/query-client.ts";
 import { DeckDetailsPage } from "./routes/deck-details.tsx";
 import { DeckListPage } from "./routes/deck-list.tsx";
-import { DeckStatsPage } from "./routes/deck-stats.tsx";
 import { DeckStudyPage } from "./routes/deck-study.tsx";
 import { LoginPage } from "./routes/login.tsx";
 import { RegisterPage } from "./routes/register.tsx";
@@ -67,10 +66,6 @@ function createAppRouter(storage: CaptionStorage) {
             {
               path: "/decks/:deckId/study",
               element: <DeckStudyPage storage={storage} />,
-            },
-            {
-              path: "/decks/:deckId/stats",
-              element: <DeckStatsPage />,
             },
           ],
         },

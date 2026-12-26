@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { Rating, State } from "ts-fsrs";
 import { DAY_MS } from "../src/utils/date.ts";
 import { addCards, expectStudyCounts, registerUser, test } from "./helper.ts";
@@ -13,16 +13,20 @@ test("create, edit, and delete a deck", async ({ page, rpc }) => {
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page).toHaveURL(/\/decks\/[^/]+$/);
   await expect(page.getByRole("heading", { name: "Korean" })).toBeVisible();
-  const options = page.getByRole("definition");
-  await expect(options).toHaveText([
-    "20",
-    "200",
-    "90%",
-    "1m 10m",
-    "10m",
-    "Due date",
-    "Order added",
-  ]);
+  await expect(
+    page.getByText("Today: 0 new · 0 learning · 0 review"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Edit deck" }).click();
+  await expectDeckForm(page, {
+    "New per day": "20",
+    "Reviews per day": "200",
+    "Learning steps": "1m 10m",
+    "Relearning steps": "10m",
+    "Desired retention": "90",
+    "Review order": "due",
+    "New card order": "added",
+  });
+  await page.getByRole("button", { name: "Cancel" }).click();
 
   // Two new cards, so that a limit of one shows in the deck list's counts
   const deckId = new URL(page.url()).pathname.split("/").at(-1)!;
@@ -42,15 +46,20 @@ test("create, edit, and delete a deck", async ({ page, rpc }) => {
   await page.getByLabel("New card order").selectOption("Random");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { name: "Songs" })).toBeVisible();
-  await expect(options).toHaveText([
-    "1",
-    "50",
-    "85%",
-    "5m 1h 1d",
-    "None",
-    "Due date, then random",
-    "Random",
-  ]);
+  await expect(
+    page.getByText("Today: 1 new · 0 learning · 0 review"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Edit deck" }).click();
+  await expectDeckForm(page, {
+    "New per day": "1",
+    "Reviews per day": "50",
+    "Learning steps": "5m 1h 1d",
+    "Relearning steps": "",
+    "Desired retention": "85",
+    "Review order": "dueDayRandom",
+    "New card order": "random",
+  });
+  await page.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("link", { name: "Study" })).toHaveAttribute(
     "href",
     `/decks/${deckId}/study`,
@@ -61,7 +70,7 @@ test("create, edit, and delete a deck", async ({ page, rpc }) => {
   const deckLink = page.getByRole("link", { name: /Songs/ });
   await expectStudyCounts(deckLink, { new: 1, learning: 0, review: 0 });
 
-  await page.getByRole("link", { name: "Manage deck" }).click();
+  await page.getByRole("link", { name: "Deck stats" }).click();
   await expect(page).toHaveURL(`/decks/${deckId}`);
   await page.getByRole("button", { name: "Edit deck" }).click();
   page.once("dialog", async (dialog) => {
@@ -93,9 +102,9 @@ test("open a deck's stats", async ({ page, rpc }) => {
     ],
   });
 
-  await page.goto(`/decks/${deck.id}`);
-  await page.getByRole("link", { name: "Stats" }).click();
-  await expect(page).toHaveURL(`/decks/${deck.id}/stats`);
+  await page.goto("/decks");
+  await page.getByRole("link", { name: "Deck stats" }).click();
+  await expect(page).toHaveURL(`/decks/${deck.id}`);
   await expect(
     page.getByText("3 cards: 2 new, 0 learning, 1 review"),
   ).toBeVisible();
@@ -127,12 +136,11 @@ test("open a deck's stats", async ({ page, rpc }) => {
   );
   await expect(page.getByText("Retention 50.0%, target 90%")).toBeVisible();
   await expect(page.getByText("Remembered in 1 of 2 reviews")).toBeVisible();
-
-  const header = page.getByRole("banner");
-  await expect(header.getByRole("link", { name: "Decks" })).toHaveAttribute(
-    "href",
-    "/decks",
-  );
-  await header.getByRole("link", { name: "Korean" }).click();
-  await expect(page).toHaveURL(`/decks/${deck.id}`);
 });
+
+/** Matches each field by the start of its label, which also holds a select's chosen option */
+async function expectDeckForm(page: Page, values: Record<string, string>) {
+  for (const [label, value] of Object.entries(values)) {
+    await expect(page.getByLabel(new RegExp(`^${label}`))).toHaveValue(value);
+  }
+}
