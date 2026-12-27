@@ -337,13 +337,19 @@ export class CaptionPanelRuntime {
     let currentIndex = state.currentIndex;
     if (isPlaying) {
       const time = player.getCurrentTime();
-      const repeatRow =
-        state.repeatIndex === undefined ? undefined : rows[state.repeatIndex];
-      if (repeatRow && time >= repeatRow.end) {
-        player.seekTo(repeatRow.begin);
-        return;
+      let index = findRowIndexAt(rows, time);
+      const { repeatIndex } = state;
+      if (repeatIndex !== undefined) {
+        const repeatWindow = getRepeatWindow(rows[repeatIndex]);
+        if (time >= repeatWindow.end) {
+          player.seekTo(repeatWindow.begin);
+          return;
+        }
+        // The window reaches into neighboring rows, which stay unmarked
+        if (time >= repeatWindow.begin) {
+          index = repeatIndex;
+        }
       }
-      const index = findRowIndexAt(rows, time);
       if (index >= 0) {
         currentIndex = index;
       }
@@ -384,9 +390,11 @@ export class CaptionPanelRuntime {
     this.repeatRow(index);
   }
 
-  /** Play the row on repeat from its begin, even if it already repeats. */
+  /** Play the row on repeat from its window's begin, even if it already repeats. */
   repeatRow(index: number): void {
-    this.playRow(index);
+    const repeatWindow = getRepeatWindow(this.getSession().rows[index]);
+    this.player?.seekTo(repeatWindow.begin);
+    this.player?.playVideo();
     this.playbackStore.update({ repeatIndex: index, currentIndex: index });
   }
 
@@ -441,6 +449,23 @@ export class CaptionPanelRuntime {
       repeatIndex: undefined,
     });
   }
+}
+
+/** Seconds a repeat starts before its row's begin and runs past its end */
+const REPEAT_PADDING = 0.3;
+/** Shortest repeat, in seconds from the row's begin */
+const REPEAT_MIN_LENGTH = 1.5;
+
+/**
+ * The span a repeating row loops over. Caption times are often tighter than
+ * the speech, and a seek clips the onset, so the loop starts a little early
+ * and lasts long enough for a short row to be heard.
+ */
+function getRepeatWindow(row: MergedCaption): { begin: number; end: number } {
+  return {
+    begin: Math.max(0, row.begin - REPEAT_PADDING),
+    end: Math.max(row.end + REPEAT_PADDING, row.begin + REPEAT_MIN_LENGTH),
+  };
 }
 
 function findRowIndexAt(rows: MergedCaption[], time: number): number {

@@ -59,7 +59,7 @@ test("clicking a row seeks to its start and plays, and clicking the current row 
   await expect.poll(isPaused).toBe(false);
 });
 
-test("repeat replays a row from its start until another row is clicked", async ({
+test("repeat replays a padded window around a row until another row is clicked", async ({
   context,
 }) => {
   const { ytPage, host } = await openPanelWithTracks(context);
@@ -75,15 +75,26 @@ test("repeat replays a row from its start until another row is clicked", async (
       time,
     );
 
-  // Row 2 spans 6–8
-  const repeat = host.locator("[data-index='2']").getByTitle("Repeat");
+  // Row 2 spans 6–8, so its repeat runs 5.7–8.3
+  const row = host.locator("[data-index='2']");
+  const repeat = row.getByTitle("Repeat");
   await repeat.click();
   await expect(repeat).toHaveAttribute("aria-pressed", "true");
   await expect.poll(isPaused).toBe(false);
-  expect(await getCurrentTime()).toBe(6);
+  expect(await getCurrentTime()).toBe(5.7);
 
-  await setCurrentTime(8);
-  await expect.poll(getCurrentTime).toBe(6);
+  // The padding past the end belongs to row 3, but row 2 stays current
+  await setCurrentTime(8.1);
+  // Row 2 is already current, so wait for the playback loop to see the time
+  await ytPage.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  );
+  await expect(row).toHaveAttribute("aria-current", "true");
+  await setCurrentTime(8.3);
+  await expect.poll(getCurrentTime).toBe(5.7);
 
   await host.locator("[data-index='3']").click();
   await expect(repeat).toHaveAttribute("aria-pressed", "false");
