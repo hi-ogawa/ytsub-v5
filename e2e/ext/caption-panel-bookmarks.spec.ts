@@ -86,11 +86,12 @@ test("repeat on a bookmark card repeats its row, shared with the Captions tab", 
   const captionsTab = host.getByRole("tab", { name: "Captions" });
   const bookmarksTab = host.getByRole("tab", { name: /Bookmarks/ });
 
-  // Both cards from row 2 show the repeat, which starts at the row's begin
+  // Both cards from row 2 show the repeat, which starts just before the row's
+  // begin at 6
   await bookmarksTab.click();
   await cardRepeats.nth(0).click();
   await expect.poll(isPaused).toBe(false);
-  expect(await getCurrentTime()).toBe(6);
+  expect(await getCurrentTime()).toBe(5.7);
   await expect(cardRepeats.nth(0)).toHaveAttribute("aria-pressed", "true");
   await expect(cardRepeats.nth(1)).toHaveAttribute("aria-pressed", "true");
   await expect(cardRepeats.nth(2)).toHaveAttribute("aria-pressed", "false");
